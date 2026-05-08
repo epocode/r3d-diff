@@ -105,6 +105,24 @@ def visual(true, preds=None, name='./pic/test.pdf'):
     plt.plot(true, label='GroundTruth', linewidth=2)
     plt.legend()
     plt.savefig(name, bbox_inches='tight')
+    plt.close()
+
+
+def save_loss_curve(train_losses, vali_losses, test_losses, name):
+    """Save the current training run's loss curves."""
+    epochs = np.arange(1, len(train_losses) + 1)
+    plt.figure(figsize=(8, 4.8))
+    plt.plot(epochs, train_losses, marker='o', markersize=3, linewidth=1.8, label='Train')
+    plt.plot(epochs, vali_losses, marker='o', markersize=3, linewidth=1.8, label='Validation')
+    plt.plot(epochs, test_losses, marker='o', markersize=3, linewidth=1.8, label='Test')
+    plt.xlabel('Epoch')
+    plt.ylabel('MSE Loss')
+    plt.title('Training Loss Curve')
+    plt.grid(True, linestyle='--', linewidth=0.5, alpha=0.5)
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(name, dpi=160, bbox_inches='tight')
+    plt.close()
 
 
 def adjustment(gt, pred):

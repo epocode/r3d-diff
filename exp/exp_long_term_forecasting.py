@@ -1,6 +1,6 @@
 from data_provider.data_factory import data_provider
 from exp.exp_basic import Exp_Basic
-from utils.tools import EarlyStopping, adjust_learning_rate, visual
+from utils.tools import EarlyStopping, adjust_learning_rate, save_loss_curve, visual
 from utils.metrics import metric
 import torch
 import torch.nn as nn
@@ -90,6 +90,10 @@ class Exp_Long_Term_Forecast(Exp_Basic):
 
         model_optim = self._select_optimizer()
         criterion = self._select_criterion()
+        train_losses = []
+        vali_losses = []
+        test_losses = []
+        loss_curve_path = os.path.join(path, 'loss_curve.png')
 
         if self.args.use_amp:
             scaler = torch.cuda.amp.GradScaler()
@@ -164,9 +168,14 @@ class Exp_Long_Term_Forecast(Exp_Basic):
             train_loss = np.average(train_loss)
             vali_loss = self.vali(vali_data, vali_loader, criterion)
             test_loss = self.vali(test_data, test_loader, criterion)
+            train_losses.append(train_loss)
+            vali_losses.append(vali_loss)
+            test_losses.append(test_loss)
+            save_loss_curve(train_losses, vali_losses, test_losses, loss_curve_path)
 
             print("Epoch: {0}, Steps: {1} | Train Loss: {2:.7f} Vali Loss: {3:.7f} Test Loss: {4:.7f}".format(
                 epoch + 1, train_steps, train_loss, vali_loss, test_loss))
+            print("Loss curve saved to {}".format(loss_curve_path))
             early_stopping(vali_loss, self.model, path)
             if early_stopping.early_stop:
                 print("Early stopping")
