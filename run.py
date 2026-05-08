@@ -6,11 +6,17 @@ from utils.print_args import print_args
 import random
 import numpy as np
 
+
+def set_seed(seed: int) -> None:
+    random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+    np.random.seed(seed)
+
+
 if __name__ == '__main__':
-    fix_seed = 2021
-    random.seed(fix_seed)
-    torch.manual_seed(fix_seed)
-    np.random.seed(fix_seed)
+    base_seed = 2021
 
     parser = argparse.ArgumentParser(description='TimesNet')
 
@@ -94,6 +100,8 @@ if __name__ == '__main__':
     parser.add_argument('--des', type=str, default='test', help='exp description')
     parser.add_argument('--loss', type=str, default='MSE', help='loss function')
     parser.add_argument('--lradj', type=str, default='type1', help='adjust learning rate')
+    parser.add_argument('--drop_last', action='store_true', default=False,
+                        help='drop the last incomplete batch in forecasting data loaders')
     parser.add_argument('--use_amp', action='store_true', help='use automatic mixed precision training', default=False)
 
     # GPU
@@ -137,8 +145,21 @@ if __name__ == '__main__':
                         help="Discrimitive shapeDTW warp preset augmentation")
     parser.add_argument('--extra_tag', type=str, default="", help="Anything extra")
 
-    # TimeXer
+    # PatchTST
+    parser.add_argument('--fc_dropout', type=float, default=0.05, help='fully connected dropout for PatchTST')
+    parser.add_argument('--head_dropout', type=float, default=0.0, help='head dropout for PatchTST')
     parser.add_argument('--patch_len', type=int, default=16, help='patch length')
+    parser.add_argument('--stride', type=int, default=8, help='patch stride for PatchTST')
+    parser.add_argument('--padding_patch', type=str, default='end',
+                        help='patch padding strategy for PatchTST, options: [None, end]')
+    parser.add_argument('--revin', type=int, default=1, help='RevIN for PatchTST; True 1 False 0')
+    parser.add_argument('--affine', type=int, default=0, help='RevIN affine for PatchTST; True 1 False 0')
+    parser.add_argument('--subtract_last', type=int, default=0,
+                        help='PatchTST RevIN mode; 0: subtract mean, 1: subtract last')
+    parser.add_argument('--decomposition', type=int, default=0,
+                        help='series decomposition for PatchTST; True 1 False 0')
+    parser.add_argument('--kernel_size', type=int, default=25, help='decomposition kernel size for PatchTST')
+    parser.add_argument('--pct_start', type=float, default=0.3, help='pct_start for PatchTST OneCycleLR')
 
     # GCN
     parser.add_argument('--node_dim', type=int, default=10, help='each node embbed to dim dimentions')
@@ -201,6 +222,10 @@ if __name__ == '__main__':
 
     if args.is_training:
         for ii in range(args.itr):
+            run_seed = base_seed + ii
+            set_seed(run_seed)
+            print('Run seed: {}'.format(run_seed))
+
             # setting record of experiments
             exp = Exp(args)  # set experiments
             setting = '{}_{}_{}_{}_ft{}_sl{}_ll{}_pl{}_dm{}_nh{}_el{}_dl{}_df{}_expand{}_dc{}_fc{}_eb{}_dt{}_{}_{}'.format(
@@ -242,6 +267,9 @@ if __name__ == '__main__':
                 elif args.gpu_type == 'cuda':
                     torch.cuda.empty_cache()
     else:
+        set_seed(base_seed)
+        print('Run seed: {}'.format(base_seed))
+
         exp = Exp(args)  # set experiments
         ii = 0
         setting = '{}_{}_{}_{}_ft{}_sl{}_ll{}_pl{}_dm{}_nh{}_el{}_dl{}_df{}_expand{}_dc{}_fc{}_eb{}_dt{}_{}_{}'.format(
