@@ -316,6 +316,7 @@ class Exp_Long_Term_Forecast(Exp_Basic):
         preds = []
         trues = []
         mus = []
+        sample_means = []
         sample_preds = []
         prob_metrics = ProbabilisticMetricAccumulator() if self._model_supports_probabilistic_forecast() else None
         save_samples = bool(getattr(self.args, 'iard_save_samples', 0))
@@ -388,13 +389,15 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                     samples = samples[:, :, :, f_dim:]
                     prob_metrics.update(samples, batch_y)
 
-                pred = outputs
+                pred = mu if mu is not None else outputs
+                sample_mean = outputs
                 true = batch_y
 
                 preds.append(pred)
                 trues.append(true)
                 if mu is not None:
                     mus.append(mu)
+                    sample_means.append(sample_mean)
                 if samples is not None and save_samples:
                     sample_preds.append(samples)
                 if i % 20 == 0:
@@ -409,12 +412,15 @@ class Exp_Long_Term_Forecast(Exp_Basic):
         preds = np.concatenate(preds, axis=0)
         trues = np.concatenate(trues, axis=0)
         mus = np.concatenate(mus, axis=0) if mus else None
+        sample_means = np.concatenate(sample_means, axis=0) if sample_means else None
         sample_preds = np.concatenate(sample_preds, axis=0) if sample_preds else None
         print('test shape:', preds.shape, trues.shape)
         preds = preds.reshape(-1, preds.shape[-2], preds.shape[-1])
         trues = trues.reshape(-1, trues.shape[-2], trues.shape[-1])
         if mus is not None:
             mus = mus.reshape(-1, mus.shape[-2], mus.shape[-1])
+        if sample_means is not None:
+            sample_means = sample_means.reshape(-1, sample_means.shape[-2], sample_means.shape[-1])
         if sample_preds is not None:
             sample_preds = sample_preds.reshape(-1, sample_preds.shape[1], sample_preds.shape[-2], sample_preds.shape[-1])
         print('test shape:', preds.shape, trues.shape)
@@ -459,7 +465,10 @@ class Exp_Long_Term_Forecast(Exp_Basic):
         np.save(folder_path + 'true.npy', trues)
         if mus is not None:
             np.save(folder_path + 'mu.npy', mus)
+            if sample_means is not None:
+                np.save(folder_path + 'sample_mean.npy', sample_means)
             np.save(folder_path + 'residual_true.npy', trues - mus)
-            np.save(folder_path + 'residual_pred.npy', preds - mus)
+            residual_pred = sample_means - mus if sample_means is not None else preds - mus
+            np.save(folder_path + 'residual_pred.npy', residual_pred)
 
         return

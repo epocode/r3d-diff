@@ -10,6 +10,7 @@ iard_steps=${IARD_STEPS:-100}
 iard_sample_steps=${IARD_SAMPLE_STEPS:-20}
 iard_num_samples=${IARD_NUM_SAMPLES:-100}
 iard_sample_chunk_size=${IARD_SAMPLE_CHUNK_SIZE:-5}
+iard_denoiser_layers=${IARD_DENOISER_LAYERS:-6}
 
 for variant in $variants
 do
@@ -72,6 +73,7 @@ do
       --iard_num_samples $iard_num_samples \
       --iard_sample_chunk_size $iard_sample_chunk_size \
       --iard_hidden 128 \
+      --iard_denoiser_layers $iard_denoiser_layers \
       --iard_diff_weight 0.1 \
       --iard_adaptive_schedule $adaptive_schedule \
       --iard_gate $gate \

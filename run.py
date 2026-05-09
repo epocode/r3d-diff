@@ -171,6 +171,8 @@ if __name__ == '__main__':
                         help='number of IARD-Lite probabilistic samples to draw in parallel during test')
     parser.add_argument('--iard_save_samples', type=int, default=0, help='save full IARD-Lite sample tensor during test')
     parser.add_argument('--iard_hidden', type=int, default=128, help='hidden width of the IARD-Lite residual denoiser')
+    parser.add_argument('--iard_denoiser_layers', type=int, default=6,
+                        help='number of dilated residual blocks in the IARD-Lite residual denoiser')
     parser.add_argument('--iard_diff_weight', type=float, default=0.1, help='weight for IARD-Lite residual diffusion loss')
     parser.add_argument('--iard_beta_start', type=float, default=1e-4, help='IARD-Lite base schedule beta start')
     parser.add_argument('--iard_beta_end', type=float, default=2e-2, help='IARD-Lite base schedule beta end')

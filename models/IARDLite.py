@@ -1,4 +1,5 @@
 import os
+import re
 
 import torch
 from torch import nn
@@ -7,26 +8,53 @@ import torch.nn.functional as F
 from models.PatchTST import Model as PatchTST
 
 
-class ResidualDenoiser(nn.Module):
-    def __init__(self, channels, hidden, steps):
+class DilatedResidualBlock(nn.Module):
+    def __init__(self, hidden, dilation):
         super().__init__()
+        self.norm = nn.GroupNorm(1, hidden)
+        self.conv = nn.Conv1d(hidden, hidden, kernel_size=3, padding=dilation, dilation=dilation)
+        self.proj = nn.Conv1d(hidden, hidden, kernel_size=1)
+
+    def forward(self, x, scale, shift):
+        residual = x
+        x = self.norm(x)
+        x = x * (1.0 + scale.unsqueeze(-1)) + shift.unsqueeze(-1)
+        x = F.gelu(x)
+        x = self.conv(x)
+        x = F.gelu(x)
+        x = self.proj(x)
+        return residual + x
+
+
+class ResidualDenoiser(nn.Module):
+    def __init__(self, channels, hidden, steps, context_channels, layers=6):
+        super().__init__()
+        self.hidden = hidden
+        dilations = [2 ** (index % 6) for index in range(layers)]
+        self.input_proj = nn.Conv1d(channels * 2 + context_channels, hidden, kernel_size=1)
         self.time_embed = nn.Sequential(
             nn.Embedding(steps, hidden),
             nn.SiLU(),
-            nn.Linear(hidden, channels),
+            nn.Linear(hidden, hidden * len(dilations) * 2),
         )
-        self.net = nn.Sequential(
-            nn.Conv1d(channels * 3, hidden, kernel_size=3, padding=1),
-            nn.GELU(),
-            nn.Conv1d(hidden, hidden, kernel_size=3, padding=1),
+        self.blocks = nn.ModuleList(
+            [DilatedResidualBlock(hidden, dilation=dilation) for dilation in dilations]
+        )
+        self.output_proj = nn.Sequential(
+            nn.GroupNorm(1, hidden),
             nn.GELU(),
             nn.Conv1d(hidden, channels, kernel_size=1),
         )
 
-    def forward(self, noisy_residual, mean_forecast, gate, t):
-        t_emb = self.time_embed(t).unsqueeze(1).expand_as(noisy_residual)
-        x = torch.cat([noisy_residual, mean_forecast, gate * t_emb], dim=-1)
-        return self.net(x.transpose(1, 2)).transpose(1, 2)
+    def forward(self, noisy_residual, mean_forecast, history_context, t):
+        x = torch.cat([noisy_residual, mean_forecast, history_context], dim=-1)
+        x = self.input_proj(x.transpose(1, 2))
+        film = self.time_embed(t).view(t.shape[0], len(self.blocks), 2, self.hidden)
+        for index, block in enumerate(self.blocks):
+            scale = film[:, index, 0, :]
+            shift = film[:, index, 1, :]
+            x = block(x, scale, shift)
+        return self.output_proj(x).transpose(1, 2)
 
 
 class Model(nn.Module):
@@ -59,7 +87,14 @@ class Model(nn.Module):
             for param in self.backbone.parameters():
                 param.requires_grad = False
         hidden = int(getattr(configs, "iard_hidden", max(64, min(256, configs.d_model))))
-        self.denoiser = ResidualDenoiser(self.channels, hidden, self.steps)
+        denoiser_layers = int(getattr(configs, "iard_denoiser_layers", 6))
+        self.denoiser = ResidualDenoiser(
+            self.channels,
+            hidden,
+            self.steps,
+            context_channels=self.channels * 5,
+            layers=denoiser_layers,
+        )
 
         self.schedule_mlp = nn.Sequential(
             nn.Linear(4, hidden),
@@ -82,10 +117,7 @@ class Model(nn.Module):
     def _auto_backbone_checkpoint(self, configs):
         data_id = "custom" if getattr(configs, "data", "") == "custom" else configs.data
         model_id = getattr(configs, "model_id", f"{configs.data}_{configs.seq_len}_{configs.pred_len}")
-        for suffix in ("_iard_fixed", "_iard_schedule", "_iard_full"):
-            if model_id.endswith(suffix):
-                model_id = model_id[: -len(suffix)]
-                break
+        model_id = re.sub(r"_iard_(fixed|schedule|full).*?$", "", model_id)
         setting = '{}_{}_{}_{}_ft{}_sl{}_ll{}_pl{}_dm{}_nh{}_el{}_dl{}_df{}_expand{}_dc{}_fc{}_eb{}_dt{}_{}_{}'.format(
             getattr(configs, "task_name", "long_term_forecast"),
             model_id,
@@ -170,6 +202,18 @@ class Model(nn.Module):
         gate_in = torch.cat([mean_forecast, vol], dim=-1).transpose(1, 2)
         return self.gate_net(gate_in).transpose(1, 2)
 
+    def _denoiser_context(self, x_enc, mean_forecast, gate):
+        hist_mean = x_enc.mean(dim=1, keepdim=True)
+        hist_std = x_enc.std(dim=1, keepdim=True, unbiased=False)
+        if x_enc.shape[1] > 1:
+            hist_diff = (x_enc[:, 1:, :] - x_enc[:, :-1, :]).abs().mean(dim=1, keepdim=True)
+        else:
+            hist_diff = torch.zeros_like(hist_mean)
+        hist_last = x_enc[:, -1:, :]
+        context = torch.cat([hist_mean, hist_std, hist_diff, hist_last], dim=-1)
+        context = context.expand(-1, mean_forecast.shape[1], -1)
+        return torch.cat([context, gate], dim=-1)
+
     @staticmethod
     def _expand_time(value, dims):
         return value.view(value.shape[0], *([1] * (dims - 1)))
@@ -189,7 +233,14 @@ class Model(nn.Module):
             if return_samples and num_samples > 0:
                 gate = self._gate(x_enc, mean_forecast)
                 beta = self._beta(x_enc)
-                samples = self._sample_from_distribution(mean_forecast, gate, beta, num_samples=num_samples)
+                history_context = self._denoiser_context(x_enc, mean_forecast, gate)
+                samples = self._sample_from_distribution(
+                    mean_forecast,
+                    gate,
+                    beta,
+                    history_context,
+                    num_samples=num_samples,
+                )
                 return {"pred": samples.mean(dim=1), "samples": samples, "mu": mean_forecast}
             return mean_forecast
 
@@ -204,7 +255,8 @@ class Model(nn.Module):
         alpha_bar = self._alpha_bar(beta, t)
         noisy_residual = torch.sqrt(alpha_bar) * residual + torch.sqrt(1.0 - alpha_bar) * eps
         gate = self._gate(x_enc, mean_forecast)
-        denoised = self.denoiser(noisy_residual, mean_forecast, gate, t)
+        history_context = self._denoiser_context(x_enc, mean_forecast, gate)
+        denoised = self.denoiser(noisy_residual, mean_forecast, history_context, t)
 
         diff_target = eps if self.parameterization == "noise" else residual
         diff_weight = 1.0 + gate if self.use_gate else 1.0
@@ -224,10 +276,11 @@ class Model(nn.Module):
         mean_forecast = self._mean_forecast(x_enc, x_mark_enc, x_dec, x_mark_dec)
         gate = self._gate(x_enc, mean_forecast)
         beta = self._beta(x_enc)
-        return self._sample_from_distribution(mean_forecast, gate, beta, num_samples, sample_steps)
+        history_context = self._denoiser_context(x_enc, mean_forecast, gate)
+        return self._sample_from_distribution(mean_forecast, gate, beta, history_context, num_samples, sample_steps)
 
     @torch.no_grad()
-    def _sample_from_distribution(self, mean_forecast, gate, beta, num_samples=20, sample_steps=None):
+    def _sample_from_distribution(self, mean_forecast, gate, beta, history_context, num_samples=20, sample_steps=None):
         batch_size = mean_forecast.shape[0]
         sample_chunks = []
         chunk_size = max(1, min(int(self.sample_chunk_size), int(num_samples)))
@@ -236,20 +289,35 @@ class Model(nn.Module):
             expanded_mean = mean_forecast.repeat_interleave(current_samples, dim=0)
             expanded_gate = gate.repeat_interleave(current_samples, dim=0)
             expanded_beta = beta.repeat_interleave(current_samples, dim=0)
+            expanded_context = history_context.repeat_interleave(current_samples, dim=0)
             expanded_batch = batch_size * current_samples
             if self.sampler == "dpm_solver":
-                chunk = self._sample_dpm_solver(expanded_mean, expanded_gate, expanded_beta, expanded_batch, sample_steps)
+                chunk = self._sample_dpm_solver(
+                    expanded_mean,
+                    expanded_gate,
+                    expanded_beta,
+                    expanded_context,
+                    expanded_batch,
+                    sample_steps,
+                )
             else:
-                chunk = self._sample_ddim(expanded_mean, expanded_gate, expanded_beta, expanded_batch, sample_steps)
+                chunk = self._sample_ddim(
+                    expanded_mean,
+                    expanded_gate,
+                    expanded_beta,
+                    expanded_context,
+                    expanded_batch,
+                    sample_steps,
+                )
             chunk = chunk.view(batch_size, current_samples, mean_forecast.shape[1], mean_forecast.shape[2])
             sample_chunks.append(chunk)
         return torch.cat(sample_chunks, dim=1)
 
-    def _denoise(self, residual, mean_forecast, gate, t):
-        return self.denoiser(residual, mean_forecast, gate, t)
+    def _denoise(self, residual, mean_forecast, history_context, t):
+        return self.denoiser(residual, mean_forecast, history_context, t)
 
     @torch.no_grad()
-    def _sample_ddim(self, mean_forecast, gate, beta, batch_size, sample_steps=None):
+    def _sample_ddim(self, mean_forecast, gate, beta, history_context, batch_size, sample_steps=None):
         steps = int(sample_steps or self.sample_steps)
         step_ids = torch.linspace(self.steps - 1, 0, steps, device=mean_forecast.device).long().unique()
         step_ids = torch.sort(step_ids, descending=True).values
@@ -258,7 +326,7 @@ class Model(nn.Module):
         for index, t_scalar in enumerate(step_ids):
             t = torch.full((batch_size,), int(t_scalar.item()), device=mean_forecast.device, dtype=torch.long)
             alpha_bar = self._alpha_bar(beta, t)
-            denoised = self._denoise(residual, mean_forecast, gate, t)
+            denoised = self._denoise(residual, mean_forecast, history_context, t)
             if self.parameterization == "noise":
                 pred_eps = denoised
                 pred_x0 = (residual - torch.sqrt(1.0 - alpha_bar) * pred_eps) / torch.sqrt(alpha_bar)
@@ -281,9 +349,9 @@ class Model(nn.Module):
         lamb = torch.log(alpha) - torch.log(sigma)
         return alpha, sigma, lamb
 
-    def _dpm_model_value(self, residual, mean_forecast, gate, index, alpha, sigma):
+    def _dpm_model_value(self, residual, mean_forecast, history_context, index, alpha, sigma):
         t = torch.full((residual.shape[0],), int(index), device=residual.device, dtype=torch.long)
-        output = self._denoise(residual, mean_forecast, gate, t)
+        output = self._denoise(residual, mean_forecast, history_context, t)
         if self.parameterization == "x_start":
             return output
         return output
@@ -333,7 +401,7 @@ class Model(nn.Module):
         )
 
     @torch.no_grad()
-    def _sample_dpm_solver(self, mean_forecast, gate, beta, batch_size, sample_steps=None):
+    def _sample_dpm_solver(self, mean_forecast, gate, beta, history_context, batch_size, sample_steps=None):
         steps = int(sample_steps or self.sample_steps)
         alpha_bar = torch.cumprod(1.0 - beta, dim=1)
         step_ids = torch.linspace(self.steps - 1, 0, steps + 1, device=mean_forecast.device).long().unique()
@@ -348,7 +416,7 @@ class Model(nn.Module):
             s_index = int(step_ids[i].item())
             t_index = int(step_ids[i + 1].item())
             alpha_s, sigma_s, _ = self._alpha_sigma_lambda(alpha_bar, s_index)
-            model_s = self._dpm_model_value(residual, mean_forecast, gate, s_index, alpha_s, sigma_s)
+            model_s = self._dpm_model_value(residual, mean_forecast, history_context, s_index, alpha_s, sigma_s)
             model_prev.append(model_s)
             index_prev.append(s_index)
             if len(model_prev) == 1:
