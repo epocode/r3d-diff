@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarize Time-Series-Library result folders into Markdown tables."""
+"""Summarize Time-Series-Library result folders into paper-style tables."""
 
 from __future__ import annotations
 
@@ -12,8 +12,47 @@ import numpy as np
 
 
 BASE_METRICS = ["mae", "mse", "rmse", "mape", "mspe"]
-EXTRA_METRICS = ["crps", "crps_sum", "qice", "picp"]
+EXTRA_METRICS = ["crps", "crps_sum", "qice", "picp", "d3u_crps", "d3u_crps_sum"]
 DEFAULT_METRICS = ["mse", "mae"]
+DEFAULT_HORIZONS = [96, 192, 336, 720]
+DATASET_ORDER = [
+    "Weather",
+    "Traffic",
+    "Electricity",
+    "ECL",
+    "ILI",
+    "ETTh1",
+    "ETTh2",
+    "ETTm1",
+    "ETTm2",
+    "Exchange",
+]
+MODEL_ORDER = [
+    "PatchTST",
+    "IARDLite-fixed",
+    "IARDLite-schedule",
+    "IARDLite-full",
+    "IARDLite",
+    "DLinear",
+    "FEDformer",
+    "Autoformer",
+    "Informer",
+    "Pyraformer",
+    "LogTrans",
+    "iTransformer",
+    "TimeMixer",
+]
+DATASET_DISPLAY_NAMES = {"ECL": "Electricity"}
+MODEL_ID_DATASET_ALIASES = {
+    "ecl": "ECL",
+    "electricity": "ECL",
+    "exchange": "Exchange",
+    "exchange_rate": "Exchange",
+    "national_illness": "ILI",
+    "ili": "ILI",
+    "traffic": "Traffic",
+    "weather": "Weather",
+}
 
 
 @dataclass(frozen=True)
@@ -47,6 +86,37 @@ def split_setting_run(setting: str) -> tuple[str, int | None]:
     return setting[: match.start()], int(match.group("run"))
 
 
+def infer_dataset(raw_dataset: str, model_id: str, seq_len: int, pred_len: int) -> str:
+    """Return the display dataset, using model_id for custom datasets."""
+    if raw_dataset != "custom":
+        return raw_dataset
+
+    suffix = f"_{seq_len}_{pred_len}"
+    dataset_key = model_id
+    if dataset_key.endswith(suffix):
+        dataset_key = dataset_key[: -len(suffix)]
+
+    dataset_key_lower = dataset_key.lower()
+    exact_match = MODEL_ID_DATASET_ALIASES.get(dataset_key_lower)
+    if exact_match:
+        return exact_match
+
+    for alias, dataset in sorted(MODEL_ID_DATASET_ALIASES.items(), key=lambda item: len(item[0]), reverse=True):
+        if dataset_key_lower.startswith(f"{alias}_"):
+            return dataset
+
+    return raw_dataset
+
+
+def infer_model_variant(model: str, model_id: str) -> str:
+    if model != "IARDLite":
+        return model
+    match = re.search(r"(?:^|_)iard_(fixed|schedule|full)(?:_|$)", model_id.lower())
+    if not match:
+        return model
+    return f"IARDLite-{match.group(1)}"
+
+
 def parse_setting(setting: str) -> tuple[str, str, int, int, str] | None:
     """Parse model, dataset, seq_len, pred_len, and aggregation key from a result dir."""
     setting_base, _ = split_setting_run(setting)
@@ -66,13 +136,15 @@ def parse_setting(setting: str) -> tuple[str, str, int, int, str] | None:
     if len(parts) < 3:
         return None
 
-    dataset = parts[-1]
+    raw_dataset = parts[-1]
+    model = parts[-2]
+    suffix = f"_{model}_{raw_dataset}"
+    if not body.endswith(suffix):
+        return None
 
-    model_id_prefix = f"{dataset}_{seq_len}_{pred_len}_"
-    if body.startswith(model_id_prefix):
-        model = body[len(model_id_prefix) : -len(f"_{dataset}")]
-    else:
-        model = parts[-2]
+    model_id = body[: -len(suffix)]
+    dataset = infer_dataset(raw_dataset, model_id, seq_len, pred_len)
+    model = infer_model_variant(model, model_id)
 
     if not model:
         return None
@@ -143,12 +215,12 @@ def summarize_rows(rows: list[ResultRow]) -> list[SummaryRow]:
     )
 
 
-def fmt(value: float | None, std: float | None = None) -> str:
+def fmt(value: float | None, std: float | None = None, precision: int = 4) -> str:
     if value is None:
         return "-"
     if std is None:
-        return f"{value:.4f}"
-    return f"{value:.4f} ± {std:.4f}"
+        return f"{value:.{precision}f}"
+    return f"{value:.{precision}f} ± {std:.{precision}f}"
 
 
 def display_name(row: SummaryRow, rows: list[SummaryRow]) -> str:
@@ -179,6 +251,10 @@ def variant_name(row: SummaryRow, rows: list[SummaryRow]) -> str:
         suffix = f"_{row.model}_{row.dataset}"
         if left.endswith(suffix):
             model_id = left[: -len(suffix)]
+        else:
+            custom_suffix = f"_{row.model}_custom"
+            if left.endswith(custom_suffix):
+                model_id = left[: -len(custom_suffix)]
 
     fields = [
         ("dm", r"_dm(\d+)_"),
@@ -213,7 +289,111 @@ def markdown_table(rows: list[SummaryRow], metric_names: list[str]) -> str:
     return "\n".join(lines)
 
 
-def build_markdown(rows: list[ResultRow], requested_metrics: list[str]) -> str:
+def ordered_values(values: set[str], preferred: list[str]) -> list[str]:
+    preferred_index = {value: index for index, value in enumerate(preferred)}
+    return sorted(values, key=lambda value: (preferred_index.get(value, len(preferred)), value))
+
+
+def metric_higher_is_better(metric: str) -> bool:
+    return metric.lower() in {"picp"}
+
+
+def rank_metric_cells(
+    rows: list[SummaryRow],
+    models: list[str],
+    metrics: list[str],
+) -> dict[tuple[str, int, str, str], int]:
+    ranks: dict[tuple[str, int, str, str], int] = {}
+    by_dataset_horizon: dict[tuple[str, int], list[SummaryRow]] = {}
+    for row in rows:
+        by_dataset_horizon.setdefault((row.dataset, row.pred_len), []).append(row)
+
+    for (dataset, pred_len), group in by_dataset_horizon.items():
+        by_model = {row.model: row for row in group}
+        for metric in metrics:
+            scored = [
+                (model, by_model[model].means[metric])
+                for model in models
+                if model in by_model and metric in by_model[model].means
+            ]
+            reverse = metric_higher_is_better(metric)
+            scored.sort(key=lambda item: item[1], reverse=reverse)
+            for rank, (model, _value) in enumerate(scored[:2], start=1):
+                ranks[(dataset, pred_len, model, metric)] = rank
+    return ranks
+
+
+def paper_cell(
+    row: SummaryRow | None,
+    metric: str,
+    rank: int | None,
+    precision: int,
+    include_std: bool,
+) -> str:
+    if row is None or metric not in row.means:
+        return "-"
+    std = row.stds.get(metric) if include_std else None
+    value = fmt(row.means.get(metric), std, precision=precision)
+    if rank == 1:
+        return f"<strong>{value}</strong>"
+    if rank == 2:
+        return f"<u>{value}</u>"
+    return value
+
+
+def paper_table(
+    rows: list[SummaryRow],
+    metrics: list[str],
+    precision: int,
+    include_std: bool,
+) -> str:
+    datasets = ordered_values({row.dataset for row in rows}, DATASET_ORDER)
+    models = ordered_values({row.model for row in rows}, MODEL_ORDER)
+    horizons = sorted({row.pred_len for row in rows}, key=lambda value: (DEFAULT_HORIZONS.index(value) if value in DEFAULT_HORIZONS else len(DEFAULT_HORIZONS), value))
+    by_key = {(row.dataset, row.pred_len, row.model): row for row in rows}
+    ranks = rank_metric_cells(rows, models, metrics)
+
+    lines = [
+        '<table>',
+        '<thead>',
+        '<tr>',
+        '<th>Models</th>',
+        '<th></th>',
+    ]
+    for model in models:
+        lines.append(f'<th colspan="{len(metrics)}">{model}</th>')
+    lines.extend(['</tr>', '<tr>', '<th>Metric</th>', '<th>Pred Len</th>'])
+    for _model in models:
+        for metric in metrics:
+            lines.append(f'<th>{metric.upper()}</th>')
+    lines.extend(['</tr>', '</thead>', '<tbody>'])
+
+    for dataset in datasets:
+        dataset_rows = [row for row in rows if row.dataset == dataset]
+        dataset_horizons = [horizon for horizon in horizons if any(row.pred_len == horizon for row in dataset_rows)]
+        for index, pred_len in enumerate(dataset_horizons):
+            lines.append('<tr>')
+            if index == 0:
+                display_dataset = DATASET_DISPLAY_NAMES.get(dataset, dataset)
+                lines.append(f'<td rowspan="{len(dataset_horizons)}"><strong>{display_dataset}</strong></td>')
+            lines.append(f'<td>{pred_len}</td>')
+            for model in models:
+                row = by_key.get((dataset, pred_len, model))
+                for metric in metrics:
+                    rank = ranks.get((dataset, pred_len, model, metric))
+                    lines.append(f'<td>{paper_cell(row, metric, rank, precision, include_std)}</td>')
+            lines.append('</tr>')
+
+    lines.extend(['</tbody>', '</table>'])
+    return "\n".join(lines)
+
+
+def build_markdown(
+    rows: list[ResultRow],
+    requested_metrics: list[str],
+    precision: int = 3,
+    include_std: bool = False,
+) -> str:
     summary_rows = summarize_rows(rows)
     available = {name for row in summary_rows for name in row.means}
     metric_names = [name for name in requested_metrics if name in available]
@@ -226,20 +406,20 @@ def build_markdown(rows: list[ResultRow], requested_metrics: list[str]) -> str:
         "",
         f"Generated from `{total_runs}` result folder(s), aggregated into `{len(summary_rows)}` setting group(s).",
         "",
-        "Metric order in `metrics.npy`: `mae, mse, rmse, mape, mspe`; optional probabilistic metrics are read after those if present.",
+        "Metric order in `metrics.npy`: `mae, mse, rmse, mape, mspe`; optional probabilistic metrics are read after those if present: `crps, crps_sum, qice, picp, d3u_crps, d3u_crps_sum`.",
         "",
-        "Values are shown as `mean ± std` when a setting has at least two runs. Single-run settings show the mean only.",
+        "Rows are grouped by dataset and prediction length. Best values are bold; second-best values are underlined.",
     ]
 
-    groups = sorted({(row.seq_len, row.pred_len) for row in summary_rows})
-    for seq_len, pred_len in groups:
-        group_rows = [row for row in summary_rows if row.seq_len == seq_len and row.pred_len == pred_len]
+    seq_lens = sorted({row.seq_len for row in summary_rows})
+    for seq_len in seq_lens:
+        group_rows = [row for row in summary_rows if row.seq_len == seq_len]
         lines.extend(
             [
                 "",
-                f"## seq_len={seq_len}, pred_len={pred_len}",
+                f"## seq_len={seq_len}",
                 "",
-                markdown_table(group_rows, metric_names),
+                paper_table(group_rows, metric_names, precision, include_std),
             ]
         )
     lines.append("")
@@ -270,8 +450,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--metrics",
         nargs="+",
-        default=DEFAULT_METRICS + ["crps", "crps_sum", "qice", "picp"],
-        help="Metrics to include if they exist. Default: mse mae plus probabilistic metrics.",
+        default=DEFAULT_METRICS + ["crps", "crps_sum", "d3u_crps", "d3u_crps_sum"],
+        help="Metrics to include if they exist. Default: mse mae crps crps_sum d3u_crps d3u_crps_sum.",
+    )
+    parser.add_argument("--precision", type=int, default=3, help="Decimal places in the paper-style table.")
+    parser.add_argument(
+        "--include-std",
+        action="store_true",
+        default=False,
+        help="Show mean ± std when a setting has multiple runs.",
     )
     return parser.parse_args()
 
@@ -279,7 +466,12 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
     rows = collect_results(args.results_dir)
-    markdown = build_markdown(rows, [metric.lower() for metric in args.metrics])
+    markdown = build_markdown(
+        rows,
+        [metric.lower() for metric in args.metrics],
+        precision=args.precision,
+        include_std=args.include_std,
+    )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(markdown, encoding="utf-8")
     args.txt_output.parent.mkdir(parents=True, exist_ok=True)

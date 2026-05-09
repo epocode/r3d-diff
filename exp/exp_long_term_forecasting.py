@@ -16,6 +16,62 @@ from utils.augmentation import run_augmentation, run_augmentation_single
 warnings.filterwarnings('ignore')
 
 
+class ProbabilisticMetricAccumulator:
+    def __init__(self):
+        self.quantile_levels = np.arange(0.1, 1.0, 0.1)
+        self.crps_quantile_levels = np.arange(0.05, 1.0, 0.05)
+        self.crps_qloss_sum = 0.0
+        self.crps_abs_target_sum = 0.0
+        self.crps_sum_qloss_sum = 0.0
+        self.crps_sum_abs_target_sum = 0.0
+        self.quantile_hits = np.zeros(len(self.quantile_levels), dtype=np.float64)
+        self.quantile_count = 0
+        self.picp_hits = 0.0
+        self.picp_count = 0
+
+    def update(self, samples, true):
+        for index, quantile in enumerate(self.quantile_levels):
+            forecast_q = np.quantile(samples, quantile, axis=1)
+            self.quantile_hits[index] += float(np.sum(true <= forecast_q))
+        self.quantile_count += true.size
+
+        lower = np.quantile(samples, 0.05, axis=1)
+        upper = np.quantile(samples, 0.95, axis=1)
+        self.picp_hits += float(np.sum((true >= lower) & (true <= upper)))
+        self.picp_count += true.size
+
+        target_abs = float(np.sum(np.abs(true)))
+        sum_true = true.sum(axis=-1)
+        sum_samples = samples.sum(axis=-1)
+        sum_target_abs = float(np.sum(np.abs(sum_true)))
+        for quantile in self.crps_quantile_levels:
+            forecast_q = np.quantile(samples, quantile, axis=1)
+            qloss = 2.0 * np.sum(np.abs((forecast_q - true) * ((true <= forecast_q).astype(float) - quantile)))
+            self.crps_qloss_sum += float(qloss)
+
+            sum_forecast_q = np.quantile(sum_samples, quantile, axis=1)
+            sum_qloss = 2.0 * np.sum(
+                np.abs((sum_forecast_q - sum_true) * ((sum_true <= sum_forecast_q).astype(float) - quantile))
+            )
+            self.crps_sum_qloss_sum += float(sum_qloss)
+        self.crps_abs_target_sum += target_abs
+        self.crps_sum_abs_target_sum += sum_target_abs
+
+    def compute(self):
+        crps = self.crps_qloss_sum / max(self.crps_abs_target_sum, 1e-12) / len(self.crps_quantile_levels)
+        crps_sum = (
+            self.crps_sum_qloss_sum
+            / max(self.crps_sum_abs_target_sum, 1e-12)
+            / len(self.crps_quantile_levels)
+        )
+        observed = self.quantile_hits / self.quantile_count
+        qice = float(np.mean(np.abs(observed - self.quantile_levels)))
+        picp = self.picp_hits / self.picp_count
+        d3u_crps = crps
+        d3u_crps_sum = crps_sum
+        return crps, crps_sum, qice, picp, d3u_crps, d3u_crps_sum
+
+
 class Exp_Long_Term_Forecast(Exp_Basic):
     def __init__(self, args):
         super(Exp_Long_Term_Forecast, self).__init__(args)
@@ -32,13 +88,44 @@ class Exp_Long_Term_Forecast(Exp_Basic):
         return data_set, data_loader
 
     def _select_optimizer(self):
-        model_optim = optim.Adam(self.model.parameters(), lr=self.args.learning_rate)
+        trainable_params = [param for param in self.model.parameters() if param.requires_grad]
+        model_optim = optim.Adam(trainable_params, lr=self.args.learning_rate)
         return model_optim
 
     def _select_criterion(self):
         criterion = nn.MSELoss()
         return criterion
- 
+
+    def _core_model(self):
+        return self.model.module if isinstance(self.model, nn.DataParallel) else self.model
+
+    def _model_requires_target(self):
+        return bool(getattr(self._core_model(), 'requires_target', False))
+
+    def _model_supports_probabilistic_forecast(self):
+        return (
+            bool(getattr(self._core_model(), 'supports_probabilistic_forecast', False))
+            and getattr(self.args, 'iard_num_samples', 0) > 0
+        )
+
+    def _forward_model(self, batch_x, batch_x_mark, dec_inp, batch_y_mark, batch_y=None,
+                       return_samples=False):
+        if self._model_requires_target():
+            return self.model(
+                batch_x,
+                batch_x_mark,
+                dec_inp,
+                batch_y_mark,
+                y=batch_y,
+                return_samples=return_samples,
+                num_samples=getattr(self.args, 'iard_num_samples', 0) if return_samples else 0,
+            )
+        return self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
+
+    def _unpack_outputs(self, outputs):
+        if isinstance(outputs, dict):
+            return outputs.get('pred'), outputs.get('loss'), outputs
+        return outputs, None, {}
 
     def vali(self, vali_data, vali_loader, criterion):
         total_loss = []
@@ -57,9 +144,10 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                 # encoder - decoder
                 if self.args.use_amp:
                     with torch.cuda.amp.autocast():
-                        outputs = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
+                        outputs = self._forward_model(batch_x, batch_x_mark, dec_inp, batch_y_mark, batch_y)
                 else:
-                    outputs = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
+                    outputs = self._forward_model(batch_x, batch_x_mark, dec_inp, batch_y_mark, batch_y)
+                outputs, model_loss, _ = self._unpack_outputs(outputs)
                 f_dim = -1 if self.args.features == 'MS' else 0
                 outputs = outputs[:, -self.args.pred_len:, f_dim:]
                 batch_y = batch_y[:, -self.args.pred_len:, f_dim:].to(self.device)
@@ -67,7 +155,7 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                 pred = outputs.detach()
                 true = batch_y.detach()
 
-                loss = criterion(pred, true)
+                loss = model_loss if model_loss is not None else criterion(pred, true)
 
                 total_loss.append(loss.item())
         total_loss = np.average(total_loss)
@@ -85,7 +173,11 @@ class Exp_Long_Term_Forecast(Exp_Basic):
 
         time_now = time.time()
 
-        train_steps = len(train_loader)
+        accumulation_steps = max(1, self.args.accumulation_steps)
+        if getattr(self.args, 'drop_last', False):
+            train_steps = max(1, len(train_loader) // accumulation_steps)
+        else:
+            train_steps = max(1, int(np.ceil(len(train_loader) / accumulation_steps)))
         early_stopping = EarlyStopping(patience=self.args.patience, verbose=True)
 
         model_optim = self._select_optimizer()
@@ -113,13 +205,23 @@ class Exp_Long_Term_Forecast(Exp_Basic):
 
             self.model.train()
             epoch_time = time.time()
+            model_optim.zero_grad()
             for i, (batch_x, batch_y, batch_x_mark, batch_y_mark) in enumerate(train_loader):
                 iter_count += 1
-                model_optim.zero_grad()
                 batch_x = batch_x.float().to(self.device)
                 batch_y = batch_y.float().to(self.device)
                 batch_x_mark = batch_x_mark.float().to(self.device)
                 batch_y_mark = batch_y_mark.float().to(self.device)
+                accumulation_index = i % accumulation_steps
+                accumulation_remainder = len(train_loader) % accumulation_steps
+                is_last_accumulation = (i + 1) == len(train_loader)
+                current_accumulation_steps = accumulation_steps
+                if (
+                    not getattr(self.args, 'drop_last', False)
+                    and accumulation_remainder
+                    and i >= len(train_loader) - accumulation_remainder
+                ):
+                    current_accumulation_steps = accumulation_remainder
 
                 # decoder input
                 dec_inp = torch.zeros_like(batch_y[:, -self.args.pred_len:, :]).float()
@@ -128,21 +230,25 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                 # encoder - decoder
                 if self.args.use_amp:
                     with torch.cuda.amp.autocast():
-                        outputs = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
+                        outputs = self._forward_model(batch_x, batch_x_mark, dec_inp, batch_y_mark, batch_y)
+                        outputs, model_loss, _ = self._unpack_outputs(outputs)
 
                         f_dim = -1 if self.args.features == 'MS' else 0
                         outputs = outputs[:, -self.args.pred_len:, f_dim:]
                         batch_y = batch_y[:, -self.args.pred_len:, f_dim:].to(self.device)
-                        loss = criterion(outputs, batch_y)
+                        loss = model_loss if model_loss is not None else criterion(outputs, batch_y)
                         train_loss.append(loss.item())
+                        loss_for_backward = loss / current_accumulation_steps
                 else:
-                    outputs = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
+                    outputs = self._forward_model(batch_x, batch_x_mark, dec_inp, batch_y_mark, batch_y)
+                    outputs, model_loss, _ = self._unpack_outputs(outputs)
 
                     f_dim = -1 if self.args.features == 'MS' else 0
                     outputs = outputs[:, -self.args.pred_len:, f_dim:]
                     batch_y = batch_y[:, -self.args.pred_len:, f_dim:].to(self.device)
-                    loss = criterion(outputs, batch_y)
+                    loss = model_loss if model_loss is not None else criterion(outputs, batch_y)
                     train_loss.append(loss.item())
+                    loss_for_backward = loss / current_accumulation_steps
 
                 if (i + 1) % 100 == 0:
                     print("\titers: {0}, epoch: {1} | loss: {2:.7f}".format(i + 1, epoch + 1, loss.item()))
@@ -152,17 +258,27 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                     iter_count = 0
                     time_now = time.time()
 
-                if self.args.use_amp:
-                    scaler.scale(loss).backward()
-                    scaler.step(model_optim)
-                    scaler.update()
-                else:
-                    loss.backward()
-                    model_optim.step()
+                should_step = (accumulation_index + 1) == accumulation_steps
+                if is_last_accumulation and not getattr(self.args, 'drop_last', False):
+                    should_step = True
 
-                if self.args.lradj == 'TST':
+                if self.args.use_amp:
+                    scaler.scale(loss_for_backward).backward()
+                    if should_step:
+                        scaler.step(model_optim)
+                        scaler.update()
+                        model_optim.zero_grad()
+                else:
+                    loss_for_backward.backward()
+                    if should_step:
+                        model_optim.step()
+                        model_optim.zero_grad()
+
+                if should_step and self.args.lradj == 'TST':
                     adjust_learning_rate(model_optim, epoch + 1, self.args, scheduler=scheduler, printout=False)
                     scheduler.step()
+            if getattr(self.args, 'drop_last', False) and len(train_loader) % accumulation_steps:
+                model_optim.zero_grad()
 
             print("Epoch: {} cost time: {}".format(epoch + 1, time.time() - epoch_time))
             train_loss = np.average(train_loss)
@@ -199,6 +315,10 @@ class Exp_Long_Term_Forecast(Exp_Basic):
 
         preds = []
         trues = []
+        mus = []
+        sample_preds = []
+        prob_metrics = ProbabilisticMetricAccumulator() if self._model_supports_probabilistic_forecast() else None
+        save_samples = bool(getattr(self.args, 'iard_save_samples', 0))
         folder_path = './test_results/' + setting + '/'
         if not os.path.exists(folder_path):
             os.makedirs(folder_path)
@@ -218,30 +338,65 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                 # encoder - decoder
                 if self.args.use_amp:
                     with torch.cuda.amp.autocast():
-                        outputs = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
+                        outputs = self._forward_model(
+                            batch_x,
+                            batch_x_mark,
+                            dec_inp,
+                            batch_y_mark,
+                            return_samples=self._model_supports_probabilistic_forecast(),
+                        )
                 else:
-                    outputs = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
+                    outputs = self._forward_model(
+                        batch_x,
+                        batch_x_mark,
+                        dec_inp,
+                        batch_y_mark,
+                        return_samples=self._model_supports_probabilistic_forecast(),
+                    )
+                outputs, _, output_info = self._unpack_outputs(outputs)
 
                 f_dim = -1 if self.args.features == 'MS' else 0
                 outputs = outputs[:, -self.args.pred_len:, :]
                 batch_y = batch_y[:, -self.args.pred_len:, :].to(self.device)
+                samples = output_info.get('samples')
+                mu = output_info.get('mu')
                 outputs = outputs.detach().cpu().numpy()
                 batch_y = batch_y.detach().cpu().numpy()
+                if samples is not None:
+                    samples = samples[:, :, -self.args.pred_len:, :].detach().cpu().numpy()
+                if mu is not None:
+                    mu = mu[:, -self.args.pred_len:, :].detach().cpu().numpy()
                 if test_data.scale and self.args.inverse:
                     shape = batch_y.shape
                     if outputs.shape[-1] != batch_y.shape[-1]:
                         outputs = np.tile(outputs, [1, 1, int(batch_y.shape[-1] / outputs.shape[-1])])
                     outputs = test_data.inverse_transform(outputs.reshape(shape[0] * shape[1], -1)).reshape(shape)
                     batch_y = test_data.inverse_transform(batch_y.reshape(shape[0] * shape[1], -1)).reshape(shape)
+                    if mu is not None:
+                        mu = test_data.inverse_transform(mu.reshape(shape[0] * shape[1], -1)).reshape(shape)
+                    if samples is not None:
+                        sample_shape = samples.shape
+                        samples = test_data.inverse_transform(
+                            samples.reshape(sample_shape[0] * sample_shape[1] * sample_shape[2], sample_shape[3])
+                        ).reshape(sample_shape)
 
                 outputs = outputs[:, :, f_dim:]
                 batch_y = batch_y[:, :, f_dim:]
+                if mu is not None:
+                    mu = mu[:, :, f_dim:]
+                if samples is not None:
+                    samples = samples[:, :, :, f_dim:]
+                    prob_metrics.update(samples, batch_y)
 
                 pred = outputs
                 true = batch_y
 
                 preds.append(pred)
                 trues.append(true)
+                if mu is not None:
+                    mus.append(mu)
+                if samples is not None and save_samples:
+                    sample_preds.append(samples)
                 if i % 20 == 0:
                     input = batch_x.detach().cpu().numpy()
                     if test_data.scale and self.args.inverse:
@@ -253,9 +408,15 @@ class Exp_Long_Term_Forecast(Exp_Basic):
 
         preds = np.concatenate(preds, axis=0)
         trues = np.concatenate(trues, axis=0)
+        mus = np.concatenate(mus, axis=0) if mus else None
+        sample_preds = np.concatenate(sample_preds, axis=0) if sample_preds else None
         print('test shape:', preds.shape, trues.shape)
         preds = preds.reshape(-1, preds.shape[-2], preds.shape[-1])
         trues = trues.reshape(-1, trues.shape[-2], trues.shape[-1])
+        if mus is not None:
+            mus = mus.reshape(-1, mus.shape[-2], mus.shape[-1])
+        if sample_preds is not None:
+            sample_preds = sample_preds.reshape(-1, sample_preds.shape[1], sample_preds.shape[-2], sample_preds.shape[-1])
         print('test shape:', preds.shape, trues.shape)
 
         # result save
@@ -281,8 +442,24 @@ class Exp_Long_Term_Forecast(Exp_Basic):
         mae, mse, rmse, mape, mspe = metric(preds, trues)
         print('mse:{}, mae:{}, dtw:{}'.format(mse, mae, dtw))
 
-        np.save(folder_path + 'metrics.npy', np.array([mae, mse, rmse, mape, mspe]))
+        metric_values = [mae, mse, rmse, mape, mspe]
+        if prob_metrics is not None:
+            crps, crps_sum, qice, picp, d3u_crps, d3u_crps_sum = prob_metrics.compute()
+            metric_values.extend([crps, crps_sum, qice, picp, d3u_crps, d3u_crps_sum])
+            if sample_preds is not None:
+                np.save(folder_path + 'samples.npy', sample_preds)
+            print(
+                'crps:{}, crps_sum:{}, qice:{}, picp:{}, d3u_crps:{}, d3u_crps_sum:{}'.format(
+                    crps, crps_sum, qice, picp, d3u_crps, d3u_crps_sum
+                )
+            )
+
+        np.save(folder_path + 'metrics.npy', np.array(metric_values))
         np.save(folder_path + 'pred.npy', preds)
         np.save(folder_path + 'true.npy', trues)
+        if mus is not None:
+            np.save(folder_path + 'mu.npy', mus)
+            np.save(folder_path + 'residual_true.npy', trues - mus)
+            np.save(folder_path + 'residual_pred.npy', preds - mus)
 
         return

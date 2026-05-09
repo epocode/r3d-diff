@@ -32,7 +32,8 @@ do
     --head_dropout 0 \
     --patch_len 16 \
     --stride 8 \
-    --batch_size 24 \
+    --batch_size 6 \
+    --accumulation_steps 4 \
     --train_epochs 100 \
     --patience 10 \
     --learning_rate 0.0001 \

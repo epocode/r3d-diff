@@ -95,6 +95,8 @@ if __name__ == '__main__':
     parser.add_argument('--itr', type=int, default=1, help='experiments times')
     parser.add_argument('--train_epochs', type=int, default=10, help='train epochs')
     parser.add_argument('--batch_size', type=int, default=32, help='batch size of train input data')
+    parser.add_argument('--accumulation_steps', type=int, default=1,
+                        help='number of micro-batches to accumulate before each optimizer step')
     parser.add_argument('--patience', type=int, default=3, help='early stopping patience')
     parser.add_argument('--learning_rate', type=float, default=0.0001, help='optimizer learning rate')
     parser.add_argument('--des', type=str, default='test', help='exp description')
@@ -160,6 +162,31 @@ if __name__ == '__main__':
                         help='series decomposition for PatchTST; True 1 False 0')
     parser.add_argument('--kernel_size', type=int, default=25, help='decomposition kernel size for PatchTST')
     parser.add_argument('--pct_start', type=float, default=0.3, help='pct_start for PatchTST OneCycleLR')
+
+    # IARD-Lite
+    parser.add_argument('--iard_steps', type=int, default=20, help='training diffusion steps for IARD-Lite')
+    parser.add_argument('--iard_sample_steps', type=int, default=10, help='DDIM-style sampling steps for IARD-Lite')
+    parser.add_argument('--iard_num_samples', type=int, default=20, help='number of probabilistic samples drawn during IARD-Lite test')
+    parser.add_argument('--iard_sample_chunk_size', type=int, default=10,
+                        help='number of IARD-Lite probabilistic samples to draw in parallel during test')
+    parser.add_argument('--iard_save_samples', type=int, default=0, help='save full IARD-Lite sample tensor during test')
+    parser.add_argument('--iard_hidden', type=int, default=128, help='hidden width of the IARD-Lite residual denoiser')
+    parser.add_argument('--iard_diff_weight', type=float, default=0.1, help='weight for IARD-Lite residual diffusion loss')
+    parser.add_argument('--iard_beta_start', type=float, default=1e-4, help='IARD-Lite base schedule beta start')
+    parser.add_argument('--iard_beta_end', type=float, default=2e-2, help='IARD-Lite base schedule beta end')
+    parser.add_argument('--iard_adaptive_schedule', type=int, default=1, help='use instance-adaptive schedule in IARD-Lite')
+    parser.add_argument('--iard_gate', type=int, default=1, help='use local residual gate in IARD-Lite')
+    parser.add_argument('--iard_detach_backbone', type=int, default=0, help='detach PatchTST mean forecast in residual diffusion loss')
+    parser.add_argument('--iard_decoupled', type=int, default=1,
+                        help='freeze a pretrained PatchTST backbone and train only residual diffusion')
+    parser.add_argument('--iard_backbone_checkpoint', type=str, default='',
+                        help='PatchTST checkpoint for IARD-Lite; empty means auto-infer from the matching PatchTST setting')
+    parser.add_argument('--iard_freeze_backbone', type=int, default=1,
+                        help='freeze the PatchTST backbone in decoupled IARD-Lite')
+    parser.add_argument('--iard_parameterization', type=str, default='x_start', choices=['noise', 'x_start'],
+                        help='IARD-Lite diffusion target: noise predicts eps, x_start predicts residual')
+    parser.add_argument('--iard_sampler', type=str, default='dpm_solver', choices=['dpm_solver', 'ddim'],
+                        help='IARD-Lite sampler used at test time')
 
     # GCN
     parser.add_argument('--node_dim', type=int, default=10, help='each node embbed to dim dimentions')

@@ -1,9 +1,12 @@
-export CUDA_VISIBLE_DEVICES=0
+export CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-0}
 
 model_name=PatchTST
-seq_len=336
+seq_len=${SEQ_LEN:-96}
+pred_lens=${PRED_LENS:-"192"}
+train_epochs=${TRAIN_EPOCHS:-100}
+patience=${PATIENCE:-15}
 
-for pred_len in 96 192 336 720
+for pred_len in $pred_lens
 do
   python -u run.py \
     --task_name long_term_forecast \
@@ -33,8 +36,8 @@ do
     --patch_len 16 \
     --stride 8 \
     --batch_size 128 \
-    --train_epochs 100 \
-    --patience 20 \
+    --train_epochs $train_epochs \
+    --patience $patience \
     --learning_rate 0.0001 \
     --lradj TST \
     --pct_start 0.4 \
