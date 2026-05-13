@@ -86,4 +86,4 @@ do
 done
 
 uv --cache-dir /tmp/uv-cache run python tools/summarize_results.py \
-  --metrics mse mae crps crps_sum d3u_crps d3u_crps_sum
+  --metrics mse mae crps crps_sum

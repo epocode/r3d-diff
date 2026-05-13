@@ -12,7 +12,7 @@ import numpy as np
 
 
 BASE_METRICS = ["mae", "mse", "rmse", "mape", "mspe"]
-EXTRA_METRICS = ["crps", "crps_sum", "qice", "picp", "d3u_crps", "d3u_crps_sum"]
+EXTRA_METRICS = ["crps", "crps_sum", "qice", "picp"]
 DEFAULT_METRICS = ["mse", "mae"]
 DEFAULT_HORIZONS = [96, 192, 336, 720]
 DATASET_ORDER = [
@@ -406,7 +406,7 @@ def build_markdown(
         "",
         f"Generated from `{total_runs}` result folder(s), aggregated into `{len(summary_rows)}` setting group(s).",
         "",
-        "Metric order in `metrics.npy`: `mae, mse, rmse, mape, mspe`; optional probabilistic metrics are read after those if present: `crps, crps_sum, qice, picp, d3u_crps, d3u_crps_sum`.",
+        "Metric order in `metrics.npy`: `mae, mse, rmse, mape, mspe`; optional probabilistic metrics are read after those if present: `crps, crps_sum, qice, picp`. CRPS and CRPS-sum use the D3U quantile-loss normalization.",
         "",
         "Rows are grouped by dataset and prediction length. Best values are bold; second-best values are underlined.",
     ]
@@ -450,8 +450,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--metrics",
         nargs="+",
-        default=DEFAULT_METRICS + ["crps", "crps_sum", "d3u_crps", "d3u_crps_sum"],
-        help="Metrics to include if they exist. Default: mse mae crps crps_sum d3u_crps d3u_crps_sum.",
+        default=DEFAULT_METRICS + ["crps", "crps_sum"],
+        help="Metrics to include if they exist. Default: mse mae crps crps_sum.",
     )
     parser.add_argument("--precision", type=int, default=3, help="Decimal places in the paper-style table.")
     parser.add_argument(

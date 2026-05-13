@@ -41,8 +41,8 @@ class ProbabilisticMetricAccumulator:
         self.picp_count += true.size
 
         target_abs = float(np.sum(np.abs(true)))
-        sum_true = true.sum(axis=-1)
-        sum_samples = samples.sum(axis=-1)
+        sum_true = true.sum(axis=-1).sum(axis=-1)
+        sum_samples = samples.sum(axis=-1).sum(axis=-1)
         sum_target_abs = float(np.sum(np.abs(sum_true)))
         for quantile in self.crps_quantile_levels:
             forecast_q = np.quantile(samples, quantile, axis=1)
@@ -67,9 +67,7 @@ class ProbabilisticMetricAccumulator:
         observed = self.quantile_hits / self.quantile_count
         qice = float(np.mean(np.abs(observed - self.quantile_levels)))
         picp = self.picp_hits / self.picp_count
-        d3u_crps = crps
-        d3u_crps_sum = crps_sum
-        return crps, crps_sum, qice, picp, d3u_crps, d3u_crps_sum
+        return crps, crps_sum, qice, picp
 
 
 class Exp_Long_Term_Forecast(Exp_Basic):
@@ -326,7 +324,10 @@ class Exp_Long_Term_Forecast(Exp_Basic):
 
         self.model.eval()
         with torch.no_grad():
+            total_batches = len(test_loader)
             for i, (batch_x, batch_y, batch_x_mark, batch_y_mark) in enumerate(test_loader):
+                if i % 10 == 0:
+                    print(f'Testing: {i}/{total_batches}', flush=True)
                 batch_x = batch_x.float().to(self.device)
                 batch_y = batch_y.float().to(self.device)
 
@@ -450,14 +451,12 @@ class Exp_Long_Term_Forecast(Exp_Basic):
 
         metric_values = [mae, mse, rmse, mape, mspe]
         if prob_metrics is not None:
-            crps, crps_sum, qice, picp, d3u_crps, d3u_crps_sum = prob_metrics.compute()
-            metric_values.extend([crps, crps_sum, qice, picp, d3u_crps, d3u_crps_sum])
+            crps, crps_sum, qice, picp = prob_metrics.compute()
+            metric_values.extend([crps, crps_sum, qice, picp])
             if sample_preds is not None:
                 np.save(folder_path + 'samples.npy', sample_preds)
             print(
-                'crps:{}, crps_sum:{}, qice:{}, picp:{}, d3u_crps:{}, d3u_crps_sum:{}'.format(
-                    crps, crps_sum, qice, picp, d3u_crps, d3u_crps_sum
-                )
+                'crps:{}, crps_sum:{}, qice:{}, picp:{}'.format(crps, crps_sum, qice, picp)
             )
 
         np.save(folder_path + 'metrics.npy', np.array(metric_values))

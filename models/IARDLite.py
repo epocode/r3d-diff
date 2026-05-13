@@ -8,53 +8,76 @@ import torch.nn.functional as F
 from models.PatchTST import Model as PatchTST
 
 
-class DilatedResidualBlock(nn.Module):
-    def __init__(self, hidden, dilation):
+class TransformerDenoiserBlock(nn.Module):
+    """Transformer block with adaLN-Zero conditioning."""
+    def __init__(self, hidden, num_heads, mlp_ratio=4.0):
         super().__init__()
-        self.norm = nn.GroupNorm(1, hidden)
-        self.conv = nn.Conv1d(hidden, hidden, kernel_size=3, padding=dilation, dilation=dilation)
-        self.proj = nn.Conv1d(hidden, hidden, kernel_size=1)
+        self.norm1 = nn.LayerNorm(hidden, elementwise_affine=False, eps=1e-6)
+        self.attn = nn.MultiheadAttention(hidden, num_heads, batch_first=True)
+        self.norm2 = nn.LayerNorm(hidden, elementwise_affine=False, eps=1e-6)
+        self.mlp = nn.Sequential(
+            nn.Linear(hidden, int(hidden * mlp_ratio)),
+            nn.GELU(approximate="tanh"),
+            nn.Linear(int(hidden * mlp_ratio), hidden),
+        )
+        self.adaLN = nn.Sequential(
+            nn.SiLU(),
+            nn.Linear(hidden, 6 * hidden),
+        )
 
-    def forward(self, x, scale, shift):
-        residual = x
-        x = self.norm(x)
-        x = x * (1.0 + scale.unsqueeze(-1)) + shift.unsqueeze(-1)
-        x = F.gelu(x)
-        x = self.conv(x)
-        x = F.gelu(x)
-        x = self.proj(x)
-        return residual + x
+    def forward(self, x, c):
+        shift_msa, scale_msa, gate_msa, shift_mlp, scale_mlp, gate_mlp = self.adaLN(c).chunk(6, dim=-1)
+        h = self.norm1(x) * (1 + scale_msa.unsqueeze(1)) + shift_msa.unsqueeze(1)
+        h, _ = self.attn(h, h, h)
+        x = x + gate_msa.unsqueeze(1) * h
+        h = self.norm2(x) * (1 + scale_mlp.unsqueeze(1)) + shift_mlp.unsqueeze(1)
+        h = self.mlp(h)
+        x = x + gate_mlp.unsqueeze(1) * h
+        return x
 
 
 class ResidualDenoiser(nn.Module):
-    def __init__(self, channels, hidden, steps, context_channels, layers=6):
+    """Channel-independent Transformer denoiser. Operates on (B*C, pred_len, 1) per channel."""
+    def __init__(self, hidden, steps, cond_dim, layers=4, num_heads=4):
         super().__init__()
         self.hidden = hidden
-        dilations = [2 ** (index % 6) for index in range(layers)]
-        self.input_proj = nn.Conv1d(channels * 2 + context_channels, hidden, kernel_size=1)
+        # Input: noisy_residual (1) + mean_forecast (1) = 2 per time step
+        self.input_proj = nn.Linear(2, hidden)
+        # Condition: timestep + encoder condition
         self.time_embed = nn.Sequential(
             nn.Embedding(steps, hidden),
             nn.SiLU(),
-            nn.Linear(hidden, hidden * len(dilations) * 2),
+            nn.Linear(hidden, hidden),
         )
+        self.cond_proj = nn.Linear(cond_dim, hidden)
         self.blocks = nn.ModuleList(
-            [DilatedResidualBlock(hidden, dilation=dilation) for dilation in dilations]
+            [TransformerDenoiserBlock(hidden, num_heads) for _ in range(layers)]
         )
-        self.output_proj = nn.Sequential(
-            nn.GroupNorm(1, hidden),
-            nn.GELU(),
-            nn.Conv1d(hidden, channels, kernel_size=1),
-        )
+        self.output_norm = nn.LayerNorm(hidden, elementwise_affine=False, eps=1e-6)
+        self.output_proj = nn.Linear(hidden, 1)
+        self._init_weights()
 
-    def forward(self, noisy_residual, mean_forecast, history_context, t):
-        x = torch.cat([noisy_residual, mean_forecast, history_context], dim=-1)
-        x = self.input_proj(x.transpose(1, 2))
-        film = self.time_embed(t).view(t.shape[0], len(self.blocks), 2, self.hidden)
-        for index, block in enumerate(self.blocks):
-            scale = film[:, index, 0, :]
-            shift = film[:, index, 1, :]
-            x = block(x, scale, shift)
-        return self.output_proj(x).transpose(1, 2)
+    def _init_weights(self):
+        for block in self.blocks:
+            nn.init.constant_(block.adaLN[-1].weight, 0)
+            nn.init.constant_(block.adaLN[-1].bias, 0)
+        nn.init.constant_(self.output_proj.weight, 0)
+        nn.init.constant_(self.output_proj.bias, 0)
+
+    def forward(self, noisy_residual, mean_forecast, cond, t):
+        """
+        noisy_residual: (B*C, pred_len, 1)
+        mean_forecast:  (B*C, pred_len, 1)
+        cond:           (B*C, cond_dim) - pooled encoder condition per channel
+        t:              (B*C,)
+        """
+        x = torch.cat([noisy_residual, mean_forecast], dim=-1)  # (B*C, pred_len, 2)
+        x = self.input_proj(x)  # (B*C, pred_len, hidden)
+        c = self.time_embed(t) + self.cond_proj(cond)  # (B*C, hidden)
+        for block in self.blocks:
+            x = block(x, c)
+        x = self.output_norm(x)
+        return self.output_proj(x)  # (B*C, pred_len, 1)
 
 
 class Model(nn.Module):
@@ -64,6 +87,7 @@ class Model(nn.Module):
     def __init__(self, configs):
         super().__init__()
         self.pred_len = configs.pred_len
+        self.seq_len = configs.seq_len
         self.channels = configs.c_out
         self.steps = int(getattr(configs, "iard_steps", 20))
         self.sample_steps = int(getattr(configs, "iard_sample_steps", 10))
@@ -78,22 +102,30 @@ class Model(nn.Module):
         self.sampler = getattr(configs, "iard_sampler", "dpm_solver")
         if self.sampler not in {"dpm_solver", "ddim"}:
             raise ValueError("iard_sampler must be 'dpm_solver' or 'ddim'")
-        self.use_adaptive_schedule = bool(getattr(configs, "iard_adaptive_schedule", 1))
-        self.use_gate = bool(getattr(configs, "iard_gate", 1))
 
         self.backbone = PatchTST(configs)
         self._load_backbone_checkpoint(configs)
         if self.decoupled and self.freeze_backbone:
             for param in self.backbone.parameters():
                 param.requires_grad = False
-        hidden = int(getattr(configs, "iard_hidden", max(64, min(256, configs.d_model))))
-        denoiser_layers = int(getattr(configs, "iard_denoiser_layers", 6))
+
+        hidden = int(getattr(configs, "iard_hidden", 64))
+        denoiser_layers = int(getattr(configs, "iard_denoiser_layers", 3))
+
+        # Encoder condition: d_model pooled per channel -> cond_dim
+        cond_dim = hidden
+        self.cond_proj = nn.Sequential(
+            nn.Linear(configs.d_model, hidden),
+            nn.GELU(),
+            nn.Linear(hidden, cond_dim),
+        )
+
         self.denoiser = ResidualDenoiser(
-            self.channels,
-            hidden,
-            self.steps,
-            context_channels=self.channels * 5,
+            hidden=hidden,
+            steps=self.steps,
+            cond_dim=cond_dim,
             layers=denoiser_layers,
+            num_heads=max(4, hidden // 32),
         )
 
         self.schedule_mlp = nn.Sequential(
@@ -101,12 +133,6 @@ class Model(nn.Module):
             nn.GELU(),
             nn.Linear(hidden, self.steps),
             nn.Tanh(),
-        )
-        self.gate_net = nn.Sequential(
-            nn.Conv1d(self.channels * 2, hidden, kernel_size=3, padding=1),
-            nn.GELU(),
-            nn.Conv1d(hidden, self.channels, kernel_size=1),
-            nn.Sigmoid(),
         )
 
         beta_start = float(getattr(configs, "iard_beta_start", 1e-4))
@@ -117,28 +143,14 @@ class Model(nn.Module):
     def _auto_backbone_checkpoint(self, configs):
         data_id = "custom" if getattr(configs, "data", "") == "custom" else configs.data
         model_id = getattr(configs, "model_id", f"{configs.data}_{configs.seq_len}_{configs.pred_len}")
-        model_id = re.sub(r"_iard_(fixed|schedule|full).*?$", "", model_id)
+        model_id = re.sub(r"_iard.*$", "", model_id)
         setting = '{}_{}_{}_{}_ft{}_sl{}_ll{}_pl{}_dm{}_nh{}_el{}_dl{}_df{}_expand{}_dc{}_fc{}_eb{}_dt{}_{}_{}'.format(
             getattr(configs, "task_name", "long_term_forecast"),
-            model_id,
-            "PatchTST",
-            data_id,
-            configs.features,
-            configs.seq_len,
-            configs.label_len,
-            configs.pred_len,
-            configs.d_model,
-            configs.n_heads,
-            configs.e_layers,
-            configs.d_layers,
-            configs.d_ff,
-            configs.expand,
-            configs.d_conv,
-            configs.factor,
-            configs.embed,
-            configs.distil,
-            "Exp",
-            0,
+            model_id, "PatchTST", data_id, configs.features,
+            configs.seq_len, configs.label_len, configs.pred_len,
+            configs.d_model, configs.n_heads, configs.e_layers, configs.d_layers,
+            configs.d_ff, configs.expand, configs.d_conv, configs.factor,
+            configs.embed, configs.distil, "Exp", 0,
         )
         return os.path.join(getattr(configs, "checkpoints", "./checkpoints/"), setting, "checkpoint.pth")
 
@@ -154,7 +166,6 @@ class Model(nn.Module):
                     "IARD-Lite decoupled mode requires a pretrained PatchTST checkpoint. "
                     f"Tried: {checkpoint}. Pass --iard_backbone_checkpoint or run the matching PatchTST first."
                 )
-            print(f"Warning: IARD-Lite backbone checkpoint not found: {checkpoint}")
             return
         state = torch.load(checkpoint, map_location="cpu")
         if isinstance(state, dict) and "state_dict" in state:
@@ -162,10 +173,6 @@ class Model(nn.Module):
         state = {key.replace("module.", "", 1): value for key, value in state.items()}
         missing, unexpected = self.backbone.load_state_dict(state, strict=False)
         print(f"Loaded IARD-Lite PatchTST backbone from {checkpoint}")
-        if missing:
-            print(f"IARD-Lite backbone missing keys: {len(missing)}")
-        if unexpected:
-            print(f"IARD-Lite backbone unexpected keys: {len(unexpected)}")
 
     def train(self, mode=True):
         super().train(mode)
@@ -185,8 +192,6 @@ class Model(nn.Module):
 
     def _beta(self, x_enc):
         beta = self.base_beta.unsqueeze(0).expand(x_enc.shape[0], -1)
-        if not self.use_adaptive_schedule:
-            return beta
         delta = self.schedule_mlp(self._instance_stats(x_enc))
         beta = beta * torch.exp(0.5 * delta)
         return beta.clamp(1e-5, 0.2)
@@ -195,24 +200,35 @@ class Model(nn.Module):
         alpha_bar = torch.cumprod(1.0 - beta, dim=1)
         return alpha_bar.gather(1, t[:, None]).view(-1, 1, 1)
 
-    def _gate(self, x_enc, mean_forecast):
-        if not self.use_gate:
-            return torch.ones_like(mean_forecast)
-        vol = x_enc.std(dim=1, unbiased=False).unsqueeze(1).expand_as(mean_forecast)
-        gate_in = torch.cat([mean_forecast, vol], dim=-1).transpose(1, 2)
-        return self.gate_net(gate_in).transpose(1, 2)
+    def _backbone_encode(self, x_enc):
+        """Extract per-channel encoder features from frozen PatchTST backbone.
+        Returns: (B, C, d_model) - pooled encoder representation per channel.
+        """
+        ptb = self.backbone.model.model
+        z = x_enc.permute(0, 2, 1)  # (B, C, L)
+        if ptb.revin:
+            z = z.permute(0, 2, 1)
+            z = ptb.revin_layer(z, 'norm')
+            z = z.permute(0, 2, 1)
+        if ptb.padding_patch == 'end':
+            z = ptb.padding_patch_layer(z)
+        z = z.unfold(dimension=-1, size=ptb.patch_len, step=ptb.stride)
+        z = z.permute(0, 1, 3, 2)  # (B, C, patch_len, patch_num)
+        z = ptb.backbone(z)  # (B, C, d_model, patch_num)
+        # Pool over patches: (B, C, d_model)
+        z = z.mean(dim=-1)
+        return z
 
-    def _denoiser_context(self, x_enc, mean_forecast, gate):
-        hist_mean = x_enc.mean(dim=1, keepdim=True)
-        hist_std = x_enc.std(dim=1, keepdim=True, unbiased=False)
-        if x_enc.shape[1] > 1:
-            hist_diff = (x_enc[:, 1:, :] - x_enc[:, :-1, :]).abs().mean(dim=1, keepdim=True)
+    def _get_channel_cond(self, x_enc):
+        """Get per-channel condition vector: (B*C, cond_dim)."""
+        if self.decoupled and self.freeze_backbone:
+            with torch.no_grad():
+                enc_feat = self._backbone_encode(x_enc)  # (B, C, d_model)
         else:
-            hist_diff = torch.zeros_like(hist_mean)
-        hist_last = x_enc[:, -1:, :]
-        context = torch.cat([hist_mean, hist_std, hist_diff, hist_last], dim=-1)
-        context = context.expand(-1, mean_forecast.shape[1], -1)
-        return torch.cat([context, gate], dim=-1)
+            enc_feat = self._backbone_encode(x_enc)
+        B, C, _ = enc_feat.shape
+        enc_feat = enc_feat.reshape(B * C, -1)  # (B*C, d_model)
+        return self.cond_proj(enc_feat)  # (B*C, cond_dim)
 
     @staticmethod
     def _expand_time(value, dims):
@@ -226,41 +242,49 @@ class Model(nn.Module):
             mean_forecast = self.backbone(x_enc, x_mark_enc, x_dec, x_mark_dec)
         return mean_forecast[:, -self.pred_len:, :]
 
+    def _to_channel_independent(self, x):
+        """(B, pred_len, C) -> (B*C, pred_len, 1)"""
+        B, T, C = x.shape
+        return x.permute(0, 2, 1).reshape(B * C, T, 1)
+
+    def _from_channel_independent(self, x, B, C):
+        """(B*C, pred_len, 1) -> (B, pred_len, C)"""
+        return x.squeeze(-1).reshape(B, C, -1).permute(0, 2, 1)
+
     def forward(self, x_enc, x_mark_enc=None, x_dec=None, x_mark_dec=None, y=None, return_samples=False, num_samples=0):
         mean_forecast = self._mean_forecast(x_enc, x_mark_enc, x_dec, x_mark_dec)
 
         if y is None:
             if return_samples and num_samples > 0:
-                gate = self._gate(x_enc, mean_forecast)
                 beta = self._beta(x_enc)
-                history_context = self._denoiser_context(x_enc, mean_forecast, gate)
+                cond = self._get_channel_cond(x_enc)
                 samples = self._sample_from_distribution(
-                    mean_forecast,
-                    gate,
-                    beta,
-                    history_context,
-                    num_samples=num_samples,
+                    mean_forecast, beta, cond, num_samples=num_samples,
                 )
                 return {"pred": samples.mean(dim=1), "samples": samples, "mu": mean_forecast}
             return mean_forecast
 
         target = y[:, -self.pred_len:, :].to(mean_forecast.device)
-        residual_base = mean_forecast.detach() if self.detach_backbone else mean_forecast
-        residual = target - residual_base
+        residual = target - mean_forecast.detach()
+        B, T, C = residual.shape
 
-        batch = x_enc.shape[0]
-        t = torch.randint(0, self.steps, (batch,), device=x_enc.device)
+        t = torch.randint(0, self.steps, (B,), device=x_enc.device)
         eps = torch.randn_like(residual)
         beta = self._beta(x_enc)
         alpha_bar = self._alpha_bar(beta, t)
         noisy_residual = torch.sqrt(alpha_bar) * residual + torch.sqrt(1.0 - alpha_bar) * eps
-        gate = self._gate(x_enc, mean_forecast)
-        history_context = self._denoiser_context(x_enc, mean_forecast, gate)
-        denoised = self.denoiser(noisy_residual, mean_forecast, history_context, t)
+
+        # Channel-independent: (B*C, pred_len, 1)
+        noisy_ci = self._to_channel_independent(noisy_residual)
+        mean_ci = self._to_channel_independent(mean_forecast)
+        t_ci = t.repeat_interleave(C)  # (B*C,)
+        cond = self._get_channel_cond(x_enc)  # (B*C, cond_dim)
+
+        denoised_ci = self.denoiser(noisy_ci, mean_ci, cond, t_ci)  # (B*C, pred_len, 1)
+        denoised = self._from_channel_independent(denoised_ci, B, C)  # (B, pred_len, C)
 
         diff_target = eps if self.parameterization == "noise" else residual
-        diff_weight = 1.0 + gate if self.use_gate else 1.0
-        diff_loss = ((denoised - diff_target).pow(2) * diff_weight).mean()
+        diff_loss = (denoised - diff_target).pow(2).mean()
         det_loss = F.mse_loss(mean_forecast, target)
         loss = diff_loss if self.decoupled else det_loss + self.loss_weight * diff_loss
         return {
@@ -268,65 +292,52 @@ class Model(nn.Module):
             "loss": loss,
             "det_loss": det_loss.detach(),
             "diff_loss": diff_loss.detach(),
-            "gate": gate.detach(),
         }
 
     @torch.no_grad()
-    def sample(self, x_enc, x_mark_enc=None, x_dec=None, x_mark_dec=None, num_samples=20, sample_steps=None):
-        mean_forecast = self._mean_forecast(x_enc, x_mark_enc, x_dec, x_mark_dec)
-        gate = self._gate(x_enc, mean_forecast)
-        beta = self._beta(x_enc)
-        history_context = self._denoiser_context(x_enc, mean_forecast, gate)
-        return self._sample_from_distribution(mean_forecast, gate, beta, history_context, num_samples, sample_steps)
+    def _sample_from_distribution(self, mean_forecast, beta, cond, num_samples=20, sample_steps=None):
+        """Sample with channel-independent denoising."""
+        B, T, C = mean_forecast.shape
+        mean_ci = self._to_channel_independent(mean_forecast)  # (B*C, T, 1)
+        beta_ci = beta.repeat_interleave(C, dim=0)  # (B*C, steps)
 
-    @torch.no_grad()
-    def _sample_from_distribution(self, mean_forecast, gate, beta, history_context, num_samples=20, sample_steps=None):
-        batch_size = mean_forecast.shape[0]
         sample_chunks = []
         chunk_size = max(1, min(int(self.sample_chunk_size), int(num_samples)))
         for start in range(0, int(num_samples), chunk_size):
             current_samples = min(chunk_size, int(num_samples) - start)
-            expanded_mean = mean_forecast.repeat_interleave(current_samples, dim=0)
-            expanded_gate = gate.repeat_interleave(current_samples, dim=0)
-            expanded_beta = beta.repeat_interleave(current_samples, dim=0)
-            expanded_context = history_context.repeat_interleave(current_samples, dim=0)
-            expanded_batch = batch_size * current_samples
-            if self.sampler == "dpm_solver":
-                chunk = self._sample_dpm_solver(
-                    expanded_mean,
-                    expanded_gate,
-                    expanded_beta,
-                    expanded_context,
-                    expanded_batch,
-                    sample_steps,
-                )
-            else:
-                chunk = self._sample_ddim(
-                    expanded_mean,
-                    expanded_gate,
-                    expanded_beta,
-                    expanded_context,
-                    expanded_batch,
-                    sample_steps,
-                )
-            chunk = chunk.view(batch_size, current_samples, mean_forecast.shape[1], mean_forecast.shape[2])
-            sample_chunks.append(chunk)
-        return torch.cat(sample_chunks, dim=1)
+            # Expand for multiple samples: (B*C*S, T, 1)
+            exp_mean = mean_ci.repeat_interleave(current_samples, dim=0)
+            exp_beta = beta_ci.repeat_interleave(current_samples, dim=0)
+            exp_cond = cond.repeat_interleave(current_samples, dim=0)
+            exp_batch = B * C * current_samples
 
-    def _denoise(self, residual, mean_forecast, history_context, t):
-        return self.denoiser(residual, mean_forecast, history_context, t)
+            if self.sampler == "dpm_solver":
+                chunk_ci = self._sample_dpm_solver(exp_mean, exp_beta, exp_cond, exp_batch, sample_steps)
+            else:
+                chunk_ci = self._sample_ddim(exp_mean, exp_beta, exp_cond, exp_batch, sample_steps)
+            # (B*C*S, T, 1) -> (B, S, T, C)
+            chunk_ci = chunk_ci.squeeze(-1).reshape(B, C, current_samples, T).permute(0, 2, 3, 1)
+            sample_chunks.append(chunk_ci)
+        return torch.cat(sample_chunks, dim=1)  # (B, num_samples, T, C)
+
+    def _denoise_ci(self, residual, mean_ci, cond, t):
+        return self.denoiser(residual, mean_ci, cond, t)
+
+    def _alpha_bar_ci(self, beta, t):
+        alpha_bar = torch.cumprod(1.0 - beta, dim=1)
+        return alpha_bar.gather(1, t[:, None]).view(-1, 1, 1)
 
     @torch.no_grad()
-    def _sample_ddim(self, mean_forecast, gate, beta, history_context, batch_size, sample_steps=None):
+    def _sample_ddim(self, mean_ci, beta, cond, batch_size, sample_steps=None):
         steps = int(sample_steps or self.sample_steps)
-        step_ids = torch.linspace(self.steps - 1, 0, steps, device=mean_forecast.device).long().unique()
+        step_ids = torch.linspace(self.steps - 1, 0, steps, device=mean_ci.device).long().unique()
         step_ids = torch.sort(step_ids, descending=True).values
 
-        residual = torch.randn_like(mean_forecast)
+        residual = torch.randn_like(mean_ci)
         for index, t_scalar in enumerate(step_ids):
-            t = torch.full((batch_size,), int(t_scalar.item()), device=mean_forecast.device, dtype=torch.long)
-            alpha_bar = self._alpha_bar(beta, t)
-            denoised = self._denoise(residual, mean_forecast, history_context, t)
+            t = torch.full((batch_size,), int(t_scalar.item()), device=mean_ci.device, dtype=torch.long)
+            alpha_bar = self._alpha_bar_ci(beta, t)
+            denoised = self._denoise_ci(residual, mean_ci, cond, t)
             if self.parameterization == "noise":
                 pred_eps = denoised
                 pred_x0 = (residual - torch.sqrt(1.0 - alpha_bar) * pred_eps) / torch.sqrt(alpha_bar)
@@ -334,104 +345,85 @@ class Model(nn.Module):
                 pred_x0 = denoised
                 pred_eps = (residual - torch.sqrt(alpha_bar) * pred_x0) / torch.sqrt(1.0 - alpha_bar).clamp_min(1e-6)
             if index + 1 < len(step_ids):
-                prev_scalar = step_ids[index + 1]
-                prev_t = torch.full((batch_size,), int(prev_scalar.item()), device=mean_forecast.device, dtype=torch.long)
-                prev_alpha_bar = self._alpha_bar(beta, prev_t)
+                prev_t = torch.full((batch_size,), int(step_ids[index + 1].item()), device=mean_ci.device, dtype=torch.long)
+                prev_alpha_bar = self._alpha_bar_ci(beta, prev_t)
                 residual = torch.sqrt(prev_alpha_bar) * pred_x0 + torch.sqrt(1.0 - prev_alpha_bar) * pred_eps
             else:
                 residual = pred_x0
-        return mean_forecast + residual
+        return mean_ci + residual
 
-    def _alpha_sigma_lambda(self, alpha_bar, index):
+    def _alpha_sigma_lambda_ci(self, alpha_bar, index):
         alpha_bar_i = alpha_bar[:, index].clamp(1e-12, 1.0)
         alpha = torch.sqrt(alpha_bar_i)
         sigma = torch.sqrt((1.0 - alpha_bar_i).clamp_min(1e-12))
         lamb = torch.log(alpha) - torch.log(sigma)
         return alpha, sigma, lamb
 
-    def _dpm_model_value(self, residual, mean_forecast, history_context, index, alpha, sigma):
-        t = torch.full((residual.shape[0],), int(index), device=residual.device, dtype=torch.long)
-        output = self._denoise(residual, mean_forecast, history_context, t)
-        if self.parameterization == "x_start":
-            return output
-        return output
-
-    def _dpm_first_update(self, residual, model_s, alpha_bar, s_index, t_index):
-        dims = residual.dim()
-        alpha_t, sigma_t, lambda_t = self._alpha_sigma_lambda(alpha_bar, t_index)
-        _, sigma_s, lambda_s = self._alpha_sigma_lambda(alpha_bar, s_index)
-        h = lambda_t - lambda_s
-        if self.parameterization == "x_start":
-            phi_1 = torch.expm1(-h)
-            return (
-                self._expand_time(sigma_t / sigma_s, dims) * residual
-                - self._expand_time(alpha_t * phi_1, dims) * model_s
-            )
-        log_alpha_s = torch.log(torch.sqrt(alpha_bar[:, s_index].clamp(1e-12, 1.0)))
-        log_alpha_t = torch.log(alpha_t)
-        phi_1 = torch.expm1(h)
-        return (
-            self._expand_time(torch.exp(log_alpha_t - log_alpha_s), dims) * residual
-            - self._expand_time(sigma_t * phi_1, dims) * model_s
-        )
-
-    def _dpm_second_update(self, residual, model_prev_1, model_prev_0, alpha_bar, prev_1_index, prev_0_index, t_index):
-        dims = residual.dim()
-        alpha_t, sigma_t, lambda_t = self._alpha_sigma_lambda(alpha_bar, t_index)
-        _, sigma_prev_0, lambda_prev_0 = self._alpha_sigma_lambda(alpha_bar, prev_0_index)
-        _, _, lambda_prev_1 = self._alpha_sigma_lambda(alpha_bar, prev_1_index)
-        h_0 = lambda_prev_0 - lambda_prev_1
-        h = lambda_t - lambda_prev_0
-        r0 = h_0 / h.clamp_min(1e-12)
-        d1_0 = self._expand_time(1.0 / r0, dims) * (model_prev_0 - model_prev_1)
-        if self.parameterization == "x_start":
-            phi_1 = torch.exp(-h) - 1.0
-            return (
-                self._expand_time(sigma_t / sigma_prev_0, dims) * residual
-                - self._expand_time(alpha_t * phi_1, dims) * model_prev_0
-                - 0.5 * self._expand_time(alpha_t * phi_1, dims) * d1_0
-            )
-        log_alpha_prev_0 = torch.log(torch.sqrt(alpha_bar[:, prev_0_index].clamp(1e-12, 1.0)))
-        log_alpha_t = torch.log(alpha_t)
-        phi_1 = torch.exp(h) - 1.0
-        return (
-            self._expand_time(torch.exp(log_alpha_t - log_alpha_prev_0), dims) * residual
-            - self._expand_time(sigma_t * phi_1, dims) * model_prev_0
-            - 0.5 * self._expand_time(sigma_t * phi_1, dims) * d1_0
-        )
-
     @torch.no_grad()
-    def _sample_dpm_solver(self, mean_forecast, gate, beta, history_context, batch_size, sample_steps=None):
+    def _sample_dpm_solver(self, mean_ci, beta, cond, batch_size, sample_steps=None):
         steps = int(sample_steps or self.sample_steps)
         alpha_bar = torch.cumprod(1.0 - beta, dim=1)
-        step_ids = torch.linspace(self.steps - 1, 0, steps + 1, device=mean_forecast.device).long().unique()
+        step_ids = torch.linspace(self.steps - 1, 0, steps + 1, device=mean_ci.device).long().unique()
         step_ids = torch.sort(step_ids, descending=True).values
         if len(step_ids) < 2:
-            step_ids = torch.tensor([self.steps - 1, 0], device=mean_forecast.device, dtype=torch.long)
+            step_ids = torch.tensor([self.steps - 1, 0], device=mean_ci.device, dtype=torch.long)
 
-        residual = torch.randn_like(mean_forecast)
+        residual = torch.randn_like(mean_ci)
         model_prev = []
         index_prev = []
         for i in range(len(step_ids) - 1):
             s_index = int(step_ids[i].item())
             t_index = int(step_ids[i + 1].item())
-            alpha_s, sigma_s, _ = self._alpha_sigma_lambda(alpha_bar, s_index)
-            model_s = self._dpm_model_value(residual, mean_forecast, history_context, s_index, alpha_s, sigma_s)
+            t = torch.full((batch_size,), s_index, device=mean_ci.device, dtype=torch.long)
+            model_s = self._denoise_ci(residual, mean_ci, cond, t)
             model_prev.append(model_s)
             index_prev.append(s_index)
+
+            dims = residual.dim()
             if len(model_prev) == 1:
-                residual = self._dpm_first_update(residual, model_prev[-1], alpha_bar, s_index, t_index)
+                alpha_t, sigma_t, _ = self._alpha_sigma_lambda_ci(alpha_bar, t_index)
+                _, sigma_s, lambda_s = self._alpha_sigma_lambda_ci(alpha_bar, s_index)
+                _, _, lambda_t = self._alpha_sigma_lambda_ci(alpha_bar, t_index)
+                h = lambda_t - lambda_s
+                if self.parameterization == "x_start":
+                    phi_1 = torch.expm1(-h)
+                    residual = (
+                        self._expand_time(sigma_t / sigma_s, dims) * residual
+                        - self._expand_time(alpha_t * phi_1, dims) * model_prev[-1]
+                    )
+                else:
+                    log_alpha_s = torch.log(torch.sqrt(alpha_bar[:, s_index].clamp(1e-12)))
+                    log_alpha_t = torch.log(alpha_t)
+                    phi_1 = torch.expm1(h)
+                    residual = (
+                        self._expand_time(torch.exp(log_alpha_t - log_alpha_s), dims) * residual
+                        - self._expand_time(sigma_t * phi_1, dims) * model_prev[-1]
+                    )
             else:
-                residual = self._dpm_second_update(
-                    residual,
-                    model_prev[-2],
-                    model_prev[-1],
-                    alpha_bar,
-                    index_prev[-2],
-                    index_prev[-1],
-                    t_index,
-                )
+                alpha_t, sigma_t, lambda_t = self._alpha_sigma_lambda_ci(alpha_bar, t_index)
+                _, sigma_prev_0, lambda_prev_0 = self._alpha_sigma_lambda_ci(alpha_bar, index_prev[-1])
+                _, _, lambda_prev_1 = self._alpha_sigma_lambda_ci(alpha_bar, index_prev[-2])
+                h_0 = lambda_prev_0 - lambda_prev_1
+                h = lambda_t - lambda_prev_0
+                r0 = h_0 / h.clamp_min(1e-12)
+                d1_0 = self._expand_time(1.0 / r0, dims) * (model_prev[-1] - model_prev[-2])
+                if self.parameterization == "x_start":
+                    phi_1 = torch.exp(-h) - 1.0
+                    residual = (
+                        self._expand_time(sigma_t / sigma_prev_0, dims) * residual
+                        - self._expand_time(alpha_t * phi_1, dims) * model_prev[-1]
+                        - 0.5 * self._expand_time(alpha_t * phi_1, dims) * d1_0
+                    )
+                else:
+                    log_alpha_prev_0 = torch.log(torch.sqrt(alpha_bar[:, index_prev[-1]].clamp(1e-12)))
+                    log_alpha_t = torch.log(alpha_t)
+                    phi_1 = torch.exp(h) - 1.0
+                    residual = (
+                        self._expand_time(torch.exp(log_alpha_t - log_alpha_prev_0), dims) * residual
+                        - self._expand_time(sigma_t * phi_1, dims) * model_prev[-1]
+                        - 0.5 * self._expand_time(sigma_t * phi_1, dims) * d1_0
+                    )
             if len(model_prev) > 2:
                 model_prev = model_prev[-2:]
                 index_prev = index_prev[-2:]
-        return mean_forecast + residual
+        return mean_ci + residual
