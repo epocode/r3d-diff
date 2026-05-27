@@ -13,60 +13,120 @@ import numpy as np
 from utils.dtw_metric import dtw, accelerated_dtw
 from utils.augmentation import run_augmentation, run_augmentation_single
 
+import CRPS.CRPS as pscore
+
 warnings.filterwarnings('ignore')
 
 
+def _crps_per_sample(args):
+    """
+    CRPS computation for a single test sample (D3U protocol).
+    Uses the CRPS PyPI package (pscore), per-timestep per-channel, then mean.
+
+    args: tuple of (pred_samples, true)
+        pred_samples: (num_samples, pred_len, c_out)
+        true: (pred_len, c_out)
+
+    Returns: scalar CRPS (mean over channels, then mean over timesteps)
+    """
+    pred_samples, true = args
+    p_in = pred_samples.transpose(1, 0, 2)  # (pred_len, num_samples, c_out)
+    t_in = true
+    all_res = []
+    for ch in range(pred_samples.shape[-1]):
+        crps_per_step = np.zeros(len(t_in))
+        for t in range(len(t_in)):
+            res = pscore(p_in[t, :, ch], t_in[t, ch]).compute()
+            crps_per_step[t] = res[0]
+        all_res.append(crps_per_step)
+    return np.mean(np.array(all_res), axis=0).mean()
+
+
+def _quantile_loss(target, forecast, q):
+    return 2.0 * np.sum(np.abs((forecast - target) * ((target <= forecast) * 1.0 - q)))
+
+
 class ProbabilisticMetricAccumulator:
-    def __init__(self):
+    """
+    Probabilistic metric accumulator aligned with D3U (ICLR 2025) protocol.
+
+    CRPS: uses CRPS PyPI package (pscore), per-timestep per-channel, mean over all.
+    CRPS_SUM: quantile-based on channel-summed + time-summed scalars (same as D3U).
+    QICE / PICP: standard calibration metrics.
+    """
+
+    def __init__(self, num_workers=16):
         self.quantile_levels = np.arange(0.1, 1.0, 0.1)
-        self.crps_quantile_levels = np.arange(0.05, 1.0, 0.05)
-        self.crps_qloss_sum = 0.0
-        self.crps_abs_target_sum = 0.0
+        self.crps_sum_quantiles = np.arange(0.05, 1.0, 0.05)  # 19 quantiles
+        # CRPS (pscore)
+        self.crps_total = 0.0
+        self.crps_count = 0
+        # CRPS_SUM (quantile-based, D3U calc_quantile_CRPS_sum)
         self.crps_sum_qloss_sum = 0.0
         self.crps_sum_abs_target_sum = 0.0
+        # QICE
         self.quantile_hits = np.zeros(len(self.quantile_levels), dtype=np.float64)
         self.quantile_count = 0
+        # PICP
         self.picp_hits = 0.0
         self.picp_count = 0
+        self._num_workers = num_workers
 
     def update(self, samples, true):
+        """
+        samples: (batch, num_samples, pred_len, c_out)
+        true: (batch, pred_len, c_out)
+        """
+        batch_size = samples.shape[0]
+
+        # --- CRPS (pscore, parallelized) ---
+        import multiprocessing
+        pairs = [(samples[i], true[i]) for i in range(batch_size)]
+        num_workers = min(self._num_workers, batch_size)
+        if num_workers > 1:
+            try:
+                with multiprocessing.Pool(num_workers) as pool:
+                    crps_values = pool.map(_crps_per_sample, pairs)
+            except Exception:
+                crps_values = [_crps_per_sample(p) for p in pairs]
+        else:
+            crps_values = [_crps_per_sample(p) for p in pairs]
+        self.crps_total += sum(crps_values)
+        self.crps_count += batch_size
+
+        # --- CRPS_SUM (quantile-based, channel-sum then time-sum) ---
+        sum_true = true.sum(axis=-1).sum(axis=-1)  # (batch,)
+        sum_samples = samples.sum(axis=-1).sum(axis=-1)  # (batch, num_samples)
+        sum_target_abs = float(np.sum(np.abs(sum_true)))
+        for q in self.crps_sum_quantiles:
+            q_pred = np.quantile(sum_samples, q, axis=1)  # (batch,)
+            qloss = _quantile_loss(sum_true, q_pred, q)
+            self.crps_sum_qloss_sum += float(qloss)
+        self.crps_sum_abs_target_sum += sum_target_abs
+
+        # --- QICE ---
         for index, quantile in enumerate(self.quantile_levels):
             forecast_q = np.quantile(samples, quantile, axis=1)
             self.quantile_hits[index] += float(np.sum(true <= forecast_q))
         self.quantile_count += true.size
 
+        # --- PICP (90% interval) ---
         lower = np.quantile(samples, 0.05, axis=1)
         upper = np.quantile(samples, 0.95, axis=1)
         self.picp_hits += float(np.sum((true >= lower) & (true <= upper)))
         self.picp_count += true.size
 
-        target_abs = float(np.sum(np.abs(true)))
-        sum_true = true.sum(axis=-1).sum(axis=-1)
-        sum_samples = samples.sum(axis=-1).sum(axis=-1)
-        sum_target_abs = float(np.sum(np.abs(sum_true)))
-        for quantile in self.crps_quantile_levels:
-            forecast_q = np.quantile(samples, quantile, axis=1)
-            qloss = 2.0 * np.sum(np.abs((forecast_q - true) * ((true <= forecast_q).astype(float) - quantile)))
-            self.crps_qloss_sum += float(qloss)
-
-            sum_forecast_q = np.quantile(sum_samples, quantile, axis=1)
-            sum_qloss = 2.0 * np.sum(
-                np.abs((sum_forecast_q - sum_true) * ((sum_true <= sum_forecast_q).astype(float) - quantile))
-            )
-            self.crps_sum_qloss_sum += float(sum_qloss)
-        self.crps_abs_target_sum += target_abs
-        self.crps_sum_abs_target_sum += sum_target_abs
-
     def compute(self):
-        crps = self.crps_qloss_sum / max(self.crps_abs_target_sum, 1e-12) / len(self.crps_quantile_levels)
+        crps = self.crps_total / max(self.crps_count, 1)
         crps_sum = (
             self.crps_sum_qloss_sum
             / max(self.crps_sum_abs_target_sum, 1e-12)
-            / len(self.crps_quantile_levels)
+            / len(self.crps_sum_quantiles)
         )
-        observed = self.quantile_hits / self.quantile_count
+        observed = self.quantile_hits / max(self.quantile_count, 1)
         qice = float(np.mean(np.abs(observed - self.quantile_levels)))
-        picp = self.picp_hits / self.picp_count
+        picp = self.picp_hits / max(self.picp_count, 1)
+
         return crps, crps_sum, qice, picp
 
 
@@ -263,12 +323,15 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                 if self.args.use_amp:
                     scaler.scale(loss_for_backward).backward()
                     if should_step:
+                        scaler.unscale_(model_optim)
+                        torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
                         scaler.step(model_optim)
                         scaler.update()
                         model_optim.zero_grad()
                 else:
                     loss_for_backward.backward()
                     if should_step:
+                        torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
                         model_optim.step()
                         model_optim.zero_grad()
 
@@ -448,6 +511,11 @@ class Exp_Long_Term_Forecast(Exp_Basic):
 
         mae, mse, rmse, mape, mspe = metric(preds, trues)
         print('mse:{}, mae:{}, dtw:{}'.format(mse, mae, dtw))
+
+        # Also report sample_mean metrics (D3U protocol: MSE/MAE on sample mean)
+        if sample_means is not None:
+            sm_mae, sm_mse, sm_rmse, sm_mape, sm_mspe = metric(sample_means, trues)
+            print('sample_mean mse:{}, mae:{}'.format(sm_mse, sm_mae))
 
         metric_values = [mae, mse, rmse, mape, mspe]
         if prob_metrics is not None:

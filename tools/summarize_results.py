@@ -13,7 +13,7 @@ import numpy as np
 
 BASE_METRICS = ["mae", "mse", "rmse", "mape", "mspe"]
 EXTRA_METRICS = ["crps", "crps_sum", "qice", "picp"]
-DEFAULT_METRICS = ["mse", "mae"]
+DEFAULT_METRICS = ["mse", "mae", "crps", "crps_sum"]
 DEFAULT_HORIZONS = [96, 192, 336, 720]
 DATASET_ORDER = [
     "Weather",
@@ -406,7 +406,7 @@ def build_markdown(
         "",
         f"Generated from `{total_runs}` result folder(s), aggregated into `{len(summary_rows)}` setting group(s).",
         "",
-        "Metric order in `metrics.npy`: `mae, mse, rmse, mape, mspe`; optional probabilistic metrics are read after those if present: `crps, crps_sum, qice, picp`. CRPS and CRPS-sum use the D3U quantile-loss normalization.",
+        "Metric order in `metrics.npy`: `mae, mse, rmse, mape, mspe`; optional probabilistic metrics are read after those if present: `crps, crps_sum, qice, picp`. CRPS uses the CRPS PyPI package (same as D3U paper); CRPS_SUM uses quantile-loss normalization.",
         "",
         "Rows are grouped by dataset and prediction length. Best values are bold; second-best values are underlined.",
     ]

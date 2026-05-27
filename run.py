@@ -171,11 +171,14 @@ if __name__ == '__main__':
                         help='number of IARD-Lite probabilistic samples to draw in parallel during test')
     parser.add_argument('--iard_save_samples', type=int, default=0, help='save full IARD-Lite sample tensor during test')
     parser.add_argument('--iard_hidden', type=int, default=128, help='hidden width of the IARD-Lite residual denoiser')
-    parser.add_argument('--iard_denoiser_layers', type=int, default=6,
-                        help='number of dilated residual blocks in the IARD-Lite residual denoiser')
+    parser.add_argument('--iard_denoiser_layers', type=int, default=1,
+                        help='number of Transformer blocks in the IARD-Lite residual denoiser')
+    parser.add_argument('--iard_denoiser_heads', type=int, default=8, help='number of attention heads in IARD-Lite denoiser')
+    parser.add_argument('--iard_patch_size', type=int, default=16, help='patch size for IARD-Lite denoiser input')
+    parser.add_argument('--iard_stride', type=int, default=8, help='stride for IARD-Lite denoiser patch embedding')
     parser.add_argument('--iard_diff_weight', type=float, default=0.1, help='weight for IARD-Lite residual diffusion loss')
     parser.add_argument('--iard_beta_start', type=float, default=1e-4, help='IARD-Lite base schedule beta start')
-    parser.add_argument('--iard_beta_end', type=float, default=2e-2, help='IARD-Lite base schedule beta end')
+    parser.add_argument('--iard_beta_end', type=float, default=0.1, help='IARD-Lite base schedule beta end')
     parser.add_argument('--iard_adaptive_schedule', type=int, default=1, help='use instance-adaptive schedule in IARD-Lite')
     parser.add_argument('--iard_gate', type=int, default=1, help='use local residual gate in IARD-Lite')
     parser.add_argument('--iard_detach_backbone', type=int, default=0, help='detach PatchTST mean forecast in residual diffusion loss')
@@ -189,6 +192,25 @@ if __name__ == '__main__':
                         help='IARD-Lite diffusion target: noise predicts eps, x_start predicts residual')
     parser.add_argument('--iard_sampler', type=str, default='dpm_solver', choices=['dpm_solver', 'ddim'],
                         help='IARD-Lite sampler used at test time')
+
+    # FreqBridge
+    parser.add_argument('--fb_diffusion_steps', type=int, default=100, help='FreqBridge diffusion steps')
+    parser.add_argument('--fb_sample_steps', type=int, default=20, help='FreqBridge reverse sampling steps')
+    parser.add_argument('--fb_d_model', type=int, default=128, help='FreqBridge model dimension')
+    parser.add_argument('--fb_n_heads', type=int, default=8, help='FreqBridge attention heads')
+    parser.add_argument('--fb_enc_layers', type=int, default=2, help='FreqBridge history encoder layers')
+    parser.add_argument('--fb_dec_layers', type=int, default=4, help='FreqBridge denoiser layers')
+    parser.add_argument('--fb_freq_patch_size', type=int, default=4, help='FreqBridge frequency patch size')
+    parser.add_argument('--fb_lambda_time', type=float, default=1.0, help='FreqBridge time domain loss weight')
+    parser.add_argument('--fb_lambda_freq', type=float, default=1.0, help='FreqBridge freq domain loss weight')
+    parser.add_argument('--fb_lambda_det', type=float, default=1.0, help='FreqBridge deterministic loss weight')
+    parser.add_argument('--fb_lambda_diff', type=float, default=0.5, help='FreqBridge diffusion loss weight')
+    parser.add_argument('--fb_no_chan_attn', type=int, default=0, help='FreqBridge: disable channel attention (ablation)')
+    parser.add_argument('--fb_iso_schedule', type=int, default=0, help='FreqBridge: use isotropic schedule (ablation)')
+    parser.add_argument('--fb_no_bridge', type=int, default=0, help='FreqBridge: no bridge, start from pure noise (ablation)')
+    parser.add_argument('--fb_decoupled', type=int, default=1, help='FreqBridge: use pretrained PatchTST backbone (decoupled)')
+    parser.add_argument('--fb_freeze_backbone', type=int, default=1, help='FreqBridge: freeze PatchTST backbone')
+    parser.add_argument('--fb_backbone_checkpoint', type=str, default='', help='FreqBridge: path to PatchTST checkpoint')
 
     # GCN
     parser.add_argument('--node_dim', type=int, default=10, help='each node embbed to dim dimentions')

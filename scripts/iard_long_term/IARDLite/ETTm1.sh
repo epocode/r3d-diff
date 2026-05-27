@@ -9,11 +9,11 @@ iard_steps=${IARD_STEPS:-100}
 iard_sample_steps=${IARD_SAMPLE_STEPS:-20}
 iard_num_samples=${IARD_NUM_SAMPLES:-100}
 iard_sample_chunk_size=${IARD_SAMPLE_CHUNK_SIZE:-10}
-iard_denoiser_layers=${IARD_DENOISER_LAYERS:-6}
+iard_denoiser_layers=${IARD_DENOISER_LAYERS:-1}
 
 python -u run.py \
   --task_name long_term_forecast \
-  --is_training 0 \
+  --is_training 1 \
   --root_path ./dataset/ETT-small/ \
   --data_path ETTm1.csv \
   --model_id ETTm1_${seq_len}_${pred_len}_iard \
@@ -38,7 +38,7 @@ python -u run.py \
   --head_dropout 0 \
   --patch_len 16 \
   --stride 8 \
-  --batch_size 32 \
+  --batch_size 128 \
   --train_epochs $train_epochs \
   --patience $patience \
   --learning_rate 0.0001 \
@@ -58,4 +58,4 @@ python -u run.py \
   --itr 1
 
 uv --cache-dir /tmp/uv-cache run python tools/summarize_results.py \
-  --metrics mse mae crps crps_sum d3u_crps d3u_crps_sum
+  --metrics mse mae crps crps_sum qice picp
