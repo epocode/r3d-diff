@@ -16,7 +16,7 @@ sample_chunk_size=${FB_SAMPLE_CHUNK_SIZE:-10}
 
 python -u run.py \
   --task_name long_term_forecast \
-  --is_training 1 \
+  --is_training 0 \
   --root_path ./dataset/ETT-small/ \
   --data_path ETTm1.csv \
   --model_id ETTm1_${seq_len}_${pred_len}_freqbridge \

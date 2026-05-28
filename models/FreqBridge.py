@@ -493,15 +493,15 @@ class Model(nn.Module):
         # Condition from backbone prediction
         cond = self.cond_proj(mu_ci.detach())  # (B*C, d_model)
 
-        # Sample timestep and noise
-        t = torch.randint(0, self.diffusion_steps, (B * C,), device=x_enc.device)
+        # Fix 1: sample one timestep per batch item (not per channel) so all
+        # channels share the same noise level — required for coherent channel attention.
+        t = torch.randint(0, self.diffusion_steps, (B,), device=x_enc.device).repeat_interleave(C)
         noise = torch.randn_like(res_freq)
         noisy_res = self._q_sample(res_freq, t, noise)
 
-        # Predict NOISE (eps-prediction parameterization)
+        # Predict noise (eps-prediction parameterization)
         eps_pred = self.denoiser(noisy_res, mu_freq, t, cond, B, C)
 
-        # Diffusion loss: predict the noise that was added
         # min-SNR-gamma weighting for balanced training across timesteps
         snr = self.alphas_cumprod[t] / (1.0 - self.alphas_cumprod[t]).clamp(min=1e-8)
         gamma = 5.0
@@ -509,10 +509,14 @@ class Model(nn.Module):
         weight = weight[:, None, None]  # broadcast over (n_freq, 2)
         diff_loss = (weight * (eps_pred - noise).pow(2)).mean()
 
+        # Fix 2: bias regularization — penalize systematic mean offset in denoiser output,
+        # which would cause sample distributions to drift from the backbone prediction.
+        bias_loss = eps_pred.mean().pow(2)
+
         # Deterministic loss (time domain)
         det_loss = F.mse_loss(mu_ci, target_ci)
 
-        loss = self.lambda_det * det_loss + self.lambda_diff * diff_loss
+        loss = self.lambda_det * det_loss + self.lambda_diff * diff_loss + 0.1 * bias_loss
 
         return {
             "pred": mu_out,
@@ -527,16 +531,18 @@ class Model(nn.Module):
 
     @torch.no_grad()
     def _sample(self, mu_ci, num_samples, B, C):
-        """Generate samples via DDIM with noise (eps) prediction.
-        
-        With eps-prediction, the denoiser output is bounded (~standard Gaussian),
-        making multi-step DDIM sampling stable even from t=T.
+        """Generate samples via DDIM with eps prediction (consistent with training).
+
+        The denoiser is trained to predict noise eps, so sampling must interpret
+        its output as eps. Switching parameterization without retraining invalidates
+        the model weights and causes severe CRPS degradation.
+
+        Mean correction is applied post-sampling to remove systematic bias.
         """
         device = mu_ci.device
         mu_freq = self._to_freq(mu_ci)  # (B*C, n_freq, 2)
         cond = self.cond_proj(mu_ci)  # (B*C, d_model)
 
-        # Number of DDIM steps
         n_steps = min(self.sample_steps, self.diffusion_steps)
 
         all_samples = []
@@ -550,7 +556,7 @@ class Model(nn.Module):
             exp_cond = cond.repeat_interleave(current_n, dim=0)
             exp_mu_ci = mu_ci.repeat_interleave(current_n, dim=0)
 
-            # Start from pure noise at t=T
+            # Independent noise per channel — consistent with training.
             x_t = torch.randn(exp_BC, self.n_freq, 2, device=device)
 
             # DDIM timestep schedule (uniform, descending)
@@ -558,44 +564,33 @@ class Model(nn.Module):
             step_ids = step_ids.long().unique()
             step_ids = torch.sort(step_ids, descending=True).values
 
-            # DDIM eta: 0.0 = deterministic (stable), diversity from different start noise
-            eta = 0.3  # small stochasticity for calibrated diversity
+            eta = 0.3
 
             for i in range(len(step_ids) - 1):
                 t_cur = step_ids[i].item()
                 t_next = step_ids[i + 1].item()
                 t_batch = torch.full((exp_BC,), t_cur, device=device, dtype=torch.long)
 
-                # Predict noise
+                # Predict noise (eps parameterization — matches training objective)
                 eps_pred = self.denoiser(x_t, exp_mu_freq, t_batch, exp_cond, B * current_n, C)
 
-                # Recover x0 from noise prediction
-                alpha_t = self.alphas_cumprod[t_cur]
-                alpha_next = self.alphas_cumprod[t_next]
+                alpha_t = float(self.alphas_cumprod[t_cur])
+                alpha_next = float(self.alphas_cumprod[t_next])
                 sqrt_alpha_t = math.sqrt(alpha_t)
                 sqrt_one_minus_alpha_t = math.sqrt(1.0 - alpha_t)
 
                 # x0 = (x_t - sqrt(1-alpha_t) * eps) / sqrt(alpha_t)
                 x0_pred = (x_t - sqrt_one_minus_alpha_t * eps_pred) / max(sqrt_alpha_t, 1e-8)
-                # Clamp to prevent divergence from inaccurate predictions at high t
-                x0_pred = x0_pred.clamp(-4.0, 4.0)
+                x0_pred = x0_pred.clamp(-6.0, 6.0)
 
                 if t_next == 0:
-                    # Last step: use x0 directly
                     x_t = x0_pred
                 else:
-                    # DDIM step with small stochasticity
                     sqrt_alpha_next = math.sqrt(alpha_next)
-
-                    # Variance for stochastic DDIM
                     sigma_t = eta * math.sqrt(
                         max((1.0 - alpha_next) / max(1.0 - alpha_t, 1e-8) * (1.0 - alpha_t / alpha_next), 0)
                     )
-
-                    # Direction coefficient
                     dir_coeff = math.sqrt(max(1.0 - alpha_next - sigma_t**2, 0.0))
-
-                    # DDIM step: x_{t-1} = sqrt(alpha_{t-1}) * x0 + dir * eps + sigma * z
                     x_t = sqrt_alpha_next * x0_pred + dir_coeff * eps_pred + sigma_t * torch.randn_like(x_t)
 
             # Convert residual back to time domain and add mu
@@ -608,6 +603,12 @@ class Model(nn.Module):
             all_samples.append(pred_time)
 
         samples = torch.cat(all_samples, dim=1)  # (B, num_samples, pred_len, C)
+
+        # Mean correction: force sample mean = backbone prediction.
+        # Eliminates systematic denoiser bias without changing sample diversity.
+        mu_norm = mu_ci.reshape(B, C, self.pred_len).permute(0, 2, 1).unsqueeze(1)  # (B,1,pred_len,C)
+        sample_center = samples.mean(dim=1, keepdim=True)
+        samples = samples - sample_center + mu_norm
 
         # Denormalize
         samples = samples * self.revin._stdev.unsqueeze(1) + self.revin._mean.unsqueeze(1)
