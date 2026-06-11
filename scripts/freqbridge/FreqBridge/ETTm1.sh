@@ -1,6 +1,6 @@
 #!/bin/bash
-# FreqBridge main experiment: ETTm1, seq_len=96, pred_len=192
-# v3: min-SNR weighting + T=50 + higher lr + single-step sampling at t=50
+# FreqBridge/D3U clone: ETTm1, seq_len=96, pred_len=192
+# Architecture: frozen PatchTST + time-domain PatchDN (D3U exact)
 
 export CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-0}
 
@@ -8,15 +8,15 @@ model_name=FreqBridge
 seq_len=96
 pred_len=192
 train_epochs=${TRAIN_EPOCHS:-100}
-patience=${PATIENCE:-20}
-fb_diffusion_steps=${FB_DIFFUSION_STEPS:-50}
-fb_sample_steps=${FB_SAMPLE_STEPS:-50}
+patience=${PATIENCE:-15}
+fb_diffusion_steps=${FB_DIFFUSION_STEPS:-100}
+fb_sample_steps=${FB_SAMPLE_STEPS:-20}
 num_samples=${FB_NUM_SAMPLES:-100}
 sample_chunk_size=${FB_SAMPLE_CHUNK_SIZE:-10}
 
 python -u run.py \
   --task_name long_term_forecast \
-  --is_training 0 \
+  --is_training 1 \
   --root_path ./dataset/ETT-small/ \
   --data_path ETTm1.csv \
   --model_id ETTm1_${seq_len}_${pred_len}_freqbridge \
@@ -44,17 +44,15 @@ python -u run.py \
   --batch_size 128 \
   --train_epochs $train_epochs \
   --patience $patience \
-  --learning_rate 0.0003 \
+  --learning_rate 0.0001 \
   --lradj type1 \
   --fb_diffusion_steps $fb_diffusion_steps \
   --fb_sample_steps $fb_sample_steps \
   --fb_d_model 128 \
   --fb_n_heads 8 \
   --fb_enc_layers 2 \
-  --fb_dec_layers 4 \
-  --fb_freq_patch_size 4 \
-  --fb_lambda_det 0.0 \
-  --fb_lambda_diff 1.0 \
+  --fb_beta_start 0.0001 \
+  --fb_beta_end 0.1 \
   --fb_decoupled 1 \
   --fb_freeze_backbone 1 \
   --iard_num_samples $num_samples \
