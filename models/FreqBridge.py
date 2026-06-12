@@ -249,6 +249,15 @@ class Model(nn.Module):
         self.sample_steps = int(getattr(configs, 'fb_sample_steps',    20))
         self.num_samples_default  = int(getattr(configs, 'iard_num_samples',       100))
         self.sample_chunk_size    = int(getattr(configs, 'iard_sample_chunk_size',  10))
+        self.parameterization = str(getattr(configs, 'fb_parameterization', 'noise')).lower()
+        if self.parameterization not in {'noise', 'x_start'}:
+            raise ValueError(f'Unsupported fb_parameterization: {self.parameterization}')
+        self.sample_mean_correction = bool(int(getattr(configs, 'fb_sample_mean_correction', 0)))
+        self.x0_clamp = float(getattr(configs, 'fb_x0_clamp', 0.0))
+        self.sample_residual_scale = float(getattr(configs, 'fb_sample_residual_scale', 1.0))
+        self.sampler = str(getattr(configs, 'fb_sampler', 'ddim')).lower()
+        if self.sampler not in {'ddim', 'dpm_solver'}:
+            raise ValueError(f'Unsupported fb_sampler: {self.sampler}')
 
         beta_start = float(getattr(configs, 'fb_beta_start', 1e-4))
         beta_end   = float(getattr(configs, 'fb_beta_end',   0.1))
@@ -347,6 +356,10 @@ class Model(nn.Module):
         return (_extract(self.sqrt_recip_alphas_cumprod,  t, y_t) * y_t -
                 _extract(self.sqrt_recipm1_alphas_cumprod, t, y_t) * eps)
 
+    def _predict_eps_from_x0(self, y_t, t, x0):
+        return ((_extract(self.sqrt_recip_alphas_cumprod, t, y_t) * y_t - x0) /
+                _extract(self.sqrt_recipm1_alphas_cumprod, t, y_t).clamp_min(1e-12))
+
     # ------------------------------------------------------------------
     # Forward  (training + inference)
     # ------------------------------------------------------------------
@@ -385,11 +398,9 @@ class Model(nn.Module):
         noise = torch.randn_like(y_0)
         y_t   = self._q_sample(y_0, t, noise)
 
-        # Eps prediction: 目标是噪声（始终是标准高斯，不受 t 影响，训练稳定）
-        # 条件信号较弱时比 x_start 更稳定
-        eps_pred = self.denoiser(y_t, t, y_T_mean.detach())   # (B, pred_len, C)
-
-        diff_loss = F.mse_loss(eps_pred, noise)
+        model_out = self.denoiser(y_t, t, y_T_mean.detach())   # (B, pred_len, C)
+        target = noise if self.parameterization == 'noise' else y_0
+        diff_loss = F.mse_loss(model_out, target)
 
         return {
             'pred':      y_T_mean_denorm,
@@ -397,6 +408,65 @@ class Model(nn.Module):
             'det_loss':  torch.tensor(0.0),
             'diff_loss': diff_loss.detach(),
         }
+
+    def _postprocess_samples_norm(self, y_t, y_mean_tile, y_T_mean, B, n):
+        samples_norm = y_t + y_mean_tile
+        samples_norm = samples_norm.reshape(B, n, self.pred_len, self.channels)
+        y_mean = y_T_mean.unsqueeze(1)
+        if self.sample_mean_correction:
+            sample_mean = samples_norm.mean(dim=1, keepdim=True)
+            samples_norm = samples_norm - sample_mean + y_mean
+        if self.sample_residual_scale != 1.0:
+            samples_norm = y_mean + self.sample_residual_scale * (samples_norm - y_mean)
+        return samples_norm
+
+    @torch.no_grad()
+    def _sample_dpm_solver(self, y_T_mean, num_samples, B):
+        device = y_T_mean.device
+        C = self.channels
+        from models.samplers.dpm_solver import NoiseScheduleVP, model_wrapper, DPM_Solver
+
+        ns = NoiseScheduleVP('discrete', alphas_cumprod=self.alphas_cumprod.to(device))
+        all_samples = []
+        chunk = max(1, min(self.sample_chunk_size, num_samples))
+
+        for start in range(0, num_samples, chunk):
+            n = min(chunk, num_samples - start)
+            y_mean_tile = y_T_mean.repeat_interleave(n, dim=0)
+            x_init = torch.randn(B * n, self.pred_len, C, device=device)
+
+            def residual_model(x, t, cond):
+                return self.denoiser(x, t, cond)
+
+            model_fn = model_wrapper(
+                residual_model,
+                ns,
+                model_type=self.parameterization,
+                guidance_type='classifier-free',
+                condition=y_mean_tile,
+                unconditional_condition=None,
+                guidance_scale=1.0,
+            )
+            solver = DPM_Solver(
+                model_fn,
+                ns,
+                predict_x0=(self.parameterization == 'x_start'),
+                thresholding=False,
+            )
+            y_t = solver.sample(
+                x_init,
+                steps=self.sample_steps,
+                skip_type='time_uniform',
+                method='multistep',
+                order=2,
+                lower_order_final=True,
+            )
+            samples_norm = self._postprocess_samples_norm(y_t, y_mean_tile, y_T_mean, B, n)
+            samples = (samples_norm * self.revin._stdev.unsqueeze(1)
+                       + self.revin._mean.unsqueeze(1))
+            all_samples.append(samples)
+
+        return torch.cat(all_samples, dim=1)
 
     # ------------------------------------------------------------------
     # DDIM sampling  (x_start, eta=0 — D3U equivalent)
@@ -408,16 +478,17 @@ class Model(nn.Module):
         y_T_mean: (B, pred_len, C)  normalized backbone prediction.
         Returns:  (B, num_samples, pred_len, C)  denormalized samples.
         """
+        if self.sampler == 'dpm_solver':
+            return self._sample_dpm_solver(y_T_mean, num_samples, B)
+
         device = y_T_mean.device
         C      = self.channels
 
-        # DDIM step indices, descending: unique(sorted=True) then flip
-        # NOTE: torch.unique(sorted=False) still sorts ascending on CPU and GPU,
-        # so we must sort ascending first and then flip to get descending order.
-        steps = torch.unique(
-            torch.linspace(0, self.T - 1, self.sample_steps + 1, device=device).long(),
-            sorted=True,
-        ).flip(0)
+        # D3U/DDIM time pairs: [(T-1, ...), ..., (0, -1)].
+        # The final 0 -> -1 pair is important: it performs the last x0 projection.
+        steps = list(reversed(torch.linspace(-1, self.T - 1,
+                                             steps=self.sample_steps + 1,
+                                             device=device).long().tolist()))
 
         all_samples = []
         chunk = max(1, min(self.sample_chunk_size, num_samples))
@@ -437,15 +508,19 @@ class Model(nn.Module):
                 t_next = int(steps[i + 1])
                 t_batch_all.fill_(t_cur)
 
-                # Denoiser predicts noise (eps)
-                eps_pred = self.denoiser(y_t, t_batch_all, y_mean_tile)
-                # Recover x0 from eps
-                x0_pred = self._predict_x0_from_eps(y_t, t_batch_all, eps_pred)
-                x0_pred = x0_pred.clamp(-4.0, 4.0)  # 防数值不稳定
+                model_out = self.denoiser(y_t, t_batch_all, y_mean_tile)
+                if self.parameterization == 'noise':
+                    eps_pred = model_out
+                    x0_pred = self._predict_x0_from_eps(y_t, t_batch_all, eps_pred)
+                else:
+                    x0_pred = model_out
+                    eps_pred = self._predict_eps_from_x0(y_t, t_batch_all, x0_pred)
+                if self.x0_clamp > 0:
+                    x0_pred = x0_pred.clamp(-self.x0_clamp, self.x0_clamp)
 
-                if i == len(steps) - 2:
+                if t_next < 0:
                     y_t = x0_pred
-                    break
+                    continue
 
                 # DDIM update  (eta=0, D3U fast_sample 等价)
                 ac_t    = float(self.alphas_cumprod[t_cur])
@@ -456,10 +531,12 @@ class Model(nn.Module):
             samples_norm = y_t + y_mean_tile                    # (B*n, pred_len, C)
             samples_norm = samples_norm.reshape(B, n, self.pred_len, C)
 
-            # Mean correction: force sample mean = backbone prediction
-            # This eliminates systematic denoiser bias without changing spread.
-            sample_mean = samples_norm.mean(dim=1, keepdim=True)          # (B,1,pred_len,C)
-            samples_norm = samples_norm - sample_mean + y_T_mean.unsqueeze(1)
+            y_mean = y_T_mean.unsqueeze(1)
+            if self.sample_mean_correction:
+                sample_mean = samples_norm.mean(dim=1, keepdim=True)      # (B,1,pred_len,C)
+                samples_norm = samples_norm - sample_mean + y_mean
+            if self.sample_residual_scale != 1.0:
+                samples_norm = y_mean + self.sample_residual_scale * (samples_norm - y_mean)
 
             # Denormalize
             samples = (samples_norm * self.revin._stdev.unsqueeze(1)

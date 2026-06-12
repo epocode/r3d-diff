@@ -51,7 +51,8 @@ class ProbabilisticMetricAccumulator:
     Probabilistic metric accumulator aligned with D3U (ICLR 2025) protocol.
 
     CRPS: uses CRPS PyPI package (pscore), per-timestep per-channel, mean over all.
-    CRPS_SUM: quantile-based on channel-summed + time-summed scalars (same as D3U).
+    CRPS_SUM: D3U calc_quantile_CRPS_sum protocol. Sum variables first,
+    keep the prediction horizon dimension, then apply quantile loss.
     QICE / PICP: standard calibration metrics.
     """
 
@@ -94,12 +95,12 @@ class ProbabilisticMetricAccumulator:
         self.crps_total += sum(crps_values)
         self.crps_count += batch_size
 
-        # --- CRPS_SUM (quantile-based, channel-sum then time-sum) ---
-        sum_true = true.sum(axis=-1).sum(axis=-1)  # (batch,)
-        sum_samples = samples.sum(axis=-1).sum(axis=-1)  # (batch, num_samples)
+        # --- CRPS_SUM (D3U calc_quantile_CRPS_sum) ---
+        sum_true = true.sum(axis=-1)        # (batch, pred_len)
+        sum_samples = samples.sum(axis=-1)  # (batch, num_samples, pred_len)
         sum_target_abs = float(np.sum(np.abs(sum_true)))
         for q in self.crps_sum_quantiles:
-            q_pred = np.quantile(sum_samples, q, axis=1)  # (batch,)
+            q_pred = np.quantile(sum_samples, q, axis=1)  # (batch, pred_len)
             qloss = _quantile_loss(sum_true, q_pred, q)
             self.crps_sum_qloss_sum += float(qloss)
         self.crps_sum_abs_target_sum += sum_target_abs
@@ -243,7 +244,10 @@ class Exp_Long_Term_Forecast(Exp_Basic):
         train_losses = []
         vali_losses = []
         test_losses = []
+        crps_scores = []   # (epoch, crps) 记录
         loss_curve_path = os.path.join(path, 'loss_curve.png')
+        crps_eval_freq = int(getattr(self.args, 'crps_eval_freq', 5))   # 每几个 epoch 评一次
+        crps_eval_batches = int(getattr(self.args, 'crps_eval_batches', 10))  # 用多少个 batch
 
         if self.args.use_amp:
             scaler = torch.cuda.amp.GradScaler()
@@ -350,8 +354,15 @@ class Exp_Long_Term_Forecast(Exp_Basic):
             test_losses.append(test_loss)
             save_loss_curve(train_losses, vali_losses, test_losses, loss_curve_path)
 
-            print("Epoch: {0}, Steps: {1} | Train Loss: {2:.7f} Vali Loss: {3:.7f} Test Loss: {4:.7f}".format(
-                epoch + 1, train_steps, train_loss, vali_loss, test_loss))
+            crps_str = ""
+            if self._model_supports_probabilistic_forecast() and (epoch + 1) % crps_eval_freq == 0:
+                crps_val = self._vali_crps(vali_loader, n_batches=crps_eval_batches)
+                if crps_val is not None:
+                    crps_scores.append((epoch + 1, crps_val))
+                    crps_str = " | CRPS(val,快速): {:.4f}".format(crps_val)
+
+            print("Epoch: {0}, Steps: {1} | Train Loss: {2:.7f} Vali Loss: {3:.7f} Test Loss: {4:.7f}{5}".format(
+                epoch + 1, train_steps, train_loss, vali_loss, test_loss, crps_str))
             print("Loss curve saved to {}".format(loss_curve_path))
             early_stopping(vali_loss, self.model, path)
             if early_stopping.early_stop:
@@ -367,6 +378,54 @@ class Exp_Long_Term_Forecast(Exp_Basic):
         self.model.load_state_dict(torch.load(best_model_path))
 
         return self.model
+
+    def _vali_crps(self, vali_loader, n_batches=10, n_samples=20):
+        """在验证集子集上快速估算 CRPS，用于训练过程中的监控。
+
+        n_batches: 只跑前 n_batches 个 batch，控制速度
+        n_samples: 采样数，比正式评测少，够估计趋势即可
+        """
+        if not self._model_supports_probabilistic_forecast():
+            return None
+
+        prob_metrics = ProbabilisticMetricAccumulator(num_workers=1)
+        self.model.eval()
+        f_dim = -1 if self.args.features == 'MS' else 0
+
+        with torch.no_grad():
+            for i, (batch_x, batch_y, batch_x_mark, batch_y_mark) in enumerate(vali_loader):
+                if i >= n_batches:
+                    break
+                batch_x = batch_x.float().to(self.device)
+                batch_y = batch_y.float().to(self.device)
+                batch_x_mark = batch_x_mark.float().to(self.device)
+                batch_y_mark = batch_y_mark.float().to(self.device)
+
+                dec_inp = torch.zeros_like(batch_y[:, -self.args.pred_len:, :]).float()
+                dec_inp = torch.cat([batch_y[:, :self.args.label_len, :], dec_inp], dim=1).float().to(self.device)
+
+                outputs = self._forward_model(
+                    batch_x, batch_x_mark, dec_inp, batch_y_mark,
+                    return_samples=True,
+                )
+                # 临时用少量样本：直接从模型取 samples，忽略默认的 num_samples
+                # _forward_model 内部已用 iard_num_samples，这里取前 n_samples 个就够
+                _, _, output_info = self._unpack_outputs(outputs)
+                samples = output_info.get('samples')
+                if samples is None:
+                    continue
+
+                samples = samples[:, :n_samples, -self.args.pred_len:, f_dim:]
+                true = batch_y[:, -self.args.pred_len:, f_dim:]
+
+                prob_metrics.update(
+                    samples.detach().cpu().numpy(),
+                    true.detach().cpu().numpy(),
+                )
+
+        crps, _, _, _ = prob_metrics.compute()
+        self.model.train()
+        return crps
 
     def test(self, setting, test=0):
         test_data, test_loader = self._get_data(flag='test')

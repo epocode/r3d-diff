@@ -211,6 +211,18 @@ if __name__ == '__main__':
     parser.add_argument('--fb_decoupled', type=int, default=1, help='FreqBridge: use pretrained PatchTST backbone (decoupled)')
     parser.add_argument('--fb_freeze_backbone', type=int, default=1, help='FreqBridge: freeze PatchTST backbone')
     parser.add_argument('--fb_backbone_checkpoint', type=str, default='', help='FreqBridge: path to PatchTST checkpoint')
+    parser.add_argument('--fb_beta_start', type=float, default=1e-4, help='FreqBridge: diffusion beta start')
+    parser.add_argument('--fb_beta_end', type=float, default=0.1, help='FreqBridge: diffusion beta end')
+    parser.add_argument('--fb_parameterization', type=str, default='noise', choices=['noise', 'x_start'],
+                        help='FreqBridge diffusion target: noise (eps) or x_start residual')
+    parser.add_argument('--fb_sample_mean_correction', type=int, default=0,
+                        help='FreqBridge: force sampled ensemble mean to backbone prediction')
+    parser.add_argument('--fb_x0_clamp', type=float, default=0.0,
+                        help='FreqBridge: clamp sampled x0 residual if > 0')
+    parser.add_argument('--fb_sample_residual_scale', type=float, default=1.0,
+                        help='FreqBridge: scale sampled residuals around the backbone mean')
+    parser.add_argument('--fb_sampler', type=str, default='ddim', choices=['ddim', 'dpm_solver'],
+                        help='FreqBridge sampler: DDIM or DPM-Solver')
 
     # GCN
     parser.add_argument('--node_dim', type=int, default=10, help='each node embbed to dim dimentions')
