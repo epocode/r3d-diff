@@ -81,9 +81,9 @@ Layers:
 ### 1.4 为什么这个方案有创新性
 
 1. **频域桥过程是全新的**：没有任何现有时序扩散论文在频域定义桥过程。TimeBridge 在时域做桥但只做生成；MATSD 用 MA 滤波但不是桥；NsDiff 改 schedule 但仍是标准 DDPM
-2. **频带自适应是自然的归纳偏置**：时序数据的不确定性天然集中在高频，低频趋势相对确定。这个先验被硬编码进扩散过程本身，而非作为后处理
-3. **跨通道频谱注意力直接解决 CRPS_SUM**：这是所有 channel-independent 方法的痛点，FreqBridge 在架构层面解决
-4. **端到端简洁**：不需要两阶段训练（先骨干后扩散），不需要复杂的 gate/schedule MLP
+2. **频带自适应是自然的归纳偏置**：时序数据的不确定性天然集中在高频，低频趋势相对确定。这个先验被硬编码进扩散过程本身，而非作为后处理；不需要学习 schedule（ANT、StaTS 需要额外参数），频率本身就是天然的"不确定性分层"
+3. **跨通道频谱注意力直接解决 CRPS_SUM**：这是所有 channel-independent 方法（D3U、IARD-Lite、NsDiff）的痛点——通道独立采样导致联合分布完全丢失。FreqBridge 在架构层面解决，频域中的通道相关性 = 时域中的通道协方差结构
+4. **桥终点保证点预测不退化**：桥终点（历史频谱外推）本身就是合理的点预测，扩散只在此基础上添加概率性；100 样本的 mean/median 自然收敛，无需两阶段训练
 
 ## 2. 模型架构详细设计
 
@@ -112,20 +112,21 @@ Inference:
   Y_pred = iFFT(Y_hat_0)
 ```
 
-### 2.2 History Encoder
+### 2.2 History Encoder（规划中，未实现）
 
-采用轻量 PatchTST 风格编码器（但不冻结，端到端训练）：
+> ⚠️ 当前实现使用**冻结预训练 PatchTST** 作为骨干，见 Section 11。以下是未来端到端版本的规划。
+
+采用轻量 PatchTST 风格编码器（不冻结，端到端训练）：
 - Patch embedding: (B, L, C) → (B, N_patches, d_model)
 - Transformer layers: 2-3 层
-- 输出两个东西：
-  - `cond`: (B, d_model) 全局条件向量（CLS token 或 mean pooling）
-  - `bridge_endpoint`: (B, F, C) 频域桥终点（通过 linear projection 从 patch tokens 生成）
+- 输出：`cond` (B, d_model) 全局条件向量 + `bridge_endpoint` (B, F, C) 频域桥终点
 
-### 2.3 Frequency-Channel Denoiser
+### 2.3 Frequency-Channel Denoiser（规划中，未实现）
+
+> ⚠️ 当前实现见 `models/FreqBridge.py`。以下是目标架构。
 
 ```python
 class FreqChanDenoiser:
-    # Input processing
     freq_patch_embed: (B, F, 2C) → (B, N_freq_patches, d_model)
     timestep_embed: t → (B, d_model)
     cond_proj: cond → (B, d_model)
@@ -133,10 +134,9 @@ class FreqChanDenoiser:
     # N blocks of:
     class FreqChanBlock:
         freq_attn: attention over freq_patch dimension (shared across channels)
-        chan_attn: attention over channel dimension (shared across freq patches)
+        chan_attn: attention over channel dimension (shared across freq patches)  ← 关键：建模通道联合分布
         adaLN_zero: modulated by (timestep_embed + cond_proj)
     
-    # Output
     final_layer: (B, N_freq_patches, d_model) → (B, F, 2C) → complex (B, F, C)
 ```
 
@@ -179,19 +179,7 @@ class FreqChanDenoiser:
 | `freqbridge_no_bridge` | 桥终点替换为纯噪声（退化为标准 DDPM in freq domain），验证桥的贡献 |
 | `time_domain_baseline` | 相同架构但在时域做扩散（验证频域的优势） |
 
-### 3.3 对比基线
-
-| 模型 | 来源 | 类型 |
-|------|------|------|
-| D3U | ICLR 2025 | 残差扩散 |
-| MMPD | ICLR 2026 | Patch 扩散 loss |
-| SimDiff | AAAI 2026 | 端到端扩散 |
-| NsDiff | ICML 2025 | 非平稳扩散 |
-| MATSD | ICML 2025 | Moving Average 扩散 |
-| CNDiff | ICML 2025 | 非线性变换扩散 |
-| MG-TSD | ICLR 2024 | 多粒度引导扩散 |
-| PatchTST | ICLR 2023 | 确定性骨干 baseline |
-| iTransformer | ICLR 2024 | 确定性骨干 baseline |
+> 对比基线详见 Section 9.1。
 
 ## 4. 评估指标与 CRPS 计算协议
 
@@ -248,42 +236,15 @@ D3U 的 `calc_quantile_CRPS_sum` 实现：
 /root/coding/ANT/                             # ANT 参考
 ```
 
-## 6. 为什么 FreqBridge 能超过现有方法
-
-### 6.1 解决 CRPS_SUM 差距大的根本问题
-
-现有方法（D3U、IARD-Lite、NsDiff）的 CRPS_SUM 表现差，根本原因是 **channel-independent 采样**：每个通道独立生成样本，通道间联合分布完全丢失。
-
-FreqBridge 的解决方案：
-- 在频域中，同一频率 bin 的不同通道通过 **Channel Attention** 交互
-- 这意味着生成的样本天然保持通道间相关性
-- 频域中的通道相关性 = 时域中的通道协方差结构
-
-### 6.2 频域桥比时域残差扩散更高效
-
-- 时域残差扩散（D3U）：需要先训练骨干，再训练扩散头，两阶段
-- 频域桥（FreqBridge）：端到端一阶段，桥终点由条件网络直接生成
-- 频域天然压缩：$F = H//2 + 1$ 个复数 bin，比时域 $H$ 个实数点信息更紧凑
-
-### 6.3 频带自适应是免费的归纳偏置
-
-- 不需要学习 schedule（ANT、StaTS 需要额外参数）
-- 不需要实例编码器（IARD-Lite 需要 schedule MLP）
-- 频率本身就是天然的"不确定性分层"：低频确定、高频不确定
-
-### 6.4 点预测不会退化
-
-- 桥终点本身就是一个合理的点预测（历史频谱外推）
-- 扩散过程只是在此基础上添加概率性
-- 100 样本的 mean/median 自然收敛到好的点预测
-
 ## 7. 实现优先级
 
-1. **Phase 1**：实现基础 FreqBridge（频域 DDPM，无桥，无通道注意力）→ 验证频域扩散可行性
-2. **Phase 2**：加入桥过程（用历史频谱外推作为终点）→ 验证桥比纯噪声好
-3. **Phase 3**：加入频带自适应 schedule → 验证低频保留的效果
-4. **Phase 4**：加入跨通道频谱注意力 → 验证 CRPS_SUM 提升
-5. **Phase 5**：DPM-Solver 加速 + Median-of-Means → 最终性能
+- ~~**Phase 1**：频域 DDPM，无桥，无通道注意力~~ ✅ 完成（Run 1-4）
+- ~~**Phase 2**：加入桥过程~~（当前正在通过 D3U 架构建立基准，见 Run 5+）
+- **当前阶段**：将 FreqBridge 架构/超参数替换为 D3U，跑出 D3U 效果后再按以下顺序加创新：
+  1. 频域桥过程（历史频谱外推作为桥终点，替换纯噪声起点）
+  2. 频带自适应 schedule（低频 α 增长慢，高频 α 增长快）
+  3. 跨通道频谱注意力（解决 CRPS_SUM）
+  4. DPM-Solver 加速 + Median-of-Means
 
 ## 8. 编码与协作约定
 
@@ -302,6 +263,32 @@ ETTm1, seq_len=96, pred_len=192:
 - MSE ≤ 0.360, MAE ≤ 0.383
 - CRPS ≤ 0.275 (比 D3U 好 ~3.5%)
 - CRPS_SUM ≤ 0.500 (比 D3U 好 ~13%，这是跨通道注意力的主要贡献)
+
+## 9.1 投稿目标与 Baseline 选择策略（2026 CCF-A）
+
+### 必须打败的核心竞品（正文 main table）
+
+| 模型 | 会议 | 优先级 | 理由 |
+|------|------|--------|------|
+| **D3U** | ICLR 2025 | ★★★ 最高 | 当前最强扩散基线，打不过直接被拒 |
+| **TimeBridge** | KDD 2026 | ★★★ 最高 | 同样是桥过程+时序，审稿人必然对比，必须赢得有说服力 |
+| **MMPD** | ICLR 2026 | ★★☆ 高 | 同年顶会 patch 扩散，不比就是回避 |
+| **SimDiff** | AAAI 2026 | ★★☆ 高 | 同年端到端扩散代表 |
+
+**关键风险**：TimeBridge 与 FreqBridge 在"桥过程"思路上高度重合，审稿人最可能拿两者直接对比。必须在 CRPS 和 CRPS_SUM 上均优于 TimeBridge，且能清楚说明"频域桥 vs 时域桥"的本质区别。
+
+### 应该包含（完整性，可放附录）
+
+| 模型 | 会议 | 理由 |
+|------|------|------|
+| NsDiff | ICML 2025 | 非平稳调度方向代表 |
+| MATSD | ICML 2025 | Moving Average 扩散，方法接近 |
+| MG-TSD | ICLR 2024 | 多粒度扩散经典，被广泛引用 |
+| PatchTST | ICLR 2023 | 确定性骨干，说明概率预测的额外价值 |
+
+### 为什么 2026 模型 CRPS 普遍不如 D3U
+
+D3U 的"解耦+残差"思路把扩散只用于建模残差分布（近似高斯、范围窄），是目前最优的归纳偏置。2026 新方法普遍在追求 CRPS_SUM（联合分布）、多模态性或非平稳性，这些目标不直接优化单变量 CRPS，反而因架构复杂化导致 CRPS 退步。FreqBridge 的频域桥终点（历史频谱外推）本质上也是"残差扩散"的变体，应继承这一优势。
 
 ## 10. 实验迭代历史记录
 
@@ -391,25 +378,12 @@ ETTm1, seq_len=96, pred_len=192:
 
 ---
 
-### Run 5 — Noise Prediction（当前版本，待跑）
+### Run 5 — 架构切换为 D3U（进行中）
 
-**日期**：参数化切换  
-**改动**：
-- **x_start → noise (eps) prediction**：训练目标改为预测噪声
-  - 好处：预测目标始终是标准高斯（有界），高 t 时也稳定
-  - D3U 用的就是 noise prediction，效果更好
-- **确定性 DDIM 采样（eta=0）**：多样性来自不同起始噪声
-- **x0_pred clamp [-4, 4]**：防止 x0 恢复时的数值不稳定
-- 保留 min-SNR-γ weighting 和 T=50
-
-**预期**：
-- 多步 DDIM 采样稳定（noise prediction 天然有界）
-- 不同起始噪声 → 不同 DDIM 轨迹 → 样本多样性
-- CRPS 应该接近或超过 IARD-Lite 的 0.292
-- PICP 应该恢复到 ~0.8-0.9
-
-**脚本**：`bash scripts/freqbridge/FreqBridge/ETTm1.sh`  
-**配置**：T=50, sample_steps=20, lr=3e-4, patience=20, eta=0, eps-prediction
+**日期**：2026-05-29  
+**策略**：将 FreqBridge 的架构和超参数完全替换为 D3U 的，先跑出 D3U 效果作为干净基准，再按 Section 7 的创新顺序逐步改造。  
+**目标**：复现 D3U 在 ETTm1-192 的 CRPS=0.285, CRPS_SUM=0.574  
+**状态**：正在训练中，待结果。
 
 ---
 
