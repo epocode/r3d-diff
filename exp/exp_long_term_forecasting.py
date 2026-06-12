@@ -439,6 +439,13 @@ class Exp_Long_Term_Forecast(Exp_Basic):
         sample_means = []
         sample_preds = []
         prob_metrics = ProbabilisticMetricAccumulator() if self._model_supports_probabilistic_forecast() else None
+        eval_residual_scales = []
+        eval_scales_arg = str(getattr(self.args, 'fb_eval_residual_scales', '')).strip()
+        if prob_metrics is not None and eval_scales_arg:
+            eval_residual_scales = [float(s) for s in eval_scales_arg.split(',') if s.strip()]
+        scale_prob_metrics = {
+            scale: ProbabilisticMetricAccumulator() for scale in eval_residual_scales
+        }
         save_samples = bool(getattr(self.args, 'iard_save_samples', 0))
         folder_path = './test_results/' + setting + '/'
         if not os.path.exists(folder_path):
@@ -511,6 +518,11 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                 if samples is not None:
                     samples = samples[:, :, :, f_dim:]
                     prob_metrics.update(samples, batch_y)
+                    if scale_prob_metrics and mu is not None:
+                        centered = samples - mu[:, None, :, :]
+                        for scale, scale_metrics in scale_prob_metrics.items():
+                            scaled_samples = mu[:, None, :, :] + scale * centered
+                            scale_metrics.update(scaled_samples, batch_y)
 
                 pred = mu if mu is not None else outputs
                 sample_mean = outputs
@@ -585,6 +597,13 @@ class Exp_Long_Term_Forecast(Exp_Basic):
             print(
                 'crps:{}, crps_sum:{}, qice:{}, picp:{}'.format(crps, crps_sum, qice, picp)
             )
+            for scale, scale_metrics in scale_prob_metrics.items():
+                s_crps, s_crps_sum, s_qice, s_picp = scale_metrics.compute()
+                print(
+                    'scale {} -> crps:{}, crps_sum:{}, qice:{}, picp:{}'.format(
+                        scale, s_crps, s_crps_sum, s_qice, s_picp
+                    )
+                )
 
         np.save(folder_path + 'metrics.npy', np.array(metric_values))
         np.save(folder_path + 'pred.npy', preds)

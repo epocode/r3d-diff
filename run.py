@@ -223,6 +223,8 @@ if __name__ == '__main__':
                         help='FreqBridge: scale sampled residuals around the backbone mean')
     parser.add_argument('--fb_sampler', type=str, default='ddim', choices=['ddim', 'dpm_solver'],
                         help='FreqBridge sampler: DDIM or DPM-Solver')
+    parser.add_argument('--fb_eval_residual_scales', type=str, default='',
+                        help='Comma-separated residual scales to evaluate from the same sampled ensemble')
 
     # GCN
     parser.add_argument('--node_dim', type=int, default=10, help='each node embbed to dim dimentions')

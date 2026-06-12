@@ -19,6 +19,7 @@ fb_sample_mean_correction=${FB_SAMPLE_MEAN_CORRECTION:-0}
 fb_x0_clamp=${FB_X0_CLAMP:-0}
 fb_sample_residual_scale=${FB_SAMPLE_RESIDUAL_SCALE:-1.0}
 fb_sampler=${FB_SAMPLER:-ddim}
+fb_eval_residual_scales=${FB_EVAL_RESIDUAL_SCALES:-}
 
 python -u run.py \
   --task_name long_term_forecast \
@@ -64,6 +65,7 @@ python -u run.py \
   --fb_x0_clamp $fb_x0_clamp \
   --fb_sample_residual_scale $fb_sample_residual_scale \
   --fb_sampler $fb_sampler \
+  --fb_eval_residual_scales "$fb_eval_residual_scales" \
   --fb_decoupled 1 \
   --fb_freeze_backbone 1 \
   --iard_num_samples $num_samples \
