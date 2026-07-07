@@ -33,6 +33,7 @@ if __name__ == '__main__':
     ##Model save path: checkpoints, pre-trained conditional network model save path: pretrain_checkpoints
     parser.add_argument('--checkpoints', type=str, default='./checkpoints/', help='location of model checkpoints')
     parser.add_argument('--pretrain_checkpoints', type=str, default='./pretrain_checkpoints/', help='location of condition model checkpoints')
+    parser.add_argument('--results_root', type=str, default='./results/', help='location of evaluation results')
     # CART related args
     parser.add_argument('--diffusion_config_dir', type=str, default='./model9_NS_transformer/configs/toy_8gauss.yml',
                         help='')

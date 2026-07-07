@@ -11,4 +11,6 @@ DATA_ROOT="${DATA_ROOT:-$PROJECT_DIR/dataset/ETT-small/}"
 GPU="${GPU:-0}"
 SEED="${SEED:-2021}"
 
-python -u "$SCRIPT_DIR/pretrain_svq_ettm1_96_192.py"   --d3u_dir "$D3U_DIR"   --data_root "$DATA_ROOT"   --gpu "$GPU"   --seed "$SEED"
+cd "$PROJECT_DIR"
+
+uv run python -u "$SCRIPT_DIR/pretrain_svq_ettm1_96_192.py"   --d3u_dir "$D3U_DIR"   --data_root "$DATA_ROOT"   --gpu "$GPU"   --seed "$SEED"

@@ -170,3 +170,6 @@ environment.txt
 .dataset
 uv.lock
 dataset
+
+checkpoint.pth
+test_results/

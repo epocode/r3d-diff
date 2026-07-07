@@ -460,7 +460,7 @@ class Exp_Main(Exp_Basic):
             self.cond_pred_model = self.cond_pred_model.to(self.device)
         preds = []
         trues = []
-        folder_path = '../test_results/' + setting + '/'
+        folder_path = os.path.join(self.args.results_root, 'long_term_forecast_' + setting)
         if not os.path.exists(folder_path):
             os.makedirs(folder_path)
 
@@ -599,6 +599,25 @@ class Exp_Main(Exp_Basic):
         print('NT metrc: CRPS_sum:{:.4f}'.format(crps_sum))
 
 
-        np.save(folder_path + 'pred.npy', preds_save)
-        np.save(folder_path + 'true.npy', trues_save)
+        metric_values = np.array([
+            mae_total,
+            mse_total,
+            np.sqrt(mse_total),
+            np.nan,
+            np.nan,
+            avg_crps,
+            crps_sum,
+            np.nan,
+            np.nan,
+        ])
+        np.save(os.path.join(folder_path, 'metrics.npy'), metric_values)
+        np.save(os.path.join(folder_path, 'pred.npy'), preds_save)
+        np.save(os.path.join(folder_path, 'true.npy'), trues_save)
+        with open(os.path.join(folder_path, 'metrics.txt'), 'w') as f:
+            f.write('mae={:.8f}\n'.format(mae_total))
+            f.write('mse={:.8f}\n'.format(mse_total))
+            f.write('rmse={:.8f}\n'.format(np.sqrt(mse_total)))
+            f.write('crps={:.8f}\n'.format(avg_crps))
+            f.write('crps_sum={:.8f}\n'.format(crps_sum))
+        print('Results saved to:', folder_path)
        

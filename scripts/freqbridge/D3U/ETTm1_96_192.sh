@@ -23,10 +23,12 @@ if [ ! -f "$PRETRAIN_CKPT" ]; then
   exit 1
 fi
 
-python -u runner.py \
+uv run python -u runner.py \
   --is_training \
   --seed "$SEED" \
   --root_path "$DATA_ROOT" \
+  --results_root "$PROJECT_DIR/results/" \
+  --diffusion_config_dir models/configs/toy_8gauss.yml \
   --data_path ETTm1.csv \
   --model_id ETTm1_96_192 \
   --model SVQ \

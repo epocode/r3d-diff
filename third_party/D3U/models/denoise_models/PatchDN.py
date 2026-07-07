@@ -161,7 +161,10 @@ class PatchDN(nn.Module):
         if self.use_pretraining_condition:
           self.y_embedder = LabelEmbedder(self.context_window, self.hidden_size)
         else:
-          self.y_embedder = LabelEmbedder(1*self.condition_hidden_size, self.hidden_size) 
+          condition_patch_num = int((MTS_args.seq_len - self.patch_size) / self.stride + 1)
+          if self.padding_patch == 'end':
+              condition_patch_num += 1
+          self.y_embedder = LabelEmbedder(condition_patch_num * self.condition_hidden_size, self.hidden_size)
 
         # self.pos_embed = nn.Parameter(torch.zeros(1, patch_num, self.hidden_size), requires_grad=False)
 
