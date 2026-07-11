@@ -21,6 +21,7 @@ from tools.train_r3ddiff_v0 import (
     d3u_quantile_crps_sum,
     make_tensor_dataset,
     metric,
+    prepare_zero_pairs,
     sample_crps,
     slice_split_channels,
 )
@@ -29,6 +30,8 @@ from tools.train_r3ddiff_v0 import (
 def retrieval_residual_bank(pairs, weights, bank_scale, num_samples, seed):
     rng = np.random.default_rng(seed)
     retrieved = (bank_scale * pairs["retrieved_residual"].astype(np.float32))
+    if np.all(weights == 0):
+        return np.zeros((retrieved.shape[0], num_samples, retrieved.shape[2], retrieved.shape[3]), dtype=np.float32)
     prior = np.einsum("bk,bkhc->bhc", weights.astype(np.float32), retrieved).astype(np.float32)
     probs = weights / np.maximum(weights.sum(axis=1, keepdims=True), 1e-12)
     indices = np.empty((retrieved.shape[0], num_samples), dtype=np.int64)
@@ -122,6 +125,7 @@ def valid_sample_chunk(chunk_part, expected_shape, sample_offset, sample_chunk_s
 
 def generate_samples(model, saved, residual_mean, residual_std, split_name, args, device):
     pair_seed = args.seed + (1 if split_name == "val" else 2)
+    prior_mode = args.prior_mode or saved.prior_mode
     pair_path = pair_cache_path(args, saved, split_name, pair_seed)
     if pair_path and os.path.exists(pair_path):
         pairs = load_pair_cache(pair_path)
@@ -129,11 +133,13 @@ def generate_samples(model, saved, residual_mean, residual_std, split_name, args
     else:
         train = slice_split_channels(load_split(saved.memory_dir, "train"), getattr(saved, "max_channels", 0))
         split = slice_split_channels(load_split(saved.memory_dir, split_name), getattr(saved, "max_channels", 0))
-        pairs = prepare_pairs(saved, train, split, split_name, args.max_queries, pair_seed)
+        if prior_mode == "zero":
+            pairs = prepare_zero_pairs(saved, split, args.max_queries, pair_seed)
+        else:
+            pairs = prepare_pairs(saved, train, split, split_name, args.max_queries, pair_seed)
         if pair_path:
             save_pair_cache(pair_path, pairs)
 
-    prior_mode = args.prior_mode or saved.prior_mode
     shrink_alpha = saved.shrink_alpha if args.shrink_alpha is None else args.shrink_alpha
     temperature = saved.softmax_temperature if args.softmax_temperature is None else args.softmax_temperature
     prior_shrink_mode = (

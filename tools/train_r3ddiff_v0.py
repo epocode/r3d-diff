@@ -151,6 +151,26 @@ def transform_split_feature(split, mean, std):
     return l2_normalize((split_flat - mean) / std).astype(np.float32)
 
 
+def prepare_zero_pairs(args, split, max_queries, seed):
+    query_indices = choose_indices(split["x"].shape[0], max_queries, seed)
+    qy = split["y"][query_indices].astype(np.float32)
+    qmu = split["mu"][query_indices].astype(np.float32)
+    n_queries, pred_len, channels = qy.shape
+    top_k = max(1, int(getattr(args, "top_k", 1)))
+    return {
+        "features": np.zeros((n_queries, top_k, 13), dtype=np.float32),
+        "q_future": np.zeros((n_queries, top_k), dtype=np.float32),
+        "q_residual": np.zeros((n_queries, top_k), dtype=np.float32),
+        "future_l1": np.zeros((n_queries, top_k), dtype=np.float32),
+        "residual_l1": np.zeros((n_queries, top_k), dtype=np.float32),
+        "retrieved_y": np.zeros((n_queries, top_k, pred_len, channels), dtype=np.float32),
+        "retrieved_residual": np.zeros((n_queries, top_k, pred_len, channels), dtype=np.float32),
+        "query_y": qy,
+        "query_mu": qmu,
+        "top_scores": np.zeros((n_queries, top_k), dtype=np.float32),
+    }
+
+
 def prepare_pairs_from_features(args, train, split, split_name, max_queries, seed, train_feat, split_feat):
     query_indices = choose_indices(split["x"].shape[0], max_queries, seed)
     top_indices, top_scores = compute_topk(
@@ -173,6 +193,9 @@ def prepare_pairs_from_features(args, train, split, split_name, max_queries, see
 
 
 def prepare_pairs_cached(args, train, split, split_name, max_queries, seed, train_feat=None, split_feat=None):
+    if getattr(args, "prior_mode", "") == "zero":
+        return prepare_zero_pairs(args, split, max_queries, seed)
+
     cache_dir = getattr(args, "pair_cache_dir", "")
     if not cache_dir:
         if train_feat is None or split_feat is None:
@@ -640,18 +663,23 @@ def train(args):
     train_split = slice_split_channels(load_split(args.memory_dir, "train"), args.max_channels)
     val_split = slice_split_channels(load_split(args.memory_dir, "val"), args.max_channels)
     test_split = slice_split_channels(load_split(args.memory_dir, "test"), args.max_channels)
-    train_feat, feat_mean, feat_std = build_train_feature_stats(train_split)
-    val_feat = transform_split_feature(val_split, feat_mean, feat_std)
-    test_feat = transform_split_feature(test_split, feat_mean, feat_std)
-    train_pairs = prepare_pairs_cached(
-        args, train_split, train_split, "train", args.max_train_queries, args.seed, train_feat, train_feat
-    )
-    val_pairs = prepare_pairs_cached(
-        args, train_split, val_split, "val", args.max_val_queries, args.seed + 1, train_feat, val_feat
-    )
-    test_pairs = prepare_pairs_cached(
-        args, train_split, test_split, "test", args.max_test_queries, args.seed + 2, train_feat, test_feat
-    )
+    if args.prior_mode == "zero":
+        train_pairs = prepare_pairs_cached(args, train_split, train_split, "train", args.max_train_queries, args.seed)
+        val_pairs = prepare_pairs_cached(args, train_split, val_split, "val", args.max_val_queries, args.seed + 1)
+        test_pairs = prepare_pairs_cached(args, train_split, test_split, "test", args.max_test_queries, args.seed + 2)
+    else:
+        train_feat, feat_mean, feat_std = build_train_feature_stats(train_split)
+        val_feat = transform_split_feature(val_split, feat_mean, feat_std)
+        test_feat = transform_split_feature(test_split, feat_mean, feat_std)
+        train_pairs = prepare_pairs_cached(
+            args, train_split, train_split, "train", args.max_train_queries, args.seed, train_feat, train_feat
+        )
+        val_pairs = prepare_pairs_cached(
+            args, train_split, val_split, "val", args.max_val_queries, args.seed + 1, train_feat, val_feat
+        )
+        test_pairs = prepare_pairs_cached(
+            args, train_split, test_split, "test", args.max_test_queries, args.seed + 2, train_feat, test_feat
+        )
 
     train_prior, train_uncert, _ = build_retrieval_condition(
         train_pairs,
