@@ -73,6 +73,11 @@ def build_retrieval_condition(
     prior_shrink_tau=0.5,
 ):
     residuals = pairs["retrieved_residual"].astype(np.float32)
+    if prior_mode == "zero":
+        weights = np.zeros(residuals.shape[:2], dtype=np.float32)
+        prior = np.zeros_like(residuals[:, 0], dtype=np.float32)
+        uncertainty = np.zeros_like(prior, dtype=np.float32)
+        return prior, uncertainty, weights
     if prior_mode == "mean":
         weights = np.ones(residuals.shape[:2], dtype=np.float32) / residuals.shape[1]
     elif prior_mode == "similarity":
@@ -628,7 +633,9 @@ def train(args):
     set_seed(args.seed)
     random.seed(args.seed)
     os.makedirs(args.output_dir, exist_ok=True)
-    device = torch.device(args.device if args.device == "cuda" and torch.cuda.is_available() else "cpu")
+    if args.device == "cuda" and not torch.cuda.is_available():
+        raise RuntimeError("CUDA was requested but no available NVIDIA GPU was detected; refusing CPU fallback.")
+    device = torch.device(args.device)
 
     train_split = slice_split_channels(load_split(args.memory_dir, "train"), args.max_channels)
     val_split = slice_split_channels(load_split(args.memory_dir, "val"), args.max_channels)
@@ -842,7 +849,7 @@ def parse_args():
     parser.add_argument("--memory_dir", required=True)
     parser.add_argument("--output_dir", required=True)
     parser.add_argument("--top_k", type=int, default=5)
-    parser.add_argument("--prior_mode", choices=["mean", "similarity", "oracle_gate"], default="similarity")
+    parser.add_argument("--prior_mode", choices=["zero", "mean", "similarity", "oracle_gate"], default="similarity")
     parser.add_argument("--softmax_temperature", type=float, default=0.15)
     parser.add_argument("--shrink_alpha", type=float, default=0.1)
     parser.add_argument(
