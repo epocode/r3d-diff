@@ -23,6 +23,7 @@ The answer is dataset-dependent. Current evidence rejects a fixed global common-
 | Weather | 512 | No retrieval | 1.5 | 0.5 | 0.223632 | 0.305520 | 0.401139 | Under-dispersed; repaired Full R3D beats it on both metrics |
 | Weather | 2048 | Full R3D original | 1.0 | 0.5 | 0.214771 | 0.307191 | 0.906520 | Stronger fixed-query check before repair |
 | Weather | 2048 | Full R3D repaired | 0.5 | 0.5 | 0.210962 | 0.268209 | 0.877036 | q2048 confirms q512 repair |
+| ECL | 512 | No retrieval | 1.5 | 0.5 | 0.191800 | 0.131613 | 0.772263 | Residual diffusion alone underperforms Full R3D |
 | ECL | 512 | Full R3D original | 2.0 | 0.25 | 0.187019 | 0.127031 | 0.713171 | ECL needs stronger common component |
 | ECL | 512 | Weather-style transfer | 0.5 | 0.25 | 0.188924 | 0.145090 | 0.677669 | Lower common component hurts CRPS and CRPS_SUM |
 | Traffic | 64 | Low-common q64_s4 check | 0.5 | 0.25 | 0.237527 | 0.170559 | 0.615834 | Full-channel but only 4 samples; weak evidence |
@@ -33,7 +34,7 @@ All rows are fixed-query evidence, not full-test paper-level evidence.
 ## Interpretation
 
 1. Retrieval is not uniformly reliable at the residual-prior level, as shown by the ETTm1 OOF audit, but a conservative retrieval-conditioned diffusion model can still improve probabilistic samples.
-2. No-retrieval residual diffusion is a necessary baseline, and on ETTm1/Weather it is not enough to match the best repaired Full R3D behavior.
+2. No-retrieval residual diffusion is a necessary baseline, and on ETTm1/Weather/ECL it is not enough to match the best repaired or validation-selected Full R3D behavior.
 3. Channel-common variation is a separate calibration axis from residual retrieval itself.
 4. Weather shows over-strong common variation: lowering `sum_scale` repairs CRPS_SUM and improves CRPS.
 5. ECL shows the opposite boundary condition: lowering `sum_scale` damages both CRPS and CRPS_SUM.

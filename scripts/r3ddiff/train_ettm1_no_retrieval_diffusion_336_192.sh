@@ -20,6 +20,7 @@ MAX_TEST_QUERIES=${MAX_TEST_QUERIES:-2048}
 EPOCHS=${EPOCHS:-10}
 BATCH_SIZE=${BATCH_SIZE:-128}
 EVAL_BATCH_SIZE=${EVAL_BATCH_SIZE:-128}
+MAX_CHANNELS=${MAX_CHANNELS:-0}
 
 NUM_SAMPLES=${NUM_SAMPLES:-100}
 SAMPLE_STEPS=${SAMPLE_STEPS:-20}
@@ -37,6 +38,7 @@ if [ "${RUN_TRAIN}" = "1" ] && [ ! -f "${OUTPUT_DIR}/r3ddiff_v0.pt" ]; then
     --max_train_queries "${MAX_TRAIN_QUERIES}" \
     --max_val_queries "${MAX_VAL_QUERIES}" \
     --max_test_queries "${MAX_TEST_QUERIES}" \
+    --max_channels "${MAX_CHANNELS}" \
     --diffusion_mode ddpm \
     --diffusion_steps 50 \
     --sample_steps 20 \
