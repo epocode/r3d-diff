@@ -36,6 +36,15 @@
 | Weather | 0.35% | 2.25% | 4.11% | 7.76% | +0.470501 |
 | ECL | 3.72% | 2.40% | 2.49% | 3.48% | -0.059092 |
 
+## Stronger Weather q2048 Check
+
+| Dataset | Model | Query Budget | MSE | MAE | CRPS | CRPS_SUM | PICP90 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Weather | No-retrieval residual diffusion | 2048 | 0.198460 | 0.249421 | 0.220241 | 0.291723 | 0.400138 |
+| Weather | Full R3D repaired | 2048 | **0.197057** | **0.243054** | **0.210962** | **0.268209** | **0.877036** |
+
+At q2048, repaired Full R3D improves CRPS by 4.21% and CRPS_SUM by 8.06% relative to no-retrieval residual diffusion.
+
 ## 60% Comparison-Cell Check
 
 Using the predefined internal probability comparison units:
@@ -63,7 +72,7 @@ Point metrics also do not regress: Full R3D improves MSE and MAE on all three fi
 ## Remaining Caveats
 
 - These are fixed-query internal results, not full-test main-table results.
-- ETTm1 and Weather have no-retrieval comparisons under q512; Weather has stronger q2048 Full R3D repair evidence, but no q2048 no-retrieval row.
+- ETTm1 has no-retrieval comparison under q512; Weather now has q512 and q2048 no-retrieval comparisons.
 - ECL no-retrieval scoring used completed q512 part caches because the combined train+calibration command timed out after writing sample caches.
 - Traffic remains weak evidence only: q64, 4 samples, full channels.
 

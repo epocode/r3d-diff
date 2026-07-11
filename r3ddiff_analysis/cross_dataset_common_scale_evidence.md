@@ -22,6 +22,7 @@ The answer is dataset-dependent. Current evidence rejects a fixed global common-
 | Weather | 512 | Full R3D repaired | 0.5 | 0.5 | 0.214441 | 0.281812 | 0.871640 | Lower common component improves both CRPS and CRPS_SUM |
 | Weather | 512 | No retrieval | 1.5 | 0.5 | 0.223632 | 0.305520 | 0.401139 | Under-dispersed; repaired Full R3D beats it on both metrics |
 | Weather | 2048 | Full R3D original | 1.0 | 0.5 | 0.214771 | 0.307191 | 0.906520 | Stronger fixed-query check before repair |
+| Weather | 2048 | No retrieval | 1.5 | 0.5 | 0.220241 | 0.291723 | 0.400138 | Under-dispersed; q2048 no-retrieval baseline |
 | Weather | 2048 | Full R3D repaired | 0.5 | 0.5 | 0.210962 | 0.268209 | 0.877036 | q2048 confirms q512 repair |
 | ECL | 512 | No retrieval | 1.5 | 0.5 | 0.191800 | 0.131613 | 0.772263 | Residual diffusion alone underperforms Full R3D |
 | ECL | 512 | Full R3D original | 2.0 | 0.25 | 0.187019 | 0.127031 | 0.713171 | ECL needs stronger common component |

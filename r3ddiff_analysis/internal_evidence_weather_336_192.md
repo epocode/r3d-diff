@@ -137,6 +137,30 @@ Interpretation:
 - PICP90 drops moderately but remains far above no-retrieval q512 coverage, while joint calibration improves substantially.
 - This is stronger fixed-query evidence than q512, but still not full-test evidence.
 
+## q2048 No-Retrieval Comparison
+
+Checkpoint:
+`r3ddiff_analysis/weather_336_192_PatchTST_R3DDiff_no_retrieval/r3ddiff_v0.pt`
+
+Cached/scored run:
+`r3ddiff_analysis/weather_internal_eval_q2048/no_retrieval_diffusion/`
+
+Protocol:
+- No new training; reused the existing Weather no-retrieval checkpoint.
+- q2048 validation/test queries, 100 samples, 20 sample steps.
+- Calibration: `sum_decomp`, validation-selected `sum_scale=1.5`, `residual_scale=0.5`.
+
+| Setting | Queries | Test MSE | Test MAE | Test CRPS | Test CRPS_SUM | PICP90 | Sample Std |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| No-retrieval residual diffusion | 2048 | 0.198460 | 0.249421 | 0.220241 | 0.291723 | 0.400138 | 0.070363 |
+| Full R3D repaired | 2048 | 0.197057 | 0.243054 | 0.210962 | 0.268209 | 0.877036 | 0.389946 |
+
+Interpretation:
+- The q2048 comparison confirms the q512 diagnosis.
+- No-retrieval remains strongly under-dispersed on Weather.
+- Repaired Full R3D improves CRPS by about 4.21% and CRPS_SUM by about 8.06% relative to no-retrieval at q2048.
+- This is now the strongest Weather internal ablation evidence.
+
 ## Decision
 
 Current Weather internal-chain status:
@@ -147,7 +171,7 @@ Current Weather internal-chain status:
 | Full R3D | Done for q512 pilot | q512, 100-sample fixed-query pilot done |
 | Residual diffusion without retrieval | Done for q512 pilot | q512, 100-sample fixed-query pilot done |
 | Retrieval contribution | Supported after repair | helps CRPS and coverage; common-scale repair also beats no-retrieval CRPS_SUM |
-| q2048 fixed-query evidence | Done after repair | cached q2048 common-scale repair improves CRPS and CRPS_SUM |
+| q2048 fixed-query evidence | Done after repair and no-retrieval comparison | repaired Full R3D beats no-retrieval at q2048 |
 | Full-test evidence | Missing | prior full-test attempt timed out before complete test metrics |
 
 Recommendation:
