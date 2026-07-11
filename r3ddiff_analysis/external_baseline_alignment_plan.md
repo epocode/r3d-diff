@@ -8,7 +8,7 @@
 
 | Baseline | Local Path | 可用内容 | 当前判断 |
 | --- | --- | --- | --- |
-| D3U | `/root/coding/D3U` | README、`utils/metrics.py`、少量脚本 | 必须对齐，但脚本不完整，需要重建协议 |
+| D3U | `/root/coding/D3U` | README、`utils/metrics.py`、SVQ 96/192 脚本、Weather checkpoint | 必须对齐，但本地协议是 96/192 |
 | MMPD | `/root/coding/MMPD` | README、ETTm1/Weather/ECL/Traffic 脚本 | 最适合第一轮外部复现 |
 | SimDiff | `/root/coding/SimDiff` | README、ETTm1/Weather/ECL/Traffic 脚本 | 重要 baseline，但默认协议不匹配 |
 | TimeBridge | `/root/coding/TimeBridge` | README、generation/infill 配置说明 | 相关工作风险高，但不适合作为第一轮 forecasting 主表复现 |
@@ -25,17 +25,19 @@ D3U 是最重要外部 baseline，因为它也是 deterministic/uncertain decoup
 - CRPS_SUM 定义为对通道求和后的序列做 19 个分位点 quantile CRPS，并用 `sum(abs(target.sum(-1)))` 归一化。
 - 本项目当前 CRPS_SUM 已按 D3U 风格计算。
 
-问题：
+进一步审计结论：
 
-- 当前本地 D3U 脚本不完整，只看到 `scripts/iTransformer/etth2.sh` 和 README 示例。
-- README 指向 `scripts/SVQ/exp_study/`，但本地快速检查未发现完整复现实验脚本。
+- 本地存在 `scripts/SVQ/exp_study/{ettm1,weather,ECL,traffic}.sh`。
+- 这些脚本使用 `seq_len=96`, `pred_len=192`，不是当前 R3D 的 `336/192`。
+- 只发现 Weather checkpoint；ETTm1/ECL/Traffic checkpoint 没有找到。
+- `pretrain_checkpoints/` 基本为空。
 
 策略：
 
 1. 先不训练 D3U。
 2. 用 D3U metric 作为指标规范已经完成。
-3. 下一步只读检查 D3U 是否有隐藏分支/压缩脚本/日志/预训练 checkpoint。
-4. 若没有，主表先使用 D3U paper reported numbers 作为 D3U-compatible track，并把 R3D 的 336-strong-backbone track 与之分开。
+3. 主表先使用 D3U paper reported numbers 作为 D3U-compatible track，并把 R3D 的 336-strong-backbone track 与之分开。
+4. 如果需要本地 D3U 复现，优先 Weather 96/192，因为只有 Weather checkpoint 可直接利用。
 
 ## 3. MMPD 对齐
 
@@ -108,25 +110,21 @@ TimeBridge 是桥过程相关风险，但本地 README 表明其主要任务是 
 
 不要并行启动多个 baseline。按以下顺序：
 
-1. **D3U artifact audit**
-   - 只读检查 D3U 是否存在完整 scripts/logs/checkpoints。
-   - 若没有，记录为 paper-number baseline，不训练。
-
-2. **MMPD ETTm1-336-192 smoke**
+1. **MMPD ETTm1-336-192 smoke**
    - 先确认能否输出 probabilistic samples 或 CRPS。
    - 不先跑 ECL。
 
-3. **MMPD Weather-336-192**
+2. **MMPD Weather-336-192**
    - 如果 ETTm1 smoke 成功，再跑 Weather。
 
-4. **MMPD ECL-336-192**
+3. **MMPD ECL-336-192**
    - 最后跑，因为 ECL 推理最慢。
 
-5. **SimDiff aligned feasibility**
+4. **SimDiff aligned feasibility**
    - 只读/小 smoke，确认改成 336/192 是否合理。
 
 ## 7. 当前下一步唯一任务
 
-**只读审计 `/root/coding/D3U` 是否存在隐藏可复现实验资产：scripts、logs、results、checkpoints、pretrain_checkpoints。**
+**MMPD ETTm1-336-192 smoke / output-format audit。**
 
-如果 D3U 资产不足，不要卡住；直接把 D3U 标记为 reported-number baseline，并转向 MMPD ETTm1-336-192 smoke。
+先不要跑完整 MMPD sweep。目标是确认 MMPD 输出是否包含 samples、CRPS 或足够的信息用于统一 D3U-style CRPS/CRPS_SUM 计算。
