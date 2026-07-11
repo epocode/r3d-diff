@@ -25,6 +25,8 @@ The answer is dataset-dependent. Current evidence rejects a fixed global common-
 | Weather | 2048 | Full R3D repaired | 0.5 | 0.5 | 0.210962 | 0.268209 | 0.877036 | q2048 confirms q512 repair |
 | ECL | 512 | Full R3D original | 2.0 | 0.25 | 0.187019 | 0.127031 | 0.713171 | ECL needs stronger common component |
 | ECL | 512 | Weather-style transfer | 0.5 | 0.25 | 0.188924 | 0.145090 | 0.677669 | Lower common component hurts CRPS and CRPS_SUM |
+| Traffic | 64 | Low-common q64_s4 check | 0.5 | 0.25 | 0.237527 | 0.170559 | 0.615834 | Full-channel but only 4 samples; weak evidence |
+| Traffic | 64 | Higher-common q64_s4 check | 1.5 | 0.25 | 0.237127 | 0.164499 | 0.619757 | Slightly better than low-common; closer to ECL than Weather |
 
 All rows are fixed-query evidence, not full-test paper-level evidence.
 
@@ -35,7 +37,8 @@ All rows are fixed-query evidence, not full-test paper-level evidence.
 3. Channel-common variation is a separate calibration axis from residual retrieval itself.
 4. Weather shows over-strong common variation: lowering `sum_scale` repairs CRPS_SUM and improves CRPS.
 5. ECL shows the opposite boundary condition: lowering `sum_scale` damages both CRPS and CRPS_SUM.
-6. Therefore, `sum_scale` should be validation-selected per dataset and possibly per horizon. A fixed low-common or high-common rule is not supported.
+6. Traffic q64_s4 weak evidence also does not support the Weather-style low-common repair as a universal rule.
+7. Therefore, `sum_scale` should be validation-selected per dataset and possibly per horizon. A fixed low-common or high-common rule is not supported.
 
 ## Method Implication
 
@@ -49,13 +52,10 @@ This is more defensible than claiming that retrieval should always be suppressed
 
 - The strongest evidence is still fixed-query, not full-test.
 - ETTm1 residual audits use OOF evidence, but Weather/ECL common-scale evidence is currently based on cached model samples rather than OOF retrieval banks.
+- Traffic evidence is only q64 with 4 samples, so it must remain a sanity check until a larger cache or formal run exists.
 - `sum_scale` is post-hoc calibration. A future model-side contribution should learn or predict this common/idiosyncratic reliability rather than only tune it globally per dataset.
 - Test-only ECL transfer check is a boundary-condition diagnostic, not a validation-selected alternative. It should not be reported as a main result.
 
 ## Next Task
 
-Before spending full-test budget, check whether Traffic has a cheap enough cached full-channel or channel-subset sample set to test the same boundary condition:
-
-- If Traffic has a q64/q128/q512 cache with 100 samples, run `score_cached_r3ddiff_single_scale.py` at the existing selected scale and one Weather-style lower common scale.
-- If only tiny or channel-subset caches exist, record Traffic as pending and move to protocol consolidation rather than launching an expensive full-channel sampling run.
-
+Move to protocol consolidation rather than launching an expensive full-channel Traffic sampling run. The current evidence supports validation-selected common-scale calibration, but final claims should be limited to datasets with adequate query/sample budgets.
