@@ -32,6 +32,34 @@ Effect:
 - The actual OOF audit is still blocked on creating or providing an OOF residual memory bank.
 - Creating that bank likely requires fold PatchTST backbone training, which must be confirmed by the user before launch.
 
+## 2026-07-11 - OOF Residual Bank Assembly Guardrails
+
+Goal: remove manual risk from OOF residual-bank assembly while still not launching fold training.
+
+Added assembler:
+- `tools/export_oof_residual_memory.py`
+- It assembles OOF `train.npz` from explicit `start:end:checkpoint.pth` fold ranges.
+- It predicts each train-window range with the fold checkpoint that did not train on that range.
+- It checks that fold ranges cover every train index exactly once.
+- It copies `val.npz` and `test.npz` from the existing in-sample memory, so the first audit changes only the retrieved train residual bank.
+- It supports `--require_cuda` and refuses CPU fallback when requested.
+
+Added runner:
+- `scripts/r3ddiff/build_oof_residual_bank_ETTm1_336_192.sh`
+- It requires `FOLD_SPECS`; without them it exits with instructions.
+- It runs `nvidia-smi` before batch export.
+- It does not train fold backbones.
+- After assembling the OOF bank, it calls `scripts/r3ddiff/audit_oof_residual_bank_ETTm1_336_192.sh`.
+
+Read-only check:
+- Existing ETTm1-336-192 in-sample train memory has `34033` windows.
+- Therefore `FOLD_SPECS` must cover train-window range `[0, 34033)` exactly once.
+
+Effect:
+- If fold checkpoints are provided, the OOF residual audit can now be run without hand-copying arrays or risking shuffled train order.
+- This does not remove the main blocker: fold PatchTST checkpoints still do not exist in the current workspace.
+- Training those fold checkpoints remains a user-confirmation boundary.
+
 ## 2026-07-11 - Protect Snapshot and Minimal Residual Bank Risk Audit
 
 Goal: protect the current R3D-Diff work state in Git, then prepare the OOF/cross-fitting residual audit without launching long training.

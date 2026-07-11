@@ -23,6 +23,7 @@ Completed:
 
 Current in-sample bank:
 - `r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DStrongBackbone`
+- Current train window count: `34033`
 
 Missing:
 - An OOF/cross-fit residual memory bank for the train split.
@@ -73,6 +74,27 @@ Default output:
 r3ddiff_analysis/residual_bank_risk_ettm1_336_192_oof_compare.json
 r3ddiff_analysis/residual_bank_risk_ettm1_336_192_oof_compare.md
 ```
+
+## OOF Bank Assembly From Existing Fold Checkpoints
+
+If fold PatchTST checkpoints already exist, assemble the OOF bank with:
+
+```bash
+FOLD_SPECS="0:8508:checkpoints/<fold0>/checkpoint.pth 8508:17016:checkpoints/<fold1>/checkpoint.pth 17016:25524:checkpoints/<fold2>/checkpoint.pth 25524:34033:checkpoints/<fold3>/checkpoint.pth" \
+bash scripts/r3ddiff/build_oof_residual_bank_ETTm1_336_192.sh
+```
+
+`FOLD_SPECS` entries are `start:end:checkpoint.pth` over train-window indices. The ranges must cover `[0, 34033)` exactly once.
+
+The script:
+- runs `nvidia-smi` before batch export;
+- refuses CPU fallback through `--require_cuda`;
+- does not train fold backbones;
+- writes OOF `train.npz` from fold holdout predictions;
+- copies `val.npz` and `test.npz` from the existing in-sample memory so the first audit only changes the retrieval train bank;
+- then calls `scripts/r3ddiff/audit_oof_residual_bank_ETTm1_336_192.sh`.
+
+If fold checkpoints do not already exist, stop and ask before training them.
 
 ## Metrics To Compare
 
