@@ -1,15 +1,15 @@
 # OOF Audit Readiness Report
 
-Generated: `2026-07-11T02:52:17.441060+00:00`
+Generated: `2026-07-11T03:06:07.825009+00:00`
 
 ## Status
 
-- Ready to run audit now: `False`
-- Requires fold training confirmation: `True`
+- Ready to run audit now: `True`
+- Requires fold training confirmation: `False`
 - In-sample memory complete: `True`
-- OOF memory complete: `False`
-- OOF checkpoint hits: `0`
-- OOF memory hits: `0`
+- OOF memory complete: `True`
+- OOF checkpoint hits: `5`
+- OOF memory hits: `1`
 
 ## Fold Plan
 
@@ -17,12 +17,12 @@ Generated: `2026-07-11T02:52:17.441060+00:00`
 - missing train windows: `0`
 - duplicated train windows: `0`
 - fold gap: `0`
-- completed fold checkpoints: `0/4`
+- completed fold checkpoints: `4/4`
 
-- fold 0: holdout `[0:8508)`, holdout_n `8508`, excluded `[0:8508)`, train_n `25525`, checkpoint_exists `False`, checkpoint `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_0/checkpoint.pth`
-- fold 1: holdout `[8508:17016)`, holdout_n `8508`, excluded `[8508:17016)`, train_n `25525`, checkpoint_exists `False`, checkpoint `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_1/checkpoint.pth`
-- fold 2: holdout `[17016:25524)`, holdout_n `8508`, excluded `[17016:25524)`, train_n `25525`, checkpoint_exists `False`, checkpoint `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_2/checkpoint.pth`
-- fold 3: holdout `[25524:34033)`, holdout_n `8509`, excluded `[25524:34033)`, train_n `25524`, checkpoint_exists `False`, checkpoint `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_3/checkpoint.pth`
+- fold 0: holdout `[0:8508)`, holdout_n `8508`, excluded `[0:8508)`, train_n `25525`, checkpoint_exists `True`, checkpoint `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_0/checkpoint.pth`
+- fold 1: holdout `[8508:17016)`, holdout_n `8508`, excluded `[8508:17016)`, train_n `25525`, checkpoint_exists `True`, checkpoint `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_1/checkpoint.pth`
+- fold 2: holdout `[17016:25524)`, holdout_n `8508`, excluded `[17016:25524)`, train_n `25525`, checkpoint_exists `True`, checkpoint `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_2/checkpoint.pth`
+- fold 3: holdout `[25524:34033)`, holdout_n `8509`, excluded `[25524:34033)`, train_n `25524`, checkpoint_exists `True`, checkpoint `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_3/checkpoint.pth`
 
 ## In-Sample Memory
 
@@ -63,14 +63,7 @@ Path: `r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DStrongB
 
 ## Required Next Step
 
-Create the OOF residual memory before running the audit.
-
-Protected training command after explicit confirmation:
-
-```bash
-DRY_RUN=1 bash scripts/r3ddiff/train_oof_patchtst_ETTm1_336_192.sh
-CONFIRM_OOF_TRAIN=1 GPU=<gpu_id> bash scripts/r3ddiff/train_oof_patchtst_ETTm1_336_192.sh
-```
+Run `scripts/r3ddiff/audit_oof_residual_bank_ETTm1_336_192.sh` with the OOF memory path.
 
 ## Scripts
 
@@ -84,7 +77,11 @@ CONFIRM_OOF_TRAIN=1 GPU=<gpu_id> bash scripts/r3ddiff/train_oof_patchtst_ETTm1_3
 ## Existing OOF-Like Paths
 
 Checkpoint paths:
-- none found
+- `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST`
+- `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_2`
+- `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_1`
+- `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_3`
+- `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_0`
 
 Memory paths:
-- none found
+- `r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DOOFBackbone`

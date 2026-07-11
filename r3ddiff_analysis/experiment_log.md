@@ -188,6 +188,81 @@ Effect:
 - If the confirmed OOF training run is interrupted after some folds finish, rerunning the same command will continue from missing folds.
 - No training, OOF memory export, or audit was performed in this step.
 
+## 2026-07-11 - ETTm1-336-192 OOF Residual Audit Completed
+
+Goal: complete the first minimum OOF/cross-fitting residual risk audit for ETTm1-336-192.
+
+GPU gate:
+- `nvidia-smi` succeeded before training.
+- GPU1 was used for the fold PatchTST training/export chain.
+- GPU0 still had the known ~3.3GB residual allocation, so it was avoided.
+
+Command:
+```bash
+CONFIRM_OOF_TRAIN=1 GPU=1 PYTHON=.venv/bin/python scripts/r3ddiff/train_oof_patchtst_ETTm1_336_192.sh
+```
+
+Artifacts:
+- Fold checkpoints:
+  `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_*/checkpoint.pth`
+- OOF memory:
+  `r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DOOFBackbone/`
+- Fold specs:
+  `r3ddiff_analysis/oof_ettm1_336_192_fold_specs.txt`
+- Audit outputs:
+  - `r3ddiff_analysis/residual_bank_risk_ettm1_336_192_oof_compare.json`
+  - `r3ddiff_analysis/residual_bank_risk_ettm1_336_192_oof_compare.md`
+
+Fold training summary:
+- fold 0 best val around `0.485048`
+- fold 1 best val around `0.499070`
+- fold 2 best val around `0.490442`
+- fold 3 best val around `0.499959`
+- Fold training used validation loss for early stopping and did not use test loss for model selection.
+
+OOF residual memory summary:
+- OOF train memory:
+  - windows `34033`
+  - MSE `0.301391`
+  - MAE/residual abs mean `0.374546`
+  - residual std `0.548987`
+- Current in-sample train memory for comparison:
+  - MSE `0.267287`
+  - MAE/residual abs mean `0.357003`
+  - residual std `0.516972`
+
+Retrieval audit summary:
+- In-sample bank, val:
+  - base MSE `0.466412`
+  - naive MSE `0.690909`
+  - oracle best MSE `0.697361`
+  - Spearman `0.403445`
+- In-sample bank, test:
+  - base MSE `0.326715`
+  - naive MSE `0.572336`
+  - oracle best MSE `0.593031`
+  - Spearman `-0.115545`
+- OOF bank, val:
+  - base MSE `0.466412`
+  - naive MSE `0.721383`
+  - oracle best MSE `0.727000`
+  - Spearman `0.433117`
+- OOF bank, test:
+  - base MSE `0.326715`
+  - naive MSE `0.622349`
+  - oracle best MSE `0.643169`
+  - Spearman `-0.125386`
+
+Interpretation:
+- OOF residuals are less optimistic than in-sample residuals, as expected.
+- Naive residual retrieval remains harmful and is even more harmful with the OOF bank:
+  - val MSE delta vs base: `+0.254972`
+  - test MSE delta vs base: `+0.295634`
+- Oracle best within retrieved top-k still does not beat the zero-residual/base predictor.
+- Similarity/residual-consistency Spearman remains split-unstable: positive on val, negative on test.
+- This supports the conservative-shrink/retrieval-uncertainty paper line.
+- This does not support promoting learned reliability gate as a core contribution unless later evidence finds a stronger non-oracle reliability signal.
+
 ## 2026-07-11 - Protect Snapshot and Minimal Residual Bank Risk Audit
 
 Goal: protect the current R3D-Diff work state in Git, then prepare the OOF/cross-fitting residual audit without launching long training.

@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-07-11T02:52:17.441060+00:00",
+  "generated_at": "2026-07-11T03:06:07.825009+00:00",
   "insample_memory_dir": "r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DStrongBackbone",
   "oof_memory_dir": "r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DOOFBackbone",
   "insample_memory_complete": true,
-  "oof_memory_complete": false,
+  "oof_memory_complete": true,
   "insample_splits": {
     "train": {
       "path": "r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DStrongBackbone/train.npz",
@@ -99,7 +99,7 @@
     "coverage_ok": true,
     "missing_n": 0,
     "duplicated_n": 0,
-    "completed_folds": 0,
+    "completed_folds": 4,
     "total_folds": 4,
     "folds": [
       {
@@ -112,7 +112,7 @@
         "excluded_n": 8508,
         "train_n": 25525,
         "checkpoint": "checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_0/checkpoint.pth",
-        "checkpoint_exists": false
+        "checkpoint_exists": true
       },
       {
         "fold_id": 1,
@@ -124,7 +124,7 @@
         "excluded_n": 8508,
         "train_n": 25525,
         "checkpoint": "checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_1/checkpoint.pth",
-        "checkpoint_exists": false
+        "checkpoint_exists": true
       },
       {
         "fold_id": 2,
@@ -136,7 +136,7 @@
         "excluded_n": 8508,
         "train_n": 25525,
         "checkpoint": "checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_2/checkpoint.pth",
-        "checkpoint_exists": false
+        "checkpoint_exists": true
       },
       {
         "fold_id": 3,
@@ -148,7 +148,7 @@
         "excluded_n": 8509,
         "train_n": 25524,
         "checkpoint": "checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_3/checkpoint.pth",
-        "checkpoint_exists": false
+        "checkpoint_exists": true
       }
     ]
   },
@@ -184,8 +184,16 @@
       "size_bytes": 13692
     }
   ],
-  "existing_oof_checkpoint_paths": [],
-  "existing_oof_memory_paths": [],
-  "ready_to_run_audit_now": false,
-  "requires_fold_training_confirmation": true
+  "existing_oof_checkpoint_paths": [
+    "checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST",
+    "checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_2",
+    "checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_1",
+    "checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_3",
+    "checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_0"
+  ],
+  "existing_oof_memory_paths": [
+    "r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DOOFBackbone"
+  ],
+  "ready_to_run_audit_now": true,
+  "requires_fold_training_confirmation": false
 }
