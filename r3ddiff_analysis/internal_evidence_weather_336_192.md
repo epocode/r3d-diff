@@ -113,6 +113,30 @@ Interpretation:
 - This directly supports the diagnosis that Weather's problem was over-strong common/channel coupling, not retrieval itself.
 - The q512 repaired Full R3D now beats no-retrieval on both CRPS and CRPS_SUM while keeping much better PICP90.
 
+## q2048 Common-Scale Confirmation
+
+Cached source:
+`r3ddiff_analysis/frozen_eval_192_q2048/weather_336_192_best_full/`
+
+Scored output:
+`r3ddiff_analysis/weather_internal_eval_q2048/full_r3d_common_scale_repair_sum0.5/`
+
+Protocol:
+- No new training and no new sampling; this re-scores the existing q2048 Full R3D 100-sample cache.
+- Fixed repair point from the q512 diagnosis: `sum_scale=0.5`, `residual_scale=0.5`.
+- Metrics computed with `tools/score_cached_r3ddiff_single_scale.py` because full multi-scale scoring over 4GB+ merged cache files is too slow for iterative use.
+
+| Setting | Queries | Test MSE | Test MAE | Test CRPS | Test CRPS_SUM | PICP90 | Sample Std |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original Full R3D | 2048 | 0.197057 | 0.243054 | 0.214771 | 0.307191 | 0.906520 | 0.447472 |
+| Common-scale repair | 2048 | 0.197057 | 0.243054 | 0.210962 | 0.268209 | 0.877036 | 0.389946 |
+
+Interpretation:
+- The q2048 result confirms the q512 repair: lowering `sum_scale` from 1.0 to 0.5 improves both CRPS and CRPS_SUM.
+- Point metrics are unchanged because the repair rescales deviations around the sample mean.
+- PICP90 drops moderately but remains far above no-retrieval q512 coverage, while joint calibration improves substantially.
+- This is stronger fixed-query evidence than q512, but still not full-test evidence.
+
 ## Decision
 
 Current Weather internal-chain status:
@@ -123,9 +147,10 @@ Current Weather internal-chain status:
 | Full R3D | Done for q512 pilot | q512, 100-sample fixed-query pilot done |
 | Residual diffusion without retrieval | Done for q512 pilot | q512, 100-sample fixed-query pilot done |
 | Retrieval contribution | Supported after repair | helps CRPS and coverage; common-scale repair also beats no-retrieval CRPS_SUM |
+| q2048 fixed-query evidence | Done after repair | cached q2048 common-scale repair improves CRPS and CRPS_SUM |
 | Full-test evidence | Missing | prior full-test attempt timed out before complete test metrics |
 
 Recommendation:
 - Continue, not Restart.
-- Treat Weather as a solved q512 repair case for post-hoc common-scale calibration, but not yet as full-test evidence.
-- The next single highest-value task is to apply the same common-scale repair to the existing Weather q2048 cache for stronger fixed-query evidence.
+- Treat Weather as solved for fixed-query post-hoc common-scale calibration.
+- The next single highest-value task is to port the common-scale repair check to another dataset with existing cached samples, preferably ECL or Traffic, before spending full-test budget.
