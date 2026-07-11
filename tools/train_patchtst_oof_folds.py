@@ -86,6 +86,13 @@ def train_one_fold(args, fold_id, holdout_start, holdout_end, n_train, train_dat
     if not train_indices:
         raise ValueError('fold {} has no train indices after exclusion'.format(fold_id))
 
+    fold_dir = os.path.join(args.output_root, 'fold_{}'.format(fold_id))
+    checkpoint_path = os.path.join(fold_dir, 'checkpoint.pth')
+    if os.path.isfile(checkpoint_path) and not args.force_retrain:
+        print('fold {} checkpoint exists; skipping {}'.format(fold_id, checkpoint_path), flush=True)
+        return checkpoint_path
+
+    os.makedirs(fold_dir, exist_ok=True)
     train_loader = DataLoader(
         Subset(train_dataset, train_indices),
         batch_size=args.batch_size,
@@ -108,8 +115,6 @@ def train_one_fold(args, fold_id, holdout_start, holdout_end, n_train, train_dat
             max_lr=args.learning_rate,
         )
 
-    fold_dir = os.path.join(args.output_root, 'fold_{}'.format(fold_id))
-    os.makedirs(fold_dir, exist_ok=True)
     early_stopping = EarlyStopping(patience=args.patience, verbose=True)
     train_losses = []
     val_losses = []
@@ -167,7 +172,7 @@ def train_one_fold(args, fold_id, holdout_start, holdout_end, n_train, train_dat
         if args.lradj != 'TST':
             adjust_learning_rate(optimizer, epoch + 1, args)
 
-    return os.path.join(fold_dir, 'checkpoint.pth')
+    return checkpoint_path
 
 
 def validate_fold_ranges(args, n_train):
@@ -214,6 +219,7 @@ def parse_args():
     parser.add_argument('--fold_specs_out', type=str, default='')
     parser.add_argument('--require_cuda', action='store_true', default=False)
     parser.add_argument('--dry_run', action='store_true', default=False)
+    parser.add_argument('--force_retrain', action='store_true', default=False)
 
     parser.add_argument('--task_name', type=str, default='long_term_forecast')
     parser.add_argument('--model', type=str, default='PatchTST')

@@ -165,6 +165,29 @@ Update:
   - fold train sizes: `25525`, `25525`, `25525`, `25524`
 - The report now includes both the dry-run command and the confirmation-gated training command.
 
+## 2026-07-11 - Resumable OOF Fold Training Guard
+
+Goal: make the eventual long fold-backbone training resumable without changing the frozen OOF protocol.
+
+Changes:
+- `tools/train_patchtst_oof_folds.py` now skips an existing `fold_i/checkpoint.pth` by default.
+- Added `--force_retrain` for intentionally retraining an existing fold.
+- `scripts/r3ddiff/train_oof_patchtst_ETTm1_336_192.sh` now exposes this through `FORCE_RETRAIN=1`.
+- `tools/check_oof_audit_readiness.py` now records `checkpoint_exists` for each planned fold and reports completed fold checkpoints as `completed/total`.
+- Refreshed the readiness reports:
+  - `r3ddiff_analysis/oof_audit_readiness_ettm1_336_192.json`
+  - `r3ddiff_analysis/oof_audit_readiness_ettm1_336_192.md`
+
+Validation:
+- Python compile checks passed for `tools/train_patchtst_oof_folds.py` and `tools/check_oof_audit_readiness.py`.
+- Shell syntax check passed for `scripts/r3ddiff/train_oof_patchtst_ETTm1_336_192.sh`.
+- `DRY_RUN=1 scripts/r3ddiff/train_oof_patchtst_ETTm1_336_192.sh` still performs only the fold plan precheck.
+- Readiness report currently shows completed fold checkpoints `0/4`.
+
+Effect:
+- If the confirmed OOF training run is interrupted after some folds finish, rerunning the same command will continue from missing folds.
+- No training, OOF memory export, or audit was performed in this step.
+
 ## 2026-07-11 - Protect Snapshot and Minimal Residual Bank Risk Audit
 
 Goal: protect the current R3D-Diff work state in Git, then prepare the OOF/cross-fitting residual audit without launching long training.

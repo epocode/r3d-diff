@@ -91,12 +91,16 @@ def build_fold_plan(train_windows, fold_ranges, fold_gap, checkpoint_root):
             'train_n': train_windows - excluded_n,
             'checkpoint': os.path.join(checkpoint_root, 'fold_{}'.format(fold_id), 'checkpoint.pth'),
         })
+        folds[-1]['checkpoint_exists'] = os.path.isfile(folds[-1]['checkpoint'])
+    completed_folds = sum(1 for fold in folds if fold['checkpoint_exists'])
     return {
         'train_windows': train_windows,
         'fold_gap': fold_gap,
         'coverage_ok': bool(np.all(coverage == 1)),
         'missing_n': int(np.sum(coverage == 0)),
         'duplicated_n': int(np.sum(coverage > 1)),
+        'completed_folds': completed_folds,
+        'total_folds': len(folds),
         'folds': folds,
     }
 
@@ -123,12 +127,16 @@ def write_md(path, report):
     lines.append('- missing train windows: `{}`'.format(fold_plan['missing_n']))
     lines.append('- duplicated train windows: `{}`'.format(fold_plan['duplicated_n']))
     lines.append('- fold gap: `{}`'.format(fold_plan['fold_gap']))
+    lines.append('- completed fold checkpoints: `{}/{}`'.format(
+        fold_plan['completed_folds'], fold_plan['total_folds']
+    ))
     lines.append('')
     for fold in fold_plan['folds']:
         lines.append(
             '- fold {fold_id}: holdout `[{holdout_start}:{holdout_end})`, '
             'holdout_n `{holdout_n}`, excluded `[{excluded_start}:{excluded_end})`, '
-            'train_n `{train_n}`, checkpoint `{checkpoint}`'.format(**fold)
+            'train_n `{train_n}`, checkpoint_exists `{checkpoint_exists}`, '
+            'checkpoint `{checkpoint}`'.format(**fold)
         )
     lines.append('')
     lines.append('## In-Sample Memory')

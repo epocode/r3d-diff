@@ -130,6 +130,8 @@ The protected training entry:
 - runs `nvidia-smi` before training;
 - exits without training unless `CONFIRM_OOF_TRAIN=1`;
 - trains PatchTST fold backbones with each holdout range removed from that fold's train loader;
+- skips an existing `fold_i/checkpoint.pth` by default, so interrupted runs can resume from completed folds;
+- retrains existing fold checkpoints only when `FORCE_RETRAIN=1`;
 - uses validation loss for early stopping;
 - does not evaluate test loss during fold training;
 - writes fold checkpoints under `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/`;

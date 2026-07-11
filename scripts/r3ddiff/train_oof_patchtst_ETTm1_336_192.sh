@@ -38,6 +38,7 @@ TRAIN_EPOCHS=${TRAIN_EPOCHS:-10}
 PATIENCE=${PATIENCE:-3}
 FOLD_GAP=${FOLD_GAP:-0}
 SEED=${SEED:-2021}
+FORCE_RETRAIN=${FORCE_RETRAIN:-0}
 
 OOF_CKPT_ROOT=${OOF_CKPT_ROOT:-checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST}
 OOF_MEMORY_DIR=${OOF_MEMORY_DIR:-r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DOOFBackbone}
@@ -48,6 +49,10 @@ mkdir -p "$(dirname "${FOLD_SPECS_FILE}")"
 dry_run_arg=()
 if [ "${DRY_RUN}" = "1" ]; then
   dry_run_arg=(--dry_run)
+fi
+force_retrain_arg=()
+if [ "${FORCE_RETRAIN}" = "1" ]; then
+  force_retrain_arg=(--force_retrain)
 fi
 
 CUDA_VISIBLE_DEVICES="${GPU}" "${PYTHON}" -u tools/train_patchtst_oof_folds.py \
@@ -92,7 +97,8 @@ CUDA_VISIBLE_DEVICES="${GPU}" "${PYTHON}" -u tools/train_patchtst_oof_folds.py \
   --seed "${SEED}" \
   --gpu 0 \
   --require_cuda \
-  "${dry_run_arg[@]}"
+  "${dry_run_arg[@]}" \
+  "${force_retrain_arg[@]}"
 
 if [ "${DRY_RUN}" = "1" ]; then
   echo "DRY_RUN=1 completed; no training, OOF memory export, or audit was run."

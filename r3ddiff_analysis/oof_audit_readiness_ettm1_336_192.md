@@ -1,6 +1,6 @@
 # OOF Audit Readiness Report
 
-Generated: `2026-07-11T02:50:27.839949+00:00`
+Generated: `2026-07-11T02:52:17.441060+00:00`
 
 ## Status
 
@@ -17,11 +17,12 @@ Generated: `2026-07-11T02:50:27.839949+00:00`
 - missing train windows: `0`
 - duplicated train windows: `0`
 - fold gap: `0`
+- completed fold checkpoints: `0/4`
 
-- fold 0: holdout `[0:8508)`, holdout_n `8508`, excluded `[0:8508)`, train_n `25525`, checkpoint `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_0/checkpoint.pth`
-- fold 1: holdout `[8508:17016)`, holdout_n `8508`, excluded `[8508:17016)`, train_n `25525`, checkpoint `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_1/checkpoint.pth`
-- fold 2: holdout `[17016:25524)`, holdout_n `8508`, excluded `[17016:25524)`, train_n `25525`, checkpoint `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_2/checkpoint.pth`
-- fold 3: holdout `[25524:34033)`, holdout_n `8509`, excluded `[25524:34033)`, train_n `25524`, checkpoint `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_3/checkpoint.pth`
+- fold 0: holdout `[0:8508)`, holdout_n `8508`, excluded `[0:8508)`, train_n `25525`, checkpoint_exists `False`, checkpoint `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_0/checkpoint.pth`
+- fold 1: holdout `[8508:17016)`, holdout_n `8508`, excluded `[8508:17016)`, train_n `25525`, checkpoint_exists `False`, checkpoint `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_1/checkpoint.pth`
+- fold 2: holdout `[17016:25524)`, holdout_n `8508`, excluded `[17016:25524)`, train_n `25525`, checkpoint_exists `False`, checkpoint `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_2/checkpoint.pth`
+- fold 3: holdout `[25524:34033)`, holdout_n `8509`, excluded `[25524:34033)`, train_n `25524`, checkpoint_exists `False`, checkpoint `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_3/checkpoint.pth`
 
 ## In-Sample Memory
 
