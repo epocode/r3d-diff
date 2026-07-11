@@ -1,0 +1,16 @@
+[
+  {
+    "mode": "sum_decomp",
+    "metric": "crps",
+    "path": "r3ddiff_analysis/weather_internal_eval_q512/full_r3d_common_scale_repair/sum_decomp_crps",
+    "test_crps": 0.21165266294327992,
+    "test_crps_sum": 0.3565451147958428
+  },
+  {
+    "mode": "sum_decomp",
+    "metric": "crps_sum",
+    "path": "r3ddiff_analysis/weather_internal_eval_q512/full_r3d_common_scale_repair/sum_decomp_crps_sum",
+    "test_crps": 0.21444136324382965,
+    "test_crps_sum": 0.2818124416766233
+  }
+]

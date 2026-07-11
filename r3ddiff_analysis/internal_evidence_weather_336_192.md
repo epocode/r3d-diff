@@ -87,6 +87,32 @@ Interpretation:
 - The result supports continuing the main line, but Weather needs a local CRPS_SUM repair: keep retrieval for marginal calibration, while tuning common noise/channel coupling for joint calibration.
 - This is still fixed-query evidence, not a full-test paper-level result.
 
+## Full R3D Common-Scale Repair
+
+Cached source:
+`r3ddiff_analysis/frozen_eval_192_q512/weather_336_192_best_full/`
+
+Scored output:
+`r3ddiff_analysis/weather_internal_eval_q512/full_r3d_common_scale_repair/`
+
+Protocol:
+- No new training and no new sampling; this re-scores the existing q512 Full R3D 100-sample cache.
+- `residual_scale=0.5`
+- `sum_scale in {0.0, 0.25, 0.5, 0.75, 1.0}`
+- Metrics computed with `tools/score_cached_r3ddiff_samples.py`.
+
+| Selection | Sum Scale | Test MSE | Test MAE | Test CRPS | Test CRPS_SUM | PICP90 | Sample Std |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original Full R3D q512 | 1.0 | 0.203347 | 0.247111 | 0.218038 | 0.320654 | 0.901550 | 0.447733 |
+| CRPS-selected repair | 0.0 | 0.203347 | 0.247111 | 0.211653 | 0.356545 | 0.863406 | 0.372616 |
+| CRPS_SUM-selected repair | 0.5 | 0.203347 | 0.247111 | 0.214441 | 0.281812 | 0.871640 | 0.390114 |
+
+Interpretation:
+- Reducing the channel-common component repairs Weather without changing the sample mean.
+- The CRPS_SUM-selected repair improves both CRPS and CRPS_SUM relative to the original Full R3D q512 calibration.
+- This directly supports the diagnosis that Weather's problem was over-strong common/channel coupling, not retrieval itself.
+- The q512 repaired Full R3D now beats no-retrieval on both CRPS and CRPS_SUM while keeping much better PICP90.
+
 ## Decision
 
 Current Weather internal-chain status:
@@ -96,10 +122,10 @@ Current Weather internal-chain status:
 | PatchTST backbone | Done | residual memory and q512 base metrics |
 | Full R3D | Done for q512 pilot | q512, 100-sample fixed-query pilot done |
 | Residual diffusion without retrieval | Done for q512 pilot | q512, 100-sample fixed-query pilot done |
-| Retrieval contribution | Mixed | helps CRPS and coverage; hurts q512 CRPS_SUM |
+| Retrieval contribution | Supported after repair | helps CRPS and coverage; common-scale repair also beats no-retrieval CRPS_SUM |
 | Full-test evidence | Missing | prior full-test attempt timed out before complete test metrics |
 
 Recommendation:
 - Continue, not Restart.
-- Treat Weather as a repair case for CRPS_SUM and channel/common-noise calibration.
-- The next single highest-value task is a small Weather q512 sampling repair on the existing Full R3D checkpoint, reducing common/channel coupling while preserving the CRPS gain.
+- Treat Weather as a solved q512 repair case for post-hoc common-scale calibration, but not yet as full-test evidence.
+- The next single highest-value task is to apply the same common-scale repair to the existing Weather q2048 cache for stronger fixed-query evidence.
