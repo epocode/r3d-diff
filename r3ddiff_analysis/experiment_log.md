@@ -263,6 +263,59 @@ Interpretation:
 - This supports the conservative-shrink/retrieval-uncertainty paper line.
 - This does not support promoting learned reliability gate as a core contribution unless later evidence finds a stronger non-oracle reliability signal.
 
+## 2026-07-11 - ETTm1-336-192 Full R3D q512 Fixed-Query Pilot
+
+Goal: start the ETTm1 internal evidence chain after OOF audit by evaluating the current Full R3D checkpoint under a 100-sample fixed-query budget.
+
+GPU gate:
+- `nvidia-smi` succeeded before sampling.
+- The run was launched with `CUDA_VISIBLE_DEVICES=1`.
+
+Checkpoint:
+- `r3ddiff_analysis/ETTm1_336_192_PatchTST_R3DDiff_ddpm_calibrated/r3ddiff_v0.pt`
+
+Sampling command family:
+- `tools/calibrate_r3ddiff_all.py`
+- fixed query budget: `max_queries=512`
+- samples: `100`
+- sample steps: `20`
+- calibration mode: `sum_decomp`
+- initial broad grid: `sum_scale in {0.5,0.75,1.0,1.25,1.5,2.0}`, `residual_scale in {0.5,0.75,1.0,1.25,1.5,2.0}`
+
+Runtime note:
+- The first launch failed before sampling because `--select_metrics` was passed incorrectly; no GPU work was done.
+- The corrected run completed val/test sample caching:
+  - `r3ddiff_analysis/ettm1_internal_eval_q512/current_full_r3d/val_samples.npz`
+  - `r3ddiff_analysis/ettm1_internal_eval_q512/current_full_r3d/test_samples.npz`
+- The original calibration process then spent too long in CPU scoring without writing metrics, so it was stopped after sample caches were complete.
+- The cached samples were scored with `tools/score_cached_r3ddiff_samples.py`.
+- A broad 36-combination scoring attempt exceeded 5 minutes, so the first committed pilot uses the narrow grid:
+  - `sum_scale in {1.0, 1.5}`
+  - `residual_scale = 0.5`
+
+Output:
+- Cached samples:
+  `r3ddiff_analysis/ettm1_internal_eval_q512/current_full_r3d/`
+- Narrow scored metrics:
+  `r3ddiff_analysis/ettm1_internal_eval_q512/current_full_r3d_narrow_score/sum_decomp_crps/`
+- Evidence-chain report:
+  `r3ddiff_analysis/internal_evidence_ettm1_336_192.md`
+
+Metrics:
+- Selected calibration: `sum_scale=1.5`, `residual_scale=0.5`
+- Test base MSE `0.315848`
+- Test base MAE `0.360626`
+- Test sample-mean MSE `0.314740`
+- Test sample-mean MAE `0.359577`
+- Test CRPS `0.279280`
+- Test D3U-style CRPS_SUM `0.525020`
+- Test PICP90 `0.846032`
+
+Interpretation:
+- Current Full R3D does not degrade point prediction on this q512 subset.
+- ETTm1 CRPS_SUM is much better than older 20-sample ETTm1 runs, but this remains fixed-query pilot evidence.
+- The internal evidence chain still lacks a matched `Residual Diffusion without Retrieval` baseline.
+
 ## 2026-07-11 - Protect Snapshot and Minimal Residual Bank Risk Audit
 
 Goal: protect the current R3D-Diff work state in Git, then prepare the OOF/cross-fitting residual audit without launching long training.
