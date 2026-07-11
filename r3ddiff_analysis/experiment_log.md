@@ -1,5 +1,61 @@
 # R3D-Diff Experiment Log
 
+## 2026-07-11 - Protect Snapshot and Minimal Residual Bank Risk Audit
+
+Goal: protect the current R3D-Diff work state in Git, then prepare the OOF/cross-fitting residual audit without launching long training.
+
+Protection snapshot:
+- Committed lightweight R3D-Diff code, scripts, protocol records, reports, summaries, and small metrics.
+- Added `.gitignore` rules so `r3ddiff_memory/` and nested `r3ddiff_analysis/` artifacts such as samples, checkpoints, and caches are not accidentally staged.
+- Left the unrelated `dataset_related.ipynb` kernel metadata change unstaged.
+- Commit: `dfbf55a Protect R3D-Diff research snapshot`.
+
+Audit tool:
+- Added `tools/audit_residual_bank_risk.py`.
+- The tool does not train a backbone or diffusion model.
+- It compares one or more residual banks against a query memory directory and reports:
+  - train/val/test residual scale;
+  - history similarity vs negative residual L1 Spearman;
+  - PatchTST base MSE/MAE;
+  - naive mean retrieval;
+  - similarity-weighted prior;
+  - shrinked prior for a fixed alpha grid;
+  - oracle best and oracle softmax retrieval within the retrieved top-k set.
+- It is designed to compare the current in-sample residual bank with a future OOF/cross-fit residual bank once that bank exists.
+
+Pilot run:
+- Dataset: ETTm1, `seq_len=336`, `pred_len=192`.
+- Candidate residual bank:
+  `r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DStrongBackbone`
+- Query splits: `val,test`.
+- Budget: `max_queries=512`, `top_k=5`.
+- Output:
+  - `r3ddiff_analysis/residual_bank_risk_ettm1_336_192_insample.json`
+  - `r3ddiff_analysis/residual_bank_risk_ettm1_336_192_insample.md`
+
+Key findings:
+- Residual scale is clearly split-dependent:
+  - train MSE `0.267287`, residual std `0.516972`;
+  - val MSE `0.486566`, residual std `0.697499`;
+  - test MSE `0.330884`, residual std `0.575214`.
+- Naive retrieval is harmful on this subset:
+  - val base MSE `0.466412` -> naive MSE `0.690909`;
+  - test base MSE `0.326715` -> naive MSE `0.572336`.
+- Similarity-weighted residual prior is similarly harmful:
+  - val similarity prior MSE `0.691318`;
+  - test similarity prior MSE `0.572719`.
+- Oracle best among retrieved top-k residuals still does not beat the zero-residual/base predictor:
+  - val oracle best MSE `0.697361`;
+  - test oracle best MSE `0.593031`.
+- History similarity vs residual consistency is split-unstable:
+  - val Spearman `0.403445`;
+  - test Spearman `-0.115545`.
+
+Interpretation:
+- This is not yet the requested OOF audit; it is the in-sample residual-bank baseline that the OOF bank must be compared against.
+- The result strengthens the current paper claim that naive residual retrieval can be harmful.
+- It also suggests that if OOF residuals further weaken the signal, learned reliability should remain a negative/appendix result rather than the core contribution.
+
 ## 2026-07-10 - Handoff Audit and Stage Decision
 
 Goal: take over the existing R3D-Diff work without restarting or overwriting prior artifacts.
