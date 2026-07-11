@@ -67,4 +67,5 @@ Recommendation:
 - Continue, not Restart.
 - Do not port Weather's lowered common-scale setting blindly.
 - Treat common-scale as a validation-selected dataset-specific calibration parameter.
-- The next single highest-value task is to summarize the cross-dataset common-scale finding across Weather and ECL in the main evidence log, then choose whether Traffic has enough cache to test the same boundary condition cheaply.
+- Cross-dataset interpretation is summarized in `r3ddiff_analysis/cross_dataset_common_scale_evidence.md`.
+- The next single highest-value task is to choose whether Traffic has enough cache to test the same boundary condition cheaply.
