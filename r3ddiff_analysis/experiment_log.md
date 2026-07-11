@@ -1,5 +1,37 @@
 # R3D-Diff Experiment Log
 
+## 2026-07-11 - OOF Residual Audit Protocol Prepared
+
+Goal: prepare the minimum OOF/cross-fitting residual-bank audit without launching fold-backbone training or creating new residual memory.
+
+Added protocol:
+- `r3ddiff_analysis/oof_residual_audit_protocol.md`
+- Defines the first audit dataset as ETTm1, `seq_len=336`, `pred_len=192`, PatchTST backbone.
+- Documents why the current train residual bank is in-sample and why an OOF/cross-fit residual bank is needed before investing further in learned reliability gates.
+- Freezes the required OOF memory format:
+  - `train.npz`
+  - `val.npz`
+  - `test.npz`
+  - `setting.txt`
+- Requires every train-window residual in `train.npz` to come from a backbone that did not train on that window.
+
+Added runner:
+- `scripts/r3ddiff/audit_oof_residual_bank_ETTm1_336_192.sh`
+- This runner does not train a model and does not create memory.
+- It compares the existing in-sample bank against a provided OOF bank by calling `tools/audit_residual_bank_risk.py`.
+- If `OOF_MEMORY_DIR` is missing, it exits with instructions and explicitly says not to start fold-backbone training without user confirmation.
+
+Current evidence:
+- Searched existing `r3ddiff_memory/` directories for OOF/fold/cross-fit residual banks.
+- No OOF residual bank currently exists.
+- Existing ETTm1-336-192 in-sample bank remains:
+  `r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DStrongBackbone`
+
+Effect:
+- The project now has a reusable, non-training OOF audit entry point and a written protocol.
+- The actual OOF audit is still blocked on creating or providing an OOF residual memory bank.
+- Creating that bank likely requires fold PatchTST backbone training, which must be confirmed by the user before launch.
+
 ## 2026-07-11 - Protect Snapshot and Minimal Residual Bank Risk Audit
 
 Goal: protect the current R3D-Diff work state in Git, then prepare the OOF/cross-fitting residual audit without launching long training.
