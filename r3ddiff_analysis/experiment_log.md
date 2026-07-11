@@ -1,0 +1,2845 @@
+# R3D-Diff Experiment Log
+
+## 2026-07-10 - Handoff Audit and Stage Decision
+
+Goal: take over the existing R3D-Diff work without restarting or overwriting prior artifacts.
+
+Audit file:
+- `r3ddiff_analysis/current_progress_audit_2026-07-10.md`
+
+GPU status:
+- `nvidia-smi` succeeded at handoff start.
+- Three NVIDIA GeForce RTX 4090 GPUs were visible and idle.
+
+Git status:
+- `main` is ahead of `origin/main` by 7 commits.
+- R3D-Diff artifacts are mostly untracked:
+  - `r3ddiff_analysis/`
+  - `r3ddiff_memory/`
+  - `scripts/r3ddiff/`
+  - R3D-Diff tools under `tools/`
+- The only tracked worktree change is notebook kernel metadata in `dataset_related.ipynb`.
+
+Stage decision:
+- Current stage is Stage 7, with partial Stage 8 evidence for 192-horizon strong-backbone comparisons.
+- Strategy decision: Continue, not Repair or Restart.
+- Reason: residual-memory export, retrieval, residual diffusion, calibration, summaries, coverage audit, and benchmark reports are all present and runnable; no systemic leakage was found in the inspected retrieval path.
+
+Evidence caution:
+- Existing 192-horizon results are valuable pilot evidence but not final paper evidence.
+- Many calibrated runs use reduced budgets such as 32/64/128 queries and 2/4/8 samples.
+- Reliability-gate learning is currently a negative/unstable result on the strong PatchTST residual setting.
+
+Next unique highest-priority task:
+- Create and run a full-budget evaluation-only script for already-trained best 192-horizon checkpoints, starting with Weather and ECL.
+- Use 100 samples and a frozen full-test or predeclared query budget.
+- Do not train new models until those existing checkpoints are evaluated under the frozen protocol.
+
+Implementation update:
+- Added `scripts/r3ddiff/eval_best_192_full_budget.sh`.
+- The script is eval-only: it does not export residual memory and does not train new models.
+- It runs `nvidia-smi` before evaluation, uses existing checkpoints, generates cached val/test samples, runs validation-selected calibration modes, and can refresh summary reports.
+- Default datasets: `Weather ECL`.
+- Default formal budget: `MAX_QUERIES=0`, `NUM_SAMPLES=100`, `SAMPLE_STEPS=20`.
+- `MAX_QUERIES=0` means all available val/test queries through the existing `choose_indices` logic.
+- Smoke validation completed for Weather with `MAX_QUERIES=4`, `NUM_SAMPLES=2`, `SAMPLE_STEPS=1`; output:
+  `r3ddiff_analysis/full_budget_eval_192_smoke/weather_336_192_best_full/`.
+
+Formal command to run first:
+```bash
+DATASETS="Weather" \
+MAX_QUERIES=0 \
+NUM_SAMPLES=100 \
+SAMPLE_STEPS=20 \
+OUTPUT_ROOT="r3ddiff_analysis/full_budget_eval_192" \
+PYTHON=".venv/bin/python" \
+GPU=2 \
+scripts/r3ddiff/eval_best_192_full_budget.sh
+```
+
+Runtime outcome:
+- Full Weather eval with `MAX_QUERIES=0`, `NUM_SAMPLES=100`, `SAMPLE_STEPS=20` exceeded a 1-hour command timeout.
+- It completed and cached full validation samples for 5079 queries:
+  `r3ddiff_analysis/full_budget_eval_192/weather_336_192_best_full/val_samples.npz`
+- It did not complete test sample generation; no full-test metrics were produced.
+- Weather `MAX_QUERIES=2048` also exceeded available runtime during calibration/reporting.
+- It completed and cached both val/test samples:
+  `r3ddiff_analysis/frozen_eval_192_q2048/weather_336_192_best_full/val_samples.npz`
+  `r3ddiff_analysis/frozen_eval_192_q2048/weather_336_192_best_full/test_samples.npz`
+- Metrics for q2048 were not produced because the current calibration tool loads/copies too much data at once.
+
+Completed fixed-budget evidence:
+- Weather-192 q512 completed with `NUM_SAMPLES=100`, `SAMPLE_STEPS=20`.
+- Output:
+  `r3ddiff_analysis/frozen_eval_192_q512/weather_336_192_best_full/sum_decomp_crps/calibration_metrics.txt`
+- Protocol:
+  - checkpoint: `r3ddiff_analysis/weather_336_192_PatchTST_R3DDiff_tk5_sa0.08_psglobal_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5/r3ddiff_v0.pt`
+  - max queries: `512`
+  - samples: `100`
+  - sampling steps: `20`
+  - calibration mode: `sum_decomp`
+  - narrow grid: `sum_scale in {1.0, 1.5}`, `residual_scale=0.5`
+- Test metrics:
+  - MSE `0.203347`
+  - MAE `0.247111`
+  - CRPS sample `0.218038`
+  - D3U-style CRPS_SUM `0.320654`
+  - PICP90 `0.901550`
+- Interpretation:
+  - This is a completed 100-sample fixed-query pilot, not full-test evidence.
+  - CRPS is close to but still worse than the MMPD Weather average target `0.199`.
+  - CRPS remains better than RATD Weather average target `0.301`, but the protocol is not RATD-matched.
+  - Next repair should make calibration metric computation chunked/streaming so q2048 and full-test cached samples can be scored without timeout.
+
+Chunked scoring repair:
+- Added `tools/score_cached_r3ddiff_samples.py`.
+- It reads `val_samples.npz` and `test_samples.npz` from an existing cached evaluation directory and computes `sum_decomp` metrics in chunks.
+- q512 chunked scoring was checked against `tools/calibrate_r3ddiff_all.py`; CRPS and CRPS_SUM matched to normal floating-point tolerance.
+- Fixed a `sample_std_mean` aggregation bug during this check; q2048 metrics below were generated after the fix.
+
+Completed stronger fixed-budget evidence:
+- Weather-192 q2048 completed from cached samples with `NUM_SAMPLES=100`, `SAMPLE_STEPS=20`.
+- Output:
+  `r3ddiff_analysis/frozen_eval_192_q2048/weather_336_192_best_full/sum_decomp_crps/calibration_metrics.txt`
+- Test metrics:
+  - MSE `0.197057`
+  - MAE `0.243054`
+  - CRPS sample `0.214771`
+  - D3U-style CRPS_SUM `0.307191`
+  - PICP90 `0.906520`
+  - sample std mean `0.447472`
+- Interpretation:
+  - This is stronger than the q512 evidence and uses 100 samples, but it is still a fixed-query subset, not full test.
+  - It remains better than RATD Weather average CRPS target `0.301`.
+  - It remains worse than MMPD Weather average CRPS target `0.199`.
+  - The existing benchmark report still selects the older lower-CRPS small-budget Weather run (`0.210846`) because it sorts by best CRPS. Treat q2048 as the more credible Weather checkpoint audit result until full-test scoring is practical.
+
+## 2026-07-10 - ECL-192 Fixed-Budget Evaluation
+
+Goal: extend the post-audit 100-sample checkpoint evaluation from Weather to ECL/Electricity without training new models.
+
+GPU status:
+- `nvidia-smi` succeeded before evaluation.
+- During/after ECL runs, GPU0 showed about `3315MiB` allocated with no process listed by `nvidia-smi`.
+- Because the GPU did not disappear, the hard stop rule did not trigger; however, no further large GPU evaluation should be launched until this residual allocation clears or the next run is deliberately placed on an idle GPU.
+
+ECL q512 attempt:
+- Command family: `scripts/r3ddiff/eval_best_192_full_budget.sh`
+- Settings:
+  - `DATASETS="ECL"`
+  - `MAX_QUERIES=512`
+  - `NUM_SAMPLES=100`
+  - `SAMPLE_STEPS=20`
+- Output status:
+  - val cache completed:
+    `r3ddiff_analysis/frozen_eval_192_q512/ECL_336_192_best_full/val_samples.npz`
+  - test cache and final metrics did not complete before timeout.
+
+ECL q128 completed result:
+- Output:
+  `r3ddiff_analysis/frozen_eval_192_q128/ECL_336_192_best_full/sum_decomp_crps/calibration_metrics.txt`
+- Protocol:
+  - checkpoint: `r3ddiff_analysis/ECL_336_192_PatchTST_R3DDiff_adaptive_sa1.0_tau1.5_pc64_medium/r3ddiff_v0.pt`
+  - max queries: `128`
+  - samples: `100`
+  - sampling steps: `20`
+  - calibration mode: `sum_decomp`
+  - selected by CRPS
+- Test metrics:
+  - MSE `0.146819`
+  - MAE `0.241546`
+  - CRPS sample `0.187198`
+  - D3U-style CRPS_SUM `0.130359`
+  - PICP90 `0.713342`
+- Interpretation:
+  - This is fixed-query evidence, not full-test evidence.
+  - It improves over the MMPD Electricity average CRPS target `0.191` under this q128 protocol.
+  - It also improves over RATD Electricity average CRPS target `0.373`.
+  - Because query budget is only 128, this should be treated as promising but not final paper evidence.
+
+Updated reports:
+- Refreshed:
+  - `r3ddiff_analysis/r3ddiff_results_summary.json`
+  - `r3ddiff_analysis/r3ddiff_results_summary.tsv`
+  - `r3ddiff_analysis/benchmark_report.md`
+- Initial refresh made a reporting-policy mistake: fixed-query and reduced-budget rows could appear in main target tables.
+- Repair:
+  - `tools/make_r3ddiff_benchmark_report.py` now excludes fixed-query audit and `_qN`/`_sN` budget-limited runs from the main target tables by default.
+  - It lists fixed-query audits and budget-limited calibrations in separate sections.
+  - `tools/summarize_r3ddiff_results.py` now writes `diagnostic`, `fixed_query_audit`, and `budget_limited` fields to JSON/TSV.
+  - The default TSV printout excludes diagnostic rows; the complete JSON still preserves every row.
+- Current conservative benchmark status after this repair:
+  - Electricity/ECL main-table CRPS is `0.200186`, so it is still worse than the MMPD Electricity average target `0.191`.
+  - The better ECL q128 fixed-query result (`0.187198`) remains promising but is explicitly listed as fixed-query evidence, not full-protocol evidence.
+
+Resumable sample-cache repair:
+- Added optional per-batch sample part caching to `tools/calibrate_r3ddiff_sampling.py`.
+- Added `--sample_part_cache_dir` to `tools/calibrate_r3ddiff_all.py` and `tools/calibrate_r3ddiff_sampling.py`.
+- Updated `scripts/r3ddiff/eval_best_192_full_budget.sh` to enable part caching by default:
+  `--sample_part_cache_dir "${output_dir}/sample_part_cache"`.
+- Behavior:
+  - Complete split caches remain the canonical files:
+    `val_samples.npz` and `test_samples.npz`.
+  - During generation, each eval batch is also saved as:
+    `sample_part_cache/val_sample_parts/part_*.npz` or
+    `sample_part_cache/test_sample_parts/part_*.npz`.
+  - If a wall-time timeout interrupts generation before the final split cache is written, rerunning the same command skips already completed batch parts and continues from the first missing/mismatched part.
+  - Cached parts are shape-checked against the current batch and `num_samples`, so changing `EVAL_BATCH_SIZE` or `NUM_SAMPLES` does not silently reuse incompatible parts.
+- Verification:
+  - `python -m py_compile` passed for the modified Python tools.
+  - `bash -n scripts/r3ddiff/eval_best_192_full_budget.sh` passed.
+  - `tools/calibrate_r3ddiff_all.py --help` exposes `--sample_part_cache_dir`.
+- No new GPU evaluation was launched in this repair pass because GPU0 still showed about `3315MiB` allocated with no process listed; GPU1/GPU2 remained visible and idle.
+
+Part-cache smoke verification:
+- Ran a tiny Weather-192 eval on GPU1:
+  `MAX_QUERIES=4`, `NUM_SAMPLES=2`, `SAMPLE_STEPS=1`, `EVAL_BATCH_SIZE=2`,
+  `OUTPUT_ROOT=r3ddiff_analysis/part_cache_smoke`, `REFRESH_REPORTS=0`.
+- Output:
+  `r3ddiff_analysis/part_cache_smoke/weather_336_192_best_full/`.
+- First run wrote:
+  - `sample_part_cache/val_sample_parts/part_00000.npz`
+  - `sample_part_cache/val_sample_parts/part_00001.npz`
+  - `sample_part_cache/test_sample_parts/part_00000.npz`
+  - `sample_part_cache/test_sample_parts/part_00001.npz`
+  - final `val_samples.npz` and `test_samples.npz`
+- Observed shapes:
+  - final split samples: `(4, 2, 192, 21)`
+  - each part samples: `(2, 2, 192, 21)`
+- Resume simulation:
+  - moved final `val_samples.npz` and `test_samples.npz` aside to `.pre_resume_check.npz`;
+  - reran the same command;
+  - logs showed all four part files were loaded, not regenerated;
+  - rebuilt final split caches matched the pre-resume copies exactly for every stored field.
+- Smoke metrics are diagnostic only and must not be used as paper evidence:
+  - best `sum_decomp_crps` test CRPS `0.295081`
+  - best `sum_decomp_crps` CRPS_SUM `0.549537`
+
+ECL q512 continuation and chunk-cache repair:
+- Attempted to continue ECL-192 q512 on GPU1 with the existing validation cache:
+  `r3ddiff_analysis/frozen_eval_192_q512/ECL_336_192_best_full/val_samples.npz`.
+- Settings:
+  - `MAX_QUERIES=512`
+  - `NUM_SAMPLES=100`
+  - `SAMPLE_STEPS=20`
+  - checkpoint: `r3ddiff_analysis/ECL_336_192_PatchTST_R3DDiff_adaptive_sa1.0_tau1.5_pc64_medium/r3ddiff_v0.pt`
+- Runtime findings:
+  - `EVAL_BATCH_SIZE=128` timed out after 30 minutes before any test part was saved.
+  - `EVAL_BATCH_SIZE=16`, serial sample generation, saved one test part:
+    `sample_part_cache/test_sample_parts/part_00000.npz`.
+  - The serial part had shape `(16, 100, 192, 321)` but no `sample_chunk_size` metadata, because it was created before the chunk metadata patch.
+  - `EVAL_BATCH_SIZE=16`, `SAMPLE_CHUNK_SIZE=10` still timed out before finishing a full part, so full-part checkpointing alone is not granular enough for ECL.
+- Repair:
+  - Added optional sample chunking via `--sample_chunk_size`.
+  - `scripts/r3ddiff/eval_best_192_full_budget.sh` defaults `SAMPLE_CHUNK_SIZE=10`.
+  - Added chunk-level cache files under:
+    `part_*.npz.chunks/sample_*.npz`.
+  - A run can now resume inside a single eval batch, not only between completed eval batches.
+  - Full part files and final split caches store `sample_chunk_size` metadata.
+  - Existing part files without matching `sample_chunk_size` metadata are ignored when chunk size differs, preventing silent mixing of serial and chunked generation.
+- Chunk-cache smoke verification:
+  - Ran Weather-192 with `MAX_QUERIES=4`, `NUM_SAMPLES=4`, `SAMPLE_STEPS=1`, `EVAL_BATCH_SIZE=2`, `SAMPLE_CHUNK_SIZE=2`.
+  - Output:
+    `r3ddiff_analysis/sample_chunk_part_smoke/weather_336_192_best_full/`.
+  - The run wrote chunk files such as:
+    `sample_part_cache/test_sample_parts/part_00000.npz.chunks/sample_00000.npz`
+    and assembled full part files plus final split caches.
+  - Resume simulation moved final split caches and one full part aside, then reran the same command.
+  - Logs showed chunk files were loaded to rebuild the missing part, while intact parts were loaded directly.
+  - Rebuilt `val_samples.npz` and `test_samples.npz` matched the pre-resume copies exactly for every stored field.
+
+Query-chunk and pair-cache repair:
+- Added `--query_chunk_size` so one eval batch can be split into smaller query parts before sample generation.
+- Added split-level pair caches under `sample_part_cache/*_pairs_*.npz`.
+  This prevents repeated ECL train/test split loading and retrieval computation across continuation attempts.
+- Pair-cache smoke verification:
+  - Ran Weather-192 with `MAX_QUERIES=4`, `NUM_SAMPLES=2`, `SAMPLE_STEPS=1`, `EVAL_BATCH_SIZE=2`, `QUERY_CHUNK_SIZE=1`, `SAMPLE_CHUNK_SIZE=1`.
+  - First run wrote:
+    - `val_pairs_mq4_seed2022_topk5_mc0.npz`
+    - `test_pairs_mq4_seed2023_topk5_mc0.npz`
+    - one-query sample parts for both splits.
+  - After moving final split caches aside, rerunning loaded both pair caches and all sample parts; rebuilt final caches matched the pre-check copies exactly.
+
+ECL q512 latest continuation state:
+- The q512 ECL run now has:
+  - existing validation cache:
+    `r3ddiff_analysis/frozen_eval_192_q512/ECL_336_192_best_full/val_samples.npz`
+  - saved test pair cache:
+    `r3ddiff_analysis/frozen_eval_192_q512/ECL_336_192_best_full/sample_part_cache/test_pairs_mq512_seed2023_topk5_mc0.npz`
+  - 84 complete chunks for test query part 0:
+    `sample_part_cache/test_sample_parts/part_00000.npz.chunks/sample_00000.npz` through `sample_00083.npz`
+  - no complete final `test_samples.npz` yet.
+- The latest q512 command used:
+  - `EVAL_BATCH_SIZE=16`
+  - `QUERY_CHUNK_SIZE=1`
+  - `SAMPLE_CHUNK_SIZE=1`
+- An interrupted atomic write left a zero-byte temporary file:
+  `sample_00084.npz.tmp.npz`.
+  It is ignored by the loader because it is not the canonical `sample_00084.npz` path; rerunning should overwrite the temp path and continue from `sample_00084`.
+- Practical implication:
+  - The next q512 continuation should first finish the remaining 16 chunks of `part_00000`, assemble that one-query part, then continue to `part_00001`.
+  - Full q512 at 100 samples remains expensive; the cache now makes progress durable but does not make it cheap.
+
+ECL q512 continuation progress update:
+- Optimized resume behavior in `tools/calibrate_r3ddiff_sampling.py`:
+  - during generation, existing completed part files are now skipped without loading their arrays;
+  - all part arrays are loaded only after the split is complete and final `test_samples.npz` can be assembled.
+  This avoids spending each continuation reloading hundreds of completed one-query parts before reaching the missing part.
+- After this repair, q512 ECL progressed from 84 chunks of `part_00000` to:
+  - 337 complete one-query test parts: `part_00000.npz` through `part_00336.npz`
+  - partial `part_00337.npz` with 65/100 chunks complete
+  - no final `test_samples.npz` yet.
+- The q512 run still uses:
+  - `MAX_QUERIES=512`
+  - `NUM_SAMPLES=100`
+  - `SAMPLE_STEPS=20`
+  - `EVAL_BATCH_SIZE=16`
+  - `QUERY_CHUNK_SIZE=1`
+  - `SAMPLE_CHUNK_SIZE=1`
+- Latest resume logs are under:
+  `r3ddiff_analysis/frozen_eval_192_q512/ECL_336_192_best_full/q512_resume_*.log`
+
+## 2026-07-08 - Reliability-Weighted Residual Consistency
+
+Goal: improve the PatchTST-backbone R3D-Diff distribution quality, especially CRPS, without relying on oracle information at inference.
+
+Change:
+- Added an optional training-only residual consistency regularizer in `tools/train_r3ddiff_v0.py`.
+- The regularizer builds an oracle reliability target from train/val retrieved residual L1 distances only during training.
+- Inference remains unchanged: it still uses history-similarity retrieval prior and uncertainty.
+- Default `--consistency_weight 0.0` preserves previous behavior.
+
+Smoke test:
+- Command: `uv run python tools/train_r3ddiff_v0.py ... --max_train_queries 64 --max_val_queries 32 --max_test_queries 32 --epochs 1 --device cpu --consistency_weight 0.05`
+- Result: completed successfully and produced metrics in `r3ddiff_analysis/smoke_consistency_cpu/`.
+- Observation: consistency loss scale is much larger than diffusion loss, so formal sweeps should start small: `0.002`, `0.005`, `0.01`.
+
+Formal run script:
+- `scripts/r3ddiff/train_patchtst_consistency_ETTm1_192.sh`
+- Uses the current strong PatchTST memory:
+  `r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DStrongBackbone`
+- Writes separate outputs under:
+  `r3ddiff_analysis/ETTm1_336_192_PatchTST_R3DDiff_consistency_cw*`
+
+Blocked runtime note:
+- At the time of implementation, `nvidia-smi` failed with `Failed to initialize NVML: Unknown Error`.
+- `CUDA_VISIBLE_DEVICES=2 uv run python` reported `torch.cuda.is_available() == False`.
+- GPU formal training was therefore not started in this turn.
+
+## 2026-07-08 - D3U-Style Quantile Evaluation
+
+Goal: avoid comparing R3D-Diff to RATD/MMPD using a mismatched CRPS implementation.
+
+Change:
+- Added D3U-style quantile CRPS and CRPS_sum to `tools/train_r3ddiff_v0.py`.
+- Added the same metrics to `tools/evaluate_r3ddiff_modes.py`.
+- Added `tools/summarize_r3ddiff_results.py` to aggregate experiment directories and report gaps to RATD/MMPD reference targets.
+
+Notes:
+- Existing experiment directories do not contain the new `*_crps_quantile_d3u` fields, so the summary tool falls back to the older sample CRPS for old runs.
+- New formal runs will write both old sample CRPS and D3U-style quantile CRPS fields.
+- Current GPU status remained unavailable: NVML failed and PyTorch reported no CUDA devices.
+
+Correction:
+- D3U's per-variable CRPS is computed with the `CRPS` package; the vectorized `sample_crps` in this repo is the closest matching main CRPS.
+- D3U's CRPS_sum uses quantile pinball loss normalized by `sum(abs(target))`.
+- Result summaries therefore sort main CRPS by `*_crps_sample`, while preferring D3U-style quantile fields for CRPS_sum when available.
+
+## 2026-07-08 - Validation-Calibrated Sampling Scale
+
+Goal: improve distribution calibration without retraining, then reuse the same sweep after consistency-loss training.
+
+Change:
+- Added `tools/calibrate_r3ddiff_sampling.py`.
+- Added `scripts/r3ddiff/calibrate_patchtst_ETTm1_192.sh`.
+- The tool generates samples once, sweeps scales around a fixed center, selects the best validation scale, and reports test metrics.
+- Default center is `sample_mean`, which preserves point MSE while changing distribution spread.
+
+Smoke test:
+- Command used CPU with 16 val/test queries, 4 samples, and 2 sample steps.
+- Output: `r3ddiff_analysis/smoke_calibration_cpu/`.
+- Observation: validation CRPS improved monotonically from scale `0.5` to `1.5` in the smoke run, suggesting current samples are under-dispersed at that tiny setting.
+
+Formal run when GPU is available:
+- `GPU=2 bash scripts/r3ddiff/calibrate_patchtst_ETTm1_192.sh`
+
+## 2026-07-08 - Cross-Dataset Expansion Plan
+
+Goal: move beyond ETTm1 and cover datasets required for RATD/MMPD comparisons.
+
+Coverage audit:
+- Added `tools/audit_r3ddiff_coverage.py`.
+- Output: `r3ddiff_analysis/coverage_audit.json`.
+- Current status:
+  - ETTm1 has PatchTST checkpoints for 96/192/336/720; only 192 has R3D memory/results.
+  - Weather has PatchTST checkpoints for 96/192/336/720; memory export is needed.
+  - Traffic has PatchTST checkpoints for 96/192/336/720; memory export is needed.
+  - Exchange and Electricity have data and scripts, but no matching PatchTST checkpoints yet.
+
+Weather-192 pipeline:
+- Added `scripts/r3ddiff/weather_patchtst_r3d_192.sh`.
+- It exports Weather-192 residual memory from the existing PatchTST checkpoint, trains R3D with consistency weights `0`, `0.002`, `0.005`, then runs validation-calibrated sampling.
+- CPU smoke export succeeded for Weather-192 val split:
+  `r3ddiff_memory/smoke_weather_336_192_PatchTST_val/val.npz`
+- Smoke export metrics: val MSE `0.459308`, MAE `0.326523`.
+
+Backbone queue:
+- Added `scripts/r3ddiff/train_missing_patchtst_backbones.sh` for Exchange and Electricity PatchTST checkpoints.
+- This should run after Weather-192 because Weather already has checkpoint coverage and is directly related to RATD/MMPD.
+
+## 2026-07-08 - Existing-Backbone Batch Pipeline
+
+Goal: turn existing PatchTST checkpoints into comparable R3D-Diff results without writing one script per dataset/horizon.
+
+Change:
+- Added `scripts/r3ddiff/run_existing_patchtst_r3d.sh`.
+- Default queue: `DATASETS="ETTm1 Weather Traffic"` and `HORIZONS="192"`.
+- Each target runs:
+  1. residual memory export if missing,
+  2. R3D training with consistency weights `0`, `0.002`, `0.005`,
+  3. validation-calibrated sampling for both `crps` and `crps_sum`.
+
+Calibration update:
+- `scripts/r3ddiff/calibrate_patchtst_ETTm1_192.sh` now runs both `crps` and `crps_sum` calibration targets by default.
+- `scripts/r3ddiff/weather_patchtst_r3d_192.sh` now also runs both calibration targets by default.
+- `tools/summarize_r3ddiff_results.py` now includes `best_scale` and `select_metric` columns for calibration outputs.
+
+Validation:
+- Bash syntax checks passed for:
+  - `scripts/r3ddiff/run_existing_patchtst_r3d.sh`
+  - `scripts/r3ddiff/weather_patchtst_r3d_192.sh`
+  - `scripts/r3ddiff/calibrate_patchtst_ETTm1_192.sh`
+- Python compile checks passed for the updated R3D tools.
+
+Preferred GPU command:
+- `GPU=2 DATASETS="Weather" HORIZONS="192" bash scripts/r3ddiff/run_existing_patchtst_r3d.sh`
+- Then expand to `DATASETS="ETTm1 Weather Traffic" HORIZONS="96 192 336 720"` once the 192-horizon smoke is clean.
+
+## 2026-07-08 - Sum-Decomposed Calibration for CRPS_SUM
+
+Goal: directly target the joint/channel-sum distribution used by CRPS_SUM.
+
+Change:
+- Extended `tools/calibrate_r3ddiff_sampling.py` with `--calibration_mode sum_decomp`.
+- `sum_decomp` decomposes sample deviations into:
+  - channel-common component: affects the summed trajectory and CRPS_SUM strongly,
+  - channel-residual component: preserves per-channel diversity and CRPS.
+- Added separate grids:
+  - `--sum_scales`
+  - `--residual_scales`
+- Updated ETTm1, Weather, and generic existing-backbone scripts to use `sum_decomp` by default.
+- Updated `tools/summarize_r3ddiff_results.py` to show `calibration_mode`, `best_sum_scale`, and `best_residual_scale`.
+
+Smoke test:
+- CPU smoke command used 16 val/test queries, 4 samples, and 2 sampling steps.
+- Output: `r3ddiff_analysis/smoke_calibration_sum_decomp_cpu/`.
+- Best validation CRPS_SUM setting in the smoke run:
+  `best_sum_scale=1.5`, `best_residual_scale=1.0`.
+
+Interpretation:
+- The optimal channel-common scale can differ from the per-channel residual scale, so CRPS_SUM should be tuned separately rather than relying on a single global sample scale.
+
+## 2026-07-08 - Retrieval-Blend Calibration
+
+Goal: test whether topK retrieved residual trajectories can provide useful joint residual covariance beyond diffusion noise.
+
+Change:
+- Extended `tools/calibrate_r3ddiff_sampling.py` with `--calibration_mode retrieval_blend`.
+- The tool now builds a query-wise retrieval residual bank from topK residuals:
+  `retrieval_deviation = shrink_alpha * retrieved_residual - weighted_prior`.
+- Calibrated samples are:
+  `center + gen_scale * generated_deviation + retrieval_scale * retrieval_deviation`.
+- Added grids:
+  - `--gen_scales`
+  - `--retrieval_scales`
+- Updated ETTm1, Weather, and generic existing-backbone scripts to run both `sum_decomp` and `retrieval_blend`.
+- Updated result summaries with `best_gen_scale` and `best_retrieval_scale`.
+
+Smoke test:
+- CPU smoke output: `r3ddiff_analysis/smoke_calibration_retrieval_blend_cpu/`.
+- In the tiny ETTm1-192 smoke run, validation selected:
+  `best_gen_scale=1.0`, `best_retrieval_scale=0.0`.
+
+Interpretation:
+- Retrieval residual trajectories should not be blindly injected.
+- The validation gate is necessary: if retrieval covariance helps on Weather/Traffic or larger samples, it will choose `retrieval_scale > 0`; otherwise it safely falls back to generated samples.
+
+## 2026-07-08 - Benchmark Report Against RATD/MMPD
+
+Goal: make the current target gaps explicit and prevent smoke/diagnostic runs from being mistaken for paper-comparable results.
+
+Change:
+- Added `tools/make_r3ddiff_benchmark_report.py`.
+- Generated `r3ddiff_analysis/benchmark_report.md`.
+- Diagnostic directories such as `smoke`, `small`, and eval-only runs are excluded by default.
+- Added `r3ddiff_analysis/next_gpu_runs.md` with the preferred GPU execution order.
+
+Current formal status:
+- ETTm1-192 formal R3D result:
+  - MSE `0.3276` vs MMPD horizon target `0.3550`: win by `0.0274`.
+  - CRPS `0.2960` vs MMPD horizon target `0.2590`: still worse by `0.0370`.
+- MMPD ETTm1 average:
+  - MSE `0.3276` vs target `0.3370`: win by `0.0094`.
+  - CRPS `0.2960` vs target `0.2700`: still worse by `0.0260`.
+- Weather/Exchange/Electricity RATD rows are still empty because comparable R3D results have not been produced yet.
+
+Immediate implication:
+- The next meaningful experiment is Weather-192, not another local ETTm1-only diagnostic.
+
+## 2026-07-08 - Correlated Channel Noise Training
+
+Goal: move CRPS_SUM improvement from post-hoc calibration into the diffusion training distribution.
+
+Change:
+- Added `--common_noise_train` and `--common_noise_sample` to `tools/train_r3ddiff_v0.py`.
+- Training noise is now optionally:
+  `sqrt(1-rho) * iid_noise + sqrt(rho) * channel_common_noise`.
+- Sampling can use the same kind of channel-common noise through `--common_noise_sample`.
+- Default `rho=0` preserves all old behavior.
+- Updated:
+  - `tools/calibrate_r3ddiff_sampling.py`
+  - `tools/evaluate_r3ddiff_modes.py`
+  - `tools/sweep_r3ddiff_sampling.py`
+  - `tools/summarize_r3ddiff_results.py`
+- Updated GPU scripts to sweep `COMMON_NOISE_TRAINS="0 0.25"` by default.
+
+Smoke test:
+- CPU smoke output: `r3ddiff_analysis/smoke_common_noise_cpu/`.
+- Command used `common_noise_train=0.25`, `common_noise_sample=0.25`, 64/32/32 queries, 1 epoch.
+- Result: training/evaluation completed and metrics include common-noise fields.
+
+Interpretation:
+- This is the first training-side mechanism specifically aimed at cross-channel joint variability, rather than only after-the-fact sample scaling.
+- Formal value should be judged on Weather/Traffic CRPS_SUM and MMPD/RATD CRPS after GPU training.
+
+## 2026-07-08 - Joint Uncertainty Conditioning
+
+Goal: expose channel-common retrieval uncertainty to the denoiser without changing tensor shapes or breaking old checkpoints.
+
+Change:
+- Added `--joint_uncert_weight` to `tools/train_r3ddiff_v0.py`.
+- The denoiser still receives four channel-sized inputs, but the uncertainty input becomes:
+  `uncertainty + joint_uncert_weight * mean_channel(uncertainty)`.
+- Default `joint_uncert_weight=0` preserves old behavior.
+- Updated calibration/evaluation/summarization tools to propagate and report the field.
+- Updated GPU scripts to sweep `JOINT_UNCERT_WEIGHTS="0 1"` by default.
+
+Smoke test:
+- CPU smoke output: `r3ddiff_analysis/smoke_joint_uncert_cpu/`.
+- Command used `joint_uncert_weight=1`, 64/32/32 queries, 1 epoch.
+- Result: training/evaluation completed and metrics include `joint_uncert_weight=1.0`.
+
+Interpretation:
+- This is a low-risk v2 condition: no architecture shape change, but the denoiser can distinguish per-channel uncertainty from shared/systemic uncertainty.
+- It should be judged on Weather/Traffic formal runs, especially CRPS_SUM and PICP behavior.
+
+## 2026-07-08 - Budgeted Weather-192 Quick Scan
+
+Goal: make the next GPU run realistic and staged instead of launching the full combinatorial grid immediately.
+
+Change:
+- Parameterized training/calibration budgets in:
+  - `scripts/r3ddiff/run_existing_patchtst_r3d.sh`
+  - `scripts/r3ddiff/weather_patchtst_r3d_192.sh`
+  - `scripts/r3ddiff/train_patchtst_consistency_ETTm1_192.sh`
+- Added `scripts/r3ddiff/weather_192_quick_scan.sh`.
+- Quick scan defaults:
+  - `MAX_TRAIN_QUERIES=4096`
+  - `MAX_VAL_QUERIES=1024`
+  - `MAX_TEST_QUERIES=1024`
+  - `EPOCHS=4`
+  - `TRAIN_NUM_SAMPLES=10`
+  - `TRAIN_SAMPLE_STEPS=10`
+  - `CALIB_NUM_SAMPLES=20`
+  - `CALIB_SAMPLE_STEPS=10`
+  - `CALIBRATION_MODES="sum_decomp"`
+
+Validation:
+- Bash syntax checks passed for the updated scripts.
+- Python compile checks passed for updated tools.
+
+Preferred first GPU command:
+- `GPU=2 bash scripts/r3ddiff/weather_192_quick_scan.sh`
+
+## 2026-07-08 - Quick-Scan to Formal Config Selector
+
+Goal: automatically turn quick-scan outputs into a smaller formal-run command.
+
+Change:
+- Added `tools/select_r3ddiff_formal_configs.py`.
+- The selector:
+  - filters by dataset and horizon,
+  - excludes diagnostic runs by default,
+  - ranks configs by `crps`, `crps_sum`, or a balanced score,
+  - extracts `consistency_weight`, `common_noise_train`, `joint_uncert_weight`,
+    `calibration_mode`, and `select_metric`,
+  - emits a ready-to-run formal command.
+
+Dry run:
+- `ETTm1-192` selection works on existing formal results, but currently falls back to old configs because the new grid has not been run yet.
+- `Weather-192` selection correctly reports that no non-diagnostic quick-scan results exist yet and instructs to run:
+  `GPU=2 bash scripts/r3ddiff/weather_192_quick_scan.sh`.
+
+Post-run command:
+- `uv run python tools/select_r3ddiff_formal_configs.py --root r3ddiff_analysis --dataset Weather --horizon 192 --objective balanced --top_k 4 --output r3ddiff_analysis/formal_config_selection_weather_192.md`
+
+## 2026-07-08 - All-in-One Calibration Runner
+
+Goal: reduce redundant sampling in Weather/Traffic quick scans and formal runs.
+
+Change:
+- Added `tools/calibrate_r3ddiff_all.py`.
+- The runner generates validation/test samples once per checkpoint, then evaluates multiple calibration modes and selection metrics in memory.
+- It writes one subdirectory per `(calibration_mode, select_metric)` pair, for example:
+  - `sum_decomp_crps`
+  - `sum_decomp_crps_sum`
+  - `retrieval_blend_crps`
+  - `retrieval_blend_crps_sum`
+- Updated `scripts/r3ddiff/run_existing_patchtst_r3d.sh` and `scripts/r3ddiff/weather_patchtst_r3d_192.sh` to call the all-in-one runner.
+
+Validation:
+- Python compile checks passed for the calibration and summary tools.
+- Bash syntax checks passed for the Weather and generic R3D scripts.
+- CPU smoke output: `r3ddiff_analysis/smoke_calibration_all_cpu/`.
+- `tools/summarize_r3ddiff_results.py` successfully collected all four smoke calibration subdirectories.
+
+Immediate implication:
+- The next GPU run should use the existing quick-scan entrypoint:
+  `GPU=2 bash scripts/r3ddiff/weather_192_quick_scan.sh`
+
+## 2026-07-08 - Shared Residual Head for Channel-Sum Distribution
+
+Goal: improve CRPS_SUM by giving the denoiser an explicit channel-common residual/noise component.
+
+Change:
+- Added `--common_head_scale` to `tools/train_r3ddiff_v0.py`.
+- When `common_head_scale > 0`, `R3DResidualDenoiser` predicts:
+  - the existing per-channel output, plus
+  - a shared one-channel head expanded across all channels.
+- This shared head is zero-initialized and scaled by `common_head_scale`.
+- Default `common_head_scale=0` preserves old model structure and old checkpoint loading.
+- Updated `tools/sweep_r3ddiff_sampling.py` so checkpoints with the shared head are reconstructed correctly.
+- Calibration outputs, result summaries, and formal-config selection now report `common_head_scale`.
+- Updated GPU scripts to sweep `COMMON_HEAD_SCALES="0 0.5"` by default.
+
+Smoke tests:
+- Python compile checks passed for training, loading, calibration, summary, and selection tools.
+- Bash syntax checks passed for:
+  - `scripts/r3ddiff/run_existing_patchtst_r3d.sh`
+  - `scripts/r3ddiff/weather_patchtst_r3d_192.sh`
+  - `scripts/r3ddiff/weather_192_quick_scan.sh`
+  - `scripts/r3ddiff/train_patchtst_consistency_ETTm1_192.sh`
+- CPU training smoke output: `r3ddiff_analysis/smoke_common_head_cpu/`.
+- CPU all-in-one calibration smoke output: `r3ddiff_analysis/smoke_common_head_calibration_cpu/`.
+
+Interpretation:
+- This is a targeted architecture candidate for the RATD/MMPD joint-distribution gap.
+- It should be judged on Weather/Traffic quick scans, especially CRPS_SUM and PICP, not on the tiny CPU smoke metrics.
+
+## 2026-07-08 - Retrieval-Strength Hyperparameter Sweep
+
+Goal: directly test the observed weakness of RATD-style retrieval: history similarity does not guarantee residual/future similarity.
+
+Change:
+- Added script-level sweeps for:
+  - `TOP_KS`
+  - `SHRINK_ALPHAS`
+  - `SOFTMAX_TEMPERATURES`
+- Output directories now include retrieval configuration:
+  `_tk{top_k}_sa{shrink_alpha}_st{softmax_temperature}_...`
+- Training and calibration now use the same `top_k`.
+- Calibration metrics now record `top_k`, `shrink_alpha`, and `softmax_temperature`.
+- Result summaries and formal-config selection report these fields and emit them in generated formal commands.
+- Weather-192 quick scan now defaults to:
+  - `TOP_KS="5"`
+  - `SHRINK_ALPHAS="0 0.02 0.05 0.08"`
+  - `SOFTMAX_TEMPERATURES="0.15"`
+
+Rationale:
+- `shrink_alpha=0` is the critical control: it turns off retrieved residual mean injection while still allowing the model/calibration stack to use uncertainty and generated residual samples.
+- If `shrink_alpha=0` wins, that is evidence that direct residual prior injection is harmful on that dataset.
+- If `shrink_alpha=0.08` wins, retrieval residual prior is useful after reliability/consistency and calibration.
+
+Validation:
+- Python compile checks passed for calibration, summary, and selection tools.
+- Bash syntax checks passed for:
+  - `scripts/r3ddiff/run_existing_patchtst_r3d.sh`
+  - `scripts/r3ddiff/weather_patchtst_r3d_192.sh`
+  - `scripts/r3ddiff/weather_192_quick_scan.sh`
+  - `scripts/r3ddiff/train_patchtst_consistency_ETTm1_192.sh`
+- Selector parsing smoke confirmed `_tk..._sa..._st...` directory names recover the expected values.
+
+## 2026-07-08 - Decoupled Retrieval Mean and Retrieval Covariance
+
+Goal: test whether retrieved residual trajectory shapes/covariance are useful even when retrieved residual mean prior is harmful.
+
+Issue found:
+- `retrieval_residual_bank` previously multiplied retrieved residuals by `shrink_alpha`.
+- Therefore `shrink_alpha=0` disabled both:
+  - retrieved residual mean prior, and
+  - retrieved residual deviations used by `retrieval_blend`.
+- This prevented the key control: "no retrieval mean, but allow retrieval covariance if validation likes it."
+
+Change:
+- Added `--retrieval_bank_scale` to:
+  - `tools/calibrate_r3ddiff_sampling.py`
+  - `tools/calibrate_r3ddiff_all.py`
+- `shrink_alpha` now controls residual prior injection.
+- `retrieval_bank_scale` controls retrieved residual deviation bank strength.
+- Default remains backward-compatible: if `retrieval_bank_scale` is omitted, it falls back to `shrink_alpha`.
+- GPU scripts set `RETRIEVAL_BANK_SCALE="1.0"` so Weather quick scans can evaluate raw retrieved residual covariance even when `SHRINK_ALPHAS` includes `0`.
+- Result summaries and formal command generation now preserve `retrieval_bank_scale`.
+
+Smoke test:
+- CPU calibration smoke output:
+  `r3ddiff_analysis/smoke_retrieval_bank_decoupled_cpu/`
+- Command used:
+  `--shrink_alpha 0 --retrieval_bank_scale 1.0 --calibration_modes retrieval_blend`
+- Metrics JSON confirms:
+  - `shrink_alpha=0.0`
+  - `retrieval_bank_scale=1.0`
+- Tiny validation selected `best_retrieval_scale=0.0`, which is acceptable: it shows the validation gate can reject retrieval covariance when it is not helpful.
+
+Interpretation:
+- The formal Weather/Traffic quick scans can now distinguish three cases:
+  1. retrieval mean prior helps,
+  2. retrieval covariance helps but mean prior hurts,
+  3. retrieval should be rejected entirely.
+
+## 2026-07-08 - Retrieval Prior Strength Diagnostic
+
+Goal: choose `shrink_alpha` candidates from residual-memory evidence instead of only guessing.
+
+Change:
+- Added `tools/sweep_retrieval_prior.py`.
+- Added `scripts/r3ddiff/sweep_retrieval_prior_existing.sh`.
+- The tool evaluates `mu + shrink_alpha * retrieved_residual_prior` without training diffusion.
+- It sweeps:
+  - `top_k`
+  - softmax temperature over history similarity
+  - `shrink_alpha`
+- It reports base MSE/MAE, prior MSE/MAE, deltas, raw prior L1 error, and oracle per-query shrink potential.
+
+CPU diagnostic:
+- Ran a fast ETTm1-192 sweep on existing PatchTST residual memory:
+  `r3ddiff_analysis/ETTm1_336_192_retrieval_prior_sweep_fast_cpu/`
+- Search:
+  - `top_k in {1, 5}`
+  - `temperature=0.15`
+  - `shrink_alpha in {0, 0.02, 0.05, 0.08, 0.12, 0.2}`
+  - 128 val/test queries
+- Best validation MSE row:
+  - `top_k=5`
+  - `temperature=0.15`
+  - `shrink_alpha=0.02`
+  - val MSE delta `-0.000224`
+  - test MSE delta `-0.000668`
+- Oracle per-query shrink still has much larger potential:
+  - val oracle MSE delta `-0.020756`
+  - oracle alpha mean about `0.173`
+
+Interpretation:
+- Fixed `shrink_alpha=0.08` is not obviously optimal; very small shrink (`0.02` or `0.05`) should be included.
+- The oracle gap suggests a learned or validation-gated per-query shrink remains a promising direction.
+- Updated Weather quick scan default:
+  `SHRINK_ALPHAS="0 0.02 0.05 0.08"`.
+
+Validation:
+- Python compile passed for `tools/sweep_retrieval_prior.py`.
+- Bash syntax passed for `scripts/r3ddiff/sweep_retrieval_prior_existing.sh`.
+
+## 2026-07-08 - Uncertainty-Adaptive Retrieval Prior Shrink
+
+Goal: approximate the oracle per-query shrink signal without using future/residual labels at inference.
+
+Motivation:
+- Retrieval prior diagnostic found fixed `shrink_alpha` has only small gains, but oracle per-query shrink has much larger potential.
+- A label-free proxy is retrieval disagreement: if topK retrieved residuals disagree strongly, the retrieved residual mean should be trusted less.
+
+Change:
+- Added `--prior_shrink_mode` to `tools/train_r3ddiff_v0.py`:
+  - `global`: old behavior, `prior = shrink_alpha * raw_prior`.
+  - `uncertainty`: adaptive behavior,
+    `prior = shrink_alpha * exp(-mean_retrieval_uncertainty / prior_shrink_tau) * raw_prior`.
+- Added `--prior_shrink_tau`.
+- Calibration tools reconstruct the checkpoint with the same prior shrink mode/tau.
+- Result summaries and formal config selection now report:
+  - `prior_shrink_mode`
+  - `prior_shrink_tau`
+- GPU scripts now support:
+  - `PRIOR_SHRINK_MODES`
+  - `PRIOR_SHRINK_TAUS`
+- Weather quick scan defaults include:
+  - `PRIOR_SHRINK_MODES="global uncertainty"`
+  - `PRIOR_SHRINK_TAUS="0.5"`
+
+Validation:
+- Python compile checks passed for training, calibration, summary, and selector tools.
+- Bash syntax checks passed for updated R3D scripts.
+- CPU training smoke:
+  `r3ddiff_analysis/smoke_prior_uncert_shrink_cpu/`
+- CPU all-in-one calibration smoke:
+  `r3ddiff_analysis/smoke_prior_uncert_shrink_calibration_cpu/`
+- Metrics JSON confirms `prior_shrink_mode="uncertainty"` and `prior_shrink_tau=0.5` are preserved through training and calibration.
+
+Interpretation:
+- This is the first inference-safe per-query shrink mechanism.
+- It targets the exact failure mode "x similar but residual not similar" by reducing prior injection when retrieved residuals disagree.
+
+## 2026-07-08 - Weather-192 Stage-1 Protocol and GPU Smoke
+
+Goal: move from ETTm1-only optimization to a cross-dataset baseline decision.
+
+Protocol update:
+- Added `r3ddiff_analysis/baseline_protocol.md`.
+- Fixed three comparison tracks:
+  - D3U-compatible focused track: seq_len 96, pred_len 192, metrics MSE/MAE/CRPS/CRPS_sum.
+  - MMPD-compatible long-horizon track: seq_len 336, pred_len 96/192/336/720, metrics MSE/MAE/CRPS.
+  - RATD-compatible retrieval track: history length 168, pred_len 96/192/336 average, metrics MSE/MAE/CRPS.
+- Current decision set is ETTm1, Weather, Traffic, Electricity/ECL, Exchange.
+- The near-term win criterion is at least 3/5 datasets.
+
+Script update:
+- Added `scripts/r3ddiff/weather_192_stage1_scan.sh`.
+- The Stage-1 scan reduces the Weather sweep to:
+  - `shrink_alpha in {0, 0.02, 0.05, 0.08, 0.12}`
+  - `prior_shrink_mode in {global, uncertainty}`
+  - `common_head_scale in {0, 0.5}`
+  - fixed `consistency_weight=0`, `common_noise_train=0.25`, `joint_uncert_weight=1`.
+- Updated `r3ddiff_analysis/next_gpu_runs.md` to recommend Stage-1 before the broader quick scan.
+
+GPU smoke:
+- Verified CUDA with `CUDA_VISIBLE_DEVICES=2`; visible device was NVIDIA GeForce RTX 4090.
+- Exported full Weather-192 residual memory:
+  `r3ddiff_memory/long_term_forecast_weather_336_192_PatchTST_R3DStrongBackbone`.
+- Weather PatchTST memory metrics:
+  - train MSE 0.455017, MAE 0.334566
+  - val MSE 0.459308, MAE 0.326523
+  - test MSE 0.195374, MAE 0.241837
+- Ran a tiny one-config GPU smoke:
+  - `shrink_alpha=0.02`
+  - `prior_shrink_mode=uncertainty`
+  - `common_noise_train=0.25`
+  - `joint_uncert_weight=1`
+  - `common_head_scale=0.5`
+  - 512/256/256 query budget, 1 epoch, 2 samples.
+
+Smoke result:
+- Raw R3D test sample-mean MSE 0.207099, MAE 0.251643, CRPS 0.393849.
+- Sum-decomposed calibrated result:
+  `r3ddiff_analysis/weather_336_192_PatchTST_R3DDiff_tk5_sa0.02_psuncertainty_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5_calibrated/sum_decomp_crps`
+  - MSE 0.204665
+  - MAE 0.247129
+  - CRPS 0.260451
+  - CRPS_sum 0.306237
+
+Interpretation:
+- Weather-192 now has a working R3D pipeline and appears strong on point metrics.
+- Against RATD Weather averages, this smoke result wins MSE, MAE, and CRPS.
+- Against MMPD Weather average, MSE wins but CRPS is still worse: 0.260451 vs 0.199.
+- The next real run should execute the full Stage-1 scan to determine whether shrink mode, shrink strength, or common head improves CRPS enough before expanding to Traffic/Electricity/Exchange.
+
+Validation:
+- Bash syntax checks passed for the new Stage-1 script and the shared pipeline.
+- Refreshed:
+  - `r3ddiff_analysis/coverage_audit.json`
+  - `r3ddiff_analysis/r3ddiff_results_summary.json`
+  - `r3ddiff_analysis/benchmark_report.md`
+  - `r3ddiff_analysis/formal_config_selection_weather_192.md`
+
+Follow-up retrieval-prior diagnostic:
+- The broad Weather prior sweep was too slow for 512-query multi-topK execution and timed out after 15 minutes, so it was replaced with a fast 128/128 diagnostic at `top_k=5`, temperature `0.15`.
+- Output:
+  `r3ddiff_analysis/weather_336_192_retrieval_prior_sweep_fast/retrieval_prior_sweep.md`.
+- Best validation row:
+  - `shrink_alpha=0.12`
+  - val MSE delta `-0.003871`
+  - test MSE delta `-0.000955`
+  - val oracle alpha mean `0.1844`
+  - val oracle MSE delta `-0.017058`
+- Interpretation:
+  - Weather differs from ETTm1: retrieved residual mean has a stronger positive signal.
+  - Stage-1 Weather scan should include `shrink_alpha=0.12`, not stop at `0.08`.
+
+## 2026-07-08 - Weather-192 Stage-1-Lite Results
+
+Goal: run a focused Weather scan before spending full GPU time on the broader Stage-1 grid.
+
+Command shape:
+- Dataset/horizon: Weather-192.
+- Query budget: 2048 train, 512 val, 512 test.
+- Training: 2 epochs, 6 generated samples, 6 sampling steps.
+- Calibration: 512 queries, 10 samples, 6 sampling steps.
+- Swept:
+  - `shrink_alpha=0.08`
+  - `prior_shrink_mode in {global, uncertainty}`
+  - `common_head_scale in {0, 0.5}`
+- Fixed:
+  - `common_noise_train=0.25`
+  - `joint_uncert_weight=1`
+  - `consistency_weight=0`
+  - `calibration_mode=sum_decomp`
+
+Outcome:
+- The 2-hour command timed out after completing the four `shrink_alpha=0.08` trainings and most calibrations.
+- The interrupted `uncertainty/ch0.5` calibration was rerun manually and completed.
+- No residual training/calibration process remained after timeout.
+
+Best calibrated Weather-192 row:
+- Path:
+  `r3ddiff_analysis/weather_336_192_PatchTST_R3DDiff_tk5_sa0.08_psglobal_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5_calibrated/sum_decomp_crps`
+- MSE `0.203347`
+- MAE `0.247111`
+- CRPS `0.222276`
+- CRPS_sum `0.290204`
+
+Comparison:
+- Against RATD Weather averages:
+  - MSE win: `0.2033 < 0.281`
+  - MAE win: `0.2471 < 0.293`
+  - CRPS win: `0.2223 < 0.301`
+- Against MMPD Weather average:
+  - MSE win: `0.2033 < 0.229`
+  - CRPS still behind: `0.2223 > 0.199`
+
+Ablation signal:
+- `common_head_scale=0.5` is slightly better than `0` for CRPS:
+  - global: `0.222276` vs `0.223669`
+  - uncertainty: `0.222305` vs `0.223684`
+- `global` and `uncertainty` shrink are nearly tied at `shrink_alpha=0.08`.
+- Calibration is essential: raw CRPS around `0.291-0.296`, calibrated CRPS around `0.222-0.224`.
+
+Next:
+- Complete the missing `shrink_alpha=0.12` single-point run because the prior-only diagnostic ranked it best on validation MSE.
+- If `0.12` does not improve CRPS, use `0.08/global/common_head=0.5` as the Weather formal seed and expand to Traffic-192.
+
+## 2026-07-08 - Weather-192 Shrink 0.12 Check
+
+Goal: verify whether the prior-only diagnostic winner (`shrink_alpha=0.12`) also improves calibrated probabilistic metrics.
+
+Run:
+- `shrink_alpha=0.12`
+- `prior_shrink_mode=global`
+- `common_head_scale=0.5`
+- same Stage-1-lite budget:
+  - 2048 train queries
+  - 512 val/test queries
+  - 2 epochs
+  - 6 training samples/steps
+  - 10 calibration samples
+
+Result:
+- Path:
+  `r3ddiff_analysis/weather_336_192_PatchTST_R3DDiff_tk5_sa0.12_psglobal_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5_calibrated/sum_decomp_crps`
+- MSE `0.203836`
+- MAE `0.247906`
+- CRPS `0.222622`
+- CRPS_sum `0.289811`
+
+Interpretation:
+- `shrink_alpha=0.12` slightly improves CRPS_sum versus `0.08` (`0.289811` vs `0.290204`).
+- `shrink_alpha=0.08` remains slightly better for CRPS (`0.222276` vs `0.222622`) and point metrics.
+- Weather formal seed should use:
+  - `shrink_alpha=0.08`
+  - `prior_shrink_mode=global`
+  - `common_head_scale=0.5`
+- Keep `0.12` as the CRPS_sum backup, not as the primary CRPS setting.
+
+## 2026-07-08 - Traffic-192 Backbone, Memory, and Channel-Subset Smoke
+
+Goal: expand from ETTm1/Weather to the next MMPD/D3U/SimDiff-relevant dataset.
+
+Coverage fix:
+- `tools/audit_r3ddiff_coverage.py` previously treated an empty checkpoint directory as a valid checkpoint.
+- It now requires `checkpoint.pth`.
+- It also requires full residual memory (`train.npz`, `val.npz`, `test.npz`) and excludes `max_channels>0` diagnostic R3D results from formal coverage.
+- `tools/select_r3ddiff_formal_configs.py` now prints a dataset-specific run command when no formal result exists.
+
+Backbone:
+- Added Traffic support to `scripts/r3ddiff/train_missing_patchtst_backbones.sh`.
+- Trained Traffic-192 PatchTST short budget:
+  - `TRAIN_EPOCHS=3`
+  - `PATIENCE=2`
+  - `LRADJ=TST`
+  - `PCT_START=0.2`
+- Checkpoint:
+  `checkpoints/long_term_forecast_traffic_336_192_PatchTST_custom_ftM_sl336_ll48_pl192_dm128_nh16_el3_dl1_df256_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0/checkpoint.pth`
+- Test result from `run.py`:
+  - MSE `0.419204`
+  - MAE `0.287544`
+- Interpretation:
+  - This short-budget backbone is slightly worse than MMPD Traffic average MSE target `0.409`.
+  - A stronger Traffic backbone is likely needed for formal MMPD comparison.
+
+Residual memory:
+- Exported full Traffic-192 memory:
+  `r3ddiff_memory/long_term_forecast_traffic_336_192_PatchTST_R3DStrongBackbone`
+- Export metrics:
+  - train MSE `0.249910`, MAE `0.238398`
+  - val MSE `0.342335`, MAE `0.246072`
+  - test MSE `0.419330`, MAE `0.287688`
+- Disk footprint: about `45G`.
+
+R3D speed issue:
+- A direct full-channel Traffic R3D seed with 256/128/128 queries timed out after one hour, finishing retrieval but not metrics.
+- Cause: Traffic has 862 channels; pair construction computes channel-correlation features with C^2 cost, and the denoiser input projection is also wide.
+
+Implementation update:
+- Added diagnostic `--max_channels` to `tools/train_r3ddiff_v0.py`.
+- `tools/sweep_r3ddiff_sampling.py`, `tools/calibrate_r3ddiff_sampling.py`, and `tools/calibrate_r3ddiff_all.py` now respect saved `max_channels`.
+- `scripts/r3ddiff/run_existing_patchtst_r3d.sh` now accepts `MAX_CHANNELS`.
+- `tools/summarize_r3ddiff_results.py` reports `max_channels`.
+- Benchmark and formal selector exclude `max_channels>0` by default.
+
+Traffic 64-channel diagnostic:
+- Config:
+  - first 64 channels
+  - `top_k=5`
+  - `shrink_alpha=0.08`
+  - `prior_shrink_mode=global`
+  - `common_noise_train=0.25`
+  - `joint_uncert_weight=1`
+  - `common_head_scale=0.5`
+  - `hidden=64`, `layers=2`
+  - 256 train / 128 val / 128 test queries
+  - 1 epoch, 2 samples/steps
+- Raw R3D result:
+  - base MSE `0.315333`
+  - sample-mean MSE `0.310026`
+  - CRPS `0.429061`
+  - D3U CRPS_sum `0.181147`
+- Calibrated result:
+  `r3ddiff_analysis/traffic_336_192_PatchTST_R3DDiff_tk5_sa0.08_psglobal_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5_calibrated/sum_decomp_crps`
+  - MSE `0.310026`
+  - MAE `0.265753`
+  - CRPS `0.293418`
+  - D3U CRPS_sum `0.177453`
+  - `max_channels=64`
+
+Interpretation:
+- R3D improves Traffic subset point MSE (`0.315333 -> 0.310026`).
+- CRPS_sum on the subset is strong relative to MMPD Traffic average CRPS target scale, but it is not a formal full-channel result.
+- Single-variable CRPS remains high (`0.293`), so Traffic needs either:
+  - stronger backbone training,
+  - faster full-channel R3D pair construction,
+  - or a channel-group/sharded R3D design before formal comparison.
+
+Current formal status:
+- Traffic-192 now has checkpoint and residual memory.
+- It does not yet have a valid full-channel R3D result.
+
+## 2026-07-08 - Traffic-192 Full-Channel Fast Pair Construction
+
+Goal: make Traffic-192 full-channel R3D feasible by removing the C^2 channel-correlation bottleneck from retrieval pair construction.
+
+Change:
+- Added `pair_corr_channels` to `tools/train_reliability_gate.py`.
+- `corr_l1` now uses all channels by default, but if `pair_corr_channels > 0`, it computes the correlation feature on evenly spaced channel samples only.
+- Added `--pair_corr_channels` to `tools/train_r3ddiff_v0.py`.
+- Added `PAIR_CORR_CHANNELS` to `scripts/r3ddiff/run_existing_patchtst_r3d.sh`.
+- Output directories now include:
+  - `_mc{N}` for `MAX_CHANNELS`
+  - `_pc{N}` for `PAIR_CORR_CHANNELS`
+- Summary/formal selector now parse `_mc/_pc`, report them, and reproduce them in formal commands.
+
+Traffic full-channel seed:
+- Dataset/horizon: Traffic-192.
+- Full output channels: 862 (`MAX_CHANNELS=0`).
+- Fast pair feature: `PAIR_CORR_CHANNELS=64`.
+- Query budget:
+  - train 128
+  - val 64
+  - test 64
+- Training:
+  - 1 epoch
+  - hidden 64
+  - layers 2
+  - 2 samples/steps
+- Calibration:
+  - 32 val/test queries
+  - 2 samples/steps
+  - sum-decomposed scaling.
+
+Raw full-channel result:
+- Path:
+  `r3ddiff_analysis/traffic_336_192_PatchTST_R3DDiff_tk5_sa0.08_psglobal_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5_pc64`
+- Base MSE `0.418714`
+- Sample-mean MSE `0.414506`
+- CRPS `0.432523`
+- D3U CRPS_sum `0.174173`
+
+Calibrated full-channel result:
+- Path:
+  `r3ddiff_analysis/traffic_336_192_PatchTST_R3DDiff_tk5_sa0.08_psglobal_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5_pc64_calibrated/sum_decomp_crps`
+- MSE `0.370124`
+- MAE `0.260956`
+- CRPS `0.295509`
+- D3U CRPS_sum `0.132906`
+
+Comparison to MMPD Traffic average:
+- MSE wins: `0.3701 < 0.409`.
+- CRPS loses: `0.2955 > 0.202`.
+
+Interpretation:
+- The full-channel Traffic pipeline now runs with approximate corr features.
+- R3D plus calibration strongly improves point MSE relative to the short-budget Traffic backbone subset used in calibration.
+- CRPS_sum is promising, but single-variable CRPS is still the main weakness.
+- Next improvement should target CRPS, not more point-MSE tuning:
+  - train longer/full budget on Traffic,
+  - improve sample diversity without overdispersion,
+  - or make denoising channel-group aware so high-dimensional Traffic does not collapse into overly broad per-channel samples.
+
+## 2026-07-08 - Traffic-192 Stronger Backbone Rerun
+
+Goal: test whether Traffic CRPS is limited by the short-budget PatchTST backbone.
+
+Change:
+- Added `FORCE_BACKBONE=1` to `scripts/r3ddiff/train_missing_patchtst_backbones.sh`.
+- Backed up the old 3-epoch checkpoint as:
+  `checkpoints/long_term_forecast_traffic_336_192_PatchTST_custom_ftM_sl336_ll48_pl192_dm128_nh16_el3_dl1_df256_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0/checkpoint_epoch3_short.pth`.
+
+Backbone training:
+- Dataset/horizon: Traffic-192.
+- PatchTST, seq_len 336.
+- Budget:
+  - `TRAIN_EPOCHS=10`
+  - `PATIENCE=4`
+  - `LRADJ=TST`
+  - `PCT_START=0.2`
+- Test result:
+  - MSE `0.408608`
+  - MAE `0.275984`
+- Previous 3-epoch checkpoint:
+  - MSE about `0.419204`
+  - MAE about `0.287544`
+- Interpretation:
+  - Backbone is now roughly at the MMPD Traffic average MSE target `0.409`.
+
+Memory export:
+- Re-exported:
+  `r3ddiff_memory/long_term_forecast_traffic_336_192_PatchTST_R3DStrongBackbone`.
+- New memory metrics:
+  - train MSE `0.240827`, MAE `0.227416`
+  - val MSE `0.336848`, MAE `0.237172`
+  - test MSE `0.408752`, MAE `0.276137`
+
+R3D seed on stronger backbone:
+- Output:
+  `r3ddiff_analysis/traffic_336_192_PatchTST_R3DDiff_tk5_sa0.08_psglobal_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5_pc64_b10`
+- Full channels: 862.
+- Pair corr approximation: `PAIR_CORR_CHANNELS=64`.
+- Budget:
+  - 128 train queries
+  - 64 val/test queries
+  - 1 epoch
+  - 2 samples/steps
+- Raw result:
+  - base MSE `0.408105`
+  - sample-mean MSE `0.404786`
+  - CRPS `0.421965`
+  - D3U CRPS_sum `0.164899`
+
+Small calibration:
+- Output:
+  `r3ddiff_analysis/traffic_336_192_PatchTST_R3DDiff_tk5_sa0.08_psglobal_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5_pc64_b10_calibrated/sum_decomp_crps`
+- Calibration budget:
+  - 32 val/test queries
+  - 2 samples/steps
+  - sum-decomposed scaling
+- Calibrated result:
+  - MSE `0.359602`
+  - MAE `0.250433`
+  - CRPS `0.286792`
+  - D3U CRPS_sum `0.123952`
+
+Comparison:
+- Against MMPD Traffic average:
+  - MSE win: `0.3596 < 0.409`
+  - CRPS loss: `0.2868 > 0.202`
+- Compared with old Traffic R3D full-channel pc64 calibration:
+  - CRPS improves from `0.295509` to `0.286792`
+  - CRPS_sum improves from `0.132906` to `0.123952`
+
+Interpretation:
+- Stronger backbone helps CRPS, but not enough.
+- Traffic now supports the broader claim that R3D improves point prediction and joint/sum distribution.
+- Remaining problem is single-variable CRPS/sample quality, not retrieval feasibility or backbone MSE.
+
+## 2026-07-09 - Weather-192 Sampling Distribution Sweep
+
+Goal:
+- Diagnose whether the remaining CRPS gap is mainly caused by sampling parameters rather than retrieval prior or backbone quality.
+
+Tooling:
+- Updated `tools/sweep_r3ddiff_sampling.py` to write `sweep_rows.jsonl` and `partial_best.json` during a sweep, so interrupted long GPU sweeps keep partial results.
+
+Traffic check:
+- Tried a small full-channel Traffic pc64 sweep on the stronger backbone.
+- Even a tiny full-channel sweep did not finish the first evaluated row within 15 minutes.
+- Interpretation: Traffic full 862-channel sampling/evaluation is too slow for interactive parameter search; use Weather/ETTm1 for fast distribution diagnosis, then port promising settings to Traffic.
+
+Weather sweep:
+- Checkpoint:
+  `r3ddiff_analysis/weather_336_192_PatchTST_R3DDiff_tk5_sa0.08_psglobal_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5/r3ddiff_v0.pt`
+- Sweep budget:
+  - 128 val queries, 256 test queries
+  - 4 samples, 4 sample steps
+- Best validation sampling setting:
+  - `start_t=30`
+  - `base_noise_scale=0.75`
+  - `uncert_noise_scale=1.0`
+  - `common_noise_sample=0.0`
+  - `center_samples=prior`
+- Small-sweep test result before calibration:
+  - MSE `0.206675`
+  - CRPS `0.235686`
+  - CRPS_sum `0.323120`
+  - PICP90 `0.711596`
+
+Calibration with the best sampling setting:
+- Output:
+  `r3ddiff_analysis/weather_336_192_sampling_sweep_best_calibrated/sum_decomp_crps`
+- Budget:
+  - 512 val/test queries
+  - 10 samples
+  - 6 sample steps
+  - sum-decomposed calibration
+- Result:
+  - MSE `0.203347`
+  - MAE `0.247111`
+  - CRPS `0.210846`
+  - CRPS_sum `0.286112`
+  - PICP90 `0.728682`
+- Previous best Weather calibrated result:
+  - CRPS `0.222276`
+  - CRPS_sum `0.290204`
+- Improvement:
+  - CRPS improves by about `0.01143`.
+  - CRPS_sum improves slightly.
+
+Interpretation:
+- The default sampling setting (`base_noise_scale=1.0`, `uncert_noise_scale=3.0`, `common_noise_sample=0.25`) is too aggressive for Weather single-variable CRPS.
+- Lower `uncert_noise_scale` improves sample quality; calibration then recovers a better CRPS/CRPS_sum tradeoff.
+- Still does not beat MMPD Weather average CRPS target `0.199`, but the gap narrows substantially.
+- Next move: port the Weather-derived sampling setting to Traffic calibration first, then consider a faster Traffic evaluator or channel-grouped denoiser if full-channel calibration remains too slow.
+
+## 2026-07-09 - Traffic-192 Port of Weather Sampling Parameters
+
+Goal:
+- Test whether the Weather-derived lower-noise sampling setting transfers to full-channel Traffic.
+
+Setup:
+- Checkpoint:
+  `r3ddiff_analysis/traffic_336_192_PatchTST_R3DDiff_tk5_sa0.08_psglobal_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5_pc64_b10/r3ddiff_v0.pt`
+- Full output channels: 862.
+- Pair-correlation approximation: `pair_corr_channels=64`.
+- Diagnostic budget:
+  - 32 val/test queries
+  - 2 samples
+  - 2 sample steps
+- Sampling parameters:
+  - `start_t=30`
+  - `base_noise_scale=0.75`
+  - `uncert_noise_scale=1.0`
+  - `common_noise_sample=0.0`
+  - `center_samples=prior`
+- Calibration:
+  - sum-decomposed scaling
+  - selected by CRPS
+
+Result:
+- Output:
+  `r3ddiff_analysis/traffic_336_192_weather_sampling_params_calibrated_tiny/sum_decomp_crps`
+- MSE `0.359602`
+- MAE `0.250433`
+- CRPS `0.259442`
+- CRPS_sum `0.137301`
+- PICP90 `0.602021`
+- sample std mean `0.237562`
+- Best scales:
+  - `sum_scale=1.25`
+  - `residual_scale=0.5`
+
+Comparison to previous Traffic pc64/b10 tiny calibration:
+- Previous sampling:
+  - `base_noise_scale=1.0`
+  - `uncert_noise_scale=3.0`
+  - `common_noise_sample=0.25`
+- Previous result:
+  - MSE `0.359602`
+  - MAE `0.250433`
+  - CRPS `0.286792`
+  - CRPS_sum `0.123952`
+  - PICP90 `0.628944`
+- Change:
+  - CRPS improves by about `0.02735`.
+  - CRPS_sum worsens by about `0.01335`.
+
+Interpretation:
+- Lower `uncert_noise_scale` transfers from Weather to Traffic and improves single-variable CRPS.
+- There is a clear tradeoff: less uncertainty noise improves per-channel CRPS but weakens sum/joint calibration.
+- This suggests we need metric-aware sampling/calibration:
+  - a CRPS-oriented setting for single-variable quality,
+  - and a CRPS_sum-oriented setting with stronger common/joint noise for joint distribution.
+- The next engineering bottleneck is Traffic evaluation speed; a formal Traffic run with larger query/sample budget will be expensive unless we add a faster channel-batched or cached evaluation path.
+
+## 2026-07-09 - Electricity/ECL-192 MMPD-Compatible Coverage
+
+Goal:
+- Add Electricity/ECL to the MMPD-compatible track with `seq_len=336`, `pred_len=192`.
+- This extends current formal coverage from ETTm1/Weather/Traffic to four datasets.
+
+Protocol update:
+- Updated `tools/audit_r3ddiff_coverage.py` so Electricity uses `seq_len=336` instead of the older RATD/D3U-style `seq_len=96`.
+- Added `Electricity|ECL` support to `scripts/r3ddiff/run_existing_patchtst_r3d.sh`.
+
+PatchTST backbone:
+- Dataset/horizon: ECL-192.
+- Input length: 336.
+- Channels: 321.
+- Training budget:
+  - 6 epochs
+  - batch size 16
+  - accumulation steps 2
+  - `lradj=TST`
+  - `pct_start=0.2`
+- Checkpoint:
+  `checkpoints/long_term_forecast_ECL_336_192_PatchTST_custom_ftM_sl336_ll48_pl192_dm128_nh16_el3_dl1_df256_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0/checkpoint.pth`
+- Test result from `run.py`:
+  - MSE `0.153499`
+  - MAE `0.247188`
+- Interpretation:
+  - Backbone MSE is already better than MMPD Electricity average MSE target `0.164`.
+
+Residual memory:
+- Exported:
+  `r3ddiff_memory/long_term_forecast_ECL_336_192_PatchTST_R3DStrongBackbone`
+- Memory metrics:
+  - train MSE `0.154072`, MAE `0.248347`
+  - val MSE `0.131139`, MAE `0.223313`
+  - test MSE `0.153499`, MAE `0.247188`
+
+R3D seed:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_PatchTST_R3DDiff_tk5_sa0.08_psglobal_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5_pc64`
+- Full output channels: 321.
+- Pair-correlation approximation: `pair_corr_channels=64`.
+- Diagnostic budget:
+  - 128 train queries
+  - 64 val/test queries
+  - 1 epoch
+  - 2 samples/steps
+- Raw result:
+  - base MSE `0.143482`
+  - sample MSE `0.141319`
+  - CRPS `0.344462`
+  - CRPS_sum `0.133249`
+
+Default sampling calibration:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_PatchTST_R3DDiff_tk5_sa0.08_psglobal_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5_pc64_calibrated/sum_decomp_crps`
+- Sampling:
+  - `base_noise_scale=1.0`
+  - `uncert_noise_scale=3.0`
+  - `common_noise_sample=0.25`
+- Budget:
+  - 32 val/test queries
+  - 2 samples/steps
+- Result:
+  - MSE `0.144970`
+  - MAE `0.243036`
+  - CRPS `0.247890`
+  - CRPS_sum `0.130503`
+  - PICP90 `0.514327`
+
+Low-noise sampling diagnostic:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_weather_sampling_params_calibrated_tiny/sum_decomp_crps`
+- Sampling:
+  - `base_noise_scale=0.75`
+  - `uncert_noise_scale=1.0`
+  - `common_noise_sample=0.0`
+- Result:
+  - MSE `0.144970`
+  - MAE `0.243036`
+  - CRPS `0.228542`
+  - CRPS_sum `0.145621`
+  - PICP90 `0.489621`
+
+Comparison:
+- Against MMPD Electricity average:
+  - MSE win: `0.144970 < 0.164`
+  - CRPS loss: `0.247890 > 0.191` for the current formal default calibration.
+- Against RATD Electricity average:
+  - MSE win: `0.144970 < 0.151`
+  - MAE win: `0.243036 < 0.246`
+  - CRPS win: `0.247890 < 0.373`
+- Low-noise sampling improves ECL CRPS from `0.247890` to `0.228542`, but worsens CRPS_sum from `0.130503` to `0.145621`.
+
+Interpretation:
+- The low-uncertainty-noise finding now holds on Weather, Traffic, and ECL:
+  - lower `uncert_noise_scale` improves single-variable CRPS,
+  - but weaker common/joint noise hurts CRPS_sum.
+- Current evidence supports metric-aware sampling:
+  - CRPS-oriented low-noise setting,
+  - CRPS_sum-oriented stronger common/joint setting.
+- ECL gives a strong RATD win and adds a fourth MMPD-track dataset, but MMPD CRPS remains the main gap.
+
+## 2026-07-09 - Metric-Split Calibration Script and ECL Medium Budget
+
+Goal:
+- Turn the observed CRPS/CRPS_sum tradeoff into a reusable calibration protocol.
+- Validate that ECL CRPS keeps improving when the low-noise calibration budget is increased beyond the tiny diagnostic.
+
+Tooling:
+- Added:
+  `scripts/r3ddiff/calibrate_metric_split.sh`
+- The script runs two calibration passes for one checkpoint:
+  - `crps_low_noise`: selected by CRPS with `base_noise_scale=0.75`, `uncert_noise_scale=1.0`, `common_noise_sample=0.0`.
+  - `crps_sum_joint_noise`: selected by CRPS_sum with `base_noise_scale=1.0`, `uncert_noise_scale=3.0`, `common_noise_sample=0.25`.
+
+ECL medium-budget metric split:
+- Checkpoint:
+  `r3ddiff_analysis/ECL_336_192_PatchTST_R3DDiff_tk5_sa0.08_psglobal_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5_pc64/r3ddiff_v0.pt`
+- Output:
+  `r3ddiff_analysis/ECL_336_192_metric_split_calibrated`
+- Budget:
+  - 128 val/test queries
+  - 4 samples
+  - 4 sample steps
+
+CRPS low-noise result:
+- Path:
+  `r3ddiff_analysis/ECL_336_192_metric_split_calibrated/crps_low_noise/sum_decomp_crps`
+- MSE `0.150291`
+- MAE `0.244682`
+- CRPS `0.212821`
+- CRPS_sum `0.141107`
+- PICP90 `0.740121`
+- sample std mean `0.306811`
+- Best scales:
+  - `sum_scale=2.0`
+  - `residual_scale=0.5`
+
+CRPS_sum joint-noise result:
+- Path:
+  `r3ddiff_analysis/ECL_336_192_metric_split_calibrated/crps_sum_joint_noise/sum_decomp_crps_sum`
+- MSE `0.150291`
+- MAE `0.244682`
+- CRPS `0.328372`
+- CRPS_sum `0.135177`
+- PICP90 `0.918926`
+- sample std mean `0.729047`
+- Best scales:
+  - `sum_scale=0.5`
+  - `residual_scale=1.0`
+
+Comparison:
+- ECL CRPS progression:
+  - default tiny calibration: `0.247890`
+  - low-noise tiny calibration: `0.228542`
+  - low-noise medium calibration: `0.212821`
+- MMPD Electricity average CRPS target: `0.191`.
+- Current remaining gap: about `0.0218`.
+- RATD Electricity CRPS target: `0.373`, still comfortably beaten.
+
+Interpretation:
+- Increasing calibration budget materially improves ECL CRPS, so the low-noise direction is not just a tiny-split artifact.
+- The CRPS_sum joint-noise medium result did not beat the earlier tiny default CRPS_sum (`0.130503`), suggesting CRPS_sum needs its own sweep rather than simply increasing sample variance.
+- Next priority for MMPD CRPS:
+  - run medium-budget low-noise calibration for Traffic if runtime allows,
+  - or train a slightly stronger ECL/Traffic R3D head before calibration.
+
+## 2026-07-09 - ECL Stronger R3D Head Check
+
+Goal:
+- Test whether the ECL CRPS gap to MMPD can be reduced by training a stronger R3D head, rather than only changing sampling/calibration.
+
+Setup:
+- Memory:
+  `r3ddiff_memory/long_term_forecast_ECL_336_192_PatchTST_R3DStrongBackbone`
+- Output:
+  `r3ddiff_analysis/ECL_336_192_PatchTST_R3DDiff_tk5_sa0.08_psglobal_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5_pc64_e3_q512`
+- Changes vs previous ECL seed:
+  - train queries: `128 -> 512`
+  - epochs: `1 -> 3`
+  - eval queries: `64 -> 128`
+  - samples/steps during raw eval: `2 -> 4`
+  - pair-correlation approximation unchanged: `pair_corr_channels=64`
+
+Training:
+- epoch 1: train loss `0.889765`, val loss `0.827277`
+- epoch 2: train loss `0.827592`, val loss `0.806033`
+- epoch 3: train loss `0.814328`, val loss `0.803270`
+- Interpretation:
+  - The denoising objective improves, so the larger training budget is doing real optimization.
+
+Raw strong-noise evaluation:
+- MSE `0.150291`
+- MAE `0.244682`
+- CRPS `0.348081`
+- CRPS_sum `0.150513`
+- PICP90 `0.909112`
+- sample std mean `0.758845`
+- Interpretation:
+  - Strong-noise sampling is over-dispersed for per-channel CRPS.
+
+Low-noise calibration:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_PatchTST_R3DDiff_pc64_e3_q512_metric_split/crps_low_noise/sum_decomp_crps`
+- Budget:
+  - 128 val/test queries
+  - 4 samples
+  - 4 sample steps
+- Result:
+  - MSE `0.150291`
+  - MAE `0.244682`
+  - CRPS `0.213454`
+  - CRPS_sum `0.149999`
+  - PICP90 `0.740169`
+
+Comparison:
+- Previous best ECL low-noise medium CRPS:
+  - `0.212821`
+- Stronger-head low-noise CRPS:
+  - `0.213454`
+- Difference:
+  - stronger head is slightly worse by about `0.00063`.
+
+Interpretation:
+- More R3D head training improves the denoising loss but does not improve calibrated CRPS.
+- The current ECL bottleneck is likely sampling/calibration/architecture, not simply undertraining.
+- Avoid spending more GPU on naive extra epochs for this exact head.
+- Next better directions:
+  - sweep low-noise calibration scales more finely near the selected region,
+  - try lower `uncert_noise_scale` values,
+  - or change the denoiser/retrieval conditioning rather than only training longer.
+
+## 2026-07-09 - ECL Low-Noise Fine Sweep
+
+Goal:
+- Reduce the remaining ECL CRPS gap to MMPD by tuning sampling noise around the low-noise regime.
+- Use the original 1-epoch pc64 checkpoint because the stronger 3-epoch head did not improve calibrated CRPS.
+
+Checkpoint:
+- `r3ddiff_analysis/ECL_336_192_PatchTST_R3DDiff_tk5_sa0.08_psglobal_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5_pc64/r3ddiff_v0.pt`
+
+Small uncalibrated sweep:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_low_noise_fine_sweep_small`
+- Budget:
+  - 32 val/test queries
+  - 2 samples
+  - 2 sample steps
+- Grid:
+  - `base_noise_scale`: `0.5, 0.65, 0.75, 0.85`
+  - `uncert_noise_scale`: `0.5, 0.75, 1.0, 1.25`
+  - `common_noise_sample`: `0.0, 0.05, 0.1`
+  - `center_samples=prior`
+- Best validation candidate:
+  - `base_noise_scale=0.5`
+  - `uncert_noise_scale=0.5`
+  - `common_noise_sample=0.05`
+  - validation CRPS `0.210393`
+  - validation PICP90 `0.528894`
+  - validation sample std mean `0.223758`
+
+Medium-budget calibration of the best candidate:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_low_noise_fine_best_calibrated/sum_decomp_crps`
+- Budget:
+  - 128 val/test queries
+  - 4 samples
+  - 4 sample steps
+- Sampling:
+  - `base_noise_scale=0.5`
+  - `uncert_noise_scale=0.5`
+  - `common_noise_sample=0.05`
+- Calibration:
+  - sum-decomposed scaling
+  - selected by CRPS
+- Result:
+  - MSE `0.150291`
+  - MAE `0.244682`
+  - CRPS `0.202860`
+  - CRPS_sum `0.152247`
+  - PICP90 `0.621988`
+  - sample std mean `0.215000`
+- Best scales:
+  - `sum_scale=0.5`
+  - `residual_scale=0.5`
+
+Comparison:
+- Previous best ECL CRPS:
+  - `0.212821`
+- New ECL CRPS:
+  - `0.202860`
+- Improvement:
+  - about `0.00996`
+- MMPD Electricity average CRPS target:
+  - `0.191`
+- Remaining gap:
+  - about `0.01186`
+
+Interpretation:
+- ECL CRPS improves materially from lower noise.
+- This confirms that the bottleneck is sampling/calibration rather than naive R3D head training.
+- The new setting is CRPS-specialized; CRPS_sum worsens (`0.152247`), so metric-aware reporting remains necessary.
+- Next ECL refinement should search even lower noise values and finer calibration scales around `0.5/0.5/0.05`.
+
+## 2026-07-09 - ECL Very-Low-Noise Local Sweep
+
+Goal:
+- Check whether pushing below the current `base_noise_scale=0.5`, `uncert_noise_scale=0.5` regime can close the remaining ECL CRPS gap to MMPD.
+
+Small sweep:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_very_low_noise_sweep_small`
+- Budget:
+  - 32 val/test queries
+  - 2 samples
+  - 2 sample steps
+- Grid:
+  - `base_noise_scale`: `0.35, 0.45, 0.5, 0.55`
+  - `uncert_noise_scale`: `0.25, 0.4, 0.5, 0.6`
+  - `common_noise_sample`: `0.0, 0.05, 0.1`
+- Pure validation-CRPS top candidates:
+  - `0.35 / 0.25 / 0.10`: val CRPS `0.197035`, PICP90 `0.400347`, std `0.140524`
+  - `0.35 / 0.25 / 0.05`: val CRPS `0.197308`, PICP90 `0.407112`, std `0.144241`
+  - `0.35 / 0.25 / 0.00`: val CRPS `0.197774`, PICP90 `0.414063`, std `0.147912`
+- Note:
+  - `sweep_summary.json` reports the best row using a score that penalizes low coverage, not pure CRPS. For CRPS-focused refinement, use `sweep_rows.jsonl`.
+
+Medium-budget calibration of the pure-CRPS best candidate:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_very_low_noise_rawbest_calibrated/sum_decomp_crps`
+- Sampling:
+  - `base_noise_scale=0.35`
+  - `uncert_noise_scale=0.25`
+  - `common_noise_sample=0.1`
+- Budget:
+  - 128 val/test queries
+  - 4 samples
+  - 4 sample steps
+- Calibration:
+  - `sum_scale` candidates from `0.25` to `4.0`
+  - `residual_scale` candidates from `0.25` to `2.0`
+- Result:
+  - MSE `0.150291`
+  - MAE `0.244682`
+  - CRPS `0.202868`
+  - CRPS_sum `0.155886`
+  - PICP90 `0.591927`
+  - sample std mean `0.199448`
+- Best scales:
+  - `sum_scale=0.35`
+  - `residual_scale=0.75`
+
+Comparison:
+- Previous ECL best:
+  - `r3ddiff_analysis/ECL_336_192_low_noise_fine_best_calibrated/sum_decomp_crps`
+  - CRPS `0.202860`
+  - CRPS_sum `0.152247`
+- Very-low-noise result:
+  - CRPS `0.202868`
+  - CRPS_sum `0.155886`
+- Interpretation:
+  - essentially tied on CRPS, slightly worse on CRPS_sum.
+
+Conclusion:
+- ECL appears to have reached a low-noise plateau around CRPS `0.20286`.
+- Further decreasing the sampling noise narrows coverage but does not improve calibrated CRPS.
+- To reach MMPD Electricity CRPS `0.191`, the next promising directions are:
+  - retrieval-blend calibration instead of only sum-decomp,
+  - improving the residual center/prior,
+  - or changing the R3D residual denoiser/conditioning rather than only scaling sample noise.
+
+## 2026-07-09 - ECL Retrieval-Blend Calibration Check
+
+Goal:
+- Test whether retrieval residual samples can improve ECL CRPS after the low-noise scaling plateau.
+
+Setup:
+- Checkpoint:
+  `r3ddiff_analysis/ECL_336_192_PatchTST_R3DDiff_tk5_sa0.08_psglobal_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5_pc64/r3ddiff_v0.pt`
+- Sampling:
+  - `base_noise_scale=0.5`
+  - `uncert_noise_scale=0.5`
+  - `common_noise_sample=0.05`
+- Budget:
+  - 128 val/test queries
+  - 4 samples
+  - 4 sample steps
+- Calibration mode:
+  - `retrieval_blend`
+  - `gen_scale`: `0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0`
+  - `retrieval_scale`: `0.0, 0.1, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0`
+
+CRPS-selected result:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_low_noise_retrieval_blend_calibrated/retrieval_blend_crps`
+- Result:
+  - MSE `0.150291`
+  - MAE `0.244682`
+  - CRPS `0.202860`
+  - CRPS_sum `0.152247`
+  - PICP90 `0.621988`
+- Best scales:
+  - `gen_scale=0.5`
+  - `retrieval_scale=0.0`
+
+CRPS_sum-selected result:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_low_noise_retrieval_blend_calibrated/retrieval_blend_crps_sum`
+- Result:
+  - MSE `0.151017`
+  - MAE `0.245667`
+  - CRPS `0.342143`
+  - CRPS_sum `0.138375`
+  - PICP90 `0.950975`
+- Best scales:
+  - `gen_scale=2.0`
+  - `retrieval_scale=2.0`
+
+Interpretation:
+- For single-variable CRPS, validation selects `retrieval_scale=0.0`, so retrieval residual deviations do not help.
+- For CRPS_sum, strong retrieval blending improves the sum metric relative to low-noise CRPS mode, but per-channel CRPS becomes much worse.
+- Retrieval-blend calibration is not the path to beating MMPD Electricity CRPS.
+- Next ECL direction should target residual prior/center or denoiser conditioning, not another calibration scale sweep.
+
+## 2026-07-09 - ECL Residual Prior Center Sweep
+
+Goal:
+- Test whether changing the residual prior center before sampling can improve ECL CRPS, after calibration-scale and retrieval-blend experiments plateaued.
+
+Small prior-center sweep:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_prior_center_sweep_small`
+- Checkpoint:
+  `r3ddiff_analysis/ECL_336_192_PatchTST_R3DDiff_tk5_sa0.08_psglobal_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5_pc64/r3ddiff_v0.pt`
+- Budget:
+  - 32 val/test queries
+  - 2 samples
+  - 2 sample steps
+- Fixed sampling:
+  - `base_noise_scale=0.5`
+  - `uncert_noise_scale=0.5`
+  - `common_noise_sample=0.05`
+- Swept:
+  - `prior_mode`: `mean`, `similarity`
+  - `shrink_alpha`: `0, 0.04, 0.08, 0.12, 0.2`
+- Best small-sweep row:
+  - `prior_mode=similarity`
+  - `shrink_alpha=0.2`
+  - val CRPS `0.210158`
+  - val sample-mean MSE `0.124275`
+  - val PICP90 `0.530002`
+
+Medium-budget calibration:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_prior_center_sa0.2_calibrated/sum_decomp_crps`
+- Budget:
+  - 128 val/test queries
+  - 4 samples
+  - 4 sample steps
+- Sampling/prior:
+  - `prior_mode=similarity`
+  - `shrink_alpha=0.2`
+  - `base_noise_scale=0.5`
+  - `uncert_noise_scale=0.5`
+  - `common_noise_sample=0.05`
+- Result:
+  - MSE `0.148087`
+  - MAE `0.242809`
+  - CRPS `0.201184`
+  - CRPS_sum `0.154790`
+  - PICP90 `0.624248`
+- Best scales:
+  - `sum_scale=0.25`
+  - `residual_scale=0.5`
+
+Comparison:
+- Previous ECL best:
+  - MSE `0.150291`
+  - MAE `0.244682`
+  - CRPS `0.202860`
+  - CRPS_sum `0.152247`
+- New ECL prior-center result:
+  - MSE `0.148087`
+  - MAE `0.242809`
+  - CRPS `0.201184`
+  - CRPS_sum `0.154790`
+- Improvements:
+  - MSE improves by about `0.00220`
+  - MAE improves by about `0.00187`
+  - CRPS improves by about `0.00168`
+- MMPD Electricity average CRPS target:
+  - `0.191`
+- Remaining CRPS gap:
+  - about `0.01018`
+
+Interpretation:
+- Residual prior center is a better direction than pure noise-scale tuning or retrieval-blend post-calibration.
+- Larger `shrink_alpha` improves the point center and slightly improves CRPS.
+- Next ECL experiment should sweep larger `shrink_alpha` values and/or uncertainty-based shrink, e.g. `0.2, 0.3, 0.4, 0.6`, before changing model architecture.
+
+## 2026-07-09 - ECL Stronger Prior Center and Uncertainty Shrink
+
+Goal:
+- Continue the residual prior-center direction that improved ECL CRPS.
+- Test whether larger `shrink_alpha` and uncertainty-based shrink can further reduce the gap to MMPD Electricity CRPS.
+
+Global alpha small sweep:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_prior_center_alpha_sweep_small`
+- Budget:
+  - 32 val/test queries
+  - 2 samples
+  - 2 sample steps
+- Fixed:
+  - `prior_mode=similarity`
+  - `base_noise_scale=0.5`
+  - `uncert_noise_scale=0.5`
+  - `common_noise_sample=0.05`
+- Swept:
+  - `shrink_alpha`: `0.2, 0.3, 0.4, 0.6, 0.8`
+- Best validation row:
+  - `shrink_alpha=0.2`
+  - val CRPS `0.210057`
+  - val sample-mean MSE `0.124275`
+- Interpretation:
+  - global shrink above `0.2` over-pushes the residual center and hurts validation CRPS/MSE.
+
+Uncertainty-shrink calibration:
+- Tested stronger nominal prior with uncertainty reliability:
+  - `prior_mode=similarity`
+  - `shrink_alpha=0.3`
+  - `prior_shrink_mode=uncertainty`
+- Result with `prior_shrink_tau=0.5`:
+  - output `r3ddiff_analysis/ECL_336_192_prior_center_sa0.3_uncert_calibrated/sum_decomp_crps`
+  - MSE `0.148051`
+  - MAE `0.242703`
+  - CRPS `0.201132`
+  - CRPS_sum `0.154411`
+- Result with `prior_shrink_tau=1.0`:
+  - output `r3ddiff_analysis/ECL_336_192_prior_center_sa0.3_uncert_tau1_calibrated/sum_decomp_crps`
+  - MSE `0.147478`
+  - MAE `0.242307`
+  - CRPS `0.200730`
+  - CRPS_sum `0.154316`
+
+Comparison:
+- Previous best ECL:
+  - MSE `0.148087`
+  - MAE `0.242809`
+  - CRPS `0.201184`
+- New best ECL:
+  - MSE `0.147478`
+  - MAE `0.242307`
+  - CRPS `0.200730`
+- MMPD Electricity average CRPS target:
+  - `0.191`
+- Remaining CRPS gap:
+  - about `0.00973`
+
+Interpretation:
+- Uncertainty shrink is useful: it lets us use a larger nominal residual prior while dampening unreliable retrieval neighborhoods.
+- Improvements are now small but consistent across MSE/MAE/CRPS.
+- Next targeted sweep:
+  - `shrink_alpha=0.35, 0.4, 0.5`
+  - `prior_shrink_tau=0.8, 1.0, 1.5, 2.0`
+  - keep low-noise sampling fixed.
+
+## 2026-07-09 - ECL Targeted Uncertainty-Shrink Sweep
+
+Goal:
+- Continue the ECL residual-prior direction with targeted `(shrink_alpha, prior_shrink_tau)` pairs.
+
+Setup:
+- Checkpoint:
+  `r3ddiff_analysis/ECL_336_192_PatchTST_R3DDiff_tk5_sa0.08_psglobal_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5_pc64/r3ddiff_v0.pt`
+- Fixed:
+  - `prior_mode=similarity`
+  - `prior_shrink_mode=uncertainty`
+  - `base_noise_scale=0.5`
+  - `uncert_noise_scale=0.5`
+  - `common_noise_sample=0.05`
+  - `center_samples=prior`
+- Budget:
+  - 128 val/test queries
+  - 4 samples
+  - 4 sample steps
+
+Tested pairs:
+- `(shrink_alpha=0.4, prior_shrink_tau=1.0)`
+  - output `r3ddiff_analysis/ECL_336_192_prior_center_a0.4_tau1.0_uncert_calibrated/sum_decomp_crps`
+  - MSE `0.146761`
+  - MAE `0.241880`
+  - CRPS `0.200251`
+  - CRPS_sum `0.154041`
+- `(shrink_alpha=0.4, prior_shrink_tau=1.5)`
+  - output `r3ddiff_analysis/ECL_336_192_prior_center_a0.4_tau1.5_uncert_calibrated/sum_decomp_crps`
+  - MSE `0.146679`
+  - MAE `0.241903`
+  - CRPS `0.200221`
+  - CRPS_sum `0.154146`
+- `(shrink_alpha=0.5, prior_shrink_tau=2.0)`
+  - output `r3ddiff_analysis/ECL_336_192_prior_center_a0.5_tau2.0_uncert_calibrated/sum_decomp_crps`
+  - MSE `0.146646`
+  - MAE `0.242295`
+  - CRPS `0.200346`
+  - CRPS_sum `0.154405`
+
+New best:
+- `shrink_alpha=0.4`
+- `prior_shrink_tau=1.5`
+- MSE `0.146679`
+- MAE `0.241903`
+- CRPS `0.200221`
+
+Comparison:
+- Previous best CRPS:
+  - `0.200730`
+- New best CRPS:
+  - `0.200221`
+- Improvement:
+  - about `0.00051`
+- MMPD Electricity average CRPS target:
+  - `0.191`
+- Remaining gap:
+  - about `0.00922`
+
+Interpretation:
+- The uncertainty-shrink prior-center direction still improves, but gains are now small.
+- The best region appears around `alpha=0.4`, `tau=1.0~1.5`.
+- Before changing architecture, one more local sweep around this region is reasonable.
+
+## 2026-07-09 - ECL Tight Uncertainty-Shrink Local Sweep
+
+Goal:
+- Run one final tight local search around the best ECL uncertainty-shrink prior center.
+- Stop ECL calibration work if the improvement is below `0.001`.
+
+Setup:
+- Checkpoint:
+  `r3ddiff_analysis/ECL_336_192_PatchTST_R3DDiff_tk5_sa0.08_psglobal_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5_pc64/r3ddiff_v0.pt`
+- Fixed:
+  - `prior_mode=similarity`
+  - `prior_shrink_mode=uncertainty`
+  - `base_noise_scale=0.5`
+  - `uncert_noise_scale=0.5`
+  - `common_noise_sample=0.05`
+- Budget:
+  - 128 val/test queries
+  - 4 samples
+  - 4 sample steps
+
+Tested pairs:
+- `(alpha=0.35, tau=1.5)`
+  - CRPS `0.200364`
+  - MSE `0.146928`
+  - CRPS_sum `0.154198`
+- `(alpha=0.4, tau=1.25)`
+  - CRPS `0.200228`
+  - MSE `0.146707`
+  - CRPS_sum `0.154098`
+- `(alpha=0.45, tau=1.5)`
+  - CRPS `0.200186`
+  - MSE `0.146561`
+  - CRPS_sum `0.154168`
+- `(alpha=0.45, tau=2.0)`
+  - CRPS `0.200223`
+  - MSE `0.146581`
+  - CRPS_sum `0.154274`
+
+New best:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_prior_center_a0.45_tau1.5_uncert_tight_calibrated/sum_decomp_crps`
+- Result:
+  - MSE `0.146561`
+  - MAE `0.241957`
+  - CRPS `0.200186`
+  - CRPS_sum `0.154168`
+
+Comparison:
+- Previous best CRPS:
+  - `0.200221`
+- New best CRPS:
+  - `0.200186`
+- Improvement:
+  - about `0.000035`
+- MMPD Electricity average CRPS target:
+  - `0.191`
+- Remaining gap:
+  - about `0.00919`
+
+Conclusion:
+- ECL calibration/prior-center tuning has reached a practical plateau.
+- The improvement is far below the `0.001` continuation threshold.
+- Stop spending GPU on ECL calibration sweeps for this checkpoint.
+- Next move: port the low-noise + stronger residual-prior center strategy to Weather and Traffic, where current CRPS gaps are still larger.
+
+## 2026-07-09 - Weather Prior-Center Transfer Check
+
+Goal:
+- Test whether the ECL residual-prior center improvement transfers to Weather-192.
+
+Current Weather best:
+- Output:
+  `r3ddiff_analysis/weather_336_192_sampling_sweep_best_calibrated/sum_decomp_crps`
+- Sampling/prior:
+  - `prior_mode=similarity`
+  - `shrink_alpha=0.08`
+  - `prior_shrink_mode=global`
+  - `base_noise_scale=0.75`
+  - `uncert_noise_scale=1.0`
+  - `common_noise_sample=0.0`
+- Result:
+  - MSE `0.203347`
+  - MAE `0.247111`
+  - CRPS `0.210846`
+  - CRPS_sum `0.286112`
+
+Small prior-center sweep:
+- Output:
+  `r3ddiff_analysis/weather_336_192_prior_center_sweep_small`
+- Budget:
+  - 128 val queries
+  - 256 test queries
+  - 4 samples
+  - 4 sample steps
+- Swept:
+  - `shrink_alpha`: `0.08, 0.12, 0.2, 0.3, 0.4`
+- Best small-sweep row:
+  - `shrink_alpha=0.12`
+  - val CRPS `0.274734`
+  - val sample-mean MSE `0.373090`
+- Larger values (`0.2+`) clearly hurt the point center and CRPS.
+
+Formal-budget calibration for `shrink_alpha=0.12`:
+- Output:
+  `r3ddiff_analysis/weather_336_192_prior_center_sa0.12_calibrated/sum_decomp_crps`
+- Budget:
+  - 512 val/test queries
+  - 10 samples
+  - 6 sample steps
+- Result:
+  - MSE `0.203836`
+  - MAE `0.247906`
+  - CRPS `0.211610`
+  - CRPS_sum `0.291426`
+  - PICP90 `0.752431`
+
+Comparison:
+- Previous Weather best:
+  - CRPS `0.210846`
+  - CRPS_sum `0.286112`
+- Prior-center transfer:
+  - CRPS `0.211610`
+  - CRPS_sum `0.291426`
+- Interpretation:
+  - Stronger residual prior center does not transfer to Weather.
+  - Weather is sensitive to over-pushing the retrieval residual center.
+  - Keep Weather formal best at `shrink_alpha=0.08`.
+  - Next Weather direction should be calibration-center/noise tradeoff or model-side changes, not stronger prior center.
+
+## 2026-07-09 - Traffic Prior-Center Transfer Check
+
+Goal:
+- Test whether the ECL residual-prior center improvement transfers to Traffic-192.
+- Traffic is expensive because it uses the full 862 channels at evaluation time, so this run is explicitly a tiny diagnostic, not a formal report row.
+
+Script improvement:
+- Updated `tools/calibrate_r3ddiff_all.py` to cache generated `val_samples.npz` and `test_samples.npz` under the output directory.
+- This prevents long Traffic calibration runs from losing all progress after a timeout.
+
+Small prior-center sweep:
+- Output:
+  `r3ddiff_analysis/traffic_336_192_prior_center_sweep_tiny`
+- Budget:
+  - 32 val queries
+  - 2 samples
+  - 2 sample steps
+- Sampling:
+  - `base_noise_scale=0.75`
+  - `uncert_noise_scale=1.0`
+  - `common_noise_sample=0.0`
+  - `center_samples=prior`
+- Swept:
+  - `shrink_alpha`: `0.08, 0.12, 0.2, 0.3`
+- Best validation row:
+  - `shrink_alpha=0.30`
+  - val sample-mean MSE `0.346233`
+  - val CRPS `0.296328`
+  - val D3U-style CRPS `0.286400`
+  - val CRPS_sum `0.128651`
+
+Tiny test calibration for `shrink_alpha=0.30`:
+- Output:
+  `r3ddiff_analysis/traffic_336_192_prior_center_sa0.30_low_noise_calibrated_tiny/sum_decomp_crps`
+- Best calibration:
+  - `sum_scale=1.25`
+  - `residual_scale=0.5`
+- Result:
+  - MSE `0.354004`
+  - MAE `0.246779`
+  - CRPS `0.256759`
+  - CRPS_sum `0.130140`
+  - PICP90 `0.609274`
+
+Comparison:
+- Previous low-noise tiny result:
+  - CRPS `0.259442`
+  - CRPS_sum `0.137301`
+- Prior-center tiny result:
+  - CRPS `0.256759`
+  - CRPS_sum `0.130140`
+- Interpretation:
+  - Stronger residual prior center appears useful for Traffic, unlike Weather.
+  - Together with ECL, this suggests the next method-side step should be a data-dependent residual-center gate, not a single fixed `shrink_alpha` for every dataset.
+  - For Traffic, `shrink_alpha=0.30` deserves a larger-budget confirmation if runtime is acceptable.
+
+## 2026-07-09 - Adaptive Residual-Center Gate
+
+Goal:
+- Convert the fixed residual-prior center into a data-dependent gate.
+- Motivation: RATD assumes similar `x` implies similar `y`, but R3D-Diff's target claim is that similar `x` is only useful when the retrieved residuals are reliable/consistent.
+
+Code changes:
+- Extended `tools/train_r3ddiff_v0.py::build_retrieval_condition` with new `prior_shrink_mode` values:
+  - `residual_consistency`: alias of the existing uncertainty shrink.
+  - `similarity_entropy`: uses retrieval softmax concentration as the reliability score.
+  - `adaptive`: combines residual consistency and similarity concentration.
+- Extended CLI choices in:
+  - `tools/train_r3ddiff_v0.py`
+  - `tools/calibrate_r3ddiff_sampling.py`
+  - `tools/calibrate_r3ddiff_all.py`
+- Extended `tools/sweep_r3ddiff_sampling.py` so validation sweeps can scan:
+  - `prior_shrink_mode`
+  - `prior_shrink_tau`
+- Verified syntax with:
+  `uv run python -m py_compile tools/train_r3ddiff_v0.py tools/calibrate_r3ddiff_sampling.py tools/calibrate_r3ddiff_all.py tools/sweep_r3ddiff_sampling.py`
+
+Gate formula:
+- Let `raw_prior = sum_k w_k residual_k`.
+- Let residual reliability be:
+  `exp(-mean_abs(residual_k - raw_prior) / prior_shrink_tau)`.
+- Let similarity concentration be:
+  `1 - entropy(w) / log(top_k)`.
+- For `adaptive`:
+  `reliability = residual_reliability * (0.25 + 0.75 * similarity_concentration)`.
+- Final prior:
+  `prior = shrink_alpha * reliability * raw_prior`.
+
+Traffic tiny adaptive sweep:
+- Output:
+  `r3ddiff_analysis/traffic_336_192_adaptive_gate_sweep_tiny`
+- Budget:
+  - 16 val/test queries
+  - 2 samples
+  - 2 sample steps
+- Swept:
+  - `shrink_alpha`: `0.3, 0.5, 0.8, 1.0`
+  - `prior_shrink_mode=adaptive`
+  - `prior_shrink_tau=0.5`
+- Best validation row:
+  - `shrink_alpha=1.0`
+  - val sample-mean MSE `0.309342`
+  - val CRPS `0.288711`
+  - val D3U-style CRPS `0.268664`
+  - val CRPS_sum `0.108053`
+
+Traffic tiny adaptive calibration:
+- Output:
+  `r3ddiff_analysis/traffic_336_192_adaptive_gate_sa1.0_calibrated_tiny/sum_decomp_crps`
+- Best calibration:
+  - `sum_scale=1.0`
+  - `residual_scale=0.5`
+- Result:
+  - MSE `0.347347`
+  - MAE `0.246511`
+  - CRPS `0.256516`
+  - CRPS_sum `0.138675`
+  - PICP90 `0.607096`
+
+Traffic interpretation:
+- Adaptive gate needs a larger base `shrink_alpha` than fixed global shrink because it actively suppresses unreliable retrieval priors.
+- Tiny calibrated CRPS is slightly better than the previous fixed `shrink_alpha=0.30` tiny result (`0.256516` vs `0.256759`), but CRPS_sum is worse (`0.138675` vs `0.130140`).
+- This is a weak positive signal for CRPS, not yet a formal improvement.
+
+ECL tiny adaptive sweep:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_adaptive_gate_sweep_tiny`
+- Budget:
+  - 32 val/test queries
+  - 2 samples
+  - 2 sample steps
+- Swept:
+  - `shrink_alpha`: `0.5, 0.8, 1.0`
+  - `prior_shrink_mode=adaptive`
+  - `prior_shrink_tau=1.5`
+- Best validation row:
+  - `shrink_alpha=1.0`
+  - val sample-mean MSE `0.124331`
+  - val CRPS `0.244125`
+  - val D3U-style CRPS `0.243404`
+  - val CRPS_sum `0.114357`
+- Raw test result:
+  - MSE `0.142910`
+  - MAE `0.241308`
+  - CRPS `0.263259`
+  - CRPS_sum `0.148051`
+
+Current conclusion:
+- Adaptive gate behaves as intended: it requires a higher base prior strength, then decides per query how much to keep.
+- Evidence is promising but not yet strong enough to replace the current formal best rows.
+- Next step should be one of:
+  - run larger-budget adaptive calibration on Traffic (`shrink_alpha >= 1.0`, possibly `1.2/1.5`, CRPS and CRPS_sum split), or
+  - train a new R3D checkpoint with `prior_shrink_mode=adaptive` so the denoiser learns this reliability-conditioned prior during training, not only at calibration time.
+
+## 2026-07-09 - ECL Adaptive Gate Training Smoke
+
+Goal:
+- Check whether `prior_shrink_mode=adaptive` is more useful when the denoiser sees the adaptive prior during training, not only at calibration/evaluation time.
+
+Attempted matched-budget training:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_PatchTST_R3DDiff_adaptive_sa1.0_tau1.5_pc64`
+- Intended budget:
+  - 128 train queries
+  - 64 val queries
+  - 64 test queries
+- Result:
+  - Timed out after train/val retrieval, before checkpoint creation.
+  - No files were written.
+
+Completed smoke training:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_PatchTST_R3DDiff_adaptive_sa1.0_tau1.5_pc64_smoke`
+- Budget:
+  - 64 train queries
+  - 32 val queries
+  - 16 test queries
+  - 1 epoch
+- Settings:
+  - `shrink_alpha=1.0`
+  - `prior_shrink_mode=adaptive`
+  - `prior_shrink_tau=1.5`
+  - `common_noise_train=0.25`
+  - raw evaluation used `base_noise_scale=1.0`, `uncert_noise_scale=3.0`, `common_noise_sample=0.25`
+- Raw smoke result:
+  - test MSE `0.148556`
+  - test MAE `0.247494`
+  - test CRPS `0.358308`
+  - test CRPS_sum `0.142507`
+
+Low-noise calibration of adaptive-trained smoke:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_adaptive_train_smoke_calibrated`
+- Budget:
+  - 16 val/test queries
+  - 2 samples
+  - 2 sample steps
+- Sampling:
+  - `base_noise_scale=0.75`
+  - `uncert_noise_scale=1.0`
+  - `common_noise_sample=0.0`
+- CRPS-selected result:
+  - MSE `0.148556`
+  - MAE `0.247494`
+  - CRPS `0.221164`
+  - CRPS_sum `0.153114`
+  - best scales: `sum_scale=1.5`, `residual_scale=0.25`
+- CRPS_sum-selected result:
+  - CRPS `0.221086`
+  - CRPS_sum `0.150517`
+  - best scales: `sum_scale=2.0`, `residual_scale=0.25`
+
+Same-budget old-checkpoint adaptive-prior control:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_old_ckpt_adaptive_sa1.0_calibrated_tiny16`
+- CRPS-selected result:
+  - CRPS `0.221355`
+  - CRPS_sum `0.150932`
+- CRPS_sum-selected result:
+  - CRPS `0.339827`
+  - CRPS_sum `0.150932`
+
+Interpretation:
+- Adaptive training gives a very small same-budget CRPS improvement over applying adaptive prior only at calibration time (`0.221164` vs `0.221355`).
+- CRPS_sum also slightly improves in the CRPS_sum-selected comparison (`0.150517` vs `0.150932`), but the gain is tiny.
+- The low optimal `residual_scale=0.25` and low PICP show the current adaptive-trained samples still need noise/calibration retuning.
+- Do not launch Traffic adaptive training yet; Traffic is much slower and this ECL signal is too small.
+- Next best move is a medium ECL run with:
+  - `prior_shrink_mode=adaptive`
+  - `shrink_alpha >= 1.0`
+  - low-noise sampling/calibration from the start
+  - enough val/test queries to determine whether the tiny gain is real.
+
+## 2026-07-09 - Pair Cache and ECL Adaptive Medium
+
+Goal:
+- Make repeated R3D training experiments feasible on ECL, whose memory file is large (`train.npz` is about 18GB).
+- Then test whether a medium adaptive-gate training run improves over the smoke result.
+
+Code changes:
+- Added pair caching to `tools/train_r3ddiff_v0.py`:
+  - New CLI: `--pair_cache_dir`.
+  - Each split writes a deterministic `.npz` cache after `prepare_pairs` finishes.
+  - Future runs with the same memory/query/top-k/correlation settings load the cached pairs.
+- Reduced repeated preprocessing inside `train_r3ddiff_v0.py`:
+  - Train feature mean/std and normalized train features are now built once.
+  - Train/val/test pair construction reuses the same train feature statistics.
+  - Pair definitions are unchanged; this only removes repeated standardization/top-k preparation work.
+- Verified with:
+  `uv run python -m py_compile tools/train_r3ddiff_v0.py`
+
+Cache smoke:
+- Output:
+  `r3ddiff_analysis/ECL_pair_cache_smoke_fast`
+- Cache:
+  `r3ddiff_analysis/pair_cache_smoke`
+- Result:
+  - Cache files were written for train/val/test.
+  - The smoke checkpoint completed successfully.
+
+ECL adaptive medium training:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_PatchTST_R3DDiff_adaptive_sa1.0_tau1.5_pc64_medium`
+- Pair cache:
+  `r3ddiff_analysis/pair_cache_ecl_adaptive_medium`
+- Budget:
+  - 128 train queries
+  - 64 val queries
+  - 32 test queries
+  - 1 epoch
+- Settings:
+  - `shrink_alpha=1.0`
+  - `prior_shrink_mode=adaptive`
+  - `prior_shrink_tau=1.5`
+  - `base_noise_scale=0.75`
+  - `uncert_noise_scale=1.0`
+  - `common_noise_sample=0.0`
+- Raw result:
+  - MSE `0.142910`
+  - MAE `0.241308`
+  - CRPS `0.293775`
+  - CRPS_sum `0.147425`
+  - sample std mean `0.428494`
+
+ECL adaptive medium calibration:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_adaptive_medium_calibrated`
+- Budget:
+  - 32 val/test queries
+  - 2 samples
+  - 2 sample steps
+- CRPS-selected result:
+  - MSE `0.142910`
+  - MAE `0.241308`
+  - CRPS `0.215527`
+  - CRPS_sum `0.142181`
+  - PICP90 `0.319306`
+  - best scales: `sum_scale=2.0`, `residual_scale=0.25`
+- CRPS_sum-selected result:
+  - CRPS `0.227057`
+  - CRPS_sum `0.142181`
+  - PICP90 `0.494601`
+  - best scales: `sum_scale=2.0`, `residual_scale=0.5`
+
+Comparison:
+- Adaptive smoke calibrated CRPS:
+  - `0.221164`
+- Adaptive medium calibrated CRPS:
+  - `0.215527`
+- Current ECL formal best:
+  - CRPS `0.200186`
+  - CRPS_sum `0.154168`
+
+Interpretation:
+- Medium adaptive training improves over smoke, so the signal is real enough to measure.
+- It still does not beat the current ECL formal best on CRPS.
+- It does improve CRPS_sum versus current ECL formal best on this small-budget slice (`0.142181` vs `0.154168`), but query budget differs, so this is not yet a formal replacement.
+- The recurring best `residual_scale <= 0.5` shows generated independent residual variation remains too large or poorly shaped after calibration.
+- Next method-side direction should not be just "more adaptive alpha"; it should improve sample distribution quality:
+  - calibrate pair generation faster so medium/full evaluation is cheap, or
+  - redesign the adaptive gate to output channel/time-wise reliability and not only query-wise reliability, or
+  - train with low-noise objective/sampling consistency so calibration does not need to crush residual variation.
+
+## 2026-07-09 - Element-Wise Adaptive Reliability
+
+Goal:
+- Test the hypothesis from the adaptive-medium run: query-wise reliability is too coarse, so the model should decide residual-prior strength per time/channel element.
+
+Code changes:
+- Added two new `prior_shrink_mode` values in `tools/train_r3ddiff_v0.py`:
+  - `element_uncertainty`: `reliability[b,h,c] = exp(-uncertainty[b,h,c] / tau)`.
+  - `element_adaptive`: element uncertainty reliability multiplied by query-level similarity concentration.
+- Updated CLI choices in:
+  - `tools/train_r3ddiff_v0.py`
+  - `tools/calibrate_r3ddiff_sampling.py`
+  - `tools/calibrate_r3ddiff_all.py`
+- Verified with:
+  `uv run python -m py_compile tools/train_r3ddiff_v0.py tools/calibrate_r3ddiff_sampling.py tools/calibrate_r3ddiff_all.py`
+
+ECL medium checkpoint used:
+- `r3ddiff_analysis/ECL_336_192_PatchTST_R3DDiff_adaptive_sa1.0_tau1.5_pc64_medium/r3ddiff_v0.pt`
+
+Baseline query-wise adaptive calibration:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_adaptive_medium_calibrated/sum_decomp_crps`
+- Result:
+  - CRPS `0.215527`
+  - CRPS_sum `0.142181`
+  - MSE `0.142910`
+  - PICP90 `0.319306`
+  - best scales: `sum_scale=2.0`, `residual_scale=0.25`
+
+Element-adaptive calibration (`alpha=1.0`, `tau=1.5`):
+- Output:
+  `r3ddiff_analysis/ECL_336_192_element_adaptive_medium_calibrated/sum_decomp_crps`
+- Result:
+  - CRPS `0.215372`
+  - CRPS_sum `0.141916`
+  - MSE `0.142909`
+  - PICP90 `0.319925`
+  - best scales: `sum_scale=2.0`, `residual_scale=0.25`
+
+Element-adaptive calibration (`alpha=1.5`, `tau=1.5`):
+- Output:
+  `r3ddiff_analysis/ECL_336_192_element_adaptive_sa1.5_medium_calibrated/sum_decomp_crps`
+- Result:
+  - CRPS `0.214803`
+  - CRPS_sum `0.142774`
+  - MSE `0.142072`
+  - PICP90 `0.319475`
+  - best scales: `sum_scale=2.0`, `residual_scale=0.25`
+
+Element-adaptive calibration (`alpha=1.5`, `tau=2.5`):
+- Output:
+  `r3ddiff_analysis/ECL_336_192_element_adaptive_sa1.5_tau2.5_medium_calibrated/sum_decomp_crps`
+- Result:
+  - CRPS `0.214964`
+  - CRPS_sum `0.143324`
+  - MSE `0.142117`
+  - PICP90 `0.318847`
+
+Interpretation:
+- Element-wise reliability gives a consistent but small improvement over query-wise adaptive:
+  - CRPS `0.215527 -> 0.215372` at `alpha=1.0`.
+  - CRPS_sum `0.142181 -> 0.141916` at `alpha=1.0`.
+- Stronger element prior (`alpha=1.5`) improves CRPS and MSE further, but hurts CRPS_sum.
+- The core remaining issue is still sample distribution quality:
+  - best CRPS runs keep `residual_scale=0.25`;
+  - PICP90 remains around `0.32`.
+- Conclusion:
+  - element-wise gate helps the residual center;
+  - it does not solve under/over-shaped probabilistic residual sampling.
+- Next best method-side step:
+  - train with a low-noise/consistency objective or a direct residual-scale regularizer, so calibration does not need to crush residual variation after sampling.
+
+## 2026-07-09 - Low-T and X0 Regularized Training
+
+Goal:
+- Test whether direct training regularization can reduce the need for post-hoc residual scaling.
+- Motivation: previous ECL medium calibrations repeatedly selected `residual_scale=0.25`, meaning generated independent residual variation is too large or poorly shaped after sampling.
+
+Code changes:
+- Added auxiliary loss controls to `tools/train_r3ddiff_v0.py`:
+  - `--x0_loss_weight`: smooth-L1 loss between predicted clean residual and true residual at the sampled timestep.
+  - `--low_t_loss_weight`: extra DDPM noise loss at low-noise timesteps.
+  - `--low_t_x0_weight`: extra clean-residual loss at low-noise timesteps.
+  - `--low_t_max`: upper bound for auxiliary low-noise timestep sampling.
+- The existing `cons` log field now reports the combined auxiliary regularizer when consistency is disabled.
+- Verified with:
+  `uv run python -m py_compile tools/train_r3ddiff_v0.py`
+- Smoke run:
+  `r3ddiff_analysis/ECL_regularizer_smoke`
+
+Regularized ECL medium training:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_R3DDiff_element_adaptive_regularized_medium`
+- Pair cache:
+  `r3ddiff_analysis/pair_cache_ecl_adaptive_medium`
+- Budget:
+  - 128 train queries
+  - 64 val queries
+  - 32 test queries
+  - 1 epoch
+- Settings:
+  - `prior_shrink_mode=element_adaptive`
+  - `shrink_alpha=1.5`
+  - `prior_shrink_tau=1.5`
+  - `x0_loss_weight=0.05`
+  - `low_t_loss_weight=0.2`
+  - `low_t_x0_weight=0.05`
+  - `low_t_max=10`
+- Raw result:
+  - MSE `0.142072`
+  - MAE `0.240554`
+  - CRPS `0.294489`
+  - CRPS_sum `0.148016`
+  - sample std mean `0.432032`
+
+Regularized ECL medium calibration:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_element_adaptive_regularized_medium_calibrated`
+- CRPS-selected result:
+  - CRPS `0.214750`
+  - CRPS_sum `0.142831`
+  - PICP90 `0.321481`
+  - sample std mean `0.112604`
+  - best scales: `sum_scale=2.0`, `residual_scale=0.25`
+- CRPS_sum-selected result:
+  - CRPS `0.256026`
+  - CRPS_sum `0.142831`
+  - PICP90 `0.605688`
+  - sample std mean `0.325928`
+  - best scales: `sum_scale=2.0`, `residual_scale=0.75`
+
+Comparison with unregularized element-adaptive (`alpha=1.5`, `tau=1.5`):
+- Unregularized CRPS-selected:
+  - CRPS `0.214803`
+  - CRPS_sum `0.142774`
+  - PICP90 `0.319475`
+  - best residual scale `0.25`
+- Regularized CRPS-selected:
+  - CRPS `0.214750`
+  - CRPS_sum `0.142831`
+  - PICP90 `0.321481`
+  - best residual scale `0.25`
+
+Interpretation:
+- The auxiliary low-t/x0 regularizer gives only a tiny CRPS change (`0.214803 -> 0.214750`), and CRPS_sum slightly worsens.
+- The best CRPS calibration still selects `residual_scale=0.25`, so this regularizer did not fix sample distribution quality.
+- Treat this as a mostly negative result.
+- Next direction should be stronger than a scalar auxiliary loss:
+  - explicit sample-scale/noise-scale head conditioned on retrieval uncertainty, or
+  - a training objective that directly matches calibrated residual spread/coverage, or
+  - separate common-vs-idiosyncratic residual diffusion components.
+
+## 2026-07-09 - Uncertainty-Power Noise Scaling
+
+Goal:
+- Test a lightweight version of an explicit sample-scale/noise-scale head.
+- Instead of changing the denoiser, modify sampling so retrieval uncertainty controls noise nonlinearly:
+  `noise_scale = base_noise_scale + uncert_noise_scale * uncertainty ** uncert_noise_power`.
+
+Code changes:
+- Added `uncert_noise_power` to `ResidualDiffusion.sample` in `tools/train_r3ddiff_v0.py`.
+- Added CLI/metadata support in:
+  - `tools/train_r3ddiff_v0.py`
+  - `tools/calibrate_r3ddiff_sampling.py`
+  - `tools/calibrate_r3ddiff_all.py`
+  - `tools/sweep_r3ddiff_sampling.py`
+- Default is `1.0`, preserving previous behavior.
+- Verified with:
+  `uv run python -m py_compile tools/train_r3ddiff_v0.py tools/calibrate_r3ddiff_sampling.py tools/calibrate_r3ddiff_all.py tools/sweep_r3ddiff_sampling.py`
+
+ECL uncertainty-power sweep:
+- Checkpoint:
+  `r3ddiff_analysis/ECL_336_192_PatchTST_R3DDiff_adaptive_sa1.0_tau1.5_pc64_medium/r3ddiff_v0.pt`
+- Output:
+  `r3ddiff_analysis/ECL_336_192_uncert_power_sweep_tiny`
+- Budget:
+  - 16 val/test queries
+  - 2 samples
+  - 2 sample steps
+- Fixed:
+  - `prior_shrink_mode=element_adaptive`
+  - `shrink_alpha=1.5`
+  - `prior_shrink_tau=1.5`
+  - `base_noise_scale=0.75`
+  - `uncert_noise_scale=1.0`
+- Swept:
+  - `uncert_noise_power`: `0.5, 1.0, 1.5, 2.0`
+- Validation trend:
+  - Larger `uncert_noise_power` lowers sample std and improves raw CRPS.
+  - PICP decreases as expected.
+  - Best raw validation row was `uncert_noise_power=2.0`.
+
+ECL power-2 calibration:
+- Output:
+  `r3ddiff_analysis/ECL_336_192_element_adaptive_power2_medium_calibrated`
+- Budget:
+  - 32 val/test queries
+  - 2 samples
+  - 2 sample steps
+- CRPS-selected result:
+  - CRPS `0.214378`
+  - CRPS_sum `0.142031`
+  - PICP90 `0.321417`
+  - sample std mean `0.113800`
+  - best scales: `sum_scale=2.0`, `residual_scale=0.25`
+- CRPS_sum-selected result:
+  - CRPS `0.227333`
+  - CRPS_sum `0.142031`
+  - PICP90 `0.495751`
+  - best scales: `sum_scale=2.0`, `residual_scale=0.5`
+
+Comparison:
+- Element-adaptive power 1:
+  - CRPS `0.214803`
+  - CRPS_sum `0.142774`
+  - best residual scale `0.25`
+- Element-adaptive power 2:
+  - CRPS `0.214378`
+  - CRPS_sum `0.142031`
+  - best residual scale `0.25`
+- Regularized element-adaptive:
+  - CRPS `0.214750`
+  - CRPS_sum `0.142831`
+  - best residual scale `0.25`
+
+Interpretation:
+- Nonlinear uncertainty-power scaling is more useful than the low-t/x0 regularizer in this medium ECL slice.
+- `uncert_noise_power=2.0` improves both CRPS and CRPS_sum versus the previous element-adaptive medium result.
+- It still does not solve the core issue because CRPS-selected calibration keeps `residual_scale=0.25`.
+- Current best ECL medium direction:
+  - element-wise adaptive residual prior;
+  - stronger prior center (`alpha=1.5`);
+  - nonlinear uncertainty noise with `power=2.0`.
+- Next step:
+  - confirm this setting at larger query/sample budget, or
+  - implement a learned sample-scale head instead of a fixed power law.
+
+## 2026-07-09 - ECL Power-2 Larger Budget Confirmation
+
+Goal:
+- Confirm the current best ECL medium direction with a larger validation/test slice and more samples.
+- This is still not the final full protocol, but it is a stronger check than the 32-query/2-sample run.
+
+Configuration:
+- Checkpoint:
+  `r3ddiff_analysis/ECL_336_192_PatchTST_R3DDiff_adaptive_sa1.0_tau1.5_pc64_medium/r3ddiff_v0.pt`
+- Output:
+  `r3ddiff_analysis/ECL_336_192_element_adaptive_power2_q64_s4_calibrated`
+- Budget:
+  - 64 val/test queries
+  - 4 samples
+  - 2 sample steps
+- Sampling/prior:
+  - `prior_shrink_mode=element_adaptive`
+  - `shrink_alpha=1.5`
+  - `prior_shrink_tau=1.5`
+  - `base_noise_scale=0.75`
+  - `uncert_noise_scale=1.0`
+  - `uncert_noise_power=2.0`
+  - `common_noise_sample=0.0`
+
+CRPS-selected result:
+- MSE `0.137411`
+- MAE `0.236303`
+- CRPS `0.196046`
+- CRPS_sum `0.127411`
+- PICP90 `0.527001`
+- sample std mean `0.159634`
+- best scales:
+  - `sum_scale=2.0`
+  - `residual_scale=0.25`
+
+CRPS_sum-selected result:
+- CRPS `0.239445`
+- CRPS_sum `0.127411`
+- PICP90 `0.854719`
+- sample std mean `0.462823`
+- best scales:
+  - `sum_scale=2.0`
+  - `residual_scale=0.75`
+
+Comparison with previous ECL formal best:
+- Previous:
+  - MSE `0.146561`
+  - MAE `0.241957`
+  - CRPS `0.200186`
+  - CRPS_sum `0.154168`
+- Power-2 q64/s4:
+  - MSE `0.137411`
+  - MAE `0.236303`
+  - CRPS `0.196046`
+  - CRPS_sum `0.127411`
+
+Interpretation:
+- The power-2 element-adaptive setting is a real improvement on this larger slice.
+- It improves point metrics, CRPS, and CRPS_sum over the previous ECL formal best, although the evaluation budget is still not the final D3U/MMPD 100-sample full-test protocol.
+- CRPS-selected calibration still chooses `residual_scale=0.25`, but PICP improves from the q32/s2 run (`0.321 -> 0.527`) because more samples capture more spread.
+- CRPS_sum-selected calibration reaches high coverage (`PICP90=0.855`) while preserving the same CRPS_sum.
+- Next ECL step:
+  - run an even stronger confirmation, e.g. 128 queries and 8 samples, before promoting this to the benchmark report;
+  - if stable, update `benchmark_report.md` and `r3ddiff_results_summary`.
+
+## 2026-07-10 - ECL Power-2 q128/s8 Confirmation
+
+Goal:
+- Strengthen the ECL power-2 confirmation before promoting it into the benchmark report.
+
+Configuration:
+- Checkpoint:
+  `r3ddiff_analysis/ECL_336_192_PatchTST_R3DDiff_adaptive_sa1.0_tau1.5_pc64_medium/r3ddiff_v0.pt`
+- Output:
+  `r3ddiff_analysis/ECL_336_192_element_adaptive_power2_q128_s8_calibrated`
+- Budget:
+  - 128 val/test queries
+  - 8 samples
+  - 2 sample steps
+- Sampling/prior:
+  - `prior_shrink_mode=element_adaptive`
+  - `shrink_alpha=1.5`
+  - `prior_shrink_tau=1.5`
+  - `base_noise_scale=0.75`
+  - `uncert_noise_scale=1.0`
+  - `uncert_noise_power=2.0`
+  - `common_noise_sample=0.0`
+
+CRPS-selected result:
+- MSE `0.146819`
+- MAE `0.241546`
+- CRPS `0.193457`
+- CRPS_sum `0.134049`
+- PICP90 `0.633199`
+- sample std mean `0.180182`
+- best scales:
+  - `sum_scale=2.0`
+  - `residual_scale=0.25`
+
+CRPS_sum-selected result:
+- CRPS `0.283610`
+- CRPS_sum `0.134049`
+- PICP90 `0.962880`
+- sample std mean `0.696105`
+- best scales:
+  - `sum_scale=2.0`
+  - `residual_scale=1.0`
+
+Comparison:
+- Previous ECL formal best:
+  - MSE `0.146561`
+  - MAE `0.241957`
+  - CRPS `0.200186`
+  - CRPS_sum `0.154168`
+- Power-2 q64/s4:
+  - MSE `0.137411`
+  - MAE `0.236303`
+  - CRPS `0.196046`
+  - CRPS_sum `0.127411`
+- Power-2 q128/s8:
+  - MSE `0.146819`
+  - MAE `0.241546`
+  - CRPS `0.193457`
+  - CRPS_sum `0.134049`
+
+Interpretation:
+- CRPS improves further at q128/s8 and now beats the previous ECL formal best by about `0.00673`.
+- CRPS_sum remains much better than the previous ECL formal best, though not as low as q64/s4.
+- Point MSE is roughly tied with the previous ECL formal best; MAE is slightly better.
+- This is strong enough to promote as the current ECL candidate in the benchmark report, with the caveat that it is still not full-test/100-sample final protocol.
+
+Report update:
+- Regenerated:
+  - `r3ddiff_analysis/r3ddiff_results_summary.json`
+  - `r3ddiff_analysis/r3ddiff_results_summary.tsv`
+  - `r3ddiff_analysis/benchmark_report.md`
+- Electricity now selects:
+  `ECL_336_192_element_adaptive_power2_q128_s8_calibrated/sum_decomp_crps`
+- Current benchmark report comparison:
+  - MMPD Electricity average: MSE win, CRPS gap `+0.0025`.
+  - RATD Electricity average: MSE/MAE/CRPS all win.
+
+## 2026-07-10 - Traffic Transfer of Element-Adaptive Power Scaling
+
+Goal:
+- Test whether the ECL best sampling/prior recipe transfers to Traffic.
+- Traffic previously benefited from stronger residual prior center, so it is a better transfer target than Weather.
+
+Baseline tiny Traffic rows:
+- Default calibrated:
+  - Output:
+    `r3ddiff_analysis/traffic_336_192_PatchTST_R3DDiff_tk5_sa0.08_psglobal_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5_pc64_b10_calibrated/sum_decomp_crps`
+  - MSE `0.359602`
+  - MAE `0.250433`
+  - CRPS `0.286792`
+  - CRPS_sum `0.123952`
+  - PICP90 `0.628944`
+- Stronger prior center, low-noise:
+  - Output:
+    `r3ddiff_analysis/traffic_336_192_prior_center_sa0.30_low_noise_calibrated_tiny/sum_decomp_crps`
+  - MSE `0.354004`
+  - MAE `0.246779`
+  - CRPS `0.256759`
+  - CRPS_sum `0.130140`
+  - PICP90 `0.609274`
+
+Element-adaptive power-2 transfer:
+- Output:
+  `r3ddiff_analysis/traffic_336_192_element_adaptive_power2_tiny_calibrated`
+- Budget:
+  - 32 val/test queries
+  - 2 samples
+  - 2 sample steps
+- Settings:
+  - `prior_shrink_mode=element_adaptive`
+  - `shrink_alpha=1.5`
+  - `prior_shrink_tau=1.5`
+  - `base_noise_scale=0.75`
+  - `uncert_noise_scale=1.0`
+  - `uncert_noise_power=2.0`
+- CRPS-selected result:
+  - MSE `0.354895`
+  - MAE `0.244972`
+  - CRPS `0.229090`
+  - CRPS_sum `0.130240`
+  - PICP90 `0.422073`
+  - best scales: `sum_scale=1.5`, `residual_scale=0.25`
+- CRPS_sum-selected result:
+  - CRPS `0.283891`
+  - CRPS_sum `0.128666`
+  - PICP90 `0.677499`
+  - best scales: `sum_scale=2.0`, `residual_scale=0.75`
+
+Element-adaptive power-1.5 check:
+- Output:
+  `r3ddiff_analysis/traffic_336_192_element_adaptive_power1.5_tiny_calibrated`
+- CRPS-selected result:
+  - MSE `0.354895`
+  - MAE `0.244972`
+  - CRPS `0.229754`
+  - CRPS_sum `0.130273`
+  - PICP90 `0.433292`
+
+Interpretation:
+- ECL's element-adaptive power scaling transfers positively to Traffic for CRPS:
+  - Default CRPS `0.286792`
+  - Prior-center low-noise CRPS `0.256759`
+  - Element-adaptive power2 CRPS `0.229090`
+- It also improves MAE, but MSE is slightly worse than the prior-center low-noise run.
+- CRPS_sum remains a tradeoff:
+  - default joint-noise CRPS_sum `0.123952` is still better than power2 CRPS_sum `0.130240`;
+  - CRPS_sum-selected power2 improves to `0.128666` but still does not beat default.
+- Next Traffic step:
+  - confirm power2 at q64/s4 for CRPS;
+  - keep a separate joint/noise-heavy calibration branch for CRPS_sum.
+
+## 2026-07-10: ECL-192 q512 fixed-query scoring completed from part cache
+
+Context:
+- The ECL q512 fixed-query eval completed all 512 one-query test part files under:
+  `r3ddiff_analysis/frozen_eval_192_q512/ECL_336_192_best_full/sample_part_cache/test_sample_parts/`
+- The final compressed `test_samples.npz` is invalid because the write timed out; do not use it as an authoritative cache.
+- `tools/score_cached_r3ddiff_samples.py` was updated to stream part caches directly and to reuse identical test-scale evaluations across `crps` and `crps_sum` selection metrics.
+
+Output:
+- `r3ddiff_analysis/frozen_eval_192_q512/ECL_336_192_best_full/sum_decomp_crps`
+- `r3ddiff_analysis/frozen_eval_192_q512/ECL_336_192_best_full/sum_decomp_crps_sum`
+
+Metrics:
+- MSE `0.147600`
+- MAE `0.241142`
+- CRPS `0.187019`
+- CRPS_SUM `0.127031`
+- PICP90 `0.713171`
+- Selected calibration: `sum_scale=2.0`, `residual_scale=0.25`
+
+Interpretation:
+- This improves the previous ECL q128 fixed-query pilot (`CRPS 0.187198`, `CRPS_SUM 0.130359`) slightly.
+- It remains fixed-query evidence and is excluded from main target tables by reporting policy.
+- The conservative non-fixed ECL main-table CRPS remains `0.200186` until a full-protocol or predeclared final-budget run is available.

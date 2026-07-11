@@ -1,408 +1,266 @@
-# FreqBridge-TS 研究记忆文件
+# R3D-Diff 研究记忆文件
 
-本文件为 kiro-cli 默认 agent 自动加载的项目上下文，汇总当前研究目标、对比基线、评估协议与已知问题。
+本文件为项目当前默认上下文。旧 FreqBridge 频域桥路线已不再作为当前主线；后续工作应围绕 R3D-Diff：可靠性约束的 residual retrieval diffusion for probabilistic forecasting。
 
-## 1. 研究主题
+## 1. 当前投稿目标
 
-**FreqBridge: Frequency-Guided Diffusion Bridge for Probabilistic Time Series Forecasting**
+目标会议：ICASSP / IJCNN / 相近 CCF C/B 级别。
 
-一句话命题：*将扩散过程从各向同性高斯噪声替换为频域引导的桥过程（Bridge Process），使前向过程保留低频趋势信息、逐步破坏高频细节，从而让反向去噪自然地实现从粗到细的预测生成，同时通过跨通道频谱对齐显著提升 CRPS_SUM。*
+当前不追求一次性铺满 CCF-A 顶会强度全量实验，而是做一个清晰、可防守的概率预测贡献：
 
-### 1.1 核心创新点（与现有方法的本质区别）
+> 历史窗口相似不保证未来预测残差一致；朴素检索残差会伤害点预测或概率校准。R3D-Diff 量化这种检索不可靠性，并用保守 shrink、uncertainty conditioning 与 residual diffusion 建模剩余不确定性。
 
-| 对比对象 | 它做了什么 | FreqBridge 的区别 |
-|----------|-----------|-------------------|
-| D3U (ICLR'25) | 确定性/不确定性解耦，残差扩散 | FreqBridge 不做简单残差，而是用**频域桥**直接连接历史频谱到未来频谱，前向过程有结构 |
-| MMPD (ICLR'26) | Patch-level 扩散 loss + GMM 多模态推理 | FreqBridge 在**频域**做 patch 扩散，天然对齐时间粒度；且用 bridge 而非 DDPM |
-| SimDiff (AAAI'26) | 端到端 Transformer + RevIN + Median-of-Means | FreqBridge 同样端到端，但扩散空间是频域而非时域，且有结构化先验 |
-| NsDiff (ICML'25) | 非平稳噪声调度 | FreqBridge 的频域桥天然处理非平稳（低频=趋势保留，高频=噪声注入） |
-| MATSD (ICML'25) | Moving Average 作为扩散转移核 | FreqBridge 用 FFT 频带分离代替 MA 滤波，更精确且可学习 |
-| MG-TSD (ICLR'24) | 多粒度引导扩散步 | FreqBridge 的频带自然对应多粒度，但通过桥过程统一建模而非手动分配步数 |
-| StaTS (under review) | 可学习 beta schedule + 频谱平坦度约束 | FreqBridge 不学 beta，而是直接在频域定义桥端点，schedule 由频带能量自动决定 |
-| CNDiff (ICML'25) | 非线性数据变换 T_phi | FreqBridge 的 FFT 是确定性可逆变换，不需要额外学习 T_phi |
-| TimeBridge (KDD'26) | Bridge model 用于时序生成 | TimeBridge 做无条件生成，FreqBridge 做条件预测；且 FreqBridge 在频域而非时域建桥 |
+## 2. 当前研究问题
 
-### 1.2 方法概述
+核心问题不是“能否直接复制相似历史的未来”，而是：
 
-**核心思想**：传统扩散模型的前向过程将数据 $x_0$ 逐步加噪到纯高斯 $x_T \sim \mathcal{N}(0, I)$，这对时序预测是浪费的——我们已经有历史信息可以构造一个比纯噪声好得多的先验。FreqBridge 的做法是：
+1. 强点预测器 `mu = backbone(X)` 之后，残差 `r = Y - mu` 是否仍有可利用的局部相似结构；
+2. 历史相似检索得到的 residual prior 什么时候可信、应该信多少；
+3. 当检索残差不可靠时，如何避免点预测漂移和概率校准恶化；
+4. residual diffusion 是否能在保守 residual prior 之上改善 CRPS / CRPS_SUM。
 
-1. **频域分解**：将未来序列 $Y \in \mathbb{R}^{H \times C}$ 做 rFFT 得到频谱 $\hat{Y} \in \mathbb{C}^{F \times C}$，其中 $F = H//2 + 1$
-2. **频域桥先验**：用历史序列的频谱外推作为桥的终点 $\hat{Y}_T$（而非纯噪声），前向过程是从 $\hat{Y}_0$（真实未来频谱）到 $\hat{Y}_T$（历史外推频谱 + 高频噪声）的插值桥
-3. **频带自适应调度**：低频带（趋势）在前向过程中几乎不被破坏，高频带（细节/噪声）被快速破坏——这意味着反向过程先恢复高频细节，最后微调低频趋势
-4. **跨通道频谱注意力**：在去噪器中加入 channel-frequency attention，使不同通道的相同频带可以交互信息，直接建模通道间联合分布（解决 CRPS_SUM 问题）
-5. **端到端训练**：不需要预训练骨干，整个模型一起训练
+候选方法：
 
-### 1.3 数学形式
+- 使用强 PatchTST backbone 输出点预测 `mu`；
+- 从 train split 导出 residual memory；
+- 对 val/test query 只检索 train memory；
+- 构造 shrinked residual prior 与 uncertainty；
+- 用 residual DDPM / bridge denoiser 生成 residual samples；
+- 通过 validation calibration 和 sum-decomposed calibration 调整 CRPS 与 CRPS_SUM。
 
-#### 前向桥过程
+## 3. 当前阶段判断
 
-给定未来真实频谱 $\hat{Y}_0$ 和桥终点 $\hat{Y}_T$（由条件网络从历史生成），定义：
+当前阶段：Stage 7 pilot experiments + partial Stage 8 192-horizon evidence。
 
-$$\hat{Y}_t = (1 - \alpha_t) \hat{Y}_0 + \alpha_t \hat{Y}_T + \sigma_t \epsilon, \quad \epsilon \sim \mathcal{N}_\mathbb{C}(0, I)$$
+选择策略：Continue with small Repair，不 Restart。
 
-其中 $\alpha_t \in [0, 1]$ 是插值系数，$\sigma_t$ 是噪声强度。关键设计：
+理由：
 
-- **频带自适应**：$\alpha_t^{(f)}$ 和 $\sigma_t^{(f)}$ 对不同频率 $f$ 不同
-  - 低频（$f < f_{\text{low}}$）：$\alpha_t$ 增长慢，$\sigma_t$ 小 → 趋势信息保留
-  - 高频（$f > f_{\text{high}}$）：$\alpha_t$ 增长快，$\sigma_t$ 大 → 细节被快速破坏
-- 具体参数化：$\alpha_t^{(f)} = \alpha_t^{\text{base}} \cdot w(f)$，其中 $w(f) = \text{sigmoid}(\gamma \cdot (f - f_0))$ 是可学习的频率权重
+- R3D-Diff pipeline 已真实可运行；
+- ETTm1 / Weather / Traffic / ECL 的 192-horizon memory、训练结果、校准结果和 fixed-query 评估已存在；
+- 没有发现系统性 train/test leakage；
+- 但核心成果大多未跟踪，且 train residual 目前是 in-sample residual，需要专门审计。
 
-#### 桥终点构造（条件网络）
+## 4. 关键路径
 
-$$\hat{Y}_T = \text{CondNet}(X) = \text{FFT}(\text{LinearExtrapolation}(X)) + \text{LearnableCorrection}(X)$$
+当前核心文件和目录：
 
-- `LinearExtrapolation`：简单的线性外推（DLinear 风格），提供粗略的频谱先验
-- `LearnableCorrection`：轻量 MLP 修正，使桥终点更接近真实分布
-
-#### 反向去噪过程
-
-$$\hat{Y}_{t-1} = \frac{1-\alpha_{t-1}}{1-\alpha_t}(\hat{Y}_t - \alpha_t D_\theta(\hat{Y}_t, t, \text{cond})) + \alpha_{t-1} D_\theta(\hat{Y}_t, t, \text{cond}) + \tilde{\sigma}_t \epsilon$$
-
-其中 $D_\theta$ 是去噪器，预测 $\hat{Y}_0$（x_start 参数化）。
-
-#### 去噪器架构：Frequency-Channel Transformer
-
-```
-Input: noisy_freq_spectrum (B, F, C) complex → split to (B, F, 2C) real
-       + timestep t
-       + condition (from history encoder)
-
-Layers:
-  1. Frequency Patch Embedding: group adjacent freq bins into patches
-  2. Channel-Frequency Attention Blocks (×N):
-     - FreqAttn: attention across frequency patches (per channel)
-     - ChanAttn: attention across channels (per frequency patch)  ← 关键！建模通道联合分布
-     - adaLN-Zero conditioning on timestep + condition
-  3. Output: predicted clean spectrum (B, F, 2C) → complex → iFFT → (B, H, C)
+```text
+/root/coding/Time-Series-Library/
+├── AGENTS.md
+├── r3ddiff_analysis/                         # R3D-Diff 实验记录、结果、报告、缓存
+├── r3ddiff_memory/                           # backbone mu/y/residual memory
+├── scripts/r3ddiff/
+│   ├── eval_best_192_full_budget.sh
+│   ├── run_existing_patchtst_r3d.sh
+│   ├── train_missing_patchtst_backbones.sh
+│   └── ...
+├── tools/
+│   ├── export_residual_memory.py
+│   ├── analyze_residual_retrieval.py
+│   ├── train_reliability_gate.py
+│   ├── train_r3ddiff_v0.py
+│   ├── calibrate_r3ddiff_sampling.py
+│   ├── calibrate_r3ddiff_all.py
+│   ├── score_cached_r3ddiff_samples.py
+│   ├── summarize_r3ddiff_results.py
+│   ├── audit_r3ddiff_coverage.py
+│   ├── make_r3ddiff_benchmark_report.py
+│   └── select_r3ddiff_formal_configs.py
+└── papers/
 ```
 
-**Channel Attention 是解决 CRPS_SUM 的关键**：现有方法（D3U、IARD-Lite）都是 channel-independent 采样，导致通道间联合分布质量差。FreqBridge 在频域中让通道交互，使得同一频率的不同通道可以协调生成。
+相邻官方代码：
 
-### 1.4 为什么这个方案有创新性
-
-1. **频域桥过程是全新的**：没有任何现有时序扩散论文在频域定义桥过程。TimeBridge 在时域做桥但只做生成；MATSD 用 MA 滤波但不是桥；NsDiff 改 schedule 但仍是标准 DDPM
-2. **频带自适应是自然的归纳偏置**：时序数据的不确定性天然集中在高频，低频趋势相对确定。这个先验被硬编码进扩散过程本身，而非作为后处理；不需要学习 schedule（ANT、StaTS 需要额外参数），频率本身就是天然的"不确定性分层"
-3. **跨通道频谱注意力直接解决 CRPS_SUM**：这是所有 channel-independent 方法（D3U、IARD-Lite、NsDiff）的痛点——通道独立采样导致联合分布完全丢失。FreqBridge 在架构层面解决，频域中的通道相关性 = 时域中的通道协方差结构
-4. **桥终点保证点预测不退化**：桥终点（历史频谱外推）本身就是合理的点预测，扩散只在此基础上添加概率性；100 样本的 mean/median 自然收敛，无需两阶段训练
-
-## 2. 模型架构详细设计
-
-### 2.1 整体流程
-
-```
-Training:
-  X (B, L, C) → HistoryEncoder → cond (B, d_cond)
-                                → bridge_endpoint (B, F, C) complex
-  Y (B, H, C) → rFFT → Y_hat_0 (B, F, C) complex
-  
-  t ~ Uniform(0, T)
-  Y_hat_t = bridge_forward(Y_hat_0, bridge_endpoint, t)  # 频域桥前向
-  
-  Y_hat_0_pred = Denoiser(Y_hat_t, t, cond)  # 预测干净频谱
-  
-  Loss = ||Y_hat_0_pred - Y_hat_0||^2  (频域 MSE)
-       + λ_time * ||iFFT(Y_hat_0_pred) - Y||^2  (时域 MSE，确保时域质量)
-
-Inference:
-  X → HistoryEncoder → cond, bridge_endpoint
-  Y_hat_T = bridge_endpoint + σ_T * noise  # 从桥终点开始
-  for t = T, T-1, ..., 1:
-      Y_hat_0_pred = Denoiser(Y_hat_t, t, cond)
-      Y_hat_{t-1} = bridge_reverse_step(Y_hat_t, Y_hat_0_pred, bridge_endpoint, t)
-  Y_pred = iFFT(Y_hat_0)
+```text
+/root/coding/D3U/
+/root/coding/MMPD/
+/root/coding/RATD/
+/root/coding/SimDiff/
+/root/coding/NsDiff/
+/root/coding/Moving-Average-Diffusion/
+/root/coding/MG-TSD/
+/root/coding/CNDiff/
+/root/coding/TimeBridge/
+/root/coding/unconditional-time-series-diffusion/
 ```
 
-### 2.2 History Encoder（规划中，未实现）
+优先复用已有结构，不要创建平行的新实验目录体系。
 
-> ⚠️ 当前实现使用**冻结预训练 PatchTST** 作为骨干，见 Section 11。以下是未来端到端版本的规划。
+## 5. 已有可靠结论
 
-采用轻量 PatchTST 风格编码器（不冻结，端到端训练）：
-- Patch embedding: (B, L, C) → (B, N_patches, d_model)
-- Transformer layers: 2-3 层
-- 输出：`cond` (B, d_model) 全局条件向量 + `bridge_endpoint` (B, F, C) 频域桥终点
+已确认：
 
-### 2.3 Frequency-Channel Denoiser（规划中，未实现）
+- `export_residual_memory.py` 使用单个已训练 backbone checkpoint 对 train/val/test 导出 `mu` 和 `residual = y - mu`；
+- val/test 检索只使用 train memory；
+- train split 自检索时排除了 query 自身；
+- retrieval feature 标准化使用 train statistics；
+- D3U-style CRPS_SUM 已在工具中实现；
+- fixed-query 100-sample Weather/ECL 结果已有较强 pilot 价值。
 
-> ⚠️ 当前实现见 `models/FreqBridge.py`。以下是目标架构。
+重要结果：
 
-```python
-class FreqChanDenoiser:
-    freq_patch_embed: (B, F, 2C) → (B, N_freq_patches, d_model)
-    timestep_embed: t → (B, d_model)
-    cond_proj: cond → (B, d_model)
-    
-    # N blocks of:
-    class FreqChanBlock:
-        freq_attn: attention over freq_patch dimension (shared across channels)
-        chan_attn: attention over channel dimension (shared across freq patches)  ← 关键：建模通道联合分布
-        adaLN_zero: modulated by (timestep_embed + cond_proj)
-    
-    final_layer: (B, N_freq_patches, d_model) → (B, F, 2C) → complex (B, F, C)
-```
+- Naive retrieval 在 ETTm1 DLinear 分析中显著伤害点预测；
+- PatchTST strong backbone 上 learned reliability gate 不稳定，不应作为当前主贡献；
+- 当前有效信号主要来自 shrinked residual prior、uncertainty conditioning、common noise、residual diffusion 与 calibration；
+- Weather q2048 fixed-query: MSE 约 `0.1971`, CRPS 约 `0.2148`, CRPS_SUM 约 `0.3072`;
+- ECL q512 fixed-query: MSE 约 `0.1476`, CRPS 约 `0.1870`, CRPS_SUM 约 `0.1270`。
 
-### 2.4 采样策略
+这些 fixed-query 结果不是 full-test paper-level 结果。
 
-- 默认使用 DPM-Solver 加速采样（20步）
-- 支持多样本采样用于概率预测（100 samples for CRPS）
-- **Median-of-Means**（借鉴 SimDiff）：对多样本做 MoM 聚合得到稳健点预测
+## 6. 当前最大风险
 
-## 3. 实验配置
+最大风险：train residual 当前是 in-sample residual，而不是 out-of-fold residual。
 
-### 3.1 主实验设置
+影响：
 
-| 项 | 值 |
-|----|----|
-| 主数据集 | ETTm1, ETTh1, ETTh2, Weather, Electricity |
-| seq_len | 96 |
-| pred_len | 96, 192, 336, 720 |
-| features | M（多变量） |
-| d_model | 128 |
-| denoiser layers | 4 |
-| n_heads | 8 |
-| freq_patch_size | 4 (将 F 个频率 bin 分成 patches) |
-| diffusion steps T | 100 |
-| sample steps | 20 (DPM-Solver) |
-| num_samples (CRPS) | 100 |
-| batch_size | 128 |
-| learning_rate | 1e-4 |
-| train_epochs | 100 |
-| patience | 15 |
-| bridge schedule | cosine (频带自适应) |
+- train residual bank 可能比 val/test residual 更乐观或更窄；
+- residual retrieval prior 可能分布偏移；
+- residual diffusion 训练可能学习到偏窄 residual distribution；
+- learned reliability label 可能不泛化。
 
-### 3.2 消融实验
+必须做 OOF / cross-fitting residual audit，或至少清晰报告 in-sample residual 的风险与影响。
 
-| 变体 | 说明 |
-|------|------|
-| `freqbridge_full` | 完整模型：频域桥 + 频带自适应 + 跨通道注意力 |
-| `freqbridge_no_chan` | 去掉跨通道注意力（channel-independent），验证 CRPS_SUM 提升来源 |
-| `freqbridge_iso` | 各向同性噪声（所有频带相同 schedule），验证频带自适应的贡献 |
-| `freqbridge_no_bridge` | 桥终点替换为纯噪声（退化为标准 DDPM in freq domain），验证桥的贡献 |
-| `time_domain_baseline` | 相同架构但在时域做扩散（验证频域的优势） |
+## 7. 已选 baseline
 
-> 对比基线详见 Section 9.1。
+主 baseline shortlist：
 
-## 4. 评估指标与 CRPS 计算协议
+| Baseline | 作用 |
+| --- | --- |
+| PatchTST backbone | 点预测底座；R3D 不应明显损害 MSE/MAE |
+| Naive Retrieval | 验证朴素 residual retrieval 的伤害 |
+| Oracle Retrieval / Oracle Reliability | 给出 residual retrieval 可达上限，不作为真实模型 |
+| Residual Diffusion without Retrieval | 验证 diffusion 本身贡献 |
+| D3U | 残差扩散与确定性-不确定性解耦强基线 |
+| RATD | 检索增强扩散直接相关基线 |
+| MMPD | ICLR 2026 patch diffusion 强基线 |
+| SimDiff | 端到端扩散与 Median-of-Means 强点预测基线 |
 
-**严格参照 D3U 仓库 `/root/coding/D3U/utils/metrics.py` 的计算方式。**
+可暂缓或附录：
 
-### 4.1 点预测指标
+- NsDiff；
+- MATSD 或 MG-TSD 二选一；
+- CNDiff、TSDiff、TimeBridge、ARMD、RDIT 暂不作为主表复现。
 
-MSE, MAE
+## 8. 实验协议
 
-### 4.2 CRPS（per-variable，逐通道 CRPS 平均）
+主协议：
 
-使用 `CRPS` PyPI 包，逐样本逐通道计算，与 D3U 实现完全一致。
+| 项 | 设置 |
+| --- | --- |
+| datasets | ETTm1, Weather, ECL, Traffic |
+| seq_len | 336 |
+| primary pred_len | 192 |
+| later pred_len | 96, 192, 336, 720 |
+| features | M |
+| samples | 100 |
+| metrics | MSE, MAE, CRPS, CRPS_SUM |
 
 形状约定：
-- `pred`: `(batch, num_samples, pred_len, c_out)`
-- `true`: `(batch, pred_len, c_out)`
 
-### 4.3 CRPS_sum（多变量联合）
+- samples: `(B, S, H, C)`
+- true: `(B, H, C)`
+- point prediction: 默认 `samples.mean(axis=1)`
 
-D3U 的 `calc_quantile_CRPS_sum` 实现：
-- 分位点：`np.arange(0.05, 1.0, 0.05)`，共 19 个
-- 归一化：除以 `np.sum(np.abs(target))`
-- 在通道求和后的一维序列上计算
+CRPS：
 
-### 4.4 采样数
+- 主报告使用 sample CRPS / Gneiting-Raftery 形式；
+- 对 `(B,H,C)` 平均。
 
-最终报告统一使用 **100 个样本**，与 D3U 论文协议一致。
+CRPS_SUM：
 
-## 5. 项目关键路径
+- D3U-style channel-sum quantile CRPS；
+- 先对通道求和；
+- quantiles: `0.05, 0.10, ..., 0.95`；
+- pinball loss；
+- 归一化除以 `sum(abs(target_sum))`。
 
-```
-/root/coding/Time-Series-Library/
-├── models/FreqBridge.py                      # FreqBridge 主模型
-├── exp/exp_long_term_forecasting.py          # 实验流程
-├── scripts/freqbridge/
-│   ├── ETTm1.sh                              # 主实验脚本
-│   ├── ETTh1.sh
-│   ├── Weather.sh
-│   └── ablation.sh                           # 消融实验
-├── results/                                  # 实验结果
-├── papers/deep-research-report.md            # 研究路线（历史参考）
-└── AGENTS.md                                 # 本文件
+胜率预定义：
 
-# 对比仓库（上一级目录）
-/root/coding/D3U/                             # D3U 对比
-/root/coding/MMPD/                            # MMPD 对比
-/root/coding/SimDiff/                         # SimDiff 对比
-/root/coding/NsDiff/                          # NsDiff 对比
-/root/coding/Moving-Average-Diffusion/        # MATSD 对比
-/root/coding/CNDiff/                          # CNDiff 对比
-/root/coding/MG-TSD/                          # MG-TSD 对比
-/root/coding/StaTS/                           # StaTS 参考
-/root/coding/TimeBridge/                      # TimeBridge 参考
-/root/coding/ANT/                             # ANT 参考
-```
+- primary comparison unit = `(dataset, pred_len, metric in {CRPS, CRPS_SUM}, baseline)`；
+- 至少 60% probability comparison units 胜出；
+- MSE/MAE 是 secondary non-regression，要求不比 PatchTST backbone 坏超过 1%。
 
-## 7. 实现优先级
+## 9. 第一 Pilot 实验
 
-- ~~**Phase 1**：频域 DDPM，无桥，无通道注意力~~ ✅ 完成（Run 1-4）
-- ~~**Phase 2**：加入桥过程~~（当前正在通过 D3U 架构建立基准，见 Run 5+）
-- **当前阶段**：将 FreqBridge 架构/超参数替换为 D3U，跑出 D3U 效果后再按以下顺序加创新：
-  1. 频域桥过程（历史频谱外推作为桥终点，替换纯噪声起点）
-  2. 频带自适应 schedule（低频 α 增长慢，高频 α 增长快）
-  3. 跨通道频谱注意力（解决 CRPS_SUM）
-  4. DPM-Solver 加速 + Median-of-Means
+第一 Pilot 不启动大规模训练。
 
-## 8. 编码与协作约定
+范围：OOF / cross-fitting residual risk audit。
 
-- **FreqBridge 相关代码只动 `models/FreqBridge.py` 与 `exp/exp_long_term_forecasting.py`**
-- **对比 D3U 时直接引用其 `utils/metrics.py` 公式**
-- **所有新实验必须同时报告** MSE、MAE、CRPS、CRPS_SUM 四个指标
-- **优先使用项目内现有组件**：`layers/` 下的模块、`utils/metrics.py` 中的指标
-- **实验产物路径**：`results/long_term_forecast_*_FreqBridge_*`
+首选 dataset：
 
-## 9. D3U 论文报告结果（对标目标）
+1. ETTm1-336-192 或 Weather-336-192；
+2. 如资源允许，再扩展到 ECL-336-192。
 
-ETTm1, seq_len=96, pred_len=192:
-- MSE = 0.363, MAE = 0.386, CRPS = 0.285, CRPS_SUM = 0.574
+需要比较：
 
-**FreqBridge 目标**：
-- MSE ≤ 0.360, MAE ≤ 0.383
-- CRPS ≤ 0.275 (比 D3U 好 ~3.5%)
-- CRPS_SUM ≤ 0.500 (比 D3U 好 ~13%，这是跨通道注意力的主要贡献)
+- 当前 in-sample train residual bank；
+- out-of-fold / cross-fit train residual bank；
+- train/val/test residual std 与 abs mean；
+- history similarity vs residual consistency Spearman；
+- Naive Retrieval MSE delta；
+- Oracle Retrieval upper bound；
+- shrinked prior 对 MSE/CRPS 的影响。
 
-## 9.1 投稿目标与 Baseline 选择策略（2026 CCF-A）
+## 10. 三个里程碑
 
-### 必须打败的核心竞品（正文 main table）
+Milestone 1：保护与冻结
 
-| 模型 | 会议 | 优先级 | 理由 |
-|------|------|--------|------|
-| **D3U** | ICLR 2025 | ★★★ 最高 | 当前最强扩散基线，打不过直接被拒 |
-| **TimeBridge** | KDD 2026 | ★★★ 最高 | 同样是桥过程+时序，审稿人必然对比，必须赢得有说服力 |
-| **MMPD** | ICLR 2026 | ★★☆ 高 | 同年顶会 patch 扩散，不比就是回避 |
-| **SimDiff** | AAAI 2026 | ★★☆ 高 | 同年端到端扩散代表 |
+- 将 R3D-Diff 工具、脚本、研究记录、summary、benchmark、coverage、小型 metrics 纳入 Git 或明确快照；
+- 排除巨型 sample/cache/checkpoint；
+- 明确 fixed-query 与 full-test 的区别。
 
-**关键风险**：TimeBridge 与 FreqBridge 在"桥过程"思路上高度重合，审稿人最可能拿两者直接对比。必须在 CRPS 和 CRPS_SUM 上均优于 TimeBridge，且能清楚说明"频域桥 vs 时域桥"的本质区别。
+Milestone 2：可靠性证据链
 
-### 应该包含（完整性，可放附录）
+- 完成 PatchTST / Naive Retrieval / Oracle Retrieval / No Retrieval Diffusion / Full R3D 的 192-horizon 消融；
+- 完成 in-sample vs OOF residual audit；
+- 决定 learned reliability gate 是继续、降级为负结果，还是暂缓。
 
-| 模型 | 会议 | 理由 |
-|------|------|------|
-| NsDiff | ICML 2025 | 非平稳调度方向代表 |
-| MATSD | ICML 2025 | Moving Average 扩散，方法接近 |
-| MG-TSD | ICLR 2024 | 多粒度扩散经典，被广泛引用 |
-| PatchTST | ICLR 2023 | 确定性骨干，说明概率预测的额外价值 |
+Milestone 3：主表成型
 
-### 为什么 2026 模型 CRPS 普遍不如 D3U
+- 在 `seq_len=336, pred_len=192` 上完成 ETTm1/Weather/ECL/Traffic 的 100-sample frozen evaluation；
+- 对齐 D3U / MMPD / RATD / SimDiff；
+- 生成主表、消融表、可靠性诊断图。
 
-D3U 的"解耦+残差"思路把扩散只用于建模残差分布（近似高斯、范围窄），是目前最优的归纳偏置。2026 新方法普遍在追求 CRPS_SUM（联合分布）、多模态性或非平稳性，这些目标不直接优化单变量 CRPS，反而因架构复杂化导致 CRPS 退步。FreqBridge 的频域桥终点（历史频谱外推）本质上也是"残差扩散"的变体，应继承这一优势。
+## 11. 协作与 Git 要求
 
-## 10. 实验迭代历史记录
+当工作取得阶段性成果时，必须：
 
-### Run 1 — FreqBridge v1（纯频域端到端扩散）
+1. 更新对应研究记录，说明本阶段做了什么；
+2. 明确记录改动带来的效果，包括关键指标、失败结果或负面结论；
+3. 运行必要的轻量验证或说明为什么没有运行；
+4. 提交 Git commit，commit message 要能反映阶段性成果；
+5. 如果成果包含大文件，不要直接提交 giant cache/checkpoint/sample，应只提交代码、脚本、配置、summary、report、小型 metrics，并在记录中写明大文件路径。
 
-**日期**：初始实现  
-**架构**：端到端频域扩散（无骨干分离），桥过程从历史频谱外推到未来频谱  
-**采样**：反向桥过程（多步）  
-**结果**：
+阶段性成果包括但不限于：
 
-| MSE | MAE | CRPS | CRPS_SUM | PICP |
-|-----|-----|------|----------|------|
-| 3.171 | 0.974 | 0.749 | 1.151 | 0.568 |
+- 新增或修复工具/脚本；
+- 完成一个 smoke / pilot / fixed-query evaluation；
+- 完成一个消融或审计；
+- 更新 baseline protocol 或 benchmark report；
+- 得到重要负面结果。
 
-**问题**：点预测完全不可用（MSE=3.17 vs PatchTST 0.365）。模型在频域做扩散但反向采样不稳定，预测值范围 ±37 远超真实 ±4.7。  
-**教训**：纯扩散模型不适合做点预测，必须有确定性骨干保底。
+## 12. 必须暂停并询问用户的情况
 
----
+遇到以下情况必须暂停并询问：
 
-### Run 2 — FreqBridge v2（解耦架构：冻结 PatchTST + 频域残差扩散）
+- 需要删除、移动、压缩、覆盖 `r3ddiff_analysis/` 或 `r3ddiff_memory/` 大型产物；
+- 需要启动长时间训练或 full-test sampling；
+- 只能回退 CPU，或 `nvidia-smi` / CUDA 异常；
+- OOF residual audit 显示 retrieval residual 信号基本消失，可能需要重新定义贡献；
+- 发现 train/test leakage 或 val/test residual 被用于 train retrieval memory；
+- 想把 fixed-query 结果当 paper-level 主结果；
+- 需要下载大型新 baseline、数据集或外部 checkpoint；
+- baseline 协议与当前主协议冲突，会影响公平性判断。
 
-**日期**：架构重写  
-**架构**：
-- 冻结预训练 PatchTST 骨干（点预测）
-- 频域残差扩散头（概率预测）
-- x_start 参数化
-- 跨通道频谱注意力（Channel Attention）
-- T=100, sample_steps=20, DDIM eta=0.3
+## 13. 当前唯一最高优先级任务
 
-**结果**：
+先保护并冻结当前 R3D-Diff 工作状态。
 
-| MSE | MAE | CRPS | CRPS_SUM | PICP | QICE |
-|-----|-----|------|----------|------|------|
-| 0.365 | 0.382 | 0.395 | 0.851 | 0.870 | 0.029 |
+具体要求：
 
-**分析**：
-- 点预测完美（=PatchTST baseline）✅
-- CRPS_SUM=0.851 比 IARD-Lite 的 1.300 好很多（channel attention 有效）✅
-- 但 CRPS=0.395 比 IARD-Lite 的 0.292 差（样本质量不行）❌
-- PICP=0.870 看似好，但实际是因为样本太散（std=2.0 vs 真实 std=1.05）
-
-**问题**：DDIM 采样从 t=T 开始时，x_start 预测在高 t 不准确，导致 eps 计算爆炸，采样发散（residual std=3.18）。  
-**教训**：x_start 参数化在高 t 时不稳定，因为预测目标的方差随 t 变化很大。
-
----
-
-### Run 3 — 采样修复（低 t 起始 + clamp）
-
-**日期**：采样策略调整  
-**改动**：
-- 从 t_start=T//3（约 t=33）开始反向采样，避免高 t 不稳定区域
-- 加入 x0_pred clamp
-
-**结果**：
-
-| MSE | MAE | CRPS | CRPS_SUM | PICP | QICE |
-|-----|-----|------|----------|------|------|
-| 0.365 | 0.382 | 0.378 | 0.949 | 0.188 | 0.122 |
-
-**问题**：PICP=0.188 灾难性下降（样本太集中，90%区间只覆盖 18.8% 的真值）。t_start 太低导致多样性严重不足。  
-**教训**：不能简单地截断采样起点来解决发散问题。
-
----
-
-### Run 4 — 训练改进（T=50, min-SNR weighting, lr=3e-4）
-
-**日期**：训练超参优化  
-**改动**：
-- Diffusion steps T=100→50（让去噪器在每个 t 学得更好）
-- Learning rate 1e-4→3e-4
-- min-SNR-γ (γ=5) loss weighting（强调低 t 训练）
-- 单步去噪采样（t_gen=49）
-
-**结果**：
-
-| MSE | MAE | CRPS | CRPS_SUM | PICP | QICE |
-|-----|-----|------|----------|------|------|
-| 0.365 | 0.382 | 0.318 | 0.902 | 0.575 | 0.089 |
-
-**分析**：
-- CRPS 持续改善（0.395→0.323→0.318）
-- PICP 恢复到 0.575（比 run3 好很多，但目标 ~0.9）
-- 仍然偏集中（单步去噪的多样性有限）
-
-**问题**：单步去噪本质上是"条件均值预测"，不同噪声输入给出的输出差异太小。  
-**教训**：需要多步采样才能产生足够的多样性，但 x_start 参数化的多步采样不稳定。
-
----
-
-### Run 5 — 架构切换为 D3U（进行中）
-
-**日期**：2026-05-29  
-**策略**：将 FreqBridge 的架构和超参数完全替换为 D3U 的，先跑出 D3U 效果作为干净基准，再按 Section 7 的创新顺序逐步改造。  
-**目标**：复现 D3U 在 ETTm1-192 的 CRPS=0.285, CRPS_SUM=0.574  
-**状态**：正在训练中，待结果。
-
----
-
-## 11. 关键技术决策记录
-
-| 决策 | 选择 | 原因 |
-|------|------|------|
-| 骨干 | 冻结预训练 PatchTST | 保证点预测质量，消融更干净 |
-| 扩散空间 | 频域（rFFT 归一化） | 创新点；频域更紧凑（97 bins vs 192 时间步） |
-| 参数化 | noise prediction (eps) | x_start 在高 t 不稳定；eps 有界 |
-| 采样 | 确定性 DDIM (eta=0) + clamp | 稳定；多样性来自起始噪声 |
-| Loss weighting | min-SNR-γ (γ=5) | 平衡不同 t 的训练，强调采样区域 |
-| 通道建模 | 频域 Channel Attention | 解决 CRPS_SUM（通道联合分布） |
-| Diffusion steps | T=50 | T=100 时高 t 学不好；T=50 更紧凑 |
-| 频谱归一化 | /sqrt(pred_len) | 保持频域值在合理范围 |
-
-## 12. 已知问题与待解决
-
-1. **采样多样性 vs 稳定性的平衡**：eta=0 稳定但可能多样性不够；eta>0 可能发散。需要在充分训练后测试不同 eta。
-2. **CRPS_SUM 与 D3U 的差距**：当前 0.902 vs D3U 0.574。Channel attention 有帮助（vs IARD-Lite 1.300），但还不够。可能需要更强的通道相关性建模。
-3. **频域 vs 时域的公平对比**：需要做消融实验（相同架构，时域 vs 频域）来证明频域的优势。
-4. **训练充分性**：当前 diff_loss 收敛到 ~0.25（100步 overfit），完整训练应该更低。如果 CRPS 仍不够好，考虑增大模型或训练更久。
+- 不要先启动大规模训练；
+- 先制定 Git/snapshot 范围；
+- 提交代码、脚本、协议、日志、summary、benchmark、小型 metrics；
+- 排除 giant caches/checkpoints/sample arrays；
+- 然后再做 OOF residual audit。

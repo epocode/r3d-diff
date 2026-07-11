@@ -173,3 +173,12 @@ dataset
 
 checkpoint.pth
 test_results/
+
+# R3D-Diff large artifacts. Keep top-level research records trackable,
+# but do not accidentally stage memory banks, checkpoints, samples, or caches.
+r3ddiff_memory/
+r3ddiff_analysis/**
+!r3ddiff_analysis/
+!r3ddiff_analysis/*.md
+!r3ddiff_analysis/*.json
+!r3ddiff_analysis/*.tsv
