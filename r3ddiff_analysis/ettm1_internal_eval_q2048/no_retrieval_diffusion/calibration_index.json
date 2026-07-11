@@ -1,0 +1,16 @@
+[
+  {
+    "mode": "sum_decomp",
+    "metric": "crps",
+    "path": "r3ddiff_analysis/ettm1_internal_eval_q2048/no_retrieval_diffusion/sum_decomp_crps",
+    "test_crps": 0.30317991971969604,
+    "test_crps_sum": 0.5643574568945771
+  },
+  {
+    "mode": "sum_decomp",
+    "metric": "crps_sum",
+    "path": "r3ddiff_analysis/ettm1_internal_eval_q2048/no_retrieval_diffusion/sum_decomp_crps_sum",
+    "test_crps": 0.30317991971969604,
+    "test_crps_sum": 0.5643574568945771
+  }
+]

@@ -120,6 +120,30 @@ Interpretation:
 - Full R3D improves over no-retrieval by about 6.1% on CRPS and 4.6% on CRPS_SUM in this fixed-query pilot.
 - The remaining caveat is that both rows are fixed-query pilots, not full-test paper-level results.
 
+## q2048 Fixed-Query Confirmation
+
+Full R3D cached/scored run:
+`r3ddiff_analysis/ettm1_internal_eval_q2048/current_full_r3d/`
+
+No-retrieval cached/scored run:
+`r3ddiff_analysis/ettm1_internal_eval_q2048/no_retrieval_diffusion/`
+
+Protocol:
+- No new training; reused existing Full R3D and no-retrieval checkpoints.
+- q2048 validation/test queries, 100 samples, 20 sample steps.
+- Calibration: `sum_decomp`, fixed/selected `sum_scale=1.5`, `residual_scale=0.5`.
+
+| Model | Test MSE | Test MAE | Test CRPS | Test CRPS_SUM | PICP90 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Residual Diffusion without Retrieval | 0.327849 | 0.366589 | 0.303180 | 0.564357 | 0.533890 |
+| Full R3D | 0.327556 | 0.366042 | 0.284419 | 0.536068 | 0.838318 |
+
+Interpretation:
+- The q2048 result confirms the q512 ETTm1 evidence.
+- Full R3D improves CRPS by about 6.19% and CRPS_SUM by about 5.01% relative to no-retrieval residual diffusion.
+- Full R3D also preserves the sample mean and substantially improves PICP90.
+- This is stronger fixed-query evidence, but still not full-test paper-level evidence.
+
 ## Evidence Chain Decision
 
 Current status for the ETTm1 internal chain:
@@ -132,9 +156,10 @@ Current status for the ETTm1 internal chain:
 | Conservative shrink prior | Partial | tiny stable improvement in existing prior sweep |
 | Residual diffusion without retrieval | Done for q512 pilot | q512, 100-sample fixed-query pilot done |
 | Full R3D | Partial | q512, 100-sample fixed-query pilot done |
+| q2048 fixed-query confirmation | Done | Full R3D beats no-retrieval on CRPS and CRPS_SUM |
 | Learned reliability | Not core | OOF audit does not support promoting gate as central contribution |
 
 Recommendation:
 - Continue the main line.
 - Keep learned reliability as ablation/negative result unless stronger non-oracle reliability evidence appears.
-- Next highest-value internal experiment is to repeat the q512/100-sample comparison on one harder non-ETT dataset, preferably Weather-336-192, before spending full-test budget.
+- Next highest-value task is external-baseline/full-test planning, because ETTm1, Weather, and ECL now all have no-retrieval internal comparisons.

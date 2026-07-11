@@ -8,7 +8,7 @@
 
 内部消融已经形成三数据集 anchor：
 
-- ETTm1-336-192：Full R3D 优于 no-retrieval residual diffusion。
+- ETTm1-336-192：Full R3D 在 q512 与 q2048 都优于 no-retrieval residual diffusion。
 - Weather-336-192：Full R3D repaired 在 q512 与 q2048 都优于 no-retrieval residual diffusion。
 - ECL-336-192：Full R3D 优于 no-retrieval residual diffusion。
 
@@ -70,7 +70,7 @@
    - 先确认 ETTm1、Weather、ECL 的 full-test sample cache 是否已有。
    - 若已有，优先 cached scoring。
    - 若没有，先做 q2048 或 q4096 扩大验证，不直接上 Traffic。
-   - Weather q2048 已完成，下一步优先 ETTm1 q2048。
+   - ETTm1 q2048 和 Weather q2048 已完成，下一步优先外部 baseline / full-test planning。
 
 2. **三数据集 full-test / large-query R3D**
    - ETTm1、Weather、ECL。
@@ -108,14 +108,13 @@
 
 ## 6. 推荐下一步唯一任务
 
-**准备 ETTm1 q2048 expansion plan for Full R3D and no-retrieval。**
+**准备 external-baseline/full-test planning。**
 
 检查目标：
 
-- 明确是否已有可复用 ETTm1 q2048 cache。
-- 如果没有，生成最小采样命令。
-- 优先用现有 checkpoint，不训练。
-- 对 Full R3D 和 no-retrieval 使用相同 q2048、100 samples、20 steps。
+- 明确 D3U/PatchTST/MMPD/SimDiff 哪些可以在 336/192 或 D3U-compatible track 上公平对齐。
+- 先使用已有官方结果和相邻仓库结果，缺失时再考虑运行。
+- full-test 预算优先 ETTm1、Weather、ECL；Traffic 暂缓。
 
 如果需要新采样：
 

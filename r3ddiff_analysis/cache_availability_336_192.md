@@ -8,7 +8,7 @@
 
 | Dataset | Full R3D Cache | No-retrieval Cache | Strongest Existing Evidence | Gap |
 | --- | --- | --- | --- | --- |
-| ETTm1 | q512 / 100 samples | q512 / 100 samples | Internal ablation complete at q512 | 缺 q2048 或 full-test |
+| ETTm1 | q512 / 100 samples; q2048 / 100 samples | q512 / 100 samples; q2048 / 100 samples | Internal ablation complete at q512 and q2048 | 缺 full-test |
 | Weather | q512 / 100 samples; q2048 / 100 samples for Full R3D | q512 / 100 samples; q2048 / 100 samples | Full R3D repair and no-retrieval comparison confirmed at q2048 | 缺 full-test |
 | ECL | q512 / 100 samples; q128 / 100 samples for Full R3D | q512 / 100 samples | Internal ablation complete at q512 | 缺 q2048/full-test；q512 caches very large |
 | Traffic | q64 / 4 samples only for boundary check | none useful | Weak sanity evidence only | 不进入下一步主线 |
@@ -20,8 +20,12 @@
 - Full R3D q512 cache:
   - `r3ddiff_analysis/ettm1_internal_eval_q512/current_full_r3d/`
   - scored: `r3ddiff_analysis/ettm1_internal_eval_q512/current_full_r3d_narrow_score/sum_decomp_crps/`
+- Full R3D q2048 cache:
+  - `r3ddiff_analysis/ettm1_internal_eval_q2048/current_full_r3d/`
 - No-retrieval q512 cache:
   - `r3ddiff_analysis/ettm1_internal_eval_q512/no_retrieval_diffusion/`
+- No-retrieval q2048 cache:
+  - `r3ddiff_analysis/ettm1_internal_eval_q2048/no_retrieval_diffusion/`
 
 ### Weather
 
@@ -58,13 +62,12 @@
 
 Do not start with Traffic. The next useful expansions, from cheapest/most informative to costliest, are:
 
-1. **ETTm1 q2048 Full R3D + no-retrieval**  
-   Purpose: strengthen the ETTm1 evidence beyond q512.  
-   Cost: moderate; existing q512 caches are small enough that q2048 is plausible.
-
-2. **ECL q512 refinement only by cached scoring**  
+1. **ECL q512 refinement only by cached scoring**  
    Purpose: avoid new ECL sampling unless necessary; q512 caches are already very large.  
    Cost: cached scoring only, if more scales are needed.
+
+2. **External baseline / full-test planning**  
+   Purpose: convert internal evidence into a paper-level comparison plan before spending more GPU.
 
 3. **ECL q2048 or Traffic q512**  
    Purpose: only after the first three items remain positive.  
@@ -72,4 +75,4 @@ Do not start with Traffic. The next useful expansions, from cheapest/most inform
 
 ## Next Highest-Value Task
 
-Prepare an ETTm1 q2048 expansion plan for Full R3D and no-retrieval, but do not run it until GPU is checked. This is now the cleanest next comparison because Weather q2048 is complete and ECL q2048 would be much more expensive.
+Move to external-baseline/full-test planning. ETTm1 and Weather q2048 internal comparisons are now complete, while ECL q2048 and Traffic q512 remain high-cost expansions.

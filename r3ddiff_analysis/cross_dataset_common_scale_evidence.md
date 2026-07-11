@@ -18,6 +18,8 @@ The answer is dataset-dependent. Current evidence rejects a fixed global common-
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | ETTm1 | 512 | Full R3D | 1.5 | 0.5 | 0.279280 | 0.525020 | 0.846032 | Retrieval+diffusion beats no-retrieval on CRPS and CRPS_SUM |
 | ETTm1 | 512 | No retrieval | 1.5 | 0.5 | 0.297285 | 0.550100 | 0.537853 | Residual diffusion alone underperforms Full R3D |
+| ETTm1 | 2048 | No retrieval | 1.5 | 0.5 | 0.303180 | 0.564357 | 0.533890 | q2048 no-retrieval baseline |
+| ETTm1 | 2048 | Full R3D | 1.5 | 0.5 | 0.284419 | 0.536068 | 0.838318 | q2048 confirms Full R3D advantage |
 | Weather | 512 | Full R3D original | 1.0 | 0.5 | 0.218038 | 0.320654 | 0.901550 | Marginal calibration good, joint/sum over-common |
 | Weather | 512 | Full R3D repaired | 0.5 | 0.5 | 0.214441 | 0.281812 | 0.871640 | Lower common component improves both CRPS and CRPS_SUM |
 | Weather | 512 | No retrieval | 1.5 | 0.5 | 0.223632 | 0.305520 | 0.401139 | Under-dispersed; repaired Full R3D beats it on both metrics |
