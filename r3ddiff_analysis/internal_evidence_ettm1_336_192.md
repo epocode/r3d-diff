@@ -77,6 +77,49 @@ Interpretation:
 - CRPS_SUM is far better than older 20-sample ETTm1 runs, but this is still fixed-query evidence, not a full-test result.
 - CRPS is promising at 0.279280, but needs fair comparison against D3U/RATD/MMPD/SimDiff under matched protocol.
 
+## Residual Diffusion Without Retrieval
+
+Checkpoint:
+`r3ddiff_analysis/ETTm1_336_192_PatchTST_R3DDiff_no_retrieval/r3ddiff_v0.pt`
+
+Cached fixed-query run:
+`r3ddiff_analysis/ettm1_internal_eval_q512/no_retrieval_diffusion/`
+
+Protocol:
+- `prior_mode=zero`, `shrink_alpha=0`, zero retrieval weights, zero retrieval uncertainty
+- `max_train_queries=8192`, `epochs=10`
+- q512 validation/test queries, 100 samples, 20 sample steps
+- Calibration: `sum_decomp`, `sum_scale=1.5`, `residual_scale=0.5`
+
+Training summary:
+- Best epoch: 9
+- Best val diffusion loss: 0.265635
+- 20-sample training-script test CRPS: 0.302664
+- 20-sample training-script test CRPS_SUM: 0.602008
+
+| Budget | Samples | Calibration | Test MSE | Test MAE | Test CRPS | Test CRPS_SUM | PICP90 |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| q512 | 100 | sum_scale=1.5, residual_scale=0.5 | 0.315855 | 0.360394 | 0.297285 | 0.550100 | 0.537853 |
+
+Point non-regression against the same q512 backbone subset:
+- Base MSE: 0.315848
+- No-retrieval sample-mean MSE: 0.315855
+- Base MAE: 0.360626
+- No-retrieval sample-mean MAE: 0.360394
+
+Comparison against current Full R3D q512 pilot:
+
+| Model | Test MSE | Test MAE | Test CRPS | Test CRPS_SUM | PICP90 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Residual Diffusion without Retrieval | 0.315855 | 0.360394 | 0.297285 | 0.550100 | 0.537853 |
+| Full R3D | 0.314740 | 0.359577 | 0.279280 | 0.525020 | 0.846032 |
+
+Interpretation:
+- No-retrieval residual diffusion is a valid and now measured internal baseline.
+- It preserves point prediction on the q512 subset, but its probability calibration is weaker than Full R3D.
+- Full R3D improves over no-retrieval by about 6.1% on CRPS and 4.6% on CRPS_SUM in this fixed-query pilot.
+- The remaining caveat is that both rows are fixed-query pilots, not full-test paper-level results.
+
 ## Evidence Chain Decision
 
 Current status for the ETTm1 internal chain:
@@ -87,11 +130,11 @@ Current status for the ETTm1 internal chain:
 | Naive retrieval | Done | harmful on in-sample and OOF banks |
 | Oracle retrieval | Done for top-k audit | does not beat base in OOF audit |
 | Conservative shrink prior | Partial | tiny stable improvement in existing prior sweep |
-| Residual diffusion without retrieval | Missing | needs no-retrieval diffusion checkpoint or evaluation |
+| Residual diffusion without retrieval | Done for q512 pilot | q512, 100-sample fixed-query pilot done |
 | Full R3D | Partial | q512, 100-sample fixed-query pilot done |
 | Learned reliability | Not core | OOF audit does not support promoting gate as central contribution |
 
 Recommendation:
 - Continue the main line.
 - Keep learned reliability as ablation/negative result unless stronger non-oracle reliability evidence appears.
-- Next highest-value internal experiment is `Residual Diffusion without Retrieval` on ETTm1-336-192, preferably q512/100-sample first, so Full R3D can be compared against a no-retrieval diffusion baseline.
+- Next highest-value internal experiment is to repeat the q512/100-sample comparison on one harder non-ETT dataset, preferably Weather-336-192, before spending full-test budget.
