@@ -224,13 +224,21 @@ Milestone 3：主表成型
 
 ## 11. 协作与 Git 要求
 
-当工作取得阶段性成果时，必须：
+当工作取得阶段性成果时，必须提交 Git，并在研究记录中写清楚本阶段“做了什么、改了什么、取得了什么效果”。
 
-1. 更新对应研究记录，说明本阶段做了什么；
-2. 明确记录改动带来的效果，包括关键指标、失败结果或负面结论；
-3. 运行必要的轻量验证或说明为什么没有运行；
-4. 提交 Git commit，commit message 要能反映阶段性成果；
-5. 如果成果包含大文件，不要直接提交 giant cache/checkpoint/sample，应只提交代码、脚本、配置、summary、report、小型 metrics，并在记录中写明大文件路径。
+阶段性成果处理流程：
+
+1. 更新对应研究记录或实验日志，说明本阶段做了什么；
+2. 记录具体改动范围，包括新增/修改的工具、脚本、配置、协议或报告；
+3. 记录改动带来的效果，包括关键指标、诊断结果、失败结果或负面结论；
+4. 运行必要的轻量验证，并记录验证命令；如果没有运行，必须说明原因；
+5. 检查 Git 状态，只暂存与本阶段成果直接相关的轻量文件；
+6. 提交 Git commit，commit message 要能反映阶段性成果；
+7. 在最终汇报中说明 commit hash、改动摘要、效果摘要和未提交的大文件路径。
+
+如果本阶段产生了大型 cache/checkpoint/sample array，不要直接提交这些大文件。只提交代码、脚本、配置、summary、report、小型 metrics，并在记录中写明大文件位置和复现实验命令。
+
+如果因为仍在等待用户确认、GPU 异常、实验未完成或存在不应提交的大文件而暂时不能 commit，必须明确说明原因，不要假装已经形成阶段性成果。
 
 阶段性成果包括但不限于：
 
@@ -255,12 +263,13 @@ Milestone 3：主表成型
 
 ## 13. 当前唯一最高优先级任务
 
-先保护并冻结当前 R3D-Diff 工作状态。
+完成 OOF / cross-fitting residual audit 的准备工作，但不要未经确认启动 fold backbone 训练或大规模采样。
 
 具体要求：
 
 - 不要先启动大规模训练；
-- 先制定 Git/snapshot 范围；
-- 提交代码、脚本、协议、日志、summary、benchmark、小型 metrics；
-- 排除 giant caches/checkpoints/sample arrays；
-- 然后再做 OOF residual audit。
+- 使用已有 in-sample residual bank 作为对照；
+- 明确 OOF residual bank 所需格式；
+- 准备可复用的审计脚本和协议文档；
+- 若缺少 OOF memory，只报告缺口并等待用户确认是否训练 fold backbone；
+- 每完成一个可复用脚本、协议或审计结果，都按 Section 11 提交 Git 并记录效果。
