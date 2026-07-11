@@ -1,0 +1,132 @@
+{
+  "generated_at": "2026-07-11T02:48:26.364562+00:00",
+  "insample_memory_dir": "r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DStrongBackbone",
+  "oof_memory_dir": "r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DOOFBackbone",
+  "insample_memory_complete": true,
+  "oof_memory_complete": false,
+  "insample_splits": {
+    "train": {
+      "path": "r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DStrongBackbone/train.npz",
+      "exists": true,
+      "size_bytes": 574129324,
+      "x_shape": [
+        34033,
+        336,
+        7
+      ],
+      "y_shape": [
+        34033,
+        192,
+        7
+      ],
+      "mu_shape": [
+        34033,
+        192,
+        7
+      ],
+      "residual_shape": [
+        34033,
+        192,
+        7
+      ],
+      "mae": 0.35700273513793945,
+      "mse": 0.26728740334510803,
+      "residual_abs_mean": 0.35700273513793945,
+      "residual_std": 0.5169722437858582
+    },
+    "val": {
+      "path": "r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DStrongBackbone/val.npz",
+      "exists": true,
+      "size_bytes": 189299739,
+      "x_shape": [
+        11329,
+        336,
+        7
+      ],
+      "y_shape": [
+        11329,
+        192,
+        7
+      ],
+      "mu_shape": [
+        11329,
+        192,
+        7
+      ],
+      "residual_shape": [
+        11329,
+        192,
+        7
+      ],
+      "mae": 0.4685305953025818,
+      "mse": 0.4865663945674896,
+      "residual_abs_mean": 0.4685305953025818,
+      "residual_std": 0.6974988579750061
+    },
+    "test": {
+      "path": "r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DStrongBackbone/test.npz",
+      "exists": true,
+      "size_bytes": 114332816,
+      "x_shape": [
+        11329,
+        336,
+        7
+      ],
+      "y_shape": [
+        11329,
+        192,
+        7
+      ],
+      "mu_shape": [
+        11329,
+        192,
+        7
+      ],
+      "residual_shape": [
+        11329,
+        192,
+        7
+      ],
+      "mae": 0.3686249852180481,
+      "mse": 0.3308837413787842,
+      "residual_abs_mean": 0.3686249852180481,
+      "residual_std": 0.5752143859863281
+    }
+  },
+  "required_scripts": [
+    {
+      "path": "scripts/r3ddiff/audit_oof_residual_bank_ETTm1_336_192.sh",
+      "exists": true,
+      "size_bytes": 2258
+    },
+    {
+      "path": "scripts/r3ddiff/build_oof_residual_bank_ETTm1_336_192.sh",
+      "exists": true,
+      "size_bytes": 2542
+    },
+    {
+      "path": "scripts/r3ddiff/train_oof_patchtst_ETTm1_336_192.sh",
+      "exists": true,
+      "size_bytes": 2791
+    },
+    {
+      "path": "tools/audit_residual_bank_risk.py",
+      "exists": true,
+      "size_bytes": 12425
+    },
+    {
+      "path": "tools/export_oof_residual_memory.py",
+      "exists": true,
+      "size_bytes": 9987
+    },
+    {
+      "path": "tools/train_patchtst_oof_folds.py",
+      "exists": true,
+      "size_bytes": 13375
+    }
+  ],
+  "existing_oof_checkpoint_paths": [],
+  "existing_oof_memory_paths": [],
+  "ready_to_run_audit_now": false,
+  "requires_fold_training_confirmation": true
+}

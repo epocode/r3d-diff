@@ -119,6 +119,39 @@ Effect:
 - This is a precheck only, not the OOF audit.
 - No fold checkpoints, OOF memory, or audit metrics were produced.
 
+## 2026-07-11 - OOF Audit Readiness Report
+
+Goal: create a small, reproducible readiness record before any long fold-backbone training.
+
+Added:
+- `tools/check_oof_audit_readiness.py`
+- Output reports:
+  - `r3ddiff_analysis/oof_audit_readiness_ettm1_336_192.json`
+  - `r3ddiff_analysis/oof_audit_readiness_ettm1_336_192.md`
+
+Read-only command:
+```bash
+.venv/bin/python tools/check_oof_audit_readiness.py
+```
+
+Readiness outcome:
+- `ready_to_run_audit_now=False`
+- `requires_fold_training_confirmation=True`
+- In-sample memory is complete.
+- OOF memory is not complete.
+- Existing OOF/fold/cross-fit checkpoint hits: `0`
+- Existing OOF/fold/cross-fit memory hits: `0`
+
+In-sample memory statistics:
+- train: shape `[34033, 192, 7]`, MSE `0.267287`, MAE/residual abs mean `0.357003`, residual std `0.516972`
+- val: shape `[11329, 192, 7]`, MSE `0.486566`, MAE/residual abs mean `0.468531`, residual std `0.697499`
+- test: shape `[11329, 192, 7]`, MSE `0.330884`, MAE/residual abs mean `0.368625`, residual std `0.575214`
+
+Effect:
+- The audit-readiness state is now captured in a lightweight tracked report.
+- The next required action remains explicit confirmation to run fold PatchTST training.
+- No training, OOF memory export, or audit was performed in this step.
+
 ## 2026-07-11 - Protect Snapshot and Minimal Residual Bank Risk Audit
 
 Goal: protect the current R3D-Diff work state in Git, then prepare the OOF/cross-fitting residual audit without launching long training.
