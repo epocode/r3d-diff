@@ -106,11 +106,25 @@ GPU=<gpu_id> \
 bash scripts/r3ddiff/train_oof_patchtst_ETTm1_336_192.sh
 ```
 
+Before training, run the non-training precheck:
+
+```bash
+DRY_RUN=1 bash scripts/r3ddiff/train_oof_patchtst_ETTm1_336_192.sh
+```
+
 Default folds:
 - `[0, 8508)`
 - `[8508, 17016)`
 - `[17016, 25524)`
 - `[25524, 34033)`
+
+Dry-run precheck on 2026-07-11 confirmed:
+- train windows: `34033`
+- fold 0: holdout `8508`, train `25525`
+- fold 1: holdout `8508`, train `25525`
+- fold 2: holdout `8508`, train `25525`
+- fold 3: holdout `8509`, train `25524`
+- no training, OOF memory export, or audit was run.
 
 The protected training entry:
 - runs `nvidia-smi` before training;

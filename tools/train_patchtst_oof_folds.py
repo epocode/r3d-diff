@@ -170,6 +170,42 @@ def train_one_fold(args, fold_id, holdout_start, holdout_end, n_train, train_dat
     return os.path.join(fold_dir, 'checkpoint.pth')
 
 
+def validate_fold_ranges(args, n_train):
+    fold_ranges = [parse_range(item) for item in args.fold_range]
+    coverage = np.zeros(n_train, dtype=np.int64)
+    for start, end in fold_ranges:
+        if end > n_train:
+            raise ValueError('fold end {} exceeds train length {}'.format(end, n_train))
+        coverage[start:end] += 1
+    if not np.all(coverage == 1):
+        raise ValueError('fold ranges must cover [0,{}) exactly once; missing={} duplicated={}'.format(
+            n_train, int(np.sum(coverage == 0)), int(np.sum(coverage > 1))
+        ))
+    return fold_ranges
+
+
+def print_fold_plan(args, fold_ranges, n_train):
+    print('OOF fold plan:', flush=True)
+    print('  train_windows={}'.format(n_train), flush=True)
+    print('  fold_gap={}'.format(args.fold_gap), flush=True)
+    print('  output_root={}'.format(args.output_root), flush=True)
+    for fold_id, (start, end) in enumerate(fold_ranges):
+        excluded = make_excluded_mask(n_train, start, end, args.fold_gap)
+        train_windows = int((~excluded).sum())
+        print(
+            '  fold {}: holdout=[{}:{}) holdout_n={} excluded_n={} train_n={} checkpoint={}'.format(
+                fold_id,
+                start,
+                end,
+                end - start,
+                int(excluded.sum()),
+                train_windows,
+                os.path.join(args.output_root, 'fold_{}'.format(fold_id), 'checkpoint.pth'),
+            ),
+            flush=True,
+        )
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description='Train PatchTST OOF fold backbones for R3D-Diff audit.')
     parser.add_argument('--fold_range', action='append', required=True, help='start:end holdout train-window range')
@@ -177,6 +213,7 @@ def parse_args():
     parser.add_argument('--output_root', type=str, required=True)
     parser.add_argument('--fold_specs_out', type=str, default='')
     parser.add_argument('--require_cuda', action='store_true', default=False)
+    parser.add_argument('--dry_run', action='store_true', default=False)
 
     parser.add_argument('--task_name', type=str, default='long_term_forecast')
     parser.add_argument('--model', type=str, default='PatchTST')
@@ -243,25 +280,20 @@ def main():
     set_seed(args.seed)
 
     cuda_ok = torch.cuda.is_available() and args.use_gpu and args.gpu_type == 'cuda'
-    if args.require_cuda and not cuda_ok:
+    if args.require_cuda and not cuda_ok and not args.dry_run:
         raise RuntimeError('CUDA is required for OOF fold training; refusing CPU fallback.')
     device = torch.device('cuda:{}'.format(args.gpu)) if cuda_ok else torch.device('cpu')
 
-    os.makedirs(args.output_root, exist_ok=True)
     train_dataset, _ = data_provider(args, 'train')
-    _, val_loader = data_provider(args, 'val')
     n_train = len(train_dataset)
+    fold_ranges = validate_fold_ranges(args, n_train)
+    print_fold_plan(args, fold_ranges, n_train)
+    if args.dry_run:
+        print('dry_run=true; no training, checkpoint writing, or memory export was performed.', flush=True)
+        return
 
-    fold_ranges = [parse_range(item) for item in args.fold_range]
-    coverage = np.zeros(n_train, dtype=np.int64)
-    for start, end in fold_ranges:
-        if end > n_train:
-            raise ValueError('fold end {} exceeds train length {}'.format(end, n_train))
-        coverage[start:end] += 1
-    if not np.all(coverage == 1):
-        raise ValueError('fold ranges must cover [0,{}) exactly once; missing={} duplicated={}'.format(
-            n_train, int(np.sum(coverage == 0)), int(np.sum(coverage > 1))
-        ))
+    os.makedirs(args.output_root, exist_ok=True)
+    _, val_loader = data_provider(args, 'val')
 
     specs = []
     for fold_id, (start, end) in enumerate(fold_ranges):

@@ -92,6 +92,33 @@ Effect:
 - No training was launched in this step.
 - The next action still requires explicit user confirmation because it starts a long GPU training job.
 
+## 2026-07-11 - OOF Fold Dry-Run Precheck
+
+Goal: validate the ETTm1-336-192 OOF fold plan without training, checkpoint writes, memory export, or audit execution.
+
+Changes:
+- Added `--dry_run` to `tools/train_patchtst_oof_folds.py`.
+- Added `DRY_RUN=1` support to `scripts/r3ddiff/train_oof_patchtst_ETTm1_336_192.sh`.
+- Dry-run mode validates fold coverage and prints planned holdout/excluded/train counts.
+- Dry-run mode does not require `CONFIRM_OOF_TRAIN=1` and does not run `nvidia-smi`, because it does not train or batch sample.
+
+Command:
+```bash
+DRY_RUN=1 scripts/r3ddiff/train_oof_patchtst_ETTm1_336_192.sh
+```
+
+Output summary:
+- train windows: `34033`
+- fold 0: holdout `[0:8508)`, holdout `8508`, excluded `8508`, train `25525`
+- fold 1: holdout `[8508:17016)`, holdout `8508`, excluded `8508`, train `25525`
+- fold 2: holdout `[17016:25524)`, holdout `8508`, excluded `8508`, train `25525`
+- fold 3: holdout `[25524:34033)`, holdout `8509`, excluded `8509`, train `25524`
+
+Effect:
+- The fold plan is internally consistent and covers `[0, 34033)` exactly once.
+- This is a precheck only, not the OOF audit.
+- No fold checkpoints, OOF memory, or audit metrics were produced.
+
 ## 2026-07-11 - Protect Snapshot and Minimal Residual Bank Risk Audit
 
 Goal: protect the current R3D-Diff work state in Git, then prepare the OOF/cross-fitting residual audit without launching long training.

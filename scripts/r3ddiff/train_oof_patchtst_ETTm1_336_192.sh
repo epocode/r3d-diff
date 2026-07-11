@@ -6,7 +6,8 @@ set -euo pipefail
 # the residual risk audit. This is a long GPU job and is disabled by default.
 
 CONFIRM_OOF_TRAIN=${CONFIRM_OOF_TRAIN:-0}
-if [ "${CONFIRM_OOF_TRAIN}" != "1" ]; then
+DRY_RUN=${DRY_RUN:-0}
+if [ "${CONFIRM_OOF_TRAIN}" != "1" ] && [ "${DRY_RUN}" != "1" ]; then
   cat <<'EOF'
 This script trains OOF PatchTST fold backbones and can take a long time.
 
@@ -14,16 +15,22 @@ Run only after explicit user confirmation:
 
   CONFIRM_OOF_TRAIN=1 bash scripts/r3ddiff/train_oof_patchtst_ETTm1_336_192.sh
 
+For a non-training precheck:
+
+  DRY_RUN=1 bash scripts/r3ddiff/train_oof_patchtst_ETTm1_336_192.sh
+
 No training has been started.
 EOF
   exit 2
 fi
 
-if ! command -v nvidia-smi >/dev/null 2>&1; then
-  echo "nvidia-smi not found; refusing to train. Restart or restore GPU first." >&2
-  exit 1
+if [ "${DRY_RUN}" != "1" ]; then
+  if ! command -v nvidia-smi >/dev/null 2>&1; then
+    echo "nvidia-smi not found; refusing to train. Restart or restore GPU first." >&2
+    exit 1
+  fi
+  nvidia-smi
 fi
-nvidia-smi
 
 PYTHON=${PYTHON:-.venv/bin/python}
 GPU=${GPU:-0}
@@ -37,6 +44,11 @@ OOF_MEMORY_DIR=${OOF_MEMORY_DIR:-r3ddiff_memory/long_term_forecast_ETTm1_336_192
 FOLD_SPECS_FILE=${FOLD_SPECS_FILE:-r3ddiff_analysis/oof_ettm1_336_192_fold_specs.txt}
 
 mkdir -p "$(dirname "${FOLD_SPECS_FILE}")"
+
+dry_run_arg=()
+if [ "${DRY_RUN}" = "1" ]; then
+  dry_run_arg=(--dry_run)
+fi
 
 CUDA_VISIBLE_DEVICES="${GPU}" "${PYTHON}" -u tools/train_patchtst_oof_folds.py \
   --fold_range 0:8508 \
@@ -79,7 +91,13 @@ CUDA_VISIBLE_DEVICES="${GPU}" "${PYTHON}" -u tools/train_patchtst_oof_folds.py \
   --pct_start 0.3 \
   --seed "${SEED}" \
   --gpu 0 \
-  --require_cuda
+  --require_cuda \
+  "${dry_run_arg[@]}"
+
+if [ "${DRY_RUN}" = "1" ]; then
+  echo "DRY_RUN=1 completed; no training, OOF memory export, or audit was run."
+  exit 0
+fi
 
 FOLD_SPECS="$(cat "${FOLD_SPECS_FILE}")" \
 OOF_MEMORY_DIR="${OOF_MEMORY_DIR}" \
