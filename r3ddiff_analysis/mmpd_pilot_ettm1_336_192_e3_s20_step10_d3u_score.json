@@ -1,0 +1,13 @@
+{
+  "rows": 512,
+  "num_samples": 20,
+  "deterministic_mse": 0.21847273409366608,
+  "deterministic_mae": 0.32517257758549284,
+  "sample_mean_mse": 0.20938344654582797,
+  "sample_mean_mae": 0.3148018079144614,
+  "crps_sample": 0.23492924031757176,
+  "crps_sum_sample": 0.8328958292802174,
+  "crps_quantile_d3u": 0.3250519704988691,
+  "crps_sum_quantile_d3u": 0.41999943546727814,
+  "sample_std_mean": 0.4135909846850804
+}
