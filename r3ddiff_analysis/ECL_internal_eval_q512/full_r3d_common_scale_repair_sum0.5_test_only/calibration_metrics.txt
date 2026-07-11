@@ -1,0 +1,34 @@
+checkpoint: 
+device: cached
+max_queries: 512
+num_samples: 100
+sample_steps: None
+center_samples: cached
+calibration_center: sample_mean
+calibration_mode: sum_decomp
+select_metric: fixed
+scale: None
+sum_scale: 0.5
+residual_scale: 0.25
+gen_scale: None
+retrieval_scale: 0.0
+prior_mode: 
+top_k: 0
+shrink_alpha: 0.0
+prior_shrink_mode: 
+prior_shrink_tau: 0.0
+softmax_temperature: 0.0
+retrieval_bank_scale: 0.0
+test_only: True
+prefer_parts: True
+test_base_mse: 0.15339333693248336
+test_base_mae: 0.24676757172013122
+test_sample_mean_mse: 0.14759961058417584
+test_sample_mean_mae: 0.24114188712829124
+test_sample_mean_rmse: 0.384186947441185
+test_crps_sample: 0.1889237379730676
+test_crps_sum_sample: 26.897887478085856
+test_crps_quantile_d3u: 0.23388779888485184
+test_crps_sum_quantile_d3u: 0.14509010872235195
+test_picp90: 0.6776691250588168
+test_sample_std_mean: 0.18428844739591096

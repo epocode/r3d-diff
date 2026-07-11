@@ -153,4 +153,4 @@ Current Weather internal-chain status:
 Recommendation:
 - Continue, not Restart.
 - Treat Weather as solved for fixed-query post-hoc common-scale calibration.
-- The next single highest-value task is to port the common-scale repair check to another dataset with existing cached samples, preferably ECL or Traffic, before spending full-test budget.
+- The next single highest-value task is to combine Weather and ECL into a cross-dataset common-scale calibration note, then decide whether Traffic has enough cheap cached evidence to test the same boundary condition.
