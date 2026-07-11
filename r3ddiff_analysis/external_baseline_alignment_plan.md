@@ -63,14 +63,15 @@ MMPD 是第一轮最适合复现的外部 baseline。
 差异：
 
 - MMPD 主指标可能偏 MSE/MAE 和多模态点预测，需要确认其输出是否直接含 CRPS/CRPS_SUM。
+- Output-format audit confirms MMPD saves CRPS, TopK MSE/MAE, MSE, and MAE to `metrics.txt`, but does not save raw samples or CRPS_SUM.
 - ECL batch size 为 1，推理成本可能高。
 - MMPD 使用自己的 `Decoder` backbone，而 R3D 当前基于 PatchTST residual memory；这要在论文中说明为“strong-backbone probabilistic wrapper”而不是相同 backbone 对比。
 
 推荐：
 
 - 第一轮外部 baseline 只跑 MMPD 336/192 的 ETTm1、Weather、ECL。
-- 先做 one-dataset smoke/test-only check，确认输出指标格式。
-- 如果 MMPD 不输出 CRPS_SUM，需要写统一评估转换脚本读取样本后按 D3U metric 计算。
+- 先做 one-dataset smoke/test-only check，确认 runtime 与 checkpoint/output 路径。
+- 若要比较 CRPS_SUM，需要补一个保存 samples 的统一评估路径；默认 `metrics.txt` 不够。
 
 ## 4. SimDiff 对齐
 
@@ -127,4 +128,4 @@ TimeBridge 是桥过程相关风险，但本地 README 表明其主要任务是 
 
 **MMPD ETTm1-336-192 smoke / output-format audit。**
 
-先不要跑完整 MMPD sweep。目标是确认 MMPD 输出是否包含 samples、CRPS 或足够的信息用于统一 D3U-style CRPS/CRPS_SUM 计算。
+先不要跑完整 MMPD sweep。下一步只读检查是否已有 MMPD checkpoint；如果没有，再做 tiny ETTm1 smoke，并计划 sample-saving patch。
