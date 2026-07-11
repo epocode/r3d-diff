@@ -71,12 +71,12 @@
 
 ## 6. 下一步唯一任务
 
-**补 ECL no-retrieval residual diffusion 或先确认是否已有 ECL no-retrieval cache/checkpoint。**
+**等待用户确认是否授权创建 ECL no-retrieval 训练/采样任务。**
 
-执行顺序：
+已完成只读 precheck：
 
-1. 只读检查是否已有 ECL no-retrieval checkpoint/cache/result。
-2. 如果已有缓存，先用 cached scoring 补表。
-3. 如果没有，需要训练或采样，则先运行 `nvidia-smi` 并暂停询问用户是否授权启动 GPU 任务。
+- 未发现 `ECL` / `Electricity` 的 no-retrieval checkpoint、cache 或 result。
+- `scripts/r3ddiff/` 下现有 no-retrieval 训练入口只有 ETTm1 和 Weather。
+- 因此 ECL no-retrieval 需要新建或改造脚本，并会触发训练/采样预算。
 
-在完成 ECL no-retrieval 前，不建议启动 Traffic full sampling 或外部 baseline 大规模复现。
+下一步如获授权，应先运行 `nvidia-smi`，确认 GPU 正常后，再基于 Weather/ETTm1 no-retrieval 脚本创建 ECL 版本。未获授权前，不启动 ECL 训练/采样，不启动 Traffic full sampling，也不启动外部 baseline 大规模复现。
