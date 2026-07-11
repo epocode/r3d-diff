@@ -131,6 +131,32 @@ Exported shapes:
 
 This shape is directly compatible with R3D-style chunked scoring after adding a small scorer that reads MMPD part files and computes D3U-style CRPS/CRPS_SUM.
 
+## Unified Scorer Smoke
+
+Added local scorer:
+
+`tools/score_mmpd_sample_parts.py`
+
+Smoke command:
+
+```bash
+.venv/bin/python -u tools/score_mmpd_sample_parts.py \
+  --parts_dir /root/coding/MMPD/out/sample_parts_smoke/ETTm1_336_192 \
+  --output r3ddiff_analysis/mmpd_smoke_ettm1_336_192_d3u_score.json
+```
+
+Smoke scorer output:
+
+- rows: `32`
+- samples: `4`
+- deterministic MSE: `1.120949`
+- deterministic MAE: `0.691876`
+- sample CRPS: `10.707900`
+- D3U-style CRPS: `11.417463`
+- D3U-style CRPS_SUM: `15.205044`
+
+These numbers are not baseline results. The important validation is that the scorer reproduces MMPD's smoke CRPS scale and adds D3U-style CRPS_SUM from exported part files.
+
 ## Next Task
 
-Implement or adapt a minimal scorer for MMPD sample part files using the same D3U-style CRPS and CRPS_SUM used by R3D. Do not run the full MMPD sweep until this scorer exists.
+Run a slightly less tiny MMPD ETTm1-336-192 pilot only after deciding the allowed budget. The output path and scorer now exist, so the next MMPD run can be evaluated under the same CRPS/CRPS_SUM protocol as R3D.
