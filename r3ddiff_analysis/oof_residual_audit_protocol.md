@@ -96,6 +96,34 @@ The script:
 
 If fold checkpoints do not already exist, stop and ask before training them.
 
+## Protected Fold Training Entry
+
+If the user confirms fold-backbone training, use:
+
+```bash
+CONFIRM_OOF_TRAIN=1 \
+GPU=<gpu_id> \
+bash scripts/r3ddiff/train_oof_patchtst_ETTm1_336_192.sh
+```
+
+Default folds:
+- `[0, 8508)`
+- `[8508, 17016)`
+- `[17016, 25524)`
+- `[25524, 34033)`
+
+The protected training entry:
+- runs `nvidia-smi` before training;
+- exits without training unless `CONFIRM_OOF_TRAIN=1`;
+- trains PatchTST fold backbones with each holdout range removed from that fold's train loader;
+- uses validation loss for early stopping;
+- does not evaluate test loss during fold training;
+- writes fold checkpoints under `checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/`;
+- writes `r3ddiff_analysis/oof_ettm1_336_192_fold_specs.txt`;
+- then assembles the OOF memory and runs the audit.
+
+Optional `FOLD_GAP` excludes neighboring train-window indices around each holdout range from the fold train loader. `FOLD_GAP=0` is exact window-level cross-fitting; larger values reduce overlap leakage risk but train each fold on fewer windows.
+
 ## Metrics To Compare
 
 Split residual scale:

@@ -60,6 +60,38 @@ Effect:
 - This does not remove the main blocker: fold PatchTST checkpoints still do not exist in the current workspace.
 - Training those fold checkpoints remains a user-confirmation boundary.
 
+## 2026-07-11 - Protected OOF Fold Training Entry
+
+Goal: make the missing fold-checkpoint step reproducible while keeping the no-training boundary intact.
+
+Added fold trainer:
+- `tools/train_patchtst_oof_folds.py`
+- It trains PatchTST fold backbones over explicit holdout train-window ranges.
+- Each fold removes its holdout range from the fold train loader.
+- Optional `--fold_gap` removes neighboring windows around the holdout range to reduce overlap leakage risk.
+- Fold ranges are checked to cover all train-window indices exactly once.
+- The training loop uses validation loss for early stopping and does not compute test loss during training.
+- It writes `checkpoint.pth` per fold and can write a `FOLD_SPECS` file consumed by the OOF memory assembler.
+
+Added protected runner:
+- `scripts/r3ddiff/train_oof_patchtst_ETTm1_336_192.sh`
+- It exits without training unless `CONFIRM_OOF_TRAIN=1`.
+- It runs `nvidia-smi` before training.
+- Default folds cover `[0, 34033)` as:
+  `[0, 8508)`, `[8508, 17016)`, `[17016, 25524)`, `[25524, 34033)`.
+- After fold training, it calls the OOF memory assembler and then the OOF audit runner.
+
+Validation:
+- Python compile check passed for `tools/train_patchtst_oof_folds.py`.
+- Shell syntax check passed for `scripts/r3ddiff/train_oof_patchtst_ETTm1_336_192.sh`.
+- Running the shell script without `CONFIRM_OOF_TRAIN=1` exits before training and prints the required confirmation command.
+- `tools/train_patchtst_oof_folds.py --help` completed; first attempt needed a longer timeout because importing torch and project modules took more than 10 seconds.
+
+Effect:
+- The project now has a reproducible path from user confirmation to fold checkpoints, OOF memory assembly, and residual-risk audit.
+- No training was launched in this step.
+- The next action still requires explicit user confirmation because it starts a long GPU training job.
+
 ## 2026-07-11 - Protect Snapshot and Minimal Residual Bank Risk Audit
 
 Goal: protect the current R3D-Diff work state in Git, then prepare the OOF/cross-fitting residual audit without launching long training.
