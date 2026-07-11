@@ -78,6 +78,35 @@ MMPD should enter in two phases:
 
 Only after phase 2 can MMPD be fairly compared on CRPS_SUM.
 
+## ETTm1 Smoke Result
+
+Smoke purpose:
+- verify runtime;
+- verify output path;
+- confirm whether default MMPD writes enough information for D3U-style CRPS_SUM.
+
+Smoke command characteristics:
+- dataset: ETTm1
+- `in_len=336`, `out_len=192`
+- `train_epochs=1`
+- `test_batch_num=0`
+- `sample_num=4`
+- `num_sampling_steps=2`
+- small hidden sizes: `d_model=64`, `d_diffusion=64`
+- `num_workers=0` required under the current Python 3.14 runtime.
+
+Smoke fixes/notes:
+- `/root/coding/MMPD/utils/tools.py` needed `np.Inf -> np.inf` for NumPy 2.x compatibility.
+- This fix was committed in the MMPD repo as `151c685 Fix NumPy inf constant`.
+- A first attempt with default DataLoader workers failed under Python 3.14 multiprocessing; `--num_workers 0` fixed it.
+
+Smoke output:
+
+- metrics: `/root/coding/MMPD/out/results/Decoder-MMPD/dataETTm1_il336_ol192_backboneDecoder_lossMMPD_weightedTrue_patch12_pointW0.01_diffH64_diffLayer1_radius3_diffStep100_betalinear/metrics.txt`
+- checkpoint: `/root/coding/MMPD/out/checkpoints/Decoder-MMPD/dataETTm1_il336_ol192_backboneDecoder_lossMMPD_weightedTrue_patch12_pointW0.01_diffH64_diffLayer1_radius3_diffStep100_betalinear/model_checkpoint.pth`
+
+Smoke metrics are not meaningful as baseline numbers because the model was trained for only one epoch with tiny sampling settings. The useful result is that MMPD runs locally and saves `metrics.txt`, but still does not save raw samples.
+
 ## Next Task
 
-Before running MMPD, inspect whether `/root/coding/MMPD/out/checkpoints` or equivalent trained checkpoints already exist. If none exist, run only a tiny ETTm1 smoke after GPU check, not the full MMPD sweep.
+Implement a minimal MMPD sample-saving evaluation path, preferably as a wrapper or narrowly scoped patch, so ETTm1-336-192 can be scored with the same D3U-style CRPS and CRPS_SUM used by R3D. Do not run the full MMPD sweep until this output path exists.
