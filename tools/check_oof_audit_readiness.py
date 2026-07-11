@@ -60,6 +60,47 @@ def find_existing_oof_paths(checkpoints_root, memory_root):
     return checkpoint_hits, memory_hits
 
 
+def parse_range(text):
+    start_s, end_s = text.split(':', 1)
+    start = int(start_s)
+    end = int(end_s)
+    if start < 0 or end <= start:
+        raise ValueError('invalid fold range {}'.format(text))
+    return start, end
+
+
+def build_fold_plan(train_windows, fold_ranges, fold_gap, checkpoint_root):
+    coverage = np.zeros(train_windows, dtype=np.int64)
+    folds = []
+    for fold_id, item in enumerate(fold_ranges):
+        start, end = parse_range(item)
+        if end > train_windows:
+            raise ValueError('fold end {} exceeds train_windows {}'.format(end, train_windows))
+        coverage[start:end] += 1
+        excluded_start = max(0, start - fold_gap)
+        excluded_end = min(train_windows, end + fold_gap)
+        excluded_n = excluded_end - excluded_start
+        folds.append({
+            'fold_id': fold_id,
+            'holdout_start': start,
+            'holdout_end': end,
+            'holdout_n': end - start,
+            'excluded_start': excluded_start,
+            'excluded_end': excluded_end,
+            'excluded_n': excluded_n,
+            'train_n': train_windows - excluded_n,
+            'checkpoint': os.path.join(checkpoint_root, 'fold_{}'.format(fold_id), 'checkpoint.pth'),
+        })
+    return {
+        'train_windows': train_windows,
+        'fold_gap': fold_gap,
+        'coverage_ok': bool(np.all(coverage == 1)),
+        'missing_n': int(np.sum(coverage == 0)),
+        'duplicated_n': int(np.sum(coverage > 1)),
+        'folds': folds,
+    }
+
+
 def write_md(path, report):
     lines = []
     lines.append('# OOF Audit Readiness Report')
@@ -74,6 +115,21 @@ def write_md(path, report):
     lines.append('- OOF memory complete: `{}`'.format(report['oof_memory_complete']))
     lines.append('- OOF checkpoint hits: `{}`'.format(len(report['existing_oof_checkpoint_paths'])))
     lines.append('- OOF memory hits: `{}`'.format(len(report['existing_oof_memory_paths'])))
+    lines.append('')
+    lines.append('## Fold Plan')
+    lines.append('')
+    fold_plan = report['fold_plan']
+    lines.append('- coverage ok: `{}`'.format(fold_plan['coverage_ok']))
+    lines.append('- missing train windows: `{}`'.format(fold_plan['missing_n']))
+    lines.append('- duplicated train windows: `{}`'.format(fold_plan['duplicated_n']))
+    lines.append('- fold gap: `{}`'.format(fold_plan['fold_gap']))
+    lines.append('')
+    for fold in fold_plan['folds']:
+        lines.append(
+            '- fold {fold_id}: holdout `[{holdout_start}:{holdout_end})`, '
+            'holdout_n `{holdout_n}`, excluded `[{excluded_start}:{excluded_end})`, '
+            'train_n `{train_n}`, checkpoint `{checkpoint}`'.format(**fold)
+        )
     lines.append('')
     lines.append('## In-Sample Memory')
     lines.append('')
@@ -102,6 +158,7 @@ def write_md(path, report):
         lines.append('Protected training command after explicit confirmation:')
         lines.append('')
         lines.append('```bash')
+        lines.append('DRY_RUN=1 bash scripts/r3ddiff/train_oof_patchtst_ETTm1_336_192.sh')
         lines.append('CONFIRM_OOF_TRAIN=1 GPU=<gpu_id> bash scripts/r3ddiff/train_oof_patchtst_ETTm1_336_192.sh')
         lines.append('```')
     lines.append('')
@@ -144,7 +201,17 @@ def parse_args():
     parser.add_argument('--memory_root', default='r3ddiff_memory')
     parser.add_argument('--output_json', default='r3ddiff_analysis/oof_audit_readiness_ettm1_336_192.json')
     parser.add_argument('--output_md', default='r3ddiff_analysis/oof_audit_readiness_ettm1_336_192.md')
-    return parser.parse_args()
+    parser.add_argument('--fold_gap', type=int, default=0)
+    parser.add_argument('--checkpoint_root', default='checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST')
+    parser.add_argument(
+        '--fold_range',
+        action='append',
+        default=None,
+    )
+    args = parser.parse_args()
+    if args.fold_range is None:
+        args.fold_range = ['0:8508', '8508:17016', '17016:25524', '25524:34033']
+    return args
 
 
 def main():
@@ -158,16 +225,19 @@ def main():
         'tools/export_oof_residual_memory.py',
         'tools/train_patchtst_oof_folds.py',
     ]
+    insample_splits = {
+        split: load_split_info(args.insample_memory_dir, split)
+        for split in ['train', 'val', 'test']
+    }
+    train_windows = insample_splits['train'].get('y_shape', [0])[0] if insample_splits['train'].get('exists') else 0
     report = {
         'generated_at': datetime.now(timezone.utc).isoformat(),
         'insample_memory_dir': args.insample_memory_dir,
         'oof_memory_dir': args.oof_memory_dir,
         'insample_memory_complete': has_complete_memory(args.insample_memory_dir),
         'oof_memory_complete': has_complete_memory(args.oof_memory_dir),
-        'insample_splits': {
-            split: load_split_info(args.insample_memory_dir, split)
-            for split in ['train', 'val', 'test']
-        },
+        'insample_splits': insample_splits,
+        'fold_plan': build_fold_plan(train_windows, args.fold_range, args.fold_gap, args.checkpoint_root),
         'required_scripts': [file_info(path) for path in required_scripts],
         'existing_oof_checkpoint_paths': checkpoint_hits,
         'existing_oof_memory_paths': memory_hits,

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-07-11T02:48:26.364562+00:00",
+  "generated_at": "2026-07-11T02:50:27.839949+00:00",
   "insample_memory_dir": "r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DStrongBackbone",
   "oof_memory_dir": "r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DOOFBackbone",
   "insample_memory_complete": true,
@@ -92,6 +92,59 @@
       "residual_abs_mean": 0.3686249852180481,
       "residual_std": 0.5752143859863281
     }
+  },
+  "fold_plan": {
+    "train_windows": 34033,
+    "fold_gap": 0,
+    "coverage_ok": true,
+    "missing_n": 0,
+    "duplicated_n": 0,
+    "folds": [
+      {
+        "fold_id": 0,
+        "holdout_start": 0,
+        "holdout_end": 8508,
+        "holdout_n": 8508,
+        "excluded_start": 0,
+        "excluded_end": 8508,
+        "excluded_n": 8508,
+        "train_n": 25525,
+        "checkpoint": "checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_0/checkpoint.pth"
+      },
+      {
+        "fold_id": 1,
+        "holdout_start": 8508,
+        "holdout_end": 17016,
+        "holdout_n": 8508,
+        "excluded_start": 8508,
+        "excluded_end": 17016,
+        "excluded_n": 8508,
+        "train_n": 25525,
+        "checkpoint": "checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_1/checkpoint.pth"
+      },
+      {
+        "fold_id": 2,
+        "holdout_start": 17016,
+        "holdout_end": 25524,
+        "holdout_n": 8508,
+        "excluded_start": 17016,
+        "excluded_end": 25524,
+        "excluded_n": 8508,
+        "train_n": 25525,
+        "checkpoint": "checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_2/checkpoint.pth"
+      },
+      {
+        "fold_id": 3,
+        "holdout_start": 25524,
+        "holdout_end": 34033,
+        "holdout_n": 8509,
+        "excluded_start": 25524,
+        "excluded_end": 34033,
+        "excluded_n": 8509,
+        "train_n": 25524,
+        "checkpoint": "checkpoints/r3ddiff_oof_ETTm1_336_192_PatchTST/fold_3/checkpoint.pth"
+      }
+    ]
   },
   "required_scripts": [
     {

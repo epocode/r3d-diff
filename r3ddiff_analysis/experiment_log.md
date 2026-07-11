@@ -152,6 +152,19 @@ Effect:
 - The next required action remains explicit confirmation to run fold PatchTST training.
 - No training, OOF memory export, or audit was performed in this step.
 
+Update:
+- `tools/check_oof_audit_readiness.py` now computes and writes the planned fold coverage directly into the JSON/Markdown report.
+- Refreshed:
+  - `r3ddiff_analysis/oof_audit_readiness_ettm1_336_192.json`
+  - `r3ddiff_analysis/oof_audit_readiness_ettm1_336_192.md`
+- Fold coverage in the refreshed report:
+  - coverage ok: `True`
+  - missing train windows: `0`
+  - duplicated train windows: `0`
+  - fold gap: `0`
+  - fold train sizes: `25525`, `25525`, `25525`, `25524`
+- The report now includes both the dry-run command and the confirmation-gated training command.
+
 ## 2026-07-11 - Protect Snapshot and Minimal Residual Bank Risk Audit
 
 Goal: protect the current R3D-Diff work state in Git, then prepare the OOF/cross-fitting residual audit without launching long training.
