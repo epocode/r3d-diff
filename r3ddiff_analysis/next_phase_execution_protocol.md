@@ -24,7 +24,7 @@
 | --- | --- | --- | --- |
 | ETTm1-336-192 | q512、100 samples、Full R3D vs no-retrieval、OOF residual audit | 中等 | 支持“朴素检索有害，但保守检索扩散优于无检索扩散” |
 | Weather-336-192 | q512 + q2048、100 samples、common-scale repair | 中等偏强 | 支持“检索有助于 CRPS/coverage，但 common component 需要降低” |
-| ECL-336-192 | q512 cached Full R3D + test-only low-common transfer | 中等偏弱 | 支持“Weather 低 common 不可直接迁移；ECL 更需要 common component” |
+| ECL-336-192 | q512 Full R3D + no-retrieval + low-common transfer | 中等 | 支持“Full R3D 超过 no-retrieval；Weather 低 common 不可直接迁移；ECL 更需要 common component” |
 | Traffic-336-192 | q64、4 samples、full-channel sanity check | 弱 | 仅支持“Traffic 不明显符合 Weather 低 common 模式”，不能用于主表 |
 
 所有这些仍是 fixed-query/internal evidence，不是完整 full-test main table。
@@ -42,6 +42,9 @@
 - ECL low-common transfer check 失败：
   - 原始 `sum_scale=2.0`：CRPS `0.187019`，CRPS_SUM `0.127031`
   - Weather-style `sum_scale=0.5`：CRPS `0.188924`，CRPS_SUM `0.145090`
+- ECL Full R3D 优于 no-retrieval residual diffusion：
+  - Full R3D：CRPS `0.187019`，CRPS_SUM `0.127031`
+  - No retrieval：CRPS `0.191800`，CRPS_SUM `0.131613`
 - Traffic q64_s4 sanity check：
   - `sum_scale=0.5`：CRPS `0.237527`，CRPS_SUM `0.170559`
   - `sum_scale=1.5`：CRPS `0.237127`，CRPS_SUM `0.164499`
@@ -112,6 +115,6 @@
 
 ## 10. 当前下一步唯一任务
 
-**把 ETTm1、Weather、ECL、Traffic 的 internal evidence 汇总成一个统一 comparison matrix，并明确每个单元的 evidence tier、是否可用于主文、是否需要补 full-test。**
+**定义最小 full-test / external-baseline comparison table：决定哪些数据集、哪些 baseline、哪些 horizon 先进入投稿级验证。**
 
-这个任务不需要训练，不需要采样，也不需要 GPU。完成后再决定是否进入 ECL no-retrieval 补实验或 full-test 预算申请。
+这个任务不需要训练，不需要采样，也不需要 GPU。完成后再决定是否申请 full-test 预算或启动外部 baseline 对齐。
