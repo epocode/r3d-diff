@@ -107,6 +107,30 @@ Smoke output:
 
 Smoke metrics are not meaningful as baseline numbers because the model was trained for only one epoch with tiny sampling settings. The useful result is that MMPD runs locally and saves `metrics.txt`, but still does not save raw samples.
 
+## Sample-Saving Patch
+
+Added an optional MMPD evaluation export path:
+
+- MMPD commit: `ec6ea98 Add optional probabilistic sample export`
+- new args:
+  - `--save_prob_samples`
+  - `--sample_output_dir`
+- default behavior: unchanged; sample export is off unless explicitly enabled.
+
+Smoke export path:
+
+`/root/coding/MMPD/out/sample_parts_smoke/ETTm1_336_192/part_00000.npz`
+
+Exported shapes:
+
+| Key | Shape | Meaning |
+| --- | --- | --- |
+| `samples` | `(32, 4, 192, 7)` | `(batch, sample, pred_len, channels)` |
+| `target` | `(32, 192, 7)` | ground truth |
+| `deterministic` | `(32, 192, 7)` | deterministic prediction |
+
+This shape is directly compatible with R3D-style chunked scoring after adding a small scorer that reads MMPD part files and computes D3U-style CRPS/CRPS_SUM.
+
 ## Next Task
 
-Implement a minimal MMPD sample-saving evaluation path, preferably as a wrapper or narrowly scoped patch, so ETTm1-336-192 can be scored with the same D3U-style CRPS and CRPS_SUM used by R3D. Do not run the full MMPD sweep until this output path exists.
+Implement or adapt a minimal scorer for MMPD sample part files using the same D3U-style CRPS and CRPS_SUM used by R3D. Do not run the full MMPD sweep until this scorer exists.

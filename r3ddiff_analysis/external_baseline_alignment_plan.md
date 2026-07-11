@@ -71,7 +71,8 @@ MMPD 是第一轮最适合复现的外部 baseline。
 
 - 第一轮外部 baseline 只跑 MMPD 336/192 的 ETTm1、Weather、ECL。
 - ETTm1 tiny smoke has run successfully after NumPy compatibility repair and `num_workers=0`.
-- 若要比较 CRPS_SUM，需要补一个保存 samples 的统一评估路径；默认 `metrics.txt` 不够。
+- MMPD now has optional sample export in local commit `ec6ea98`, producing `(batch, sample, pred_len, channels)` part files.
+- 若要比较 CRPS_SUM，需要补一个统一 scorer；默认 `metrics.txt` 仍不够。
 
 ## 4. SimDiff 对齐
 
@@ -126,6 +127,6 @@ TimeBridge 是桥过程相关风险，但本地 README 表明其主要任务是 
 
 ## 7. 当前下一步唯一任务
 
-**Implement minimal MMPD sample-saving evaluation path。**
+**Implement minimal MMPD part-file scorer。**
 
-先不要跑完整 MMPD sweep。下一步应让 MMPD ETTm1-336-192 能保存 samples/target，以便复用 R3D 的 D3U-style CRPS_SUM 评分。
+先不要跑完整 MMPD sweep。下一步应让导出的 MMPD samples/target 可以直接计算 D3U-style CRPS 和 CRPS_SUM。
