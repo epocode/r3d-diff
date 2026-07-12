@@ -2,7 +2,7 @@
 
 Date: 2026-07-11
 
-This report tracks the first dataset-level internal evidence chain for the current R3D-Diff paper line. It is not a full-test paper-level main table.
+This report tracks the first dataset-level internal evidence chain for the current R3D-Diff paper line. The internal chain now includes matched full-test Full R3D and no-retrieval evaluations; external MMPD comparison is recorded separately in `r3ddiff_analysis/ettm1_full_r3d_vs_mmpd_result.md`.
 
 ## Protocol Status
 
@@ -154,12 +154,15 @@ Current status for the ETTm1 internal chain:
 | Naive retrieval | Done | harmful on in-sample and OOF banks |
 | Oracle retrieval | Done for top-k audit | does not beat base in OOF audit |
 | Conservative shrink prior | Partial | tiny stable improvement in existing prior sweep |
-| Residual diffusion without retrieval | Done for q512 pilot | q512, 100-sample fixed-query pilot done |
-| Full R3D | Partial | q512, 100-sample fixed-query pilot done |
+| Residual diffusion without retrieval | Done | q512, q2048, and full-test 100-sample evaluations done |
+| Full R3D | Done | q512, q2048, and full-test 100-sample evaluations done |
 | q2048 fixed-query confirmation | Done | Full R3D beats no-retrieval on CRPS and CRPS_SUM |
+| Full-test confirmation | Done | 11329 rows, 100 samples, 20 steps; Full R3D beats no-retrieval on CRPS and CRPS_SUM |
 | Learned reliability | Not core | OOF audit does not support promoting gate as central contribution |
 
 Recommendation:
 - Continue the main line.
 - Keep learned reliability as ablation/negative result unless stronger non-oracle reliability evidence appears.
-- Next highest-value task is external-baseline/full-test planning, because ETTm1, Weather, and ECL now all have no-retrieval internal comparisons.
+- Treat the ETTm1 internal ablation as complete: PatchTST, naive retrieval, oracle top-k retrieval, no-retrieval diffusion, and Full R3D are all measured.
+- Full-test Full R3D improves over no-retrieval by 6.20% on sample CRPS and 5.11% on D3U-style CRPS_SUM, while preserving point metrics.
+- Against MMPD, R3D wins only narrowly on CRPS_SUM (`0.542630` vs `0.546865`) and loses on CRPS and point metrics. ETTm1 therefore supports the mechanism but is not a clean external-baseline win.

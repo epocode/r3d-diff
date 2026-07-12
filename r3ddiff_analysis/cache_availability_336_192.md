@@ -8,7 +8,7 @@
 
 | Dataset | Full R3D Cache | No-retrieval Cache | Strongest Existing Evidence | Gap |
 | --- | --- | --- | --- | --- |
-| ETTm1 | q512 / 100 samples; q2048 / 100 samples | q512 / 100 samples; q2048 / 100 samples | Internal ablation complete at q512 and q2048 | 缺 full-test |
+| ETTm1 | full-test / 100 samples / 20 steps | full-test / 100 samples / 20 steps | Internal ablation and matched MMPD comparison complete | Full-test caches exist locally; R3D wins only CRPS_SUM vs MMPD |
 | Weather | q512 / 100 samples; q2048 / 100 samples for Full R3D | q512 / 100 samples; q2048 / 100 samples | Full R3D repair and no-retrieval comparison confirmed at q2048 | 缺 full-test |
 | ECL | q512 / 100 samples; q128 / 100 samples for Full R3D | q512 / 100 samples | Internal ablation complete at q512 | 缺 q2048/full-test；q512 caches very large |
 | Traffic | q64 / 4 samples only for boundary check | none useful | Weak sanity evidence only | 不进入下一步主线 |
@@ -75,4 +75,4 @@ Do not start with Traffic. The next useful expansions, from cheapest/most inform
 
 ## Next Highest-Value Task
 
-Move to external-baseline/full-test planning. ETTm1 and Weather q2048 internal comparisons are now complete, while ECL q2048 and Traffic q512 remain high-cost expansions.
+ETTm1 full-test comparison is complete. Move the formal-win effort to ECL q2048/full-test and retain Weather/Traffic as the next dataset-level confirmation paths.

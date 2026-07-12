@@ -71,5 +71,9 @@ MMPD is now executable as a serious external baseline on ETTm1-336-192 with full
 
 Important caveat: MMPD native CRPS (`0.257839`) is not numerically equivalent to the D3U-style quantile CRPS (`0.340721`). For paper comparisons against R3D-Diff, D3U, and other probabilistic baselines, the unified D3U-style scorer should be the primary comparison path.
 
-This result is directly useful as the first external baseline anchor. It is not yet sufficient for the final table because the R3D results currently available for ETTm1 are fixed-query q512/q2048 internal evaluations rather than the same full-test setting.
+This result is the first external baseline anchor. The matched R3D full-test and no-retrieval evaluations were subsequently completed and are compared in `r3ddiff_analysis/ettm1_full_r3d_vs_mmpd_result.md`.
 
+Final matched conclusion:
+- R3D CRPS_SUM D3U `0.542630` narrowly beats MMPD `0.546865`.
+- MMPD beats R3D on sample CRPS (`0.257839` vs `0.286004`) and sample-mean MSE/MAE.
+- ETTm1 is therefore a one-metric win, not a clean dataset-level win.

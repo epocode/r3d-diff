@@ -3258,3 +3258,21 @@ Decision rule:
 Execution status:
 - Configuration freeze completed without training or sampling.
 - Long q2048 GPU evaluation awaits explicit user confirmation.
+
+## 2026-07-12: ETTm1-192 core ablation status reconciled
+
+Goal:
+- Close the PatchTST / naive retrieval / oracle retrieval / no-retrieval diffusion / Full R3D evidence chain using authoritative existing artifacts before scheduling new GPU work.
+
+Verified full-test protocol:
+- Full test rows: `11329`.
+- Samples: `100`; sampling steps: `20`.
+- Full R3D: MSE `0.330447`, MAE `0.367874`, sample CRPS `0.286004`, D3U CRPS_SUM `0.542630`.
+- No-retrieval diffusion: MSE `0.330878`, MAE `0.368405`, sample CRPS `0.304904`, D3U CRPS_SUM `0.571872`.
+- MMPD: MSE `0.312078`, MAE `0.354997`, sample CRPS `0.257839`, D3U CRPS_SUM `0.546865`.
+
+Conclusion:
+- Full R3D improves over matched no-retrieval diffusion by 6.20% on sample CRPS and 5.11% on CRPS_SUM, with negligible point-metric change.
+- OOF naive/oracle retrieval audits remain negative and complete the reliability-risk side of the ablation.
+- R3D narrowly beats MMPD only on CRPS_SUM and loses on CRPS/MSE/MAE, so ETTm1 is mechanism evidence rather than a clean external-baseline win.
+- Updated stale documents that incorrectly reported the ETTm1 full-test cache as missing.
