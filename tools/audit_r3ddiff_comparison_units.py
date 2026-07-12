@@ -140,11 +140,73 @@ def markdown(report):
     return "\n".join(lines) + "\n"
 
 
+def main_table(data, report):
+    preferred = {}
+    priority = {"formal_matched": 0, "paper_target_track": 1, "protocol_mismatch": 2}
+    for baseline in data["baselines"]:
+        if baseline.get("crps") is None:
+            continue
+        key = baseline["dataset"]
+        if key not in preferred or priority[baseline["comparison_class"]] < priority[preferred[key]["comparison_class"]]:
+            preferred[key] = baseline
+
+    lines = [
+        "# R3D-Diff 336/192 Main-Table Readiness",
+        "",
+        "This table includes every primary dataset but preserves evidence class. Only `paper_level` rows are eligible for the final paper main table.",
+        "",
+        "| Dataset | Evidence | MSE | MAE | CRPS | CRPS_SUM | Point <= 1% | Primary reference | Ref CRPS | CRPS gap | CRPS win | Main-table eligible |",
+        "| --- | --- | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: | --- | --- |",
+    ]
+    for result in data["r3d_results"]:
+        baseline = preferred.get(result["dataset"])
+        baseline_crps = baseline.get("crps") if baseline else None
+        gap = result["crps"] - baseline_crps if baseline_crps is not None else None
+        eligible = result["evidence_class"] == "paper_level"
+        lines.append(
+            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
+                result["dataset"],
+                result["evidence_class"],
+                fmt(result.get("mse")),
+                fmt(result.get("mae")),
+                fmt(result.get("crps")),
+                fmt(result.get("crps_sum")),
+                "yes" if non_regression(result) else "no",
+                baseline["baseline"] if baseline else "",
+                fmt(baseline_crps),
+                fmt(gap),
+                "yes" if gap is not None and gap < 0 else "no",
+                "yes" if eligible else "no",
+            )
+        )
+
+    formal = report["summary"]["formal_matched"]
+    lines += [
+        "",
+        "## Readiness Decision",
+        "",
+        "- Formal matched probability units: `{}/{}` wins (`{:.1%}`).".format(
+            formal["wins"], formal["units"], formal["win_rate"] or 0.0
+        ),
+        "- The predeclared 60% gate is `{}`.".format("passed" if formal["passes_60pct"] else "not passed"),
+        "- ECL q2048/full-test and staged Traffic confirmation remain required before those rows can be promoted.",
+        "- Weather is not promoted because repaired q2048 CRPS remains above its MMPD paper-average target.",
+        "- Missing matched D3U and SimDiff values prevent a complete four-baseline claim.",
+        "",
+        "## Provenance",
+        "",
+    ]
+    for result in data["r3d_results"]:
+        lines.append("- `{}`: `{}`".format(result["dataset"], result["source"]))
+    return "\n".join(lines) + "\n"
+
+
 def main():
     parser = argparse.ArgumentParser(description="Audit R3D-Diff probability comparison units and win rates.")
     parser.add_argument("--input", default="r3ddiff_analysis/comparison_units_192_inputs.json")
     parser.add_argument("--output-json", default="r3ddiff_analysis/comparison_units_192_audit.json")
     parser.add_argument("--output-md", default="r3ddiff_analysis/comparison_units_192_audit.md")
+    parser.add_argument("--output-main-table", default="r3ddiff_analysis/main_table_336_192.md")
     args = parser.parse_args()
 
     with open(args.input, "r", encoding="utf-8") as handle:
@@ -167,6 +229,8 @@ def main():
         json.dump(report, handle, indent=2)
     with open(args.output_md, "w", encoding="utf-8") as handle:
         handle.write(markdown(report))
+    with open(args.output_main_table, "w", encoding="utf-8") as handle:
+        handle.write(main_table(data, report))
     print(args.output_md)
 
 

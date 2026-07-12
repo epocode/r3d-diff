@@ -3330,3 +3330,19 @@ Current result:
 Consequence:
 - ECL full-test is the nearest path to adding a defensible paper-level win.
 - Paper-average MMPD and RATD targets remain optimization/reference tracks, not formal matched units.
+
+## 2026-07-12: Current 336/192 main-table readiness generated
+
+Goal:
+- Materialize the four primary datasets in one table without promoting pilot evidence to paper-level status.
+
+Changes:
+- Extended `tools/audit_r3ddiff_comparison_units.py` to generate `r3ddiff_analysis/main_table_336_192.md` from the same machine-readable registry as the win-rate audit.
+- Added evidence class, point non-regression, primary reference, CRPS gap, and main-table eligibility columns.
+
+Current readiness:
+- ETTm1 is the only paper-level R3D row; it loses MMPD CRPS and narrowly wins CRPS_SUM.
+- Weather and ECL remain fixed-query rows.
+- Traffic remains diagnostic until the staged power-2 confirmation runs.
+- Formal matched win rate remains 50%, below the required 60%.
+- The table is structurally ready but not yet a completed submission main table.
