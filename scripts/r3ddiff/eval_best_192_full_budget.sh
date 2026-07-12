@@ -53,6 +53,13 @@ run_eval() {
     echo "query_chunk_size=${QUERY_CHUNK_SIZE}"
     echo "gpu=${GPU}"
     echo "enable_part_cache=${ENABLE_PART_CACHE}"
+    echo "scales=${SCALES}"
+    echo "sum_scales=${SUM_SCALES}"
+    echo "residual_scales=${RESIDUAL_SCALES}"
+    echo "gen_scales=${GEN_SCALES}"
+    echo "retrieval_scales=${RETRIEVAL_SCALES}"
+    echo "calibration_modes=${CALIBRATION_MODES}"
+    echo "calibration_metrics=${CALIBRATION_METRICS}"
     if [ "${ENABLE_PART_CACHE}" = "1" ]; then
       echo "sample_part_cache_dir=${output_dir}/sample_part_cache"
     fi

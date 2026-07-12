@@ -3237,3 +3237,24 @@ Decision:
 - Continue conservative residual shrink, uncertainty conditioning, and residual diffusion.
 - Do not elevate the learned reliability gate to the central contribution based on this evidence.
 - Do not start Weather/ECL OOF folds or a full-test sampling run without user confirmation.
+
+## 2026-07-12: ECL-192 formal evaluation protocol frozen
+
+Goal:
+- Pre-register the nearest path to a formal baseline win before launching another long GPU sampling job.
+
+Changes:
+- Added `scripts/r3ddiff/eval_ecl_192_frozen.sh` with separate `q2048` and `full` modes.
+- The entry defaults to a dry run and requires `CONFIRM_LONG_EVAL=1` before invoking CUDA sampling.
+- Frozen the checkpoint, 100-sample/20-step sampling recipe, element-adaptive residual prior, validation-only calibration, cache settings, and decision thresholds.
+- Added the missing `0.25` residual calibration scale used by the successful q512 result.
+- Updated the shared evaluation manifest to record every calibration grid and selection mode.
+
+Decision rule:
+- q2048 CRPS below the MMPD Electricity target `0.191` passes the extended fixed-query stability gate but remains excluded from the paper-level main table.
+- Only a completed full-test CRPS below `0.191` counts as a paper-level ECL win.
+- Sample-mean MSE/MAE must remain within 1% of the frozen PatchTST query baseline.
+
+Execution status:
+- Configuration freeze completed without training or sampling.
+- Long q2048 GPU evaluation awaits explicit user confirmation.
