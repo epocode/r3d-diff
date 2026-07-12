@@ -3215,3 +3215,25 @@ Interpretation:
 - This improves the previous ECL q128 fixed-query pilot (`CRPS 0.187198`, `CRPS_SUM 0.130359`) slightly.
 - It remains fixed-query evidence and is excluded from main target tables by reporting policy.
 - The conservative non-fixed ECL main-table CRPS remains `0.200186` until a full-protocol or predeclared final-budget run is available.
+
+## 2026-07-12: OOF audit objective reconciled and frozen
+
+Goal:
+- Execute the current highest-priority OOF/cross-fitting residual audit preparation task without starting new fold training or large sampling.
+
+Verification:
+- Confirmed commit `faae0c5` already completed the ETTm1-336-192 four-fold OOF residual audit.
+- Confirmed the OOF memory is complete and covers all `34033` train windows exactly once.
+- Confirmed the reusable audit, fold-training, OOF export, and guarded shell entry points are tracked in Git.
+- Corrected `r3ddiff_analysis/oof_residual_audit_protocol.md`, whose status section still incorrectly said the OOF bank was missing.
+
+Evidence retained:
+- OOF residual std `0.548987` vs in-sample `0.516972`.
+- OOF residual absolute mean `0.374546` vs in-sample `0.357003`.
+- Test base MSE `0.326715`; naive retrieval MSE is `0.572336` with the in-sample bank and `0.622349` with the OOF bank.
+
+Decision:
+- The first OOF risk audit milestone is complete and supports the paper's reliability-risk premise.
+- Continue conservative residual shrink, uncertainty conditioning, and residual diffusion.
+- Do not elevate the learned reliability gate to the central contribution based on this evidence.
+- Do not start Weather/ECL OOF folds or a full-test sampling run without user confirmation.

@@ -14,19 +14,26 @@ Primary dataset:
 
 ## Current Status
 
-Completed:
+Completed on 2026-07-11:
 - Protected the lightweight R3D-Diff work state in Git.
-- Added `tools/audit_residual_bank_risk.py`.
-- Produced an in-sample baseline:
-  - `r3ddiff_analysis/residual_bank_risk_ettm1_336_192_insample.json`
-  - `r3ddiff_analysis/residual_bank_risk_ettm1_336_192_insample.md`
+- Added the reusable audit, fold-training, and OOF-memory export tools.
+- Produced the in-sample baseline and the four-fold OOF/cross-fit train residual bank.
+- Verified exact fold coverage of all `34033` train windows with no missing or duplicated indices.
+- Kept val/test queries fixed to the existing full-train PatchTST memory so the comparison changes only the retrieved train residual bank.
+- Produced the final comparison:
+  - `r3ddiff_analysis/residual_bank_risk_ettm1_336_192_oof_compare.json`
+  - `r3ddiff_analysis/residual_bank_risk_ettm1_336_192_oof_compare.md`
 
-Current in-sample bank:
-- `r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DStrongBackbone`
-- Current train window count: `34033`
+Memory banks:
+- In-sample: `r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DStrongBackbone`
+- OOF: `r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DOOFBackbone`
 
-Missing:
-- An OOF/cross-fit residual memory bank for the train split.
+Main finding:
+- OOF train residuals are wider than in-sample residuals: std `0.548987` vs `0.516972`, and absolute mean `0.374546` vs `0.357003`.
+- Naive retrieval is harmful on both banks and becomes more harmful with the OOF bank. On test, MSE rises from the fixed-query base `0.326715` to `0.622349` with OOF naive retrieval, compared with `0.572336` using the in-sample bank.
+- This supports conservative shrink and uncertainty conditioning. It does not support promoting a learned reliability gate as the current central contribution.
+
+The OOF preparation and first ETTm1 audit are complete. Extending OOF training to Weather or ECL remains a separate GPU-backed experiment and requires user confirmation.
 
 ## Why OOF Is Needed
 
