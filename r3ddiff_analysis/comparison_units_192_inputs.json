@@ -1,0 +1,123 @@
+{
+  "threshold": 0.6,
+  "r3d_results": [
+    {
+      "dataset": "ETTm1",
+      "pred_len": 192,
+      "run": "ettm1_full_eval/current_full_r3d",
+      "evidence_class": "paper_level",
+      "mse": 0.33044734597206116,
+      "mae": 0.3678736090660095,
+      "backbone_mse": 0.3308837413787842,
+      "backbone_mae": 0.3686249852180481,
+      "crps": 0.2860044836997986,
+      "crps_sum": 0.5426302033901802,
+      "source": "r3ddiff_analysis/ettm1_full_eval/current_full_r3d/calibration_metrics.json"
+    },
+    {
+      "dataset": "Weather",
+      "pred_len": 192,
+      "run": "weather_internal_eval_q2048/full_r3d_common_scale_repair_sum0.5",
+      "evidence_class": "fixed_query",
+      "mse": 0.19705678425019696,
+      "mae": 0.24305428239324736,
+      "backbone_mse": 0.19844218590370719,
+      "backbone_mae": 0.2434093270687357,
+      "crps": 0.21096186339382142,
+      "crps_sum": 0.2682090937942238,
+      "source": "r3ddiff_analysis/weather_internal_eval_q2048/full_r3d_common_scale_repair_sum0.5/calibration_metrics.txt"
+    },
+    {
+      "dataset": "Electricity",
+      "pred_len": 192,
+      "run": "frozen_eval_192_q512/ECL_336_192_best_full/sum_decomp_crps",
+      "evidence_class": "fixed_query",
+      "mse": 0.1475996106305969,
+      "mae": 0.2411418876543966,
+      "backbone_mse": 0.15339333693248336,
+      "backbone_mae": 0.24676757172013122,
+      "crps": 0.18701904611238435,
+      "crps_sum": 0.12703136405503057,
+      "source": "r3ddiff_analysis/frozen_eval_192_q512/ECL_336_192_best_full/sum_decomp_crps/calibration_metrics.txt"
+    },
+    {
+      "dataset": "Traffic",
+      "pred_len": 192,
+      "run": "traffic_336_192_element_adaptive_power2_tiny_calibrated/sum_decomp_crps",
+      "evidence_class": "diagnostic",
+      "mse": 0.35489487648010254,
+      "mae": 0.24497222900390625,
+      "backbone_mse": 0.3630085587501526,
+      "backbone_mae": 0.2529228925704956,
+      "crps": 0.22909048199653625,
+      "crps_sum": 0.13024041516080082,
+      "source": "r3ddiff_analysis/traffic_336_192_element_adaptive_power2_tiny_calibrated/sum_decomp_crps/calibration_metrics.txt"
+    }
+  ],
+  "baselines": [
+    {
+      "baseline": "MMPD-local",
+      "dataset": "ETTm1",
+      "pred_len": 192,
+      "comparison_class": "formal_matched",
+      "crps": 0.25783892206422165,
+      "crps_sum": 0.5468654620763352,
+      "source": "r3ddiff_analysis/mmpd_full_ettm1_336_192_e20_s100_step20_d3u_score.json"
+    },
+    {
+      "baseline": "MMPD-paper-average",
+      "dataset": "Weather",
+      "pred_len": null,
+      "comparison_class": "paper_target_track",
+      "crps": 0.199,
+      "crps_sum": null,
+      "source": "MMPD Table 1 average over horizons"
+    },
+    {
+      "baseline": "MMPD-paper-average",
+      "dataset": "Electricity",
+      "pred_len": null,
+      "comparison_class": "paper_target_track",
+      "crps": 0.191,
+      "crps_sum": null,
+      "source": "MMPD Table 1 average over horizons"
+    },
+    {
+      "baseline": "MMPD-paper-average",
+      "dataset": "Traffic",
+      "pred_len": null,
+      "comparison_class": "paper_target_track",
+      "crps": 0.202,
+      "crps_sum": null,
+      "source": "MMPD Table 1 average over horizons"
+    },
+    {
+      "baseline": "RATD-paper-average",
+      "dataset": "Weather",
+      "pred_len": null,
+      "comparison_class": "protocol_mismatch",
+      "crps": 0.301,
+      "crps_sum": null,
+      "source": "RATD Table 1 average, history 168 and horizons 96/192/336"
+    },
+    {
+      "baseline": "RATD-paper-average",
+      "dataset": "Electricity",
+      "pred_len": null,
+      "comparison_class": "protocol_mismatch",
+      "crps": 0.373,
+      "crps_sum": null,
+      "source": "RATD Table 1 average, history 168 and horizons 96/192/336"
+    }
+  ],
+  "unavailable_baselines": [
+    {
+      "baseline": "D3U",
+      "status": "metric implementation aligned; no matched seq_len=336, pred_len=192 machine-readable baseline values registered"
+    },
+    {
+      "baseline": "SimDiff",
+      "status": "local repository available; no matched machine-readable CRPS/CRPS_SUM values registered"
+    }
+  ]
+}

@@ -63,7 +63,31 @@ Use this track to validate the paper claim that raw input similarity is not enou
 
 R3D-specific analysis should report both raw-history similarity and residual-consistency reliability. The expected contribution is not "retrieve nearest history and copy residual"; it is "retrieve residuals only when residual reliability is high, otherwise shrink toward zero or uncertainty-conditioned diffusion."
 
-## Current Recommended Next Experiment
+## Current Comparison-Unit Audit
+
+The machine-readable registry and audit are:
+
+- `r3ddiff_analysis/comparison_units_192_inputs.json`
+- `tools/audit_r3ddiff_comparison_units.py`
+- `r3ddiff_analysis/comparison_units_192_audit.json`
+- `r3ddiff_analysis/comparison_units_192_audit.md`
+
+Comparison classes are intentionally separate:
+
+| Class | Counts toward 60% | Meaning |
+| --- | --- | --- |
+| `formal_matched` | yes | Same dataset/horizon, full-test R3D, matched metric and baseline samples |
+| `paper_target_track` | no | Paper average used as an optimization target, not a horizon-matched result |
+| `protocol_mismatch` | no | Different history length, horizon aggregation, or other incompatible protocol |
+| fixed-query / diagnostic R3D evidence | no | Useful pilot evidence only |
+
+Current strict result is 1 win in 2 eligible units (50%): ETTm1 loses MMPD on CRPS and narrowly wins CRPS_SUM. This does not pass the predeclared 60% threshold.
+
+D3U and SimDiff remain registered as unavailable matched evidence rather than being silently omitted or counted as losses. Their local repositories exist, but no matched `seq_len=336`, `pred_len=192` machine-readable CRPS/CRPS_SUM values are currently available.
+
+## Historical Recommended Experiment
+
+The Weather Stage-1 recommendation below is retained as historical context. It has been superseded by the completed q512 validation repair and q2048 fixed-query confirmation documented in `r3ddiff_analysis/internal_evidence_weather_336_192.md`.
 
 Run a narrow Weather-192 Stage-1 scan:
 

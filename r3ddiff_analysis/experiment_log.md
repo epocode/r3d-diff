@@ -3308,3 +3308,25 @@ Decision:
 - Full R3D improves over no-retrieval by about 4.21% on CRPS and 8.06% on CRPS_SUM.
 - Do not launch Weather full-test now because CRPS remains above the MMPD Weather target near `0.199`.
 - Require a future validation-only candidate to beat `0.205` at a smaller frozen budget before reconsidering full-test expansion.
+
+## 2026-07-12: Probability comparison-unit audit added
+
+Goal:
+- Implement the predeclared `(dataset, pred_len, metric, baseline)` unit and 60% win-rate rule without mixing formal, paper-average, fixed-query, or diagnostic evidence.
+
+Changes:
+- Added a machine-readable 192-horizon R3D/baseline registry.
+- Added `tools/audit_r3ddiff_comparison_units.py` and generated JSON/Markdown audits.
+- Separated `formal_matched`, `paper_target_track`, and `protocol_mismatch` comparisons.
+- Registered missing matched D3U/SimDiff values explicitly as unavailable evidence.
+- Added per-result PatchTST MSE/MAE 1% non-regression checks.
+
+Current result:
+- Formal matched: 1/2 wins, 50.0%, does not pass 60%.
+- All observed evidence: 4/7 wins, 57.1%; this is diagnostic and not a formal rate.
+- The only formal units are ETTm1 versus locally reproduced full-test MMPD: R3D loses CRPS and narrowly wins CRPS_SUM.
+- Every currently registered R3D result passes its matched PatchTST subset MSE/MAE 1% non-regression check.
+
+Consequence:
+- ECL full-test is the nearest path to adding a defensible paper-level win.
+- Paper-average MMPD and RATD targets remain optimization/reference tracks, not formal matched units.
