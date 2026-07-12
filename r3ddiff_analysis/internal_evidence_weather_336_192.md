@@ -168,14 +168,15 @@ Current Weather internal-chain status:
 | Component | Status | Evidence |
 | --- | --- | --- |
 | PatchTST backbone | Done | residual memory and q512 base metrics |
-| Full R3D | Done for q512 pilot | q512, 100-sample fixed-query pilot done |
-| Residual diffusion without retrieval | Done for q512 pilot | q512, 100-sample fixed-query pilot done |
+| Full R3D | Done for fixed-query evidence | q512 and q2048, 100-sample evaluations done |
+| Residual diffusion without retrieval | Done for fixed-query evidence | q512 and q2048, 100-sample evaluations done |
 | Retrieval contribution | Supported after repair | helps CRPS and coverage; common-scale repair also beats no-retrieval CRPS_SUM |
 | q2048 fixed-query evidence | Done after repair and no-retrieval comparison | repaired Full R3D beats no-retrieval at q2048 |
 | Full-test evidence | Missing | prior full-test attempt timed out before complete test metrics |
 
 Recommendation:
 - Continue, not Restart.
-- Treat Weather as solved for fixed-query post-hoc common-scale calibration.
+- Treat Weather as solved for validation-selected fixed-query common-scale calibration: `sum_scale=0.5` was selected on q512 validation evidence and confirmed unchanged at q2048.
 - Cross-dataset interpretation is summarized in `r3ddiff_analysis/cross_dataset_common_scale_evidence.md`.
-- The next single highest-value task is to decide whether Traffic has enough cheap cached evidence to test the same boundary condition.
+- Do not expand Weather to full-test now. Repaired q2048 CRPS `0.210962` remains above the MMPD Weather target near `0.199`, so the expected external-baseline payoff is weaker than ECL.
+- Revisit Weather only after a validation-only model/sampling change beats `0.205` at a smaller frozen budget; do not tune against the q2048 test result.

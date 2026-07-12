@@ -3291,3 +3291,20 @@ Changes:
 Execution status:
 - Configuration and stopping rules are frozen.
 - No GPU evaluation was launched; every stage defaults to dry-run and requires explicit confirmation.
+
+## 2026-07-12: Weather-192 validation-only repair decision closed
+
+Goal:
+- Determine whether Weather still needs a new validation-only small-budget search before deciding on expansion.
+
+Authoritative evidence:
+- q512, 100 samples, 20 steps selected a lower common component using validation calibration.
+- The frozen `sum_scale=0.5`, `residual_scale=0.5` repair was then applied unchanged to q2048.
+- Repaired q2048 Full R3D: MSE `0.197057`, MAE `0.243054`, CRPS `0.210962`, CRPS_SUM `0.268209`.
+- q2048 no-retrieval: MSE `0.198460`, MAE `0.249421`, CRPS `0.220241`, CRPS_SUM `0.291723`.
+
+Decision:
+- The requested validation-only repair and larger fixed-query confirmation already exist; no duplicate tuning run is needed.
+- Full R3D improves over no-retrieval by about 4.21% on CRPS and 8.06% on CRPS_SUM.
+- Do not launch Weather full-test now because CRPS remains above the MMPD Weather target near `0.199`.
+- Require a future validation-only candidate to beat `0.205` at a smaller frozen budget before reconsidering full-test expansion.
