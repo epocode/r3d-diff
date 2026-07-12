@@ -3276,3 +3276,18 @@ Conclusion:
 - OOF naive/oracle retrieval audits remain negative and complete the reliability-risk side of the ablation.
 - R3D narrowly beats MMPD only on CRPS_SUM and loses on CRPS/MSE/MAE, so ETTm1 is mechanism evidence rather than a clean external-baseline win.
 - Updated stale documents that incorrectly reported the ETTm1 full-test cache as missing.
+
+## 2026-07-12: Traffic-192 power-2 staged protocol frozen
+
+Goal:
+- Turn the q32/s2/step2 Traffic diagnostic into a guarded sequence that can stop before expensive 862-channel sampling if the effect does not transfer.
+
+Changes:
+- Added `scripts/r3ddiff/eval_traffic_192_power2_staged.sh` with q64/s4, q128/s8, and q512/s100 stages.
+- Frozen all source parameters, including `common_head_scale=0.5`, `retrieval_bank_scale=1.5`, and residual calibration scale `0.25`.
+- Added durable part-cache settings and complete run manifests.
+- Added promotion thresholds and kept CRPS_SUM as an explicitly separate tradeoff branch.
+
+Execution status:
+- Configuration and stopping rules are frozen.
+- No GPU evaluation was launched; every stage defaults to dry-run and requires explicit confirmation.
