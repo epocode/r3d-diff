@@ -1,5 +1,23 @@
 # R3D-Diff Experiment Log
 
+## 2026-07-13 - ECL-336-192 Paired Evaluation Preflight
+
+Goal: determine the exact reusable cache coverage and remaining work before the confirmation-gated ECL q2048/full-test evaluation.
+
+Read-only findings:
+- Added `r3ddiff_analysis/ecl_336_192_paired_eval_preflight.md`.
+- ECL memory contains `2441` validation windows and `5069` test windows.
+- Existing q512 paired evidence already favors Full R3D over no-retrieval on MSE, MAE, CRPS, and CRPS_SUM, but remains fixed-query evidence.
+- Frozen Full R3D q2048 validation coverage is complete (`2048/2048` query parts); its merged validation cache is about 94.7 GB.
+- Frozen Full R3D q2048 test coverage is missing (`0/2048`).
+- No-retrieval has completed q512 evidence but no matched q2048 cache.
+- Three RTX 4090 GPUs were visible and CUDA was healthy at preflight time; the workspace filesystem had about 37 TB free.
+
+Effect:
+- No retraining is required.
+- The next long action is to resume the frozen Full R3D Stage A run without regenerating validation, complete its missing q2048 test cache, and score it with validation-only calibration.
+- Long sampling was not launched; explicit user confirmation remains required.
+
 ## 2026-07-11 - OOF Residual Audit Protocol Prepared
 
 Goal: prepare the minimum OOF/cross-fitting residual-bank audit without launching fold-backbone training or creating new residual memory.
