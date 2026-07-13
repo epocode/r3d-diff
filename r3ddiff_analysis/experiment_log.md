@@ -18,6 +18,12 @@ Effect:
 - The next long action is to resume the frozen Full R3D Stage A run without regenerating validation, complete its missing q2048 test cache, and score it with validation-only calibration.
 - Long sampling was not launched; explicit user confirmation remains required.
 
+Resume safety update:
+- Inspection found that the original calibration entry point would skip validation generation but first load the approximately 94.7 GB merged validation archive into memory, then assemble a similarly large test array before scoring.
+- Added `--generate_only_split` and `--parts_only` to `tools/calibrate_r3ddiff_all.py` / `tools/calibrate_r3ddiff_sampling.py`.
+- Added the confirmation-gated `scripts/r3ddiff/resume_ecl_192_q2048_test_parts.sh` entry point.
+- The new entry point verifies `2048/2048` validation parts, generates or resumes only missing test parts, never loads validation, and leaves scoring to the existing streaming scorer.
+
 ## 2026-07-11 - OOF Residual Audit Protocol Prepared
 
 Goal: prepare the minimum OOF/cross-fitting residual-bank audit without launching fold-backbone training or creating new residual memory.

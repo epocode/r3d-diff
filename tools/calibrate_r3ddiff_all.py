@@ -157,6 +157,17 @@ def main():
         default="",
         help="Optional directory for resumable per-batch sample parts before final split caches are assembled.",
     )
+    parser.add_argument(
+        "--generate_only_split",
+        choices=["val", "test"],
+        default="",
+        help="Generate or resume only one split and exit before calibration.",
+    )
+    parser.add_argument(
+        "--parts_only",
+        action="store_true",
+        help="With --generate_only_split, keep durable part files without assembling a large split array in memory.",
+    )
     parser.add_argument("--seed", type=int, default=2021)
     parser.add_argument("--device", default="cuda")
     args = parser.parse_args()
@@ -176,6 +187,21 @@ def main():
     retrieval_scales = parse_scales(args.retrieval_scales) if args.retrieval_scales else [0.0]
     modes = [item for item in args.calibration_modes.replace(",", " ").split() if item]
     metrics = [item for item in args.select_metrics.replace(",", " ").split() if item]
+
+    if args.parts_only and not args.generate_only_split:
+        parser.error("--parts_only requires --generate_only_split")
+    if args.generate_only_split:
+        result = generate_samples(
+            model,
+            saved,
+            residual_mean,
+            residual_std,
+            args.generate_only_split,
+            args,
+            device,
+        )
+        print(json.dumps(result), flush=True)
+        return
 
     val = load_sample_cache(args.output_dir, "val")
     if val is None:

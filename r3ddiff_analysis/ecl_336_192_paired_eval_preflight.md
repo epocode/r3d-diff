@@ -69,14 +69,16 @@ Approximate new sample volume is at least about 95 GB for the missing Full R3D q
 
 ## Confirmation-Gated Command
 
-The existing protected entry point is:
+The original frozen entry point loads the approximately 94.7 GB validation archive into memory before test generation. A safer resume-only entry point was therefore added:
 
 ```bash
-MODE=q2048 CONFIRM_LONG_EVAL=1 GPU=<selected_gpu> \
-  bash scripts/r3ddiff/eval_ecl_192_frozen.sh
+CONFIRM_LONG_EVAL=1 GPU=<selected_gpu> \
+  bash scripts/r3ddiff/resume_ecl_192_q2048_test_parts.sh
 ```
 
-This command must only be launched after explicit user confirmation. Before launch, verify that its resume logic recognizes the completed validation parts and does not regenerate them.
+This command generates/resumes only q2048 test part files. It neither loads nor regenerates validation and does not assemble a roughly 95 GB in-memory test array. After all test parts exist, `tools/score_cached_r3ddiff_samples.py` streams the validation and test parts for validation-only scale selection.
+
+This command must only be launched after explicit user confirmation.
 
 ## Current Decision
 

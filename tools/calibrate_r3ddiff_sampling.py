@@ -310,6 +310,20 @@ def generate_samples(model, saved, residual_mean, residual_std, split_name, args
                 if not defer_part_load:
                     append_sample_part(part, all_samples, all_target, all_mu, all_prior_y)
 
+    if defer_part_load and bool(getattr(args, "parts_only", False)):
+        print(
+            "completed {} sample part cache without assembling an in-memory split cache: {} parts".format(
+                split_name, part_idx
+            ),
+            flush=True,
+        )
+        return {
+            "parts_only": True,
+            "split": split_name,
+            "num_parts": int(part_idx),
+            "part_dir": part_dir,
+        }
+
     if defer_part_load:
         all_samples = []
         all_target = []
