@@ -53,6 +53,8 @@ def main():
     os.makedirs(args.output_dir, exist_ok=True)
     val = None if args.test_only else load_cache(args.cache_dir, "val", args.prefer_parts)
     test = load_cache(args.cache_dir, "test", args.prefer_parts)
+    val_metrics = None if val is None else evaluate_scaled(val, args.sum_scale, args.residual_scale, args.chunk_size)
+    test_metrics = evaluate_scaled(test, args.sum_scale, args.residual_scale, args.chunk_size)
     summary = {
         "checkpoint": "",
         "device": "cached",
@@ -78,9 +80,9 @@ def main():
         "test_only": bool(args.test_only),
         "prefer_parts": bool(args.prefer_parts),
     }
-    if val is not None:
-        summary.update(prefixed(evaluate_scaled(val, args.sum_scale, args.residual_scale, args.chunk_size), "val"))
-    summary.update(prefixed(evaluate_scaled(test, args.sum_scale, args.residual_scale, args.chunk_size), "test"))
+    if val_metrics is not None:
+        summary.update(prefixed(val_metrics, "val"))
+    summary.update(prefixed(test_metrics, "test"))
 
     json_path = os.path.join(args.output_dir, "calibration_metrics.json")
     txt_path = os.path.join(args.output_dir, "calibration_metrics.txt")

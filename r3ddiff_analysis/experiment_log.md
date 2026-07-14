@@ -3370,3 +3370,28 @@ Current readiness:
 - Traffic remains diagnostic until the staged power-2 confirmation runs.
 - Formal matched win rate remains 50%, below the required 60%.
 - The table is structurally ready but not yet a completed submission main table.
+
+## 2026-07-14: Cached calibration/scoring fast path validated
+
+Goal:
+- Remove the repeated full-metric work that made the frozen ECL q2048 56-combination calibration sweep take many hours without durable combination progress.
+
+Changes:
+- Reworked `tools/score_cached_r3ddiff_samples.py` so validation selection streams pending configurations together and computes only sample CRPS and D3U-style CRPS_SUM.
+- Vectorized all 19 quantiles and reused channel-sum quantiles across residual scales with the same sum scale.
+- Added cache-fingerprinted JSONL state, immediate flush/fsync, completed-combination resume, progress/elapsed/ETA output, and strict `--force_parts` streaming.
+- Restricted complete metrics to validation-selected test configurations and deduplicated identical CRPS/CRPS_SUM-selected test scales.
+- Removed the eager pre-scoring decompression pass over all part files and preserved the single-scale helper's lazy row-count compatibility.
+- Added a synthetic benchmark tool and five lightweight tests covering legacy metric agreement, merged cache, forced part cache, interruption recovery, different selectors, selection-only sweep fields, and test-score deduplication.
+
+Validation:
+- `/root/coding/Time-Series-Library/.venv/bin/python -m unittest -v tests.test_score_cached_r3ddiff_samples` -> 5/5 passed.
+- `/root/coding/Time-Series-Library/.venv/bin/python -m py_compile tools/score_cached_r3ddiff_samples.py tools/score_cached_r3ddiff_single_scale.py tools/benchmark_cached_r3ddiff_scoring.py` -> passed.
+- Small synthetic cache benchmark (96 x 60 x 24 x 16, nine grid combinations): legacy-style `2.989627s`, optimized `0.802394s`, `3.73x` speedup.
+- Complete old/new metrics agree within `2e-6` on identical samples and scale.
+
+Safety and execution status:
+- Did not change CRPS, CRPS_SUM, or the frozen calibration grid.
+- Did not modify, move, delete, or overwrite existing large analysis caches.
+- Did not terminate PID `276386` and did not launch GPU sampling, training, full-test, or a q2048 benchmark.
+- The new frozen-grid `--force_parts` command is documented in `r3ddiff_analysis/fast_scoring_validation.md` but was not executed.
