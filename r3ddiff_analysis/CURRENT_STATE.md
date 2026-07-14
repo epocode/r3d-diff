@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-14T08:25Z`
+Updated: `2026-07-14T11:05Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -8,8 +8,8 @@ Updated: `2026-07-14T08:25Z`
 
 - Canonical artifact workspace: `/root/coding/Time-Series-Library`
 - Main branch: `main`
-- Authoritative commit at this snapshot: `0ba6897` (`Speed up resumable cached calibration scoring`)
-- `main` is one commit ahead of `origin/main` at this snapshot.
+- Authoritative commit before this status update: `6d49598` (`Add durable R3D task handoff structure`)
+- `main` is two commits ahead of `origin/main` before this status update.
 - Linked Codex worktrees do not contain ignored memory/sample/checkpoint artifacts unless explicitly provisioned.
 
 ## Current Stage
@@ -22,12 +22,14 @@ This remains fixed-query evidence. It is not paper-level full-test evidence.
 
 ## Running Job Snapshot
 
-- Process at update time: PID `408449`
-- Command family: `tools/score_cached_r3ddiff_samples.py --force_parts`
+- Process at update time: PID `470085`
+- Process is detached with `nohup` and `setsid`: PPID `1`, no controlling TTY, stdin `/dev/null`.
+- Log: `r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_best_full/score_force_parts_20260714T110428Z.log`
+- Command family: `tools/score_cached_r3ddiff_samples.py --force_parts`; list-valued CLI arguments are passed as quoted strings, as required by the current argparse interface.
 - Frozen grid: 8 `sum_scale` values x 7 `residual_scale` values = 56 combinations
 - Validation coverage: `2048/2048` sample parts available
 - Test coverage: `2048/2048` sample parts available
-- Progress observed while writing this file: approximately `part_00335` of 2048 validation parts
+- Progress observed after detached restart: `part_00009` of 2048 validation parts; first log progress was `5/2048`, ETA approximately `3h31m`.
 - Expected state file: `r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_best_full/calibration_sweep_state.jsonl`
 - Expected final outputs:
   - `.../calibration_index.json`
@@ -39,7 +41,10 @@ Always verify the process and output files rather than trusting this PID snapsho
 ```bash
 .venv/bin/python tools/check_r3ddiff_workspace.py
 ps -eo pid,stat,etime,%cpu,%mem,rss,cmd | rg '[s]core_cached_r3ddiff_samples.py.*--force_parts'
+tail -f r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_best_full/score_force_parts_20260714T110428Z.log
 ```
+
+The previous PID `408449` exited before writing sweep state. Its cache boundary near `part_00622` was checked and was readable; no OOM, segfault, or kernel kill was found. The likely cause was loss of the owning Codex PTY. Because sweep rows are written only after the shared validation traversal completes, that partial validation work was not resumable.
 
 ## Completed Evidence
 
@@ -87,4 +92,3 @@ Primary report: `main_table_336_192.md`.
 - Regardless of Stage A outcome, do not launch the 5069-query paper-level full-test without separate user confirmation.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.
-

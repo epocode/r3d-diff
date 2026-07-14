@@ -1,5 +1,28 @@
 # R3D-Diff Experiment Log
 
+## 2026-07-14 - Detached Recovery of Frozen ECL q2048 Scoring
+
+Goal: recover the exact frozen q2048 scorer after its Codex-owned PTY disappeared, without changing samples, checkpoint, seeds, calibration grid, or metric definitions.
+
+Failure inspection:
+- Previous PID `408449` exited before creating `calibration_sweep_state.jsonl` or final metrics.
+- Validation and test caches remained complete at `2048/2048` continuous parts each.
+- Validation parts `00618` through `00627`, including the last observed boundary near `00622`, opened successfully with the expected shapes.
+- No OOM, segfault, or kernel-kill record was present.
+- The process had stdin/stdout/stderr connected to the old Codex PTY; PTY loss/SIGHUP is the most likely cause, although no retained traceback or exit code was available.
+- Since the optimized scorer writes the 56 sweep rows after the shared validation traversal, partial work before `part_00622` had no compatible state row to resume and the validation traversal restarted at part zero.
+
+Recovery:
+- User explicitly authorized recovery with `nohup` and an independent log.
+- Workspace artifact check passed in `/root/coding/Time-Series-Library`.
+- No duplicate scorer or pre-existing state/final output was present.
+- A first launch attempt exited immediately at argparse because the Markdown resume command did not quote list-valued arguments. It did not read or modify caches. Failure log: `score_force_parts_20260714T110325Z.log`.
+- The compatible invocation preserves the exact 8 x 7 frozen grid by passing `sum_scales`, `residual_scales`, and `select_metrics` as quoted strings.
+- Detached scorer PID: `470085`; PPID `1`; session/process group `470085`; no controlling TTY; stdin `/dev/null`.
+- Independent log: `r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_best_full/score_force_parts_20260714T110428Z.log`.
+- The log records the complete command and start time. First progress: `[0/56] validation rows=5 source=0.2% elapsed=0m31s ETA=3h31m00s`.
+- No large artifact was moved, deleted, compressed, overwritten, or committed. q2048 remains fixed-query evidence.
+
 ## 2026-07-14 - Durable Task Handoff and Worktree Artifact Guard
 
 Goal: reduce long-task context drift while making the missing-untracked-artifact behavior of Codex/Git worktrees explicit and machine-checkable.
