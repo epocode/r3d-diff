@@ -1,5 +1,39 @@
 # R3D-Diff Experiment Log
 
+## 2026-07-14 - Frozen ECL q2048 Full R3D Stage A Completed
+
+Goal: close the frozen ECL-336-192 q2048 Full R3D calibration/scoring stage without changing samples, checkpoint, seeds, grid, or metric definitions.
+
+Coverage and integrity:
+- Validation and test caches each contain 2048 continuous sample parts.
+- `calibration_sweep_state.jsonl` contains 56 unique completed rows, exactly matching the frozen 8 x 7 grid.
+- All rows share cache identity `a0d9617237fe6c5fa857639cd5ef388781b97ce6b063711f4cd085859c111d3b` and `num_rows=2048`.
+- `calibration_index.json` references both CRPS and CRPS_SUM selections.
+- Both selection metrics chose `sum_scale=3.0`, `residual_scale=0.25`, so complete test scoring was reused.
+
+Final q2048 fixed-query metrics:
+- MSE: `0.14849572695273353`.
+- MAE: `0.24184341177824006`.
+- sample CRPS: `0.18663142924445564`.
+- D3U-style CRPS_SUM: `0.12397946903211682`.
+- Frozen query-backbone MSE/MAE: `0.1547885331463529` / `0.24795292193304094`.
+- Sample-mean MSE improves approximately `4.07%`; MAE improves approximately `2.46%`; the 1% non-regression gate passes.
+- CRPS is below the MMPD Electricity paper-average target `0.191` by `0.004369`; Stage A passes.
+
+Interpretation:
+- This is fixed-query stability evidence, not paper-level full-test evidence.
+- `0.191` remains a paper-average target, not a protocol-matched local baseline.
+- Formal matched probability comparison units remain `1/2 = 50%`; this result does not manufacture a new matched baseline unit.
+- A retrieval contribution claim now requires the equal-budget matched q2048 No-Retrieval comparison.
+- The user authorized proceeding to that next stage on 2026-07-14; the 5069-query full test remains separately unapproved.
+
+Primary report: `r3ddiff_analysis/ecl_192_q2048_full_r3d_result.md`.
+
+Stage-close validation:
+- `.venv/bin/python -m unittest -v tests.test_score_cached_r3ddiff_samples tests.test_check_r3ddiff_workspace` passed (`8/8`).
+- `.venv/bin/python -m py_compile tools/score_cached_r3ddiff_samples.py tools/check_r3ddiff_workspace.py` passed.
+- `.venv/bin/python tools/check_r3ddiff_workspace.py --require-artifacts` confirmed the canonical primary workspace and all critical artifact roots.
+
 ## 2026-07-14 - Detached Recovery of Frozen ECL q2048 Scoring
 
 Goal: recover the exact frozen q2048 scorer after its Codex-owned PTY disappeared, without changing samples, checkpoint, seeds, calibration grid, or metric definitions.

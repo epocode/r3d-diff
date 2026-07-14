@@ -1,0 +1,45 @@
+checkpoint:
+device: cached
+max_queries: 2048
+num_samples: 100
+sample_steps: None
+center_samples: cached
+calibration_center: sample_mean
+calibration_mode: sum_decomp
+select_metric: crps_sum
+best_scale: None
+best_sum_scale: 3.0
+best_residual_scale: 0.25
+best_gen_scale: None
+best_retrieval_scale: 0.0
+prior_mode:
+top_k: 0
+shrink_alpha: 0.0
+prior_shrink_mode:
+prior_shrink_tau: 0.0
+softmax_temperature: 0.0
+retrieval_bank_scale: 0.0
+force_parts: True
+sweep_state_file: r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_best_full/calibration_sweep_state.jsonl
+state_version: 1
+cache_identity: a0d9617237fe6c5fa857639cd5ef388781b97ce6b063711f4cd085859c111d3b
+status: complete
+scale: None
+sum_scale: 3.0
+residual_scale: 0.25
+gen_scale: None
+retrieval_scale: 0.0
+num_rows: 2048
+val_crps_sample: 0.17035452849845772
+val_crps_sum_quantile_d3u: 0.10146833787612523
+test_base_mse: 0.1547885331463529
+test_base_mae: 0.24795292193304094
+test_sample_mean_mse: 0.14849572695273353
+test_sample_mean_mae: 0.24184341177824006
+test_sample_mean_rmse: 0.38535143304876074
+test_crps_sample: 0.18663142924445564
+test_crps_sum_sample: 22.341286451891065
+test_crps_quantile_d3u: 0.23259501404910063
+test_crps_sum_quantile_d3u: 0.12397946903211682
+test_picp90: 0.738683318299544
+test_sample_std_mean: 0.19849958383746114

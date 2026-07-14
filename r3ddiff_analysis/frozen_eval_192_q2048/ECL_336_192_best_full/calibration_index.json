@@ -1,0 +1,16 @@
+[
+  {
+    "mode": "sum_decomp",
+    "metric": "crps",
+    "path": "r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_best_full/sum_decomp_crps",
+    "test_crps": 0.18663142924445564,
+    "test_crps_sum": 0.12397946903211682
+  },
+  {
+    "mode": "sum_decomp",
+    "metric": "crps_sum",
+    "path": "r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_best_full/sum_decomp_crps_sum",
+    "test_crps": 0.18663142924445564,
+    "test_crps_sum": 0.12397946903211682
+  }
+]
