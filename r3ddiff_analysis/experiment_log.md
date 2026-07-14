@@ -1,5 +1,34 @@
 # R3D-Diff Experiment Log
 
+## 2026-07-14 - Durable Task Handoff and Worktree Artifact Guard
+
+Goal: reduce long-task context drift while making the missing-untracked-artifact behavior of Codex/Git worktrees explicit and machine-checkable.
+
+Context structure:
+- Replaced the stale, stage-heavy `AGENTS.md` with stable research, protocol, safety, worktree, and Git rules.
+- Added `r3ddiff_analysis/CURRENT_STATE.md` as the concise authoritative status entry point.
+- Added `r3ddiff_analysis/NEXT_TASK.md` with one measurable stage objective and definition of done.
+- Added `r3ddiff_analysis/WORKSPACE_POLICY.md` with a clean-task bootstrap prompt and primary-vs-linked-worktree execution policy.
+- The full append-only history remains in this file and is no longer a default new-task read.
+
+Worktree guard:
+- Added `tools/check_r3ddiff_workspace.py`.
+- It discovers the primary `main` worktree, reports branch/detached state, checks critical ignored artifact roots in both current and primary worktrees, and supports `--require-artifacts` exit status `2`.
+- Added `tests/test_check_r3ddiff_workspace.py` for worktree-list parsing and primary-worktree selection.
+
+Validation:
+- `.venv/bin/python -m unittest -v tests.test_check_r3ddiff_workspace` passed (`3/3`).
+- `.venv/bin/python -m py_compile tools/check_r3ddiff_workspace.py` passed.
+- Main-worktree `--require-artifacts` check passed with `r3ddiff_memory`, `checkpoints`, and the ECL q2048 part cache visible.
+- Running the same check from linked worktree `435c` correctly reported all three roots missing there, found them in `/root/coding/Time-Series-Library`, and exited `2`.
+- No large artifact was moved, copied, deleted, compressed, symlinked, or committed.
+- The active optimized ECL q2048 scorer was not interrupted by this documentation/tooling change.
+
+Effect:
+- New tasks can start from four small durable files instead of inheriting or reconstructing the full transcript.
+- Artifact-dependent work is directed to the canonical primary workspace before an expensive command is launched.
+- Current stage facts are separated from permanent instructions, eliminating the stale OOF-priority instruction that remained after the OOF audit completed.
+
 ## 2026-07-13 - ECL-336-192 Paired Evaluation Preflight
 
 Goal: determine the exact reusable cache coverage and remaining work before the confirmation-gated ECL q2048/full-test evaluation.
