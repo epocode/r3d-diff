@@ -33,9 +33,11 @@ if __name__ == '__main__':
     ##Model save path: checkpoints, pre-trained conditional network model save path: pretrain_checkpoints
     parser.add_argument('--checkpoints', type=str, default='./checkpoints/', help='location of model checkpoints')
     parser.add_argument('--pretrain_checkpoints', type=str, default='./pretrain_checkpoints/', help='location of condition model checkpoints')
+    parser.add_argument('--condition_checkpoint', type=str, default='',
+                        help='exact condition-model checkpoint path; overrides pretrain_checkpoints layout')
     parser.add_argument('--results_root', type=str, default='./results/', help='location of evaluation results')
     # CART related args
-    parser.add_argument('--diffusion_config_dir', type=str, default='./model9_NS_transformer/configs/toy_8gauss.yml',
+    parser.add_argument('--diffusion_config_dir', type=str, default='./models/configs/toy_8gauss.yml',
                         help='')
     
     # forecasting task
@@ -129,6 +131,13 @@ if __name__ == '__main__':
     parser.add_argument('--loss', type=str, default='mse', help='loss function')
     parser.add_argument('--lradj', type=str, default='type1', help='adjust learning rate')
     parser.add_argument('--use_amp', action='store_true', help='use automatic mixed precision training', default=False)
+    parser.add_argument('--skip_test_after_train', action='store_true',
+                        help='train and save the validation-selected checkpoint without full-test sampling')
+    parser.add_argument('--durable_eval_dir', type=str, default='',
+                        help='write resumable per-batch metric states and final metrics here')
+    parser.add_argument('--max_train_batches', type=int, default=0, help='0 uses the complete train loader')
+    parser.add_argument('--max_eval_batches', type=int, default=0, help='0 uses the complete validation loader')
+    parser.add_argument('--max_test_batches', type=int, default=0, help='0 uses the complete test loader')
 
     # GPU
     parser.add_argument('--use_gpu', type=bool, default=True, help='use gpu')
@@ -211,9 +220,10 @@ if __name__ == '__main__':
             print('>>>>>>>start training : {}>>>>>>>>>>>>>>>>>>>>>>>>>>'.format(setting))
             exp.train(setting)
 
-            print('>>>>>>>testing : {}<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<'.format(setting))
-            # exp.test_cond(setting)
-            exp.test(setting)
+            if not args.skip_test_after_train:
+                print('>>>>>>>testing : {}<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<'.format(setting))
+                # exp.test_cond(setting)
+                exp.test(setting)
 
             if args.do_predict:
                 print('>>>>>>>predicting : {}<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<'.format(setting))

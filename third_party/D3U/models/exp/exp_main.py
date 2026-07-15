@@ -16,6 +16,7 @@ from models.samplers.dpm_sampler import DPMSolverSampler
 import os
 import time
 from utils.metrics import  calc_quantile_CRPS_sum
+from utils.durable_metrics import DurableMetricCache, batch_metric_state, sha256_file
 from multiprocessing import Pool
 import CRPS.CRPS as pscore
 from layers.Decompose import moving_avg
@@ -91,11 +92,7 @@ class Exp_Main(Exp_Basic):
         model = diffuMTS.Model(self.args).float()
 
         cond_pred_model = self.cond_model_dict[self.args.model].Model(self.args).float()
-        condition_path=os.path.join(self.args.pretrain_checkpoints, self.args.model)
-        if self.args.decomposition:
-           best_condition_model_path = condition_path +'/' +str('decomposition') +'/' + self.args.data_name+'/' +str(self.args.pred_len)+ '/'+ 'checkpoint.pth'  # 指定模型检查点的路径
-        else:
-           best_condition_model_path = condition_path+'/' +str('all') +'/' + self.args.data_name+'/' +str(self.args.pred_len)+ '/'+ 'checkpoint.pth'  # 指定模型检查点的路径
+        best_condition_model_path = self._condition_checkpoint_path()
         print(best_condition_model_path)
 
         if self.args.from_scrach==False:
@@ -114,6 +111,14 @@ class Exp_Main(Exp_Basic):
             cond_pred_model = nn.DataParallel(cond_pred_model, device_ids=self.args.device_ids)
 
         return model, cond_pred_model
+
+    def _condition_checkpoint_path(self):
+        if self.args.condition_checkpoint:
+            return self.args.condition_checkpoint
+        condition_path = os.path.join(self.args.pretrain_checkpoints, self.args.model)
+        mode = 'decomposition' if self.args.decomposition else 'all'
+        return os.path.join(condition_path, mode, self.args.data_name,
+                            str(self.args.pred_len), 'checkpoint.pth')
 
     def _get_data(self, flag):
         data_set, data_loader = data_provider(self.args, flag)
@@ -136,6 +141,8 @@ class Exp_Main(Exp_Basic):
         self.cond_pred_model.eval()
         with torch.no_grad():
             for i, (batch_x, batch_y, batch_x_mark, batch_y_mark) in enumerate(vali_loader):
+                if self.args.max_eval_batches and i >= self.args.max_eval_batches:
+                    break
                 batch_x = batch_x.float().to(self.device)
                 batch_y = batch_y.float().to(self.device)
 
@@ -202,8 +209,6 @@ class Exp_Main(Exp_Basic):
     def train(self, setting):
         train_data, train_loader = self._get_data(flag='train')
         vali_data, vali_loader = self._get_data(flag='val')
-        test_data, test_loader = self._get_data(flag='test')
-
         path = os.path.join(self.args.checkpoints, setting)
         condition_path=os.path.join(self.args.pretrain_checkpoints, self.args.data)
 
@@ -239,8 +244,13 @@ class Exp_Main(Exp_Basic):
             iter_count = 0
             train_loss = []
             self.model.train()
-            self.cond_pred_model.train()
+            condition_model_trainable = any(
+                param.requires_grad for param in self.cond_pred_model.parameters()
+            )
+            self.cond_pred_model.train(condition_model_trainable)
             for i, (batch_x, batch_y, batch_x_mark, batch_y_mark) in enumerate(train_loader):
+                if self.args.max_train_batches and i >= self.args.max_train_batches:
+                    break
                 iter_count += 1
                 model_optim.zero_grad()
                 batch_x = batch_x.float().to(self.device)
@@ -327,12 +337,9 @@ class Exp_Main(Exp_Basic):
             print("Epoch: {} cost time: {}".format(epoch + 1, time.time() - epoch_time))
             train_loss = np.average(train_loss)
             vali_loss= self.vali(vali_data, vali_loader, criterion)
-            test_loss= self.vali(test_data, test_loader, criterion)
-
-
             print(
-                "Epoch: {0}, Steps: {1} | Train Loss: {2:.7f}  Vali Loss: {3:.7f} Test Loss: {4:.7f}".format(
-                    epoch + 1, train_steps, train_loss, vali_loss, test_loss))
+                "Epoch: {0}, Steps: {1} | Train Loss: {2:.7f}  Vali Loss: {3:.7f}".format(
+                    epoch + 1, train_steps, train_loss, vali_loss))
 
             early_stopping( vali_loss, self.model, path)
 
@@ -447,17 +454,38 @@ class Exp_Main(Exp_Basic):
         if test:
             print('loading model')
             self.model.load_state_dict(
-                torch.load(os.path.join('checkpoints/' + setting, 'checkpoint.pth'), map_location=self.device))
-            condition_path=os.path.join(self.args.pretrain_checkpoints, self.args.model)
-            if self.args.decomposition:
-               best_condition_model_path = condition_path +'/' +str('decomposition') +'/' + self.args.data_name+'/' +str(self.args.pred_len)+ '/'+ 'checkpoint.pth'  # 指定模型检查点的路径
-            else:
-                best_condition_model_path = condition_path+'/' +str('all') +'/' + self.args.data_name+'/' +str(self.args.pred_len)+ '/'+ 'checkpoint.pth'  # 指定模型检查点的路径
+                torch.load(os.path.join(self.args.checkpoints, setting, 'checkpoint.pth'), map_location=self.device))
+            best_condition_model_path = self._condition_checkpoint_path()
        
             print(best_condition_model_path)
             
             self.cond_pred_model.load_state_dict(torch.load(best_condition_model_path, map_location=self.device))
             self.cond_pred_model = self.cond_pred_model.to(self.device)
+        expected_test_parts = len(test_loader)
+        if self.args.max_test_batches:
+            expected_test_parts = min(expected_test_parts, self.args.max_test_batches)
+        durable_cache = None
+        if self.args.durable_eval_dir:
+            diffusion_checkpoint = os.path.join(self.args.checkpoints, setting, 'checkpoint.pth')
+            condition_checkpoint = self._condition_checkpoint_path()
+            durable_cache = DurableMetricCache(self.args.durable_eval_dir, {
+                'setting': setting,
+                'dataset': self.args.data_name,
+                'seq_len': int(self.args.seq_len),
+                'pred_len': int(self.args.pred_len),
+                'seed': int(self.args.seed),
+                'expected_parts': expected_test_parts,
+                'test_rows': min(len(test_data), expected_test_parts * int(self.args.test_batch_size)),
+                'test_batch_size': int(self.args.test_batch_size),
+                'num_samples': int(self.model.diffusion_config.testing.n_z_samples),
+                'sampling_steps': int(self.args.DPMsolver_step),
+                'sampler': self.args.type_sampler,
+                'diffusion_checkpoint_sha256': sha256_file(diffusion_checkpoint),
+                'condition_checkpoint_sha256': sha256_file(condition_checkpoint),
+            })
+            print('durable metric cache: {}/{} parts complete'.format(
+                durable_cache.completed_parts(), expected_test_parts), flush=True)
+
         preds = []
         trues = []
         folder_path = os.path.join(self.args.results_root, 'long_term_forecast_' + setting)
@@ -476,6 +504,21 @@ class Exp_Main(Exp_Basic):
         sum_crps_sum =0.0 
         with torch.no_grad():
             for i, (batch_x, batch_y, batch_x_mark, batch_y_mark) in enumerate(test_loader):
+
+                if i >= expected_test_parts:
+                    break
+
+                if durable_cache is not None and durable_cache.has_part(i):
+                    if i % 25 == 0:
+                        print('Skipping completed durable part: {}/{}'.format(i + 1, expected_test_parts), flush=True)
+                    continue
+
+                if durable_cache is not None:
+                    part_seed = int(self.args.seed) + i
+                    np.random.seed(part_seed)
+                    torch.manual_seed(part_seed)
+                    if torch.cuda.is_available():
+                        torch.cuda.manual_seed_all(part_seed)
 
                 batch_x = batch_x.float().to(self.device)
                 batch_y = batch_y.float().to(self.device)
@@ -562,6 +605,13 @@ class Exp_Main(Exp_Basic):
                 pred = outputs  # outputs.detach().cpu().numpy()  # .squeeze()
                 true = batch_y  # batch_y.detach().cpu().numpy()  # .squeeze()
 
+                if durable_cache is not None:
+                    durable_cache.write_part(i, batch_metric_state(pred, true))
+                    print('Saved durable metric part: {}/{}'.format(i + 1, expected_test_parts), flush=True)
+                    del outputs, outputs_bias, pred, true
+                    gc.collect()
+                    continue
+
                 batch_crps = self.calculate_batch_crps(pred, true)
                 sum_crps += batch_crps
 
@@ -584,6 +634,10 @@ class Exp_Main(Exp_Basic):
                         i, len(test_loader), (time.time() - minibatch_sample_start) / 60))
                     minibatch_sample_start = time.time()
 
+        if durable_cache is not None:
+            metrics = durable_cache.finalize()
+            print('Durable full-test metrics: {}'.format(metrics), flush=True)
+            return metrics
 
         print('total_samples',total_samples)
         avg_crps = sum_crps / total_samples

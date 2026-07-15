@@ -1,4 +1,3 @@
-import os
 import torch
 from models.condition_models import ns_Transformer, PatchTST_TS, SVQ, iTransformer
 # from models.diffusion_models import diffuMTS
@@ -22,8 +21,6 @@ class Exp_Basic(object):
 
     def _acquire_device(self):
         if self.args.use_gpu:
-            os.environ["CUDA_VISIBLE_DEVICES"] = str(
-                self.args.gpu) if not self.args.use_multi_gpu else self.args.devices
             device = torch.device('cuda:{}'.format(self.args.gpu))
             print('Use GPU: cuda:{}'.format(self.args.gpu))
         else:

@@ -38,7 +38,7 @@ if __name__ == '__main__':
     parser.add_argument('--pos_embed', action='store_true', help="use position embedding")
 
     # model define
-    parser.add_argument('--patch_len', type=int, default=16, help='patch length')
+    parser.add_argument('--patch_size', '--patch_len', dest='patch_size', type=int, default=16, help='patch length')
     parser.add_argument('--stride', type=int, default=8, help='stride')
     parser.add_argument('--padding_patch', type=str, default='end', help='None: None; end: padding on the end')
     parser.add_argument('--enc_in', type=int, default=7, help='encoder input size')
@@ -105,6 +105,10 @@ if __name__ == '__main__':
     parser.add_argument('--loss', type=str, default='MSE', help='loss function')
     parser.add_argument('--lradj', type=str, default='type1', help='adjust learning rate')
     parser.add_argument('--use_amp', action='store_true', help='use automatic mixed precision training', default=False)
+    parser.add_argument('--skip_test_after_train', action='store_true',
+                        help='train and save the validation-selected checkpoint without reading the test split')
+    parser.add_argument('--max_train_batches', type=int, default=0, help='0 uses the complete train loader')
+    parser.add_argument('--max_eval_batches', type=int, default=0, help='0 uses the complete validation loader')
 
     # GPU
     parser.add_argument('--use_gpu', type=bool, default=True, help='use gpu')
@@ -163,8 +167,9 @@ if __name__ == '__main__':
             print('>>>>>>>start training : {}>>>>>>>>>>>>>>>>>>>>>>>>>>'.format(setting))
             exp.train(setting)
 
-            print('>>>>>>>testing : {}<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<'.format(setting))
-            exp.test(setting, test=1)
+            if not args.skip_test_after_train:
+                print('>>>>>>>testing : {}<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<'.format(setting))
+                exp.test(setting, test=1)
             torch.cuda.empty_cache()
     else:
         ii = 0

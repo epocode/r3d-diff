@@ -16,9 +16,9 @@ class Model(nn.Module):
         self.enc_in = configs.enc_in
         context_window = configs.seq_len
         target_window = configs.pred_len
-        n_layers = configs.e_layers_c
-        n_heads = configs.n_heads_c
-        d_model = configs.d_model_c
+        n_layers = getattr(configs, 'e_layers_c', None) or configs.e_layers
+        n_heads = getattr(configs, 'n_heads_c', None) or configs.n_heads
+        d_model = getattr(configs, 'd_model_c', None) or configs.d_model
         d_ff = configs.d_ff
         dropout = configs.dropout
         fc_dropout = configs.fc_dropout
@@ -55,7 +55,7 @@ class Model(nn.Module):
         # Series decomposition
         self.decomposition = configs.decomposition
         self.decomp = series_decomp(kernel_size=configs.kernel_size) if self.decomposition else None
-        self.seasonal = FourierLayer(d_model=configs.d_model_c, factor=configs.fourier_factor) if self.decomposition else None
+        self.seasonal = FourierLayer(d_model=d_model, factor=configs.fourier_factor) if self.decomposition else None
 
 
     def forward(self, x, batch_x_mark, dec_inp, batch_y_mark, vq_details=True):
