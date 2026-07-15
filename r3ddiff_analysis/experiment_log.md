@@ -1,5 +1,31 @@
 # R3D-Diff Experiment Log
 
+## 2026-07-15 - Matched ECL q2048 No-Retrieval Launch
+
+Goal: launch the user-authorized, fixed-query matched No-Retrieval comparison with the existing checkpoint and equal validation-only calibration budget.
+
+Protocol audit:
+- Canonical primary-worktree artifact check passed.
+- After a prior NVML failure required stopping, the resumed gate passed with three visible RTX 4090 GPUs and `torch.cuda.is_available() == True`.
+- Frozen checkpoint SHA256: `72c8e606d3c3ac1a832d3d333867991524500cf18ef2cb0d65b6f566e5ebb714`.
+- No training is enabled or launched.
+- Full q2048 and No-Retrieval use the same `choose_indices` function, memory, `max_queries=2048`, and pair seeds 2022/2023.
+- Every Full q2048 cached target and backbone mean was compared with the corresponding selected memory row: exact equality passed for all 2048 validation and 2048 test parts.
+- Validation target/mu hashes: `03f069d7d41b1ecacd3e7cd216b3a4971a38b01491078b19fb8347eafbf3c8d4` / `e40b09cf4ae2a3373812079ac8069f53a993ba17c6ba341854acff27df95eac9`.
+- Test target/mu hashes: `a736675873b56faa13d9513cbc560f110892b0e3b40850229e2450d70dfa273a` / `ab8a9cf5be7265f4eed2e5781f3a520e298e9aedd239a478292e56a4e0c454dc`.
+
+Implementation and launch:
+- Added and committed `scripts/r3ddiff/eval_ecl_192_q2048_no_retrieval.sh` plus `ecl_192_q2048_no_retrieval_protocol.md` at commit `36f4145`.
+- Bash syntax, dry-run, artifact guards, checkpoint/memory presence, empty output coverage, and NPZ header-only validation were checked before launch.
+- Frozen generation: 2048 queries per split, 100 samples, 20 steps, zero prior, sample chunks of 10, query parts of 1, seed 2021.
+- Equal calibration grid: 8 sum scales x 7 residual scales; CRPS and CRPS_SUM selected on validation only.
+- Detached wrapper PID `9165`, launch command `CONFIRM_LONG_EVAL=1 GPU=1 PYTHON=.venv/bin/python bash scripts/r3ddiff/eval_ecl_192_q2048_no_retrieval.sh`.
+- Independent log: `r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_no_retrieval/eval_no_retrieval_20260715T034532Z.log`.
+- Wrapper is reparented to PID 1 with no controlling terminal and stdin `/dev/null`.
+- First durable observation: validation pair cache written; the job subsequently reached `50/2048` complete validation parts while this launch record was prepared; test `0/2048`.
+- No giant merged sample array is assembled. No existing large artifact was moved, deleted, compressed, overwritten, symlinked, or committed.
+- Evidence remains fixed-query; the 5069-query full test is not authorized.
+
 ## 2026-07-14 - Frozen ECL q2048 Full R3D Stage A Completed
 
 Goal: close the frozen ECL-336-192 q2048 Full R3D calibration/scoring stage without changing samples, checkpoint, seeds, grid, or metric definitions.

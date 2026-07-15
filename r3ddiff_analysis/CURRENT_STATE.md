@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-14T15:38Z`
+Updated: `2026-07-15T03:52Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -8,17 +8,36 @@ Updated: `2026-07-14T15:38Z`
 
 - Canonical artifact workspace: `/root/coding/Time-Series-Library`
 - Main branch: `main`
-- Authoritative commit before this stage-close update: `a4db950` (`Record detached ECL scoring recovery`)
-- `main` is three commits ahead of `origin/main` before this stage-close update.
+- Authoritative execution commit: `36f4145` (`Add matched ECL q2048 no-retrieval protocol`)
+- `main` is five commits ahead of `origin/main` before this running-state update.
 - Linked Codex worktrees do not contain ignored memory/sample/checkpoint artifacts unless explicitly provisioned.
 
 ## Current Stage
 
-Stage A ECL/Electricity `seq_len=336`, `pred_len=192`, q2048 frozen Full R3D scoring is complete.
+Matched ECL/Electricity `seq_len=336`, `pred_len=192`, q2048 No-Retrieval sampling and scoring is running.
 
-Sampling, validation-only calibration selection, and selected-configuration test scoring are complete. Both selection metrics chose `sum_scale=3.0`, `residual_scale=0.25`.
+The existing frozen No-Retrieval checkpoint is being evaluated without retraining. The job generates 2048 validation and 2048 test queries with 100 samples into durable per-query parts, then applies the same validation-only 56-combination calibration budget as Full R3D.
 
 This remains fixed-query evidence. It is not paper-level full-test evidence.
+
+## Running Job Snapshot
+
+- Detached wrapper PID: `9165`; PPID `1`; session/process group `9165`; no controlling TTY; stdin `/dev/null`.
+- Current sampling child at snapshot: PID `9176`.
+- GPU: physical GPU `1` (RTX 4090); CUDA and NVML passed before launch.
+- Command: `CONFIRM_LONG_EVAL=1 GPU=1 PYTHON=.venv/bin/python bash scripts/r3ddiff/eval_ecl_192_q2048_no_retrieval.sh`.
+- Log: `r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_no_retrieval/eval_no_retrieval_20260715T034532Z.log`.
+- Output: `r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_no_retrieval/`.
+- Progress at snapshot: validation pair cache complete; `50/2048` complete validation sample parts plus durable chunks for the next part; test `0/2048`.
+- Implementation cache budget: one query per completed part, 10 MC samples per resumable chunk, 100 samples per query.
+- After both splits complete, the same wrapper launches the streaming 8 x 7 validation-only calibration scorer.
+
+Verify rather than trusting the PID snapshot:
+
+```bash
+ps -p 9165 -o pid,ppid,sid,stat,etime,cmd
+tail -f r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_no_retrieval/eval_no_retrieval_20260715T034532Z.log
+```
 
 ## Completed Job Snapshot
 
