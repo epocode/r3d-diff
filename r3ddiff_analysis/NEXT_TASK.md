@@ -1,8 +1,8 @@
-# Next Task: Matched D3U Weather-336-192 Reproduction
+# Next Task: Monitor and Close Matched D3U Weather-336-192 Recovery
 
 ## Objective
 
-Recover the blocked Weather `seq_len=336`, `pred_len=192` run only after physical GPU 2 is healthy again or the user explicitly selects a different GPU/restart policy.
+Monitor the authorized Weather `seq_len=336`, `pred_len=192` recovery on the healthy backup GPU through validation-selected training and durable full-test evaluation, then independently verify and register the result.
 
 ## Authorization
 
@@ -20,17 +20,18 @@ On 2026-07-15 the user authorized the recommended sequence: first ETTm1, then co
 - validation-only checkpoint selection
 - metrics: sample-mean MSE/MAE, sample CRPS, D3U quantile CRPS, D3U-style CRPS_SUM, PICP90, sample standard deviation
 - official D3U `96/192` numbers remain a separate protocol track
+- resource-only adaptation: micro-batch 64 with gradient accumulation 2, preserving effective train batch 128
 
 ## Running Inputs
 
-- runner commit: `7633f48`
-- PID: `37509`
-- command: `CONFIRM_LONG_D3U=1 GPU=2 bash scripts/r3ddiff/run_d3u_weather_336_192.sh`
-- log: `r3ddiff_analysis/d3u_matched_336_192/Weather/run_20260715T073909Z.log`
-- output: `r3ddiff_analysis/d3u_matched_336_192/Weather/`
+- runner commit: `88b7b81`
+- PID/session: `46259`; launch child PID: `46266`
+- command: `CONFIRM_LONG_D3U=1 GPU=1 OUTPUT_ROOT=.../Weather_attempt2 TRAIN_BATCH_SIZE_OVERRIDE=64 GRADIENT_ACCUMULATION_STEPS=2 CONDITION_CHECKPOINT_OVERRIDE=.../Weather/.../checkpoint.pth bash scripts/r3ddiff/run_d3u_weather_336_192.sh`
+- log: `r3ddiff_analysis/d3u_matched_336_192/Weather_attempt2/run_20260715T081440Z.log`
+- output: `r3ddiff_analysis/d3u_matched_336_192/Weather_attempt2/`
 - expected test rows: `10348`
 
-## Blocking Fact
+## Recovery Boundary
 
 - Physical GPU 2 disappeared from CUDA/NVML during diffusion epoch 11 validation.
 - `nvidia-smi` reports `Unknown Error` for its device handle.
@@ -38,16 +39,18 @@ On 2026-07-15 the user authorized the recommended sequence: first ETTm1, then co
 - The failed validation read a corrupted timestep index `1024023209` where the valid range is 0--99.
 - No formal Weather test part exists, so no test result was observed.
 - Existing condition/diffusion checkpoints are preserved and were not overwritten.
+- The user explicitly authorized moving the task to another healthy GPU.
+- Before launch, `cuda:1` had about 11.69 GiB free and passed a 7 GiB real allocation/touch and finite 4096x4096 matrix multiplication.
+- The normally completed condition checkpoint is reused by immutable path/hash; diffusion training starts fresh under `Weather_attempt2`.
 
 ## Required Work
 
-1. Recheck `nvidia-smi`, PyTorch CUDA device count, and the existing ECL GPU 1 job before any restart.
-2. Obtain user direction before selecting another GPU or restarting after the CUDA failure.
-3. Do not use the epoch-10 diffusion checkpoint as a completed formal run without an explicit recovery decision.
-4. If restarting from scratch, use a new output root unless the user explicitly authorizes overwriting the incomplete Weather artifacts.
-5. If implementing training resume, document that the official checkpoint lacks optimizer/epoch state and treat any optimizer reset as a protocol change.
-6. After a clean validation-selected training completion, run the frozen durable full-test and verify coverage independently.
-7. Register only complete full-test values and update state, handoff, experiment log, and Git.
+1. Monitor PID `46259`, its child, the recovery log, and `cuda:1`; do not use global NVML success as the only health signal because failed physical GPU 2 still breaks global NVML initialization.
+2. Do not use the first attempt's epoch-10 diffusion checkpoint as a completed formal run.
+3. Confirm clean validation-selected diffusion training completion before accepting full-test evaluation.
+4. Verify all expected durable parts, exactly `10348` rows, and 100 samples per row independently.
+5. Recompute metrics from durable parts and verify manifest checkpoint fingerprints.
+6. Register only complete full-test values and update state, handoff, experiment log, and Git.
 
 ## Stop Conditions
 

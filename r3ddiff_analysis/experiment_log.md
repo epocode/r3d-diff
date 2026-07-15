@@ -3627,3 +3627,26 @@ Safety response:
 
 Required decision:
 - Wait for physical GPU 2 recovery, explicitly choose another GPU, or choose a fresh-output restart policy. No automatic recovery is authorized after this CUDA failure.
+
+## 2026-07-15: D3U Weather recovery launched on health-checked backup GPU
+
+Authorization and device check:
+- The user explicitly directed the task to another functioning GPU and required a pre-launch device-state check.
+- PyTorch saw two usable RTX 4090 devices; `cuda:0` had about 8.15 GiB free and `cuda:1` about 11.69 GiB free.
+- Selected `cuda:1`; it passed a 7 GiB allocation/touch and a finite 4096x4096 matrix multiplication. Post-test free memory was about 11.60 GiB.
+- Global NVML initialization still warns because failed physical GPU 2 remains unavailable; direct PyTorch compute on `cuda:1` passed.
+
+Memory-safe protocol adaptation:
+- The original Weather batch 128 previously peaked above the free memory on the backup devices.
+- Added gradient accumulation support and used micro-batch 64 with accumulation 2, preserving effective train batch 128.
+- A complete smoke on `cuda:1` passed diffusion training, validation, and one 100-sample, 20-step test query before formal launch.
+- Reused only the normally completed validation-selected condition checkpoint; diffusion starts from scratch.
+- The failed attempt and its checkpoints remain preserved under the original Weather output root.
+
+Formal recovery launch:
+- Code commit: `88b7b81`.
+- PID/session: `46259`; launch child PID: `46266`.
+- Log: `r3ddiff_analysis/d3u_matched_336_192/Weather_attempt2/run_20260715T081440Z.log`.
+- Fresh output: `r3ddiff_analysis/d3u_matched_336_192/Weather_attempt2/`.
+- Snapshot: epoch 2 completed; validation improved from `0.100794` to `0.072184`; no OOM, CUDA, shape, cache, or manifest error.
+- The stale failed wrapper PID `37509` was terminated after the replacement run was confirmed healthy; no artifact was deleted or overwritten.

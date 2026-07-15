@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-15T07:55Z`
+Updated: `2026-07-15T08:15Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -8,24 +8,34 @@ Updated: `2026-07-15T07:55Z`
 
 - Canonical artifact workspace: `/root/coding/Time-Series-Library`
 - Main branch: `main`
-- Authoritative D3U execution commits: `dc52d6f` (durable evaluation) and `7633f48` (generic matched runner).
-- `main` is ten commits ahead of `origin/main` before this running-state update.
+- Authoritative D3U execution commits: `dc52d6f` (durable evaluation), `7633f48` (generic matched runner), and `88b7b81` (memory-safe recovery mode).
+- `main` is thirteen commits ahead of `origin/main` before this running-state update.
 - Linked Codex worktrees do not contain ignored memory/sample/checkpoint artifacts unless explicitly provisioned.
 
 ## Current Stage
 
-Matched local D3U Weather `336/192` is blocked by a physical GPU 2 CUDA/NVML failure after its complete pipeline smoke passed.
+Matched local D3U Weather `336/192` recovery is running on the user-selected healthy backup GPU (`cuda:1`). The failed physical GPU 2 attempt remains preserved and is not used as a completed run.
 
-The Weather condition model completed normally. Diffusion training reached epoch 11, but validation crashed after physical GPU 2 disappeared from CUDA/NVML. No CPU fallback, alternate-GPU restart, checkpoint overwrite, or test evaluation was attempted. User direction or an external device-state change is required before resuming.
+Before launch, both PyTorch-visible RTX 4090 devices were queried. `cuda:1` had about 11.69 GiB free and passed a 7 GiB allocation/touch plus a finite 4096x4096 matrix multiplication. Because the original Weather batch 128 previously peaked above the available memory, the recovery uses micro-batch 64 with gradient accumulation 2, preserving effective training batch 128. It reuses only the normally completed, validation-selected condition checkpoint and trains diffusion from scratch in a fresh output root.
 
 The selected D3U sequence is ETTm1, Weather, ECL, Traffic. Each result uses the frozen `336/192`, 100-sample, 20-step comparison protocol. The official D3U paper track uses `seq_len=96`; it remains separately labeled.
 
 ## Running Job Snapshots
 
-### D3U Weather-336-192 CUDA failure
+### D3U Weather-336-192 recovery on backup GPU
 
-- Detached wrapper PID: `37509`; PPID `1`; session/process group `37509`; stdin `/dev/null`.
-- Failed child: PID `38164`, now defunct under wrapper PID `37509`.
+- Detached wrapper PID: `46259`; child PID at launch: `46266`; session/process group `46259`; stdin `/dev/null`.
+- GPU: PyTorch `cuda:1`, RTX 4090; pre-launch free memory about `11.69 GiB`; health test passed.
+- Command: `CONFIRM_LONG_D3U=1 GPU=1 OUTPUT_ROOT=.../Weather_attempt2 TRAIN_BATCH_SIZE_OVERRIDE=64 GRADIENT_ACCUMULATION_STEPS=2 CONDITION_CHECKPOINT_OVERRIDE=.../Weather/.../checkpoint.pth bash scripts/r3ddiff/run_d3u_weather_336_192.sh`.
+- Log: `r3ddiff_analysis/d3u_matched_336_192/Weather_attempt2/run_20260715T081440Z.log`.
+- Output: `r3ddiff_analysis/d3u_matched_336_192/Weather_attempt2/`.
+- Snapshot: epoch 2 completed; validation loss improved from `0.100794` to `0.072184`; no OOM or CUDA error.
+- Resource adaptation: train/validation micro-batch `64`, gradient accumulation `2`, effective train batch `128`; frozen model, seed, data split, optimizer schedule, 100 samples, and 20-step sampler are unchanged.
+- Reused condition checkpoint hash: `10e564b91832bab38cf35d6670ecf3d7970b83edb14c86c03d71bce2702126a9`.
+
+### Preserved D3U Weather-336-192 CUDA failure
+
+- Failed wrapper PID `37509` was terminated after recovery launch; failed child PID `38164` remains a defunct process reparented to PID 1.
 - GPU: physical GPU `2` initially passed CUDA allocation, then disappeared; `nvidia-smi` reports device handle `Unknown Error`, and PyTorch device count dropped from 3 to 2.
 - Command: `CONFIRM_LONG_D3U=1 GPU=2 bash scripts/r3ddiff/run_d3u_weather_336_192.sh`.
 - Log: `r3ddiff_analysis/d3u_matched_336_192/Weather/run_20260715T073909Z.log`.
@@ -48,8 +58,8 @@ The selected D3U sequence is ETTm1, Weather, ECL, Traffic. Each result uses the 
 Verify rather than trusting the PID snapshot:
 
 ```bash
-ps -p 37509,9165 -o pid,ppid,sid,stat,etime,cmd
-tail -f r3ddiff_analysis/d3u_matched_336_192/Weather/run_20260715T073909Z.log
+ps -p 46259,46266,9165 -o pid,ppid,sid,stat,etime,cmd
+tail -f r3ddiff_analysis/d3u_matched_336_192/Weather_attempt2/run_20260715T081440Z.log
 ```
 
 ## Completed Job Snapshot
@@ -139,7 +149,7 @@ Primary report: `main_table_336_192.md`.
 ## Decision Gate
 
 - Frozen q2048 Full R3D CRPS is `0.186631 < 0.191`; Stage A is a stability pass.
-- Matched D3U ETTm1 completed without leakage, CUDA, coverage, or manifest failure; Weather formal execution is paused at the CUDA stop condition.
+- Matched D3U ETTm1 completed without leakage, CUDA, coverage, or manifest failure; Weather recovery is running on the health-checked backup GPU.
 - The previously authorized matched ECL q2048 No-Retrieval job continues independently on GPU 1 and must still be closed with equal-budget scoring.
 - Regardless of Stage A outcome, do not launch the 5069-query paper-level full-test without separate user confirmation.
 
