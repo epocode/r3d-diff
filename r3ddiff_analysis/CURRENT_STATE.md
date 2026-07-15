@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-15T07:39Z`
+Updated: `2026-07-15T07:55Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -14,22 +14,27 @@ Updated: `2026-07-15T07:39Z`
 
 ## Current Stage
 
-Matched local D3U Weather `336/192` is running after its complete pipeline smoke passed on physical GPU 2.
+Matched local D3U Weather `336/192` is blocked by a physical GPU 2 CUDA/NVML failure after its complete pipeline smoke passed.
+
+The Weather condition model completed normally. Diffusion training reached epoch 11, but validation crashed after physical GPU 2 disappeared from CUDA/NVML. No CPU fallback, alternate-GPU restart, checkpoint overwrite, or test evaluation was attempted. User direction or an external device-state change is required before resuming.
 
 The selected D3U sequence is ETTm1, Weather, ECL, Traffic. Each result uses the frozen `336/192`, 100-sample, 20-step comparison protocol. The official D3U paper track uses `seq_len=96`; it remains separately labeled.
 
 ## Running Job Snapshots
 
-### D3U Weather-336-192
+### D3U Weather-336-192 CUDA failure
 
 - Detached wrapper PID: `37509`; PPID `1`; session/process group `37509`; stdin `/dev/null`.
-- Current child at snapshot: PID `37516`, SparseVQ condition-model training.
-- GPU: physical GPU `2` (RTX 4090); CUDA allocation passed immediately before launch.
+- Failed child: PID `38164`, now defunct under wrapper PID `37509`.
+- GPU: physical GPU `2` initially passed CUDA allocation, then disappeared; `nvidia-smi` reports device handle `Unknown Error`, and PyTorch device count dropped from 3 to 2.
 - Command: `CONFIRM_LONG_D3U=1 GPU=2 bash scripts/r3ddiff/run_d3u_weather_336_192.sh`.
 - Log: `r3ddiff_analysis/d3u_matched_336_192/Weather/run_20260715T073909Z.log`.
 - Output: `r3ddiff_analysis/d3u_matched_336_192/Weather/`.
-- Frozen full-test rows: `10348`; samples `100`; sampling steps `20`.
+- Frozen full-test rows: `10348`; no formal full-test part was generated.
 - Smoke passed two condition train batches, one condition validation batch, two diffusion train batches, one diffusion validation batch, and one 100-sample test query.
+- Condition training early-stopped after epoch 7; best validation loss `0.464963` at epoch 4.
+- Diffusion checkpoint was last improved at epoch 10 with validation loss `0.033776`; epoch 11 training finished, but its validation crashed with an invalid timestep index after the GPU device failure. This checkpoint is preserved but not promoted as a normally completed formal run.
+- Preserved hashes: condition `10e564b91832bab38cf35d6670ecf3d7970b83edb14c86c03d71bce2702126a9`; diffusion `cf2659fe9babec6c7d0ae71ad1389d4263644c46a4218815d18a95f7bf4c0a75`.
 
 ### Existing ECL q2048 No-Retrieval job
 
@@ -37,7 +42,7 @@ The selected D3U sequence is ETTm1, Weather, ECL, Traffic. Each result uses the 
 - GPU: physical GPU `1` (RTX 4090).
 - Command: `CONFIRM_LONG_EVAL=1 GPU=1 PYTHON=.venv/bin/python bash scripts/r3ddiff/eval_ecl_192_q2048_no_retrieval.sh`.
 - Log: `r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_no_retrieval/eval_no_retrieval_20260715T034532Z.log`.
-- Progress at snapshot: validation `2048/2048`; test `1671/2048` complete parts.
+- Progress at snapshot: validation `2048/2048`; test `1926/2048` complete parts and still advancing on GPU 1.
 - This previously authorized fixed-query job continues independently and was not interrupted or modified by the D3U launch.
 
 Verify rather than trusting the PID snapshot:
@@ -134,7 +139,7 @@ Primary report: `main_table_336_192.md`.
 ## Decision Gate
 
 - Frozen q2048 Full R3D CRPS is `0.186631 < 0.191`; Stage A is a stability pass.
-- Matched D3U ETTm1 completed without leakage, CUDA, coverage, or manifest failure; Weather smoke passed and the authorized Weather formal run is active.
+- Matched D3U ETTm1 completed without leakage, CUDA, coverage, or manifest failure; Weather formal execution is paused at the CUDA stop condition.
 - The previously authorized matched ECL q2048 No-Retrieval job continues independently on GPU 1 and must still be closed with equal-budget scoring.
 - Regardless of Stage A outcome, do not launch the 5069-query paper-level full-test without separate user confirmation.
 

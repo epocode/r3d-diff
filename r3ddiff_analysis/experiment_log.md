@@ -3602,3 +3602,28 @@ Launch:
 - Log: `r3ddiff_analysis/d3u_matched_336_192/Weather/run_20260715T073909Z.log`.
 - Output: `r3ddiff_analysis/d3u_matched_336_192/Weather/`.
 - The existing ECL q2048 No-Retrieval job continues on GPU 1 without modification.
+
+## 2026-07-15: D3U Weather blocked by physical GPU 2 failure
+
+Observed boundary:
+- Condition training early-stopped normally after epoch 7; best validation loss `0.464963` at epoch 4.
+- Diffusion epoch 10 saved the best checkpoint with validation loss `0.033776`.
+- Epoch 11 training completed, but validation crashed before producing a valid selection result.
+- No formal Weather full-test part or metric was generated.
+
+Failure evidence:
+- Validation attempted to gather timestep index `1024023209` from a length-100 diffusion schedule.
+- Concurrent NVML query reported the physical GPU 2 device handle as `Unknown Error`.
+- PyTorch CUDA device count dropped from 3 to 2.
+- Weather child PID `38164` became defunct under wrapper PID `37509`.
+
+Safety response:
+- Did not fall back to CPU.
+- Did not restart on GPU 0 or GPU 1.
+- Did not overwrite or move either Weather checkpoint.
+- Did not promote the epoch-10 checkpoint as a completed formal run.
+- Preserved condition hash `10e564b91832bab38cf35d6670ecf3d7970b83edb14c86c03d71bce2702126a9` and diffusion hash `cf2659fe9babec6c7d0ae71ad1389d4263644c46a4218815d18a95f7bf4c0a75`.
+- Existing ECL q2048 No-Retrieval sampling on GPU 1 continued past test part 1926.
+
+Required decision:
+- Wait for physical GPU 2 recovery, explicitly choose another GPU, or choose a fresh-output restart policy. No automatic recovery is authorized after this CUDA failure.

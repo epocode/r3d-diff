@@ -2,7 +2,7 @@
 
 ## Objective
 
-Complete the running Weather `seq_len=336`, `pred_len=192` condition training, diffusion training, and full-test evaluation with 100 samples and 20 DPM-Solver steps.
+Recover the blocked Weather `seq_len=336`, `pred_len=192` run only after physical GPU 2 is healthy again or the user explicitly selects a different GPU/restart policy.
 
 ## Authorization
 
@@ -30,14 +30,24 @@ On 2026-07-15 the user authorized the recommended sequence: first ETTm1, then co
 - output: `r3ddiff_analysis/d3u_matched_336_192/Weather/`
 - expected test rows: `10348`
 
+## Blocking Fact
+
+- Physical GPU 2 disappeared from CUDA/NVML during diffusion epoch 11 validation.
+- `nvidia-smi` reports `Unknown Error` for its device handle.
+- PyTorch device count dropped from 3 to 2.
+- The failed validation read a corrupted timestep index `1024023209` where the valid range is 0--99.
+- No formal Weather test part exists, so no test result was observed.
+- Existing condition/diffusion checkpoints are preserved and were not overwritten.
+
 ## Required Work
 
-1. Monitor PID/log and stop on shape, CUDA, leakage, manifest, or cache failure; never fall back to CPU.
-2. Verify validation-selected condition and diffusion checkpoints.
-3. Let the durable full-test finish or resume missing parts with the exact same command.
-4. Verify full row/part coverage and independently aggregate all metrics.
-5. Register only complete full-test values as formal matched comparison units.
-6. Update state, next-task handoff, experiment log, lightweight result files, and Git commit.
+1. Recheck `nvidia-smi`, PyTorch CUDA device count, and the existing ECL GPU 1 job before any restart.
+2. Obtain user direction before selecting another GPU or restarting after the CUDA failure.
+3. Do not use the epoch-10 diffusion checkpoint as a completed formal run without an explicit recovery decision.
+4. If restarting from scratch, use a new output root unless the user explicitly authorizes overwriting the incomplete Weather artifacts.
+5. If implementing training resume, document that the official checkpoint lacks optimizer/epoch state and treat any optimizer reset as a protocol change.
+6. After a clean validation-selected training completion, run the frozen durable full-test and verify coverage independently.
+7. Register only complete full-test values and update state, handoff, experiment log, and Git.
 
 ## Stop Conditions
 
