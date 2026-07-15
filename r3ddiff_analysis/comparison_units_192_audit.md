@@ -10,7 +10,7 @@ Only full-test, protocol-matched units count toward the formal 60% rule. Paper-a
 | --- | ---: | ---: | ---: | --- |
 | Formal matched | 2 | 4 | 50.0% | no |
 | Paper target track (paper-level R3D only) | 0 | 0 |  | no |
-| All observed evidence (not a formal rate) | 5 | 9 | 55.6% | no |
+| All observed evidence (not a formal rate) | 6 | 11 | 54.5% | no |
 
 ## Units
 
@@ -21,6 +21,8 @@ Only full-test, protocol-matched units count toward the formal 60% rule. Paper-a
 | ETTm1 | 192 | crps | D3U-local | 0.286004 | 0.278857 | 0.007147 | no | paper_level | formal_matched | yes | yes |
 | ETTm1 | 192 | crps_sum | D3U-local | 0.542630 | 0.572685 | -0.030055 | yes | paper_level | formal_matched | yes | yes |
 | Weather | 192 | crps | MMPD-paper-average | 0.210962 | 0.199000 | 0.011962 | no | fixed_query | paper_target_track | no | yes |
+| Weather | 192 | crps | D3U-local | 0.210962 | 0.194928 | 0.016034 | no | fixed_query | formal_matched | no | yes |
+| Weather | 192 | crps_sum | D3U-local | 0.268209 | 0.283381 | -0.015172 | yes | fixed_query | formal_matched | no | yes |
 | Weather | 192 | crps | RATD-paper-average | 0.210962 | 0.301000 | -0.090038 | yes | fixed_query | protocol_mismatch | no | yes |
 | Electricity | 192 | crps | MMPD-paper-average | 0.186631 | 0.191000 | -0.004369 | yes | fixed_query | paper_target_track | no | yes |
 | Electricity | 192 | crps | RATD-paper-average | 0.186631 | 0.373000 | -0.186369 | yes | fixed_query | protocol_mismatch | no | yes |

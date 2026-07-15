@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-15T08:15Z`
+Updated: `2026-07-15T09:35Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -9,29 +9,33 @@ Updated: `2026-07-15T08:15Z`
 - Canonical artifact workspace: `/root/coding/Time-Series-Library`
 - Main branch: `main`
 - Authoritative D3U execution commits: `dc52d6f` (durable evaluation), `7633f48` (generic matched runner), and `88b7b81` (memory-safe recovery mode).
-- `main` is thirteen commits ahead of `origin/main` before this running-state update.
+- `main` is fourteen commits ahead of `origin/main` before this completion update.
 - Linked Codex worktrees do not contain ignored memory/sample/checkpoint artifacts unless explicitly provisioned.
 
 ## Current Stage
 
-Matched local D3U Weather `336/192` recovery is running on the user-selected healthy backup GPU (`cuda:1`). The failed physical GPU 2 attempt remains preserved and is not used as a completed run.
+Matched local D3U Weather `336/192` recovery completed normally on the user-selected healthy backup GPU (`cuda:1`). The failed physical GPU 2 attempt remains preserved and was not used for the result.
 
-Before launch, both PyTorch-visible RTX 4090 devices were queried. `cuda:1` had about 11.69 GiB free and passed a 7 GiB allocation/touch plus a finite 4096x4096 matrix multiplication. Because the original Weather batch 128 previously peaked above the available memory, the recovery uses micro-batch 64 with gradient accumulation 2, preserving effective training batch 128. It reuses only the normally completed, validation-selected condition checkpoint and trains diffusion from scratch in a fresh output root.
+The recovery used micro-batch 64 with gradient accumulation 2, preserving effective training batch 128. Diffusion training early-stopped after epoch 67 with best validation loss `0.0270801` at epoch 52. Durable full-test evaluation completed all `2587` parts and `10348` rows with 100 samples per row. Independent aggregation exactly reproduced the stored metrics.
 
 The selected D3U sequence is ETTm1, Weather, ECL, Traffic. Each result uses the frozen `336/192`, 100-sample, 20-step comparison protocol. The official D3U paper track uses `seq_len=96`; it remains separately labeled.
 
-## Running Job Snapshots
+## Completed and Running Job Snapshots
 
-### D3U Weather-336-192 recovery on backup GPU
+### Completed D3U Weather-336-192 recovery on backup GPU
 
-- Detached wrapper PID: `46259`; child PID at launch: `46266`; session/process group `46259`; stdin `/dev/null`.
+- Detached wrapper PID `46259` and training child `46266` exited normally.
 - GPU: PyTorch `cuda:1`, RTX 4090; pre-launch free memory about `11.69 GiB`; health test passed.
 - Command: `CONFIRM_LONG_D3U=1 GPU=1 OUTPUT_ROOT=.../Weather_attempt2 TRAIN_BATCH_SIZE_OVERRIDE=64 GRADIENT_ACCUMULATION_STEPS=2 CONDITION_CHECKPOINT_OVERRIDE=.../Weather/.../checkpoint.pth bash scripts/r3ddiff/run_d3u_weather_336_192.sh`.
 - Log: `r3ddiff_analysis/d3u_matched_336_192/Weather_attempt2/run_20260715T081440Z.log`.
 - Output: `r3ddiff_analysis/d3u_matched_336_192/Weather_attempt2/`.
-- Snapshot: epoch 2 completed; validation loss improved from `0.100794` to `0.072184`; no OOM or CUDA error.
+- Training: early-stop epoch 67; best validation loss `0.0270801` at epoch 52; no OOM or CUDA error.
 - Resource adaptation: train/validation micro-batch `64`, gradient accumulation `2`, effective train batch `128`; frozen model, seed, data split, optimizer schedule, 100 samples, and 20-step sampler are unchanged.
 - Reused condition checkpoint hash: `10e564b91832bab38cf35d6670ecf3d7970b83edb14c86c03d71bce2702126a9`.
+- Diffusion checkpoint hash: `755f7360aa5816e43058bfba79c68a831ae8c4c8e85f5cb38ffbea5ded98827b`.
+- Full-test coverage: `2587/2587` parts, `10348` rows, 100 samples.
+- Metrics: MSE `0.199376`, MAE `0.248823`, sample CRPS `0.194928`, CRPS_SUM `0.283381`.
+- Result: `r3ddiff_analysis/d3u_weather_336_192_result.md`.
 
 ### Preserved D3U Weather-336-192 CUDA failure
 
@@ -52,14 +56,14 @@ The selected D3U sequence is ETTm1, Weather, ECL, Traffic. Each result uses the 
 - GPU: physical GPU `1` (RTX 4090).
 - Command: `CONFIRM_LONG_EVAL=1 GPU=1 PYTHON=.venv/bin/python bash scripts/r3ddiff/eval_ecl_192_q2048_no_retrieval.sh`.
 - Log: `r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_no_retrieval/eval_no_retrieval_20260715T034532Z.log`.
-- Progress at snapshot: validation `2048/2048`; test `1926/2048` complete parts and still advancing on GPU 1.
+- Sampling is complete. Equal-budget CPU scoring is at validation row `1462/2048` (`71.4%`) for the shared 56-combination sweep and still advancing under child PID `43362`.
 - This previously authorized fixed-query job continues independently and was not interrupted or modified by the D3U launch.
 
 Verify rather than trusting the PID snapshot:
 
 ```bash
-ps -p 46259,46266,9165 -o pid,ppid,sid,stat,etime,cmd
-tail -f r3ddiff_analysis/d3u_matched_336_192/Weather_attempt2/run_20260715T081440Z.log
+ps -p 9165,43362 -o pid,ppid,sid,stat,etime,cmd
+tail -f r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_no_retrieval/eval_no_retrieval_20260715T034532Z.log
 ```
 
 ## Completed Job Snapshot
@@ -129,12 +133,12 @@ The frozen query backbone has MSE `0.154789` and MAE `0.247953`; both point metr
 ### Current 336/192 readiness
 
 - ETTm1: paper-level R3D row exists; CRPS loses to matched local MMPD, CRPS_SUM wins.
-- Weather: q2048 fixed-query; CRPS remains above the MMPD paper-average target.
+- Weather: D3U has a complete matched local full-test baseline; R3D remains q2048 fixed-query and cannot yet form a formal unit. Directionally, D3U wins CRPS while R3D wins CRPS_SUM.
 - ECL: q2048 fixed-query Stage A passed; matched q2048 No-Retrieval and paper-level full-test evidence remain missing.
 - Traffic: diagnostic evidence only.
 - Formal matched probability comparison rate is `2/4 = 50%`, below the predeclared 60% gate.
 - ETTm1 versus D3U adds one loss on CRPS and one win on CRPS_SUM.
-- Matched SimDiff and D3U results for Weather/ECL/Traffic remain missing.
+- Matched D3U results remain missing for ECL/Traffic; matched SimDiff remains missing.
 
 Primary report: `main_table_336_192.md`.
 
@@ -149,7 +153,7 @@ Primary report: `main_table_336_192.md`.
 ## Decision Gate
 
 - Frozen q2048 Full R3D CRPS is `0.186631 < 0.191`; Stage A is a stability pass.
-- Matched D3U ETTm1 completed without leakage, CUDA, coverage, or manifest failure; Weather recovery is running on the health-checked backup GPU.
+- Matched D3U ETTm1 and Weather completed without leakage, coverage, or manifest failure. Weather's recovered full-test result is registered, but it does not change the formal rate because Weather R3D is still fixed-query.
 - The previously authorized matched ECL q2048 No-Retrieval job continues independently on GPU 1 and must still be closed with equal-budget scoring.
 - Regardless of Stage A outcome, do not launch the 5069-query paper-level full-test without separate user confirmation.
 

@@ -146,6 +146,11 @@ def markdown(report):
 
 def main_table(data, report):
     unavailable_names = [item["baseline"] for item in report["unavailable_baselines"]]
+    d3u_datasets = sorted(
+        baseline["dataset"]
+        for baseline in data["baselines"]
+        if baseline["baseline"] == "D3U-local" and baseline.get("crps") is not None
+    )
     preferred = {}
     priority = {"formal_matched": 0, "paper_target_track": 1, "protocol_mismatch": 2}
     for baseline in data["baselines"]:
@@ -196,8 +201,9 @@ def main_table(data, report):
         "- The predeclared 60% gate is `{}`.".format("passed" if formal["passes_60pct"] else "not passed"),
         "- ECL q2048/full-test and staged Traffic confirmation remain required before those rows can be promoted.",
         "- Weather is not promoted because repaired q2048 CRPS remains above its MMPD paper-average target.",
-        "- Matched D3U is now registered for ETTm1; remaining unavailable matched baselines: {}.".format(
-            ", ".join(unavailable_names) if unavailable_names else "none"
+        "- Matched D3U is registered for {}; remaining unavailable matched baselines: {}.".format(
+            ", ".join(d3u_datasets) if d3u_datasets else "no dataset",
+            ", ".join(unavailable_names) if unavailable_names else "none",
         ),
         "",
         "## Provenance",

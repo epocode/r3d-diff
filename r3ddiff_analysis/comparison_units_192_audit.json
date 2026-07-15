@@ -16,9 +16,9 @@
       "passes_60pct": false
     },
     "all_observed": {
-      "units": 9,
-      "wins": 5,
-      "win_rate": 0.5555555555555556,
+      "units": 11,
+      "wins": 6,
+      "win_rate": 0.5454545454545454,
       "threshold": 0.6,
       "passes_60pct": false
     }
@@ -108,6 +108,40 @@
       "point_non_regression": true,
       "r3d_source": "r3ddiff_analysis/weather_internal_eval_q2048/full_r3d_common_scale_repair_sum0.5/calibration_metrics.txt",
       "baseline_source": "MMPD Table 1 average over horizons"
+    },
+    {
+      "dataset": "Weather",
+      "pred_len": 192,
+      "metric": "crps",
+      "baseline": "D3U-local",
+      "r3d_value": 0.21096186339382142,
+      "baseline_value": 0.19492751617232218,
+      "gap": 0.01603434722149924,
+      "win": false,
+      "evidence_class": "fixed_query",
+      "comparison_class": "formal_matched",
+      "formal_eligible": false,
+      "target_eligible": false,
+      "point_non_regression": true,
+      "r3d_source": "r3ddiff_analysis/weather_internal_eval_q2048/full_r3d_common_scale_repair_sum0.5/calibration_metrics.txt",
+      "baseline_source": "r3ddiff_analysis/d3u_weather_336_192_metrics.json"
+    },
+    {
+      "dataset": "Weather",
+      "pred_len": 192,
+      "metric": "crps_sum",
+      "baseline": "D3U-local",
+      "r3d_value": 0.2682090937942238,
+      "baseline_value": 0.2833814076294936,
+      "gap": -0.01517231383526979,
+      "win": true,
+      "evidence_class": "fixed_query",
+      "comparison_class": "formal_matched",
+      "formal_eligible": false,
+      "target_eligible": false,
+      "point_non_regression": true,
+      "r3d_source": "r3ddiff_analysis/weather_internal_eval_q2048/full_r3d_common_scale_repair_sum0.5/calibration_metrics.txt",
+      "baseline_source": "r3ddiff_analysis/d3u_weather_336_192_metrics.json"
     },
     {
       "dataset": "Weather",

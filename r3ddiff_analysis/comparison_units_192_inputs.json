@@ -83,6 +83,15 @@
       "source": "MMPD Table 1 average over horizons"
     },
     {
+      "baseline": "D3U-local",
+      "dataset": "Weather",
+      "pred_len": 192,
+      "comparison_class": "formal_matched",
+      "crps": 0.19492751617232218,
+      "crps_sum": 0.2833814076294936,
+      "source": "r3ddiff_analysis/d3u_weather_336_192_metrics.json"
+    },
+    {
       "baseline": "MMPD-paper-average",
       "dataset": "Electricity",
       "pred_len": null,

@@ -3650,3 +3650,39 @@ Formal recovery launch:
 - Fresh output: `r3ddiff_analysis/d3u_matched_336_192/Weather_attempt2/`.
 - Snapshot: epoch 2 completed; validation improved from `0.100794` to `0.072184`; no OOM, CUDA, shape, cache, or manifest error.
 - The stale failed wrapper PID `37509` was terminated after the replacement run was confirmed healthy; no artifact was deleted or overwritten.
+
+## 2026-07-15: Matched D3U Weather-336-192 recovery completed
+
+Training outcome:
+- The recovered diffusion run trained from scratch on health-checked PyTorch `cuda:1` and early-stopped after epoch 67.
+- Best validation loss was `0.0270801` at epoch 52.
+- Train micro-batch 64 with gradient accumulation 2 preserved effective train batch 128.
+- The normally completed condition checkpoint was reused; the failed first-attempt diffusion checkpoint was not used.
+
+Full-test metrics:
+- Coverage: `2587/2587` durable parts, exactly `10348` rows, 100 samples per row.
+- MSE `0.19937625758788252`.
+- MAE `0.24882336504455094`.
+- Sample CRPS `0.19492751617232218`.
+- Normalized D3U quantile CRPS `0.33373908991847184`.
+- D3U-style CRPS_SUM `0.2833814076294936`.
+- PICP90 `0.7805352406875649`.
+- Sample standard deviation `0.2612179336621814`.
+
+Verification:
+- Independent aggregation over all 2587 parts reproduced every metric exactly.
+- All part indices `00000` through `02586` are present; every part contains four rows.
+- Manifest and file hashes match: condition `10e564b91832bab38cf35d6670ecf3d7970b83edb14c86c03d71bce2702126a9`; diffusion `755f7360aa5816e43058bfba79c68a831ae8c4c8e85f5cb38ffbea5ded98827b`.
+- The test loader began only after validation-selected early stopping.
+- No CUDA, OOM, row-count, cache, or manifest failure occurred in the recovered run.
+
+Evidence boundary:
+- D3U Weather is a complete matched local `336/192` full-test baseline.
+- Weather R3D remains q2048 fixed-query, so D3U versus R3D is directional only and does not enter the formal 60% rate.
+- Directionally, D3U wins sample CRPS (`0.194928` vs `0.210962`), while R3D wins CRPS_SUM (`0.268209` vs `0.283381`).
+- Formal comparison rate remains `2/4 = 50%`.
+
+Artifacts:
+- Lightweight metrics: `r3ddiff_analysis/d3u_weather_336_192_metrics.json`.
+- Report: `r3ddiff_analysis/d3u_weather_336_192_result.md`.
+- Large ignored checkpoint, log, and metric parts remain under `r3ddiff_analysis/d3u_matched_336_192/Weather_attempt2/`.
