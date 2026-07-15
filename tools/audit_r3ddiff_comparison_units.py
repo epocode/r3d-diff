@@ -78,6 +78,8 @@ def summarize(units, selector, threshold):
 
 
 def markdown(report):
+    unavailable_names = [item["baseline"] for item in report["unavailable_baselines"]]
+    unavailable_text = "/".join(unavailable_names) if unavailable_names else "No"
     lines = [
         "# R3D-Diff 192 Comparison-Unit Audit",
         "",
@@ -135,12 +137,15 @@ def markdown(report):
         "",
         "- A fixed-query or diagnostic win cannot satisfy the formal 60% rule.",
         "- A paper-average target can guide optimization but is not a horizon-matched paper-level comparison.",
-        "- Missing D3U/SimDiff values remain missing evidence; they are not counted as wins or losses.",
+        "- {} matched baseline values remain missing evidence; they are not counted as wins or losses.".format(
+            unavailable_text
+        ),
     ]
     return "\n".join(lines) + "\n"
 
 
 def main_table(data, report):
+    unavailable_names = [item["baseline"] for item in report["unavailable_baselines"]]
     preferred = {}
     priority = {"formal_matched": 0, "paper_target_track": 1, "protocol_mismatch": 2}
     for baseline in data["baselines"]:
@@ -191,7 +196,9 @@ def main_table(data, report):
         "- The predeclared 60% gate is `{}`.".format("passed" if formal["passes_60pct"] else "not passed"),
         "- ECL q2048/full-test and staged Traffic confirmation remain required before those rows can be promoted.",
         "- Weather is not promoted because repaired q2048 CRPS remains above its MMPD paper-average target.",
-        "- Missing matched D3U and SimDiff values prevent a complete four-baseline claim.",
+        "- Matched D3U is now registered for ETTm1; remaining unavailable matched baselines: {}.".format(
+            ", ".join(unavailable_names) if unavailable_names else "none"
+        ),
         "",
         "## Provenance",
         "",

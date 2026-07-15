@@ -2,8 +2,8 @@
   "threshold": 0.6,
   "summary": {
     "formal_matched": {
-      "units": 2,
-      "wins": 1,
+      "units": 4,
+      "wins": 2,
       "win_rate": 0.5,
       "threshold": 0.6,
       "passes_60pct": false
@@ -16,9 +16,9 @@
       "passes_60pct": false
     },
     "all_observed": {
-      "units": 7,
-      "wins": 4,
-      "win_rate": 0.5714285714285714,
+      "units": 9,
+      "wins": 5,
+      "win_rate": 0.5555555555555556,
       "threshold": 0.6,
       "passes_60pct": false
     }
@@ -59,6 +59,40 @@
       "baseline_source": "r3ddiff_analysis/mmpd_full_ettm1_336_192_e20_s100_step20_d3u_score.json"
     },
     {
+      "dataset": "ETTm1",
+      "pred_len": 192,
+      "metric": "crps",
+      "baseline": "D3U-local",
+      "r3d_value": 0.2860044836997986,
+      "baseline_value": 0.2788572501506827,
+      "gap": 0.0071472335491158945,
+      "win": false,
+      "evidence_class": "paper_level",
+      "comparison_class": "formal_matched",
+      "formal_eligible": true,
+      "target_eligible": false,
+      "point_non_regression": true,
+      "r3d_source": "r3ddiff_analysis/ettm1_full_eval/current_full_r3d/calibration_metrics.json",
+      "baseline_source": "r3ddiff_analysis/d3u_ettm1_336_192_metrics.json"
+    },
+    {
+      "dataset": "ETTm1",
+      "pred_len": 192,
+      "metric": "crps_sum",
+      "baseline": "D3U-local",
+      "r3d_value": 0.5426302033901802,
+      "baseline_value": 0.5726849314497441,
+      "gap": -0.030054728059563884,
+      "win": true,
+      "evidence_class": "paper_level",
+      "comparison_class": "formal_matched",
+      "formal_eligible": true,
+      "target_eligible": false,
+      "point_non_regression": true,
+      "r3d_source": "r3ddiff_analysis/ettm1_full_eval/current_full_r3d/calibration_metrics.json",
+      "baseline_source": "r3ddiff_analysis/d3u_ettm1_336_192_metrics.json"
+    },
+    {
       "dataset": "Weather",
       "pred_len": 192,
       "metric": "crps",
@@ -97,16 +131,16 @@
       "pred_len": 192,
       "metric": "crps",
       "baseline": "MMPD-paper-average",
-      "r3d_value": 0.18701904611238435,
+      "r3d_value": 0.186631,
       "baseline_value": 0.191,
-      "gap": -0.003980953887615657,
+      "gap": -0.004369000000000012,
       "win": true,
       "evidence_class": "fixed_query",
       "comparison_class": "paper_target_track",
       "formal_eligible": false,
       "target_eligible": false,
       "point_non_regression": true,
-      "r3d_source": "r3ddiff_analysis/frozen_eval_192_q512/ECL_336_192_best_full/sum_decomp_crps/calibration_metrics.txt",
+      "r3d_source": "r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_best_full/sum_decomp_crps/calibration_metrics.txt",
       "baseline_source": "MMPD Table 1 average over horizons"
     },
     {
@@ -114,16 +148,16 @@
       "pred_len": 192,
       "metric": "crps",
       "baseline": "RATD-paper-average",
-      "r3d_value": 0.18701904611238435,
+      "r3d_value": 0.186631,
       "baseline_value": 0.373,
-      "gap": -0.18598095388761565,
+      "gap": -0.186369,
       "win": true,
       "evidence_class": "fixed_query",
       "comparison_class": "protocol_mismatch",
       "formal_eligible": false,
       "target_eligible": false,
       "point_non_regression": true,
-      "r3d_source": "r3ddiff_analysis/frozen_eval_192_q512/ECL_336_192_best_full/sum_decomp_crps/calibration_metrics.txt",
+      "r3d_source": "r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_best_full/sum_decomp_crps/calibration_metrics.txt",
       "baseline_source": "RATD Table 1 average, history 168 and horizons 96/192/336"
     },
     {
@@ -145,10 +179,6 @@
     }
   ],
   "unavailable_baselines": [
-    {
-      "baseline": "D3U",
-      "status": "metric implementation aligned; no matched seq_len=336, pred_len=192 machine-readable baseline values registered"
-    },
     {
       "baseline": "SimDiff",
       "status": "local repository available; no matched machine-readable CRPS/CRPS_SUM values registered"

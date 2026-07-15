@@ -1,54 +1,49 @@
-# Next Task: Complete Matched D3U ETTm1-336-192 Reproduction
+# Next Task: Matched D3U Weather-336-192 Reproduction
 
 ## Objective
 
-Finish the authorized local D3U reproduction on ETTm1 with `seq_len=336`, `pred_len=192`, 100 samples, 20 DPM-Solver steps, and full-test MSE, MAE, sample CRPS, and D3U-style CRPS_SUM.
-
-Do not start Weather, ECL, or Traffic until the ETTm1 implementation, runtime, and metrics have been verified.
+Run a full pipeline smoke for Weather at `seq_len=336`, `pred_len=192`; if it passes, launch the already authorized formal condition training, diffusion training, and full-test evaluation with 100 samples and 20 DPM-Solver steps.
 
 ## Authorization
 
-The user explicitly authorized the recommended matched D3U plan on 2026-07-15. The formal ETTm1 job was launched on physical GPU 2.
+On 2026-07-15 the user authorized the recommended sequence: first ETTm1, then continue the remaining selected Weather, ECL, and Traffic datasets after each prior dataset passes its pipeline audit. ETTm1 is complete and passed.
 
-## Running Inputs
+## Frozen Protocol
 
-- Code commit: `dc52d6f` (`Add durable matched D3U evaluation`)
-- Wrapper PID: `30599`
-- Command: `CONFIRM_LONG_D3U=1 GPU=2 bash scripts/r3ddiff/run_d3u_ettm1_336_192.sh`
-- Log: `r3ddiff_analysis/d3u_matched_336_192/ETTm1/run_20260715T065737Z.log`
-- Output root: `r3ddiff_analysis/d3u_matched_336_192/ETTm1/`
-- Data: `/root/coding/dataset/ETT-small/ETTm1.csv`
-- Seed: `2021`
-- Condition model: SparseVQ, validation-only early stopping
-- Diffusion: PatchDN residual diffusion, 100 diffusion timesteps, 20 DPM-Solver sampling steps
-- Test rows: `11329`
-- Samples: `100`
+- dataset: Weather (`weather.csv`, 21 channels)
+- `seq_len=336`, `pred_len=192`, features `M`
+- seed `2021`
+- SparseVQ condition model: `d_model=256`, 8 heads, 2 layers
+- PatchDN diffusion: depth 1, `d_model_d=256`
+- 100 diffusion timesteps
+- 100 samples, 20 DPM-Solver steps
+- validation-only checkpoint selection
+- metrics: sample-mean MSE/MAE, sample CRPS, D3U quantile CRPS, D3U-style CRPS_SUM, PICP90, sample standard deviation
+- official D3U `96/192` numbers remain a separate protocol track
 
 ## Required Work
 
-1. Monitor PID and log; verify CUDA remains on physical GPU 2 and never fall back to CPU.
-2. Verify the validation-selected condition checkpoint and diffusion checkpoint are readable.
-3. Let durable full-test evaluation finish or resume missing metric parts with the same command.
-4. Verify manifest checkpoint fingerprints, expected part coverage, and final `metrics.json`/`metrics.txt`.
-5. Report MSE, MAE, sample CRPS, D3U quantile CRPS, D3U-style CRPS_SUM, PICP90, and sample standard deviation.
-6. Compare only the matched `336/192` metrics against R3D; keep official D3U `96/192` paper numbers in a separate protocol track.
-7. Record runtime, coverage, commands, negative findings, and uncommitted artifact paths.
-8. Update state, experiment log, machine-readable comparison inputs if eligible, and Git commit.
-9. Only after ETTm1 passes the pipeline audit, prepare the next single-dataset D3U stage, normally Weather.
+1. Add or verify the generic matched D3U wrapper reproduces the completed ETTm1 setting exactly and encodes the official Weather model dimensions.
+2. Run lightweight tests, syntax checks, CUDA check, and a two-batch/one-query Weather smoke on GPU 2.
+3. Stop on shape, CUDA, leakage, manifest, or cache failure; never fall back to CPU.
+4. If smoke passes, launch with `setsid`/`nohup`, stdin `/dev/null`, independent log, confirmation gate, and durable metric parts.
+5. Record PID, log, command, checkpoints, manifest, and progress in current state.
+6. On completion, verify full row/part coverage and independently aggregate all metrics.
+7. Register only complete full-test values as formal matched comparison units.
+8. Update state, next-task handoff, experiment log, lightweight result files, and Git commit.
 
 ## Stop Conditions
 
-- CUDA failure; do not fall back to CPU.
 - Any use of test labels for checkpoint or hyperparameter selection.
-- Checkpoint fingerprint or durable manifest mismatch.
-- Cache corruption or unexpected query count.
+- CUDA failure or attempted CPU fallback.
+- Official-script ambiguity that changes the Weather architecture materially.
+- Checkpoint fingerprint, manifest, row-count, or cache mismatch.
 - Any need to delete, move, compress, overwrite, or symlink large artifacts.
-- A protocol change that would make the result incomparable with the frozen `336/192` design.
 
 ## Definition of Done
 
-- Condition and diffusion checkpoints exist and were selected without test feedback.
-- All expected full-test durable metric parts exist.
-- Final metrics are reproducible from the parts and pass lightweight consistency checks.
-- The result is labeled matched local D3U `336/192`, not official `96/192` reproduction.
-- State, next-task handoff, experiment log, lightweight result files, and Git commit are complete.
+- Weather condition and diffusion checkpoints are validation-selected and readable.
+- Every full-test durable part exists with 100 samples.
+- Final metrics reproduce from parts and are registered at the correct evidence class.
+- Result remains labeled matched local `336/192`, not official D3U `96/192` reproduction.
+- State, handoff, experiment log, and Git commit are complete.

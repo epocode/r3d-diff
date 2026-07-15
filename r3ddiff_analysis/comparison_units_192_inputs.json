@@ -30,15 +30,15 @@
     {
       "dataset": "Electricity",
       "pred_len": 192,
-      "run": "frozen_eval_192_q512/ECL_336_192_best_full/sum_decomp_crps",
+      "run": "frozen_eval_192_q2048/ECL_336_192_best_full/sum_decomp_crps",
       "evidence_class": "fixed_query",
-      "mse": 0.1475996106305969,
-      "mae": 0.2411418876543966,
-      "backbone_mse": 0.15339333693248336,
-      "backbone_mae": 0.24676757172013122,
-      "crps": 0.18701904611238435,
-      "crps_sum": 0.12703136405503057,
-      "source": "r3ddiff_analysis/frozen_eval_192_q512/ECL_336_192_best_full/sum_decomp_crps/calibration_metrics.txt"
+      "mse": 0.148496,
+      "mae": 0.241843,
+      "backbone_mse": 0.154789,
+      "backbone_mae": 0.247953,
+      "crps": 0.186631,
+      "crps_sum": 0.123979,
+      "source": "r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_best_full/sum_decomp_crps/calibration_metrics.txt"
     },
     {
       "dataset": "Traffic",
@@ -63,6 +63,15 @@
       "crps": 0.25783892206422165,
       "crps_sum": 0.5468654620763352,
       "source": "r3ddiff_analysis/mmpd_full_ettm1_336_192_e20_s100_step20_d3u_score.json"
+    },
+    {
+      "baseline": "D3U-local",
+      "dataset": "ETTm1",
+      "pred_len": 192,
+      "comparison_class": "formal_matched",
+      "crps": 0.2788572501506827,
+      "crps_sum": 0.5726849314497441,
+      "source": "r3ddiff_analysis/d3u_ettm1_336_192_metrics.json"
     },
     {
       "baseline": "MMPD-paper-average",
@@ -111,10 +120,6 @@
     }
   ],
   "unavailable_baselines": [
-    {
-      "baseline": "D3U",
-      "status": "metric implementation aligned; no matched seq_len=336, pred_len=192 machine-readable baseline values registered"
-    },
     {
       "baseline": "SimDiff",
       "status": "local repository available; no matched machine-readable CRPS/CRPS_SUM values registered"

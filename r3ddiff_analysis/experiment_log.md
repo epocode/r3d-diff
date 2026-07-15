@@ -3547,3 +3547,37 @@ Evidence boundary:
 - Final D3U values must come from complete full-test durable coverage.
 - Official D3U `96/192` paper results remain a separate compatibility track and are not counted as matched `336/192` evidence.
 - The existing ECL q2048 No-Retrieval job continues on GPU 1 and was not interrupted.
+
+## 2026-07-15: Matched D3U ETTm1-336-192 completed
+
+Outcome:
+- Condition training early-stopped after epoch 8; best validation loss `0.486224` at epoch 5.
+- Diffusion training early-stopped after epoch 35; best validation loss `0.051797` at epoch 20.
+- Full-test evaluation completed `2833/2833` durable parts and exactly 11329 rows.
+- Final part contained the expected one query; every row used 100 samples.
+
+Metrics:
+- MSE `0.3343842722883369`.
+- MAE `0.37102055670980966`.
+- Sample CRPS `0.2788572501506827`.
+- Normalized D3U quantile CRPS `0.36766978587973437`.
+- D3U-style CRPS_SUM `0.5726849314497441`.
+- PICP90 `0.8221817480633351`.
+- Sample standard deviation `0.36634753218787836`.
+
+Verification:
+- Independent post-run aggregation over all 2833 parts reproduced every final metric exactly.
+- Manifest fingerprints: condition `bd03cda3d04c5fb65126caea8f34b51f045e75efd1c28e558ae7558fc1147f47`; diffusion `9c8bdd3e61899547b3a3f091139da0f53320b09b749169a47f59e38ef4a1a3dd`.
+- No test split was read during condition or diffusion training.
+- Wrapper PID `30599` exited normally.
+
+Matched comparison:
+- R3D vs D3U CRPS: `0.286004` vs `0.278857`; R3D loses by `0.007147` (2.56% relative to D3U).
+- R3D vs D3U CRPS_SUM: `0.542630` vs `0.572685`; R3D wins by `0.030055` (5.25% relative to D3U).
+- R3D also has 1.18% lower MSE and 0.85% lower MAE.
+- Formal comparison rate becomes `2/4 = 50%`; the 60% gate still does not pass.
+
+Artifacts:
+- Large ignored checkpoints, metric parts, and log remain under `r3ddiff_analysis/d3u_matched_336_192/ETTm1/`.
+- Lightweight result: `r3ddiff_analysis/d3u_ettm1_336_192_metrics.json`.
+- Report: `r3ddiff_analysis/d3u_ettm1_336_192_result.md`.

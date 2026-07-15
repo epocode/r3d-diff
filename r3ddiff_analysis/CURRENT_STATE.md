@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-15T06:58Z`
+Updated: `2026-07-15T07:32Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -9,30 +9,16 @@ Updated: `2026-07-15T06:58Z`
 - Canonical artifact workspace: `/root/coding/Time-Series-Library`
 - Main branch: `main`
 - Authoritative D3U execution commit: `dc52d6f` (`Add durable matched D3U evaluation`)
-- `main` is seven commits ahead of `origin/main` before this running-state update.
+- `main` is eight commits ahead of `origin/main` before this result update.
 - Linked Codex worktrees do not contain ignored memory/sample/checkpoint artifacts unless explicitly provisioned.
 
 ## Current Stage
 
-Matched local D3U reproduction for ETTm1 at `seq_len=336`, `pred_len=192` is running after explicit user authorization on 2026-07-15.
+Matched local D3U ETTm1 `336/192` is complete. The next single D3U stage is Weather `336/192` smoke, then an authorized formal run if the smoke passes without protocol or CUDA failure.
 
-This is the first dataset in the selected ETTm1, Weather, ECL, Traffic D3U baseline sequence. It trains the SparseVQ condition model and D3U residual diffusion using validation-only early stopping, then evaluates all 11329 test queries with 100 samples and 20 DPM-Solver steps. MSE, MAE, sample CRPS, and D3U-style CRPS_SUM are accumulated into durable per-batch metric states.
-
-The official D3U paper track uses `seq_len=96`; it remains separately labeled and is not mixed with this matched `336/192` result.
+The selected D3U sequence is ETTm1, Weather, ECL, Traffic. Each result uses the frozen `336/192`, 100-sample, 20-step comparison protocol. The official D3U paper track uses `seq_len=96`; it remains separately labeled.
 
 ## Running Job Snapshots
-
-### D3U ETTm1-336-192
-
-- Detached wrapper PID: `30599`; PPID `1`; session/process group `30599`; stdin `/dev/null`.
-- Current child at snapshot: PID `31323`, PatchDN diffusion training.
-- GPU: physical GPU `2` (RTX 4090); CUDA tensor allocation passed before launch.
-- Command: `CONFIRM_LONG_D3U=1 GPU=2 bash scripts/r3ddiff/run_d3u_ettm1_336_192.sh`.
-- Log: `r3ddiff_analysis/d3u_matched_336_192/ETTm1/run_20260715T065737Z.log`.
-- Output: `r3ddiff_analysis/d3u_matched_336_192/ETTm1/`.
-- Progress at snapshot: condition training early-stopped after epoch 8 with best validation loss `0.486224` at epoch 5; diffusion epoch 2 completed with best validation loss `0.061163`.
-- Smoke coverage before launch: 2 condition train batches, 1 condition validation batch, 2 diffusion train batches, 1 diffusion validation batch, and 1 test query with 100 samples x 20 DPM-Solver steps.
-- Durable evaluation fixes per-batch seeds as `2021 + batch_index`, fingerprints both checkpoints, rejects incompatible manifests, and atomically writes mergeable metric totals.
 
 ### Existing ECL q2048 No-Retrieval job
 
@@ -40,17 +26,29 @@ The official D3U paper track uses `seq_len=96`; it remains separately labeled an
 - GPU: physical GPU `1` (RTX 4090).
 - Command: `CONFIRM_LONG_EVAL=1 GPU=1 PYTHON=.venv/bin/python bash scripts/r3ddiff/eval_ecl_192_q2048_no_retrieval.sh`.
 - Log: `r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_no_retrieval/eval_no_retrieval_20260715T034532Z.log`.
-- Progress at snapshot: validation `2048/2048`; test `1006/2048` complete parts.
+- Progress at snapshot: validation `2048/2048`; test `1561/2048` complete parts.
 - This previously authorized fixed-query job continues independently and was not interrupted or modified by the D3U launch.
 
 Verify rather than trusting the PID snapshot:
 
 ```bash
-ps -p 30599,9165 -o pid,ppid,sid,stat,etime,cmd
-tail -f r3ddiff_analysis/d3u_matched_336_192/ETTm1/run_20260715T065737Z.log
+ps -p 9165 -o pid,ppid,sid,stat,etime,cmd
+tail -f r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_no_retrieval/eval_no_retrieval_20260715T034532Z.log
 ```
 
 ## Completed Job Snapshot
+
+### D3U ETTm1-336-192
+
+- Detached PID `30599` exited normally.
+- Condition training early-stopped after epoch 8; best validation loss `0.486224` at epoch 5.
+- Diffusion training early-stopped after epoch 35; best validation loss `0.051797` at epoch 20.
+- Full-test durable coverage: `2833/2833` parts, `11329` rows, 100 samples.
+- Metrics: MSE `0.334384`, MAE `0.371021`, sample CRPS `0.278857`, CRPS_SUM `0.572685`.
+- Independent aggregation reproduced all metrics exactly; the final part contains the expected one query.
+- Result: `r3ddiff_analysis/d3u_ettm1_336_192_result.md`.
+
+### Frozen ECL q2048 Full R3D scoring
 
 - Detached recovery PID `470085` exited normally after producing all required outputs.
 - Log: `r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_best_full/score_force_parts_20260714T110428Z.log`
@@ -108,8 +106,9 @@ The frozen query backbone has MSE `0.154789` and MAE `0.247953`; both point metr
 - Weather: q2048 fixed-query; CRPS remains above the MMPD paper-average target.
 - ECL: q2048 fixed-query Stage A passed; matched q2048 No-Retrieval and paper-level full-test evidence remain missing.
 - Traffic: diagnostic evidence only.
-- Formal matched probability comparison rate remains `1/2 = 50%`, below the predeclared 60% gate.
-- Matched SimDiff remains missing; matched D3U ETTm1 is running and has no eligible result yet.
+- Formal matched probability comparison rate is `2/4 = 50%`, below the predeclared 60% gate.
+- ETTm1 versus D3U adds one loss on CRPS and one win on CRPS_SUM.
+- Matched SimDiff and D3U results for Weather/ECL/Traffic remain missing.
 
 Primary report: `main_table_336_192.md`.
 
@@ -124,7 +123,8 @@ Primary report: `main_table_336_192.md`.
 ## Decision Gate
 
 - Frozen q2048 Full R3D CRPS is `0.186631 < 0.191`; Stage A is a stability pass.
-- The user authorized proceeding to the next stage on 2026-07-14. The next single stage is matched q2048 No-Retrieval sampling/scoring with the existing checkpoint and equal calibration budget.
+- Matched D3U ETTm1 completed without leakage, CUDA, coverage, or manifest failure, so the authorized D3U sequence may advance to Weather smoke and formal execution.
+- The previously authorized matched ECL q2048 No-Retrieval job continues independently on GPU 1 and must still be closed with equal-budget scoring.
 - Regardless of Stage A outcome, do not launch the 5069-query paper-level full-test without separate user confirmation.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.

@@ -158,6 +158,7 @@ Current status for the ETTm1 internal chain:
 | Full R3D | Done | q512, q2048, and full-test 100-sample evaluations done |
 | q2048 fixed-query confirmation | Done | Full R3D beats no-retrieval on CRPS and CRPS_SUM |
 | Full-test confirmation | Done | 11329 rows, 100 samples, 20 steps; Full R3D beats no-retrieval on CRPS and CRPS_SUM |
+| Matched local D3U | Done | 11329 rows, 100 samples, 20 DPM-Solver steps; R3D wins CRPS_SUM and loses CRPS |
 | Learned reliability | Not core | OOF audit does not support promoting gate as central contribution |
 
 Recommendation:
@@ -166,3 +167,4 @@ Recommendation:
 - Treat the ETTm1 internal ablation as complete: PatchTST, naive retrieval, oracle top-k retrieval, no-retrieval diffusion, and Full R3D are all measured.
 - Full-test Full R3D improves over no-retrieval by 6.20% on sample CRPS and 5.11% on D3U-style CRPS_SUM, while preserving point metrics.
 - Against MMPD, R3D wins only narrowly on CRPS_SUM (`0.542630` vs `0.546865`) and loses on CRPS and point metrics. ETTm1 therefore supports the mechanism but is not a clean external-baseline win.
+- Against matched local D3U, R3D wins CRPS_SUM (`0.542630` vs `0.572685`) and point metrics, but loses sample CRPS (`0.286004` vs `0.278857`). This adds one formal win and one formal loss.

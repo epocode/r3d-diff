@@ -11,11 +11,11 @@ This table includes every primary dataset but preserves evidence class. Only `pa
 
 ## Readiness Decision
 
-- Formal matched probability units: `1/2` wins (`50.0%`).
+- Formal matched probability units: `2/4` wins (`50.0%`).
 - The predeclared 60% gate is `not passed`.
-- ECL q2048 passed its fixed-query Stage A gate; the 5069-query full test remains separately confirmation-gated and required for paper-level promotion.
+- ECL q2048/full-test and staged Traffic confirmation remain required before those rows can be promoted.
 - Weather is not promoted because repaired q2048 CRPS remains above its MMPD paper-average target.
-- Missing matched D3U and SimDiff values prevent a complete four-baseline claim.
+- Matched D3U is now registered for ETTm1; remaining unavailable matched baselines: SimDiff.
 
 ## Provenance
 
