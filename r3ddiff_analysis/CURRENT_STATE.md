@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-15T07:32Z`
+Updated: `2026-07-15T07:39Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -8,17 +8,28 @@ Updated: `2026-07-15T07:32Z`
 
 - Canonical artifact workspace: `/root/coding/Time-Series-Library`
 - Main branch: `main`
-- Authoritative D3U execution commit: `dc52d6f` (`Add durable matched D3U evaluation`)
-- `main` is eight commits ahead of `origin/main` before this result update.
+- Authoritative D3U execution commits: `dc52d6f` (durable evaluation) and `7633f48` (generic matched runner).
+- `main` is ten commits ahead of `origin/main` before this running-state update.
 - Linked Codex worktrees do not contain ignored memory/sample/checkpoint artifacts unless explicitly provisioned.
 
 ## Current Stage
 
-Matched local D3U ETTm1 `336/192` is complete. The next single D3U stage is Weather `336/192` smoke, then an authorized formal run if the smoke passes without protocol or CUDA failure.
+Matched local D3U Weather `336/192` is running after its complete pipeline smoke passed on physical GPU 2.
 
 The selected D3U sequence is ETTm1, Weather, ECL, Traffic. Each result uses the frozen `336/192`, 100-sample, 20-step comparison protocol. The official D3U paper track uses `seq_len=96`; it remains separately labeled.
 
 ## Running Job Snapshots
+
+### D3U Weather-336-192
+
+- Detached wrapper PID: `37509`; PPID `1`; session/process group `37509`; stdin `/dev/null`.
+- Current child at snapshot: PID `37516`, SparseVQ condition-model training.
+- GPU: physical GPU `2` (RTX 4090); CUDA allocation passed immediately before launch.
+- Command: `CONFIRM_LONG_D3U=1 GPU=2 bash scripts/r3ddiff/run_d3u_weather_336_192.sh`.
+- Log: `r3ddiff_analysis/d3u_matched_336_192/Weather/run_20260715T073909Z.log`.
+- Output: `r3ddiff_analysis/d3u_matched_336_192/Weather/`.
+- Frozen full-test rows: `10348`; samples `100`; sampling steps `20`.
+- Smoke passed two condition train batches, one condition validation batch, two diffusion train batches, one diffusion validation batch, and one 100-sample test query.
 
 ### Existing ECL q2048 No-Retrieval job
 
@@ -26,14 +37,14 @@ The selected D3U sequence is ETTm1, Weather, ECL, Traffic. Each result uses the 
 - GPU: physical GPU `1` (RTX 4090).
 - Command: `CONFIRM_LONG_EVAL=1 GPU=1 PYTHON=.venv/bin/python bash scripts/r3ddiff/eval_ecl_192_q2048_no_retrieval.sh`.
 - Log: `r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_no_retrieval/eval_no_retrieval_20260715T034532Z.log`.
-- Progress at snapshot: validation `2048/2048`; test `1561/2048` complete parts.
+- Progress at snapshot: validation `2048/2048`; test `1671/2048` complete parts.
 - This previously authorized fixed-query job continues independently and was not interrupted or modified by the D3U launch.
 
 Verify rather than trusting the PID snapshot:
 
 ```bash
-ps -p 9165 -o pid,ppid,sid,stat,etime,cmd
-tail -f r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_no_retrieval/eval_no_retrieval_20260715T034532Z.log
+ps -p 37509,9165 -o pid,ppid,sid,stat,etime,cmd
+tail -f r3ddiff_analysis/d3u_matched_336_192/Weather/run_20260715T073909Z.log
 ```
 
 ## Completed Job Snapshot
@@ -123,7 +134,7 @@ Primary report: `main_table_336_192.md`.
 ## Decision Gate
 
 - Frozen q2048 Full R3D CRPS is `0.186631 < 0.191`; Stage A is a stability pass.
-- Matched D3U ETTm1 completed without leakage, CUDA, coverage, or manifest failure, so the authorized D3U sequence may advance to Weather smoke and formal execution.
+- Matched D3U ETTm1 completed without leakage, CUDA, coverage, or manifest failure; Weather smoke passed and the authorized Weather formal run is active.
 - The previously authorized matched ECL q2048 No-Retrieval job continues independently on GPU 1 and must still be closed with equal-budget scoring.
 - Regardless of Stage A outcome, do not launch the 5069-query paper-level full-test without separate user confirmation.
 

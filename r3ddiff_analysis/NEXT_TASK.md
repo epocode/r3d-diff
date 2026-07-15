@@ -2,7 +2,7 @@
 
 ## Objective
 
-Run a full pipeline smoke for Weather at `seq_len=336`, `pred_len=192`; if it passes, launch the already authorized formal condition training, diffusion training, and full-test evaluation with 100 samples and 20 DPM-Solver steps.
+Complete the running Weather `seq_len=336`, `pred_len=192` condition training, diffusion training, and full-test evaluation with 100 samples and 20 DPM-Solver steps.
 
 ## Authorization
 
@@ -21,16 +21,23 @@ On 2026-07-15 the user authorized the recommended sequence: first ETTm1, then co
 - metrics: sample-mean MSE/MAE, sample CRPS, D3U quantile CRPS, D3U-style CRPS_SUM, PICP90, sample standard deviation
 - official D3U `96/192` numbers remain a separate protocol track
 
+## Running Inputs
+
+- runner commit: `7633f48`
+- PID: `37509`
+- command: `CONFIRM_LONG_D3U=1 GPU=2 bash scripts/r3ddiff/run_d3u_weather_336_192.sh`
+- log: `r3ddiff_analysis/d3u_matched_336_192/Weather/run_20260715T073909Z.log`
+- output: `r3ddiff_analysis/d3u_matched_336_192/Weather/`
+- expected test rows: `10348`
+
 ## Required Work
 
-1. Add or verify the generic matched D3U wrapper reproduces the completed ETTm1 setting exactly and encodes the official Weather model dimensions.
-2. Run lightweight tests, syntax checks, CUDA check, and a two-batch/one-query Weather smoke on GPU 2.
-3. Stop on shape, CUDA, leakage, manifest, or cache failure; never fall back to CPU.
-4. If smoke passes, launch with `setsid`/`nohup`, stdin `/dev/null`, independent log, confirmation gate, and durable metric parts.
-5. Record PID, log, command, checkpoints, manifest, and progress in current state.
-6. On completion, verify full row/part coverage and independently aggregate all metrics.
-7. Register only complete full-test values as formal matched comparison units.
-8. Update state, next-task handoff, experiment log, lightweight result files, and Git commit.
+1. Monitor PID/log and stop on shape, CUDA, leakage, manifest, or cache failure; never fall back to CPU.
+2. Verify validation-selected condition and diffusion checkpoints.
+3. Let the durable full-test finish or resume missing parts with the exact same command.
+4. Verify full row/part coverage and independently aggregate all metrics.
+5. Register only complete full-test values as formal matched comparison units.
+6. Update state, next-task handoff, experiment log, lightweight result files, and Git commit.
 
 ## Stop Conditions
 

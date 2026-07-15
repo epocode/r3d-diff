@@ -3581,3 +3581,24 @@ Artifacts:
 - Large ignored checkpoints, metric parts, and log remain under `r3ddiff_analysis/d3u_matched_336_192/ETTm1/`.
 - Lightweight result: `r3ddiff_analysis/d3u_ettm1_336_192_metrics.json`.
 - Report: `r3ddiff_analysis/d3u_ettm1_336_192_result.md`.
+
+## 2026-07-15: Matched D3U Weather-336-192 launched
+
+Preparation:
+- Generalized the validated ETTm1 wrapper across ETTm1, Weather, ECL, and Traffic while preserving official D3U per-dataset dimensions.
+- Re-ran the ETTm1 smoke cache through the generic wrapper; checkpoint paths and durable manifest matched exactly.
+- Weather smoke passed two train batches and one validation batch for both models plus one 100-sample, 20-step test query.
+- Weather full-test contains 10348 rows under `336/192`.
+
+Frozen Weather architecture:
+- 21 channels, SparseVQ `d_model=256`, 8 heads, 2 layers, `d_ff=512`.
+- PatchDN depth 1, denoising dimension 256.
+- One codebook of size 256.
+
+Launch:
+- Runner commit: `7633f48`.
+- PID/session: `37509`.
+- Command: `CONFIRM_LONG_D3U=1 GPU=2 bash scripts/r3ddiff/run_d3u_weather_336_192.sh`.
+- Log: `r3ddiff_analysis/d3u_matched_336_192/Weather/run_20260715T073909Z.log`.
+- Output: `r3ddiff_analysis/d3u_matched_336_192/Weather/`.
+- The existing ECL q2048 No-Retrieval job continues on GPU 1 without modification.
