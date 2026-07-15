@@ -3507,3 +3507,43 @@ Safety and execution status:
 - Did not modify, move, delete, or overwrite existing large analysis caches.
 - Did not terminate PID `276386` and did not launch GPU sampling, training, full-test, or a q2048 benchmark.
 - The new frozen-grid `--force_parts` command is documented in `r3ddiff_analysis/fast_scoring_validation.md` but was not executed.
+
+## 2026-07-15: Matched D3U ETTm1-336-192 launched
+
+Goal:
+- Reproduce D3U under the frozen main comparison protocol on the first selected dataset before expanding to Weather, ECL, and Traffic.
+
+Protocol:
+- ETTm1, `seq_len=336`, `pred_len=192`, features `M`, seed `2021`.
+- SparseVQ condition model plus PatchDN residual diffusion.
+- 100 diffusion timesteps, 100 forecast samples, 20 DPM-Solver steps.
+- Full 11329-query test set.
+- MSE, MAE, sample CRPS, D3U quantile CRPS, D3U-style CRPS_SUM, PICP90, and sample standard deviation.
+
+Implementation:
+- Added D3U shape compatibility for the longer history window.
+- Removed test-split evaluation from condition and diffusion training loops; validation alone selects checkpoints.
+- Added exact condition-checkpoint paths and corrected physical CUDA device handling.
+- Added confirmation-gated staged execution that reuses completed checkpoints.
+- Added checkpoint-fingerprinted, atomic, resumable per-batch metric caches without retaining full raw sample arrays.
+- Added metric consistency, resume, completion, and manifest-mismatch tests.
+
+Validation:
+- Three durable-metric tests passed.
+- Modified Python entry points compiled successfully; shell syntax passed.
+- GPU 2 smoke covered two train batches and one validation batch for both models plus one 100-sample, 20-step test query.
+- The first smoke attempt exposed D3U's late `CUDA_VISIBLE_DEVICES` mutation; it was fixed without CPU fallback, and the complete smoke then passed.
+
+Launch:
+- Commit: `dc52d6f`.
+- PID: `30599`, detached session `30599`, PPID `1` after launch.
+- Command: `CONFIRM_LONG_D3U=1 GPU=2 bash scripts/r3ddiff/run_d3u_ettm1_336_192.sh`.
+- Log: `r3ddiff_analysis/d3u_matched_336_192/ETTm1/run_20260715T065737Z.log`.
+- Output: `r3ddiff_analysis/d3u_matched_336_192/ETTm1/`.
+- Snapshot: condition-model epoch 3 completed; best validation loss `0.491613` at epoch 2.
+
+Evidence boundary:
+- Smoke values are diagnostic only.
+- Final D3U values must come from complete full-test durable coverage.
+- Official D3U `96/192` paper results remain a separate compatibility track and are not counted as matched `336/192` evidence.
+- The existing ECL q2048 No-Retrieval job continues on GPU 1 and was not interrupted.

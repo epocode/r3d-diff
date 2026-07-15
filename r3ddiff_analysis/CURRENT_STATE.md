@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-15T03:52Z`
+Updated: `2026-07-15T06:58Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -8,35 +8,46 @@ Updated: `2026-07-15T03:52Z`
 
 - Canonical artifact workspace: `/root/coding/Time-Series-Library`
 - Main branch: `main`
-- Authoritative execution commit: `36f4145` (`Add matched ECL q2048 no-retrieval protocol`)
-- `main` is five commits ahead of `origin/main` before this running-state update.
+- Authoritative D3U execution commit: `dc52d6f` (`Add durable matched D3U evaluation`)
+- `main` is seven commits ahead of `origin/main` before this running-state update.
 - Linked Codex worktrees do not contain ignored memory/sample/checkpoint artifacts unless explicitly provisioned.
 
 ## Current Stage
 
-Matched ECL/Electricity `seq_len=336`, `pred_len=192`, q2048 No-Retrieval sampling and scoring is running.
+Matched local D3U reproduction for ETTm1 at `seq_len=336`, `pred_len=192` is running after explicit user authorization on 2026-07-15.
 
-The existing frozen No-Retrieval checkpoint is being evaluated without retraining. The job generates 2048 validation and 2048 test queries with 100 samples into durable per-query parts, then applies the same validation-only 56-combination calibration budget as Full R3D.
+This is the first dataset in the selected ETTm1, Weather, ECL, Traffic D3U baseline sequence. It trains the SparseVQ condition model and D3U residual diffusion using validation-only early stopping, then evaluates all 11329 test queries with 100 samples and 20 DPM-Solver steps. MSE, MAE, sample CRPS, and D3U-style CRPS_SUM are accumulated into durable per-batch metric states.
 
-This remains fixed-query evidence. It is not paper-level full-test evidence.
+The official D3U paper track uses `seq_len=96`; it remains separately labeled and is not mixed with this matched `336/192` result.
 
-## Running Job Snapshot
+## Running Job Snapshots
 
-- Detached wrapper PID: `9165`; PPID `1`; session/process group `9165`; no controlling TTY; stdin `/dev/null`.
-- Current sampling child at snapshot: PID `9176`.
-- GPU: physical GPU `1` (RTX 4090); CUDA and NVML passed before launch.
+### D3U ETTm1-336-192
+
+- Detached wrapper PID: `30599`; PPID `1`; session/process group `30599`; stdin `/dev/null`.
+- Current child at snapshot: PID `31323`, PatchDN diffusion training.
+- GPU: physical GPU `2` (RTX 4090); CUDA tensor allocation passed before launch.
+- Command: `CONFIRM_LONG_D3U=1 GPU=2 bash scripts/r3ddiff/run_d3u_ettm1_336_192.sh`.
+- Log: `r3ddiff_analysis/d3u_matched_336_192/ETTm1/run_20260715T065737Z.log`.
+- Output: `r3ddiff_analysis/d3u_matched_336_192/ETTm1/`.
+- Progress at snapshot: condition training early-stopped after epoch 8 with best validation loss `0.486224` at epoch 5; diffusion epoch 2 completed with best validation loss `0.061163`.
+- Smoke coverage before launch: 2 condition train batches, 1 condition validation batch, 2 diffusion train batches, 1 diffusion validation batch, and 1 test query with 100 samples x 20 DPM-Solver steps.
+- Durable evaluation fixes per-batch seeds as `2021 + batch_index`, fingerprints both checkpoints, rejects incompatible manifests, and atomically writes mergeable metric totals.
+
+### Existing ECL q2048 No-Retrieval job
+
+- Detached wrapper PID: `9165`; session/process group `9165`; stdin `/dev/null`.
+- GPU: physical GPU `1` (RTX 4090).
 - Command: `CONFIRM_LONG_EVAL=1 GPU=1 PYTHON=.venv/bin/python bash scripts/r3ddiff/eval_ecl_192_q2048_no_retrieval.sh`.
 - Log: `r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_no_retrieval/eval_no_retrieval_20260715T034532Z.log`.
-- Output: `r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_no_retrieval/`.
-- Progress at snapshot: validation pair cache complete; `50/2048` complete validation sample parts plus durable chunks for the next part; test `0/2048`.
-- Implementation cache budget: one query per completed part, 10 MC samples per resumable chunk, 100 samples per query.
-- After both splits complete, the same wrapper launches the streaming 8 x 7 validation-only calibration scorer.
+- Progress at snapshot: validation `2048/2048`; test `1006/2048` complete parts.
+- This previously authorized fixed-query job continues independently and was not interrupted or modified by the D3U launch.
 
 Verify rather than trusting the PID snapshot:
 
 ```bash
-ps -p 9165 -o pid,ppid,sid,stat,etime,cmd
-tail -f r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_no_retrieval/eval_no_retrieval_20260715T034532Z.log
+ps -p 30599,9165 -o pid,ppid,sid,stat,etime,cmd
+tail -f r3ddiff_analysis/d3u_matched_336_192/ETTm1/run_20260715T065737Z.log
 ```
 
 ## Completed Job Snapshot
@@ -98,7 +109,7 @@ The frozen query backbone has MSE `0.154789` and MAE `0.247953`; both point metr
 - ECL: q2048 fixed-query Stage A passed; matched q2048 No-Retrieval and paper-level full-test evidence remain missing.
 - Traffic: diagnostic evidence only.
 - Formal matched probability comparison rate remains `1/2 = 50%`, below the predeclared 60% gate.
-- Matched D3U and SimDiff results remain missing.
+- Matched SimDiff remains missing; matched D3U ETTm1 is running and has no eligible result yet.
 
 Primary report: `main_table_336_192.md`.
 
