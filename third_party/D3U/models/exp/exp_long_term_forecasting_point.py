@@ -118,11 +118,14 @@ class Exp_Long_Term_Forecast(Exp_Basic):
 
             self.model.train()
             epoch_time = time.time()
+            accumulation_steps = self.args.gradient_accumulation_steps
+            epoch_batches = min(len(train_loader), self.args.max_train_batches) \
+                if self.args.max_train_batches else len(train_loader)
+            model_optim.zero_grad()
             for i, (batch_x, batch_y, batch_x_mark, batch_y_mark) in enumerate(train_loader):
                 if self.args.max_train_batches and i >= self.args.max_train_batches:
                     break
                 iter_count += 1
-                model_optim.zero_grad()
                 batch_x = batch_x.float().to(self.device)
                 batch_y = batch_y.float().to(self.device)
                 batch_x_mark = batch_x_mark.float().to(self.device)
@@ -161,13 +164,19 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                     loss += vqloss[0]*0.2
                     train_loss.append(loss.item())
 
+                scaled_loss = loss / accumulation_steps
+                should_step = (i + 1) % accumulation_steps == 0 or i + 1 == epoch_batches
                 if self.args.use_amp:
-                    scaler.scale(loss).backward()
-                    scaler.step(model_optim)
-                    scaler.update()
+                    scaler.scale(scaled_loss).backward()
+                    if should_step:
+                        scaler.step(model_optim)
+                        scaler.update()
+                        model_optim.zero_grad()
                 else:
-                    loss.backward()
-                    model_optim.step()
+                    scaled_loss.backward()
+                    if should_step:
+                        model_optim.step()
+                        model_optim.zero_grad()
             
             print("Epoch: {} cost time: {}".format(epoch + 1, time.time() - epoch_time))
             train_loss = np.average(train_loss)

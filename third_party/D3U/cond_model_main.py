@@ -109,6 +109,8 @@ if __name__ == '__main__':
                         help='train and save the validation-selected checkpoint without reading the test split')
     parser.add_argument('--max_train_batches', type=int, default=0, help='0 uses the complete train loader')
     parser.add_argument('--max_eval_batches', type=int, default=0, help='0 uses the complete validation loader')
+    parser.add_argument('--gradient_accumulation_steps', type=int, default=1,
+                        help='micro-batches per optimizer step')
 
     # GPU
     parser.add_argument('--use_gpu', type=bool, default=True, help='use gpu')
@@ -117,6 +119,8 @@ if __name__ == '__main__':
     parser.add_argument('--devices', type=str, default='0', help='device ids of multile gpus')
 
     args = parser.parse_args()
+    if args.gradient_accumulation_steps < 1:
+        parser.error('--gradient_accumulation_steps must be positive')
 
     args.use_gpu = True if torch.cuda.is_available() and args.use_gpu else False
     print(torch.cuda.is_available())

@@ -90,6 +90,8 @@ esac
 DATA_ROOT=${DATA_ROOT:-"/root/coding/dataset/${DATA_DIR}"}
 OUTPUT_ROOT=${OUTPUT_ROOT:-"${REPO_ROOT}/r3ddiff_analysis/d3u_matched_336_192/${OUTPUT_LABEL}"}
 MODEL_ID="${DATA_NAME}_336_192"
+TRAIN_BATCH_SIZE=${TRAIN_BATCH_SIZE_OVERRIDE:-${TRAIN_BATCH_SIZE}}
+GRADIENT_ACCUMULATION_STEPS=${GRADIENT_ACCUMULATION_STEPS:-1}
 
 if [[ "${MODE}" != "smoke" && "${MODE}" != "full" ]]; then
   echo "MODE must be smoke or full" >&2
@@ -127,7 +129,7 @@ fi
 
 CONDITION_SETTING="${MODEL_ID}_SVQ_${DATA_KIND}_ftM_sl336_ll48_pl192_dm${D_MODEL_C}_nh${N_HEADS_C}_el${E_LAYERS_C}_dl1_df${D_FF}_fc3_ebtimeF_dtTrue_pretrain_0"
 DIFFUSION_SETTING="False_ts100_PatchDN_${MODEL_ID}_SVQ_${DATA_NAME}_ftM_sl336_ll48_pl192_dm${D_MODEL_C}_nh${N_HEADS_C}_el${E_LAYERS_C}_dl1_df${D_FF}_fc3_ebtimeF_dtTrue_Exp_0"
-CONDITION_CHECKPOINT="${OUTPUT_ROOT}/pretrain_build/${CONDITION_SETTING}/checkpoint.pth"
+CONDITION_CHECKPOINT=${CONDITION_CHECKPOINT_OVERRIDE:-"${OUTPUT_ROOT}/pretrain_build/${CONDITION_SETTING}/checkpoint.pth"}
 DIFFUSION_CHECKPOINT="${OUTPUT_ROOT}/checkpoints/${DIFFUSION_SETTING}/checkpoint.pth"
 EVAL_DIR="${OUTPUT_ROOT}/full_test_metrics"
 
@@ -167,6 +169,7 @@ if [[ ! -f "${CONDITION_CHECKPOINT}" ]]; then
     --itr 1 \
     --train_epochs "${POINT_EPOCHS}" \
     --batch_size "${TRAIN_BATCH_SIZE}" \
+    --gradient_accumulation_steps "${GRADIENT_ACCUMULATION_STEPS}" \
     --test_batch_size "${DEFAULT_TEST_BATCH_SIZE}" \
     --patience 3 \
     --delta 0.001 \
@@ -212,6 +215,7 @@ if [[ ! -f "${DIFFUSION_CHECKPOINT}" ]]; then
     --itr 1 \
     --train_epochs "${DIFFUSION_EPOCHS}" \
     --batch_size "${TRAIN_BATCH_SIZE}" \
+    --gradient_accumulation_steps "${GRADIENT_ACCUMULATION_STEPS}" \
     --test_batch_size "${TEST_BATCH_SIZE}" \
     --patience 15 \
     --timesteps 100 \

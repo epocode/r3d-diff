@@ -138,6 +138,8 @@ if __name__ == '__main__':
     parser.add_argument('--max_train_batches', type=int, default=0, help='0 uses the complete train loader')
     parser.add_argument('--max_eval_batches', type=int, default=0, help='0 uses the complete validation loader')
     parser.add_argument('--max_test_batches', type=int, default=0, help='0 uses the complete test loader')
+    parser.add_argument('--gradient_accumulation_steps', type=int, default=1,
+                        help='micro-batches per optimizer step')
 
     # GPU
     parser.add_argument('--use_gpu', type=bool, default=True, help='use gpu')
@@ -164,6 +166,8 @@ if __name__ == '__main__':
     parser.add_argument('--bias_y_0', action='store_true', help='') #对应实验 条件模型建模T+S,扩散模型建模残差
 
     args = parser.parse_args()
+    if args.gradient_accumulation_steps < 1:
+        parser.error('--gradient_accumulation_steps must be positive')
 
     args.use_gpu = True if torch.cuda.is_available() and args.use_gpu else False
 
