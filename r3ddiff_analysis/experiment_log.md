@@ -3686,3 +3686,29 @@ Artifacts:
 - Lightweight metrics: `r3ddiff_analysis/d3u_weather_336_192_metrics.json`.
 - Report: `r3ddiff_analysis/d3u_weather_336_192_result.md`.
 - Large ignored checkpoint, log, and metric parts remain under `r3ddiff_analysis/d3u_matched_336_192/Weather_attempt2/`.
+
+## 2026-07-15: Matched D3U ECL-336-192 preflight and formal launch
+
+Preflight evidence:
+- ECL dimensions are 321 channels with train/validation/test coverage `17885/2441/5069` rows.
+- The frozen D3U loaders produce `4471/610/5069` batches at train batch 4 and test batch 1.
+- A complete isolated smoke on PyTorch `cuda:0` passed condition training/validation, diffusion training/validation, and one 100-sample, 20-step test query.
+- Smoke peak incremental memory was about 6.5 GiB; minimum free memory was about 13.2 GiB from a 19.66 GiB preflight baseline.
+- A 100-batch condition benchmark measured 10.93 seconds of train-loop time; full condition epochs are estimated at 9--10 minutes including validation.
+- A 100-batch diffusion benchmark measured 6.43 seconds of train-loop time; full diffusion epochs are estimated at 5--6 minutes including validation.
+- Ten-query sampling produced parts at about 2.34 seconds/query after startup; 5069-query full-test is estimated at about 3.3 hours.
+- Total formal runtime is estimated at 8--11 hours, with 12--14 hours reserved for later early stopping.
+
+Launch health check:
+- Immediately before launch, `cuda:0` reported about 19.66 GiB free.
+- An 8 GiB allocation/touch and finite 4096x4096 matrix multiplication passed.
+- The formal ECL output path was absent, so the launch used a fresh output root.
+- Existing ECL q2048 No-Retrieval CPU scoring remained active and was not changed.
+
+Formal launch:
+- PID/session `71935`; condition child at launch `71940`.
+- Command family: `CONFIRM_LONG_D3U=1 DATASET=ECL GPU=0 ... bash scripts/r3ddiff/run_d3u_matched_336_192.sh`.
+- Log: `r3ddiff_analysis/d3u_matched_336_192/ECL/run_20260715T104010Z.log`.
+- Output: `r3ddiff_analysis/d3u_matched_336_192/ECL/`.
+- Frozen batch policy: train 4, gradient accumulation 1, test 1.
+- Launch snapshot: condition training active; about 14.00 GiB free on `cuda:0`; no OOM, CUDA, shape, or split error.
