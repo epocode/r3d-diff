@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-16T03:14Z`
+Updated: `2026-07-16T03:18Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -14,13 +14,24 @@ Updated: `2026-07-16T03:14Z`
 
 ## Current Stage
 
-Matched local D3U Traffic `336/192` formal execution is paused after an authorized remote acceleration audit. The original batch-4 job was stopped before its first checkpoint, all processes exited, and its log/output directory were preserved. No formal checkpoint or test part exists.
+Matched local D3U Traffic `336/192` formal execution was explicitly restarted with the user-selected batch-4 / accumulation-4 configuration after the acceleration audit. Four-GPU condition training is active; effective batch remains 16 and the frozen 100-sample, 20-step test protocol is unchanged.
 
-Host power management was unavailable from the container and the user could not access the key-protected host, so the 260 W limits could not be changed. Batch 8 with accumulation 2 passed but offers only modest training speedup and reached 86°C in a short run. Batch 16 with accumulation 1 OOMed immediately on the condition model; all later GPU attempts are stopped pending a new user decision. No CPU fallback occurred.
+Host power limits remain 260 W. Immediately before restart all four cards passed a fresh 1 GiB allocation/touch and matrix computation after the batch-16 OOM. Early restarted training reports 56--62°C, 77--83% utilization, 7.24--7.47 GiB free, no thermal throttling, and no CUDA/OOM error. A detached 30-second GPU monitor records the long-run temperature/utilization history. No CPU fallback occurred.
 
 The selected D3U sequence is ETTm1, Weather, ECL, Traffic. Each result uses the frozen `336/192`, 100-sample, 20-step comparison protocol. The official D3U paper track uses `seq_len=96`; it remains separately labeled.
 
 ## Completed and Running Job Snapshots
+
+### Running D3U Traffic-336-192 batch-4 restart
+
+- User selected restart choice 2: validated batch 4 / accumulation 4, accepting the original 20--27 hour estimate and thermal-throttling risk.
+- Restarted at `2026-07-16T03:17:50Z` after all four GPUs passed post-OOM health checks with 10.599 GiB free and 36--39°C.
+- Wrapper PID: `37168`; initial condition child PID: `37185`.
+- Log: `r3ddiff_analysis/d3u_matched_336_192/Traffic/run_20260716T031750Z.log`.
+- GPU monitor PID: `37169`; monitor: `r3ddiff_analysis/d3u_matched_336_192/Traffic/gpu_monitor_20260716T031750Z.tsv`.
+- The existing output root was reused only because it contained no checkpoint or durable part; the stopped log was preserved and a new timestamped log was created.
+- Early health: four-card utilization 77--83%, temperature 56--62°C, free memory 7411--7653 MiB, no active thermal slowdown, CUDA error, OOM, or traceback.
+- Frozen configuration: devices `0,1,2,3`; batch 4; accumulation 4; effective batch 16; test batch 1; 100 samples; 20 DPM-Solver steps; no sample departures.
 
 ### Paused D3U Traffic-336-192 formal execution and acceleration audit
 
@@ -203,7 +214,7 @@ Primary report: `main_table_336_192.md`.
 - Frozen q2048 Full R3D CRPS is `0.186631 < 0.191`; Stage A is a stability pass.
 - Matched D3U ETTm1, Weather, and ECL completed without leakage, coverage, or manifest failure.
 - ECL Full R3D beats matched No-Retrieval at q2048 under equal validation-only calibration budgets, but this remains fixed-query evidence.
-- Traffic formal execution is paused after the batch-16 acceleration OOM. No restart or additional CUDA attempt is authorized; batch 8 offers limited speedup but unresolved sustained thermal risk.
+- Traffic batch-4 formal execution is running after explicit post-OOM authorization; only validation may select checkpoints and the test must complete 3317 durable parts.
 - Regardless of Stage A outcome, do not launch the 5069-query paper-level full-test without separate user confirmation.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.

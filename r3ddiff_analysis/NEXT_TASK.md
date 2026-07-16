@@ -1,31 +1,32 @@
-# Next Task: Decide Traffic Restart After Remote-Tuning OOM
+# Next Task: Monitor and Verify Restarted D3U Traffic
 
 ## Objective
 
-Obtain a user decision on whether to restart the matched D3U Traffic `336/192` run with the previously validated batch-4 configuration, accept the modest but thermally riskier batch-8 configuration, or defer until host-level power control is available.
+Monitor the restarted matched D3U Traffic `336/192` batch-4 job through validation-selected condition/diffusion training and complete durable full-test evaluation, then independently verify coverage, metrics, and checkpoint hashes.
 
-## Current Facts
+## Running Job
 
-- The original formal batch-4 job was stopped before its first checkpoint; its directory and log are preserved and no process is active.
-- Four-card power limits remain 260 W because container-level control was denied and host access is unavailable.
-- Sustained batch-4 training reached 84--90°C with thermal throttling.
-- Batch 8 / accumulation 2 passed a bounded smoke at maximum 86°C and is estimated 5.5% faster for condition and 14.8% faster for diffusion.
-- Batch 16 / accumulation 1 OOMed immediately on the primary GPU and is rejected.
-- Full-test sampling remains about 12.8 hours; changing training batch does not materially accelerate this dominant stage.
+- Wrapper PID `37168`; initial condition child PID `37185`.
+- Log: `r3ddiff_analysis/d3u_matched_336_192/Traffic/run_20260716T031750Z.log`.
+- Monitor: `r3ddiff_analysis/d3u_matched_336_192/Traffic/gpu_monitor_20260716T031750Z.tsv`.
+- Output: `r3ddiff_analysis/d3u_matched_336_192/Traffic/`.
+- Early restarted training passed health checks with 56--62°C, 77--83% utilization, and 7411--7653 MiB free.
+- Estimated end-to-end runtime remains 20--27 hours; full-test sampling remains about 12.8 hours.
 
-## Available Choices
+## Frozen Configuration
 
-- Recommended safe protocol choice: batch 4 / accumulation 4, accepting the original 20--27 hour estimate and thermal-throttling risk.
-- Faster but less certain choice: batch 8 / accumulation 2, preserving effective batch 16 but requiring explicit acceptance of limited speedup and long-run thermal risk.
-- Best hardware choice: defer until a host administrator can lower power or improve cooling.
-- Batch 16 is not an available choice because it OOMed.
+- DataParallel devices `0,1,2,3` at unchanged 260 W limits.
+- Global batch 4, accumulation 4, effective batch 16.
+- Test batch 1, 100 samples, 20 DPM-Solver steps, no sample departures.
+- Batch 8 and batch 16 are not part of the restarted formal run.
 
-## Required Work After a New Confirmation
+## Required Monitoring and Verification
 
-1. Do not run another CUDA workload until the user selects a restart choice after the observed OOM.
-2. Use a fresh output root or an explicitly approved reuse strategy; never treat the stopped directory as a completed run.
-3. Monitor temperature, CUDA health, validation selection, and durable coverage.
-4. On completion require `3317/3317` parts, 3317 rows, 100 samples, independent metrics, and checkpoint hashes.
+1. Monitor process state, epoch/validation progress, thermal history, CUDA health, and free memory.
+2. Confirm condition and diffusion checkpoints are retained only by validation early stopping.
+3. Monitor full-test durable coverage toward `3317/3317` contiguous parts.
+4. Require exactly 3317 rows and 100 samples per row.
+5. Independently aggregate MSE, MAE, sample CRPS, and D3U CRPS_SUM and verify checkpoint hashes.
 
 ## Stop Conditions
 
@@ -37,5 +38,6 @@ Obtain a user decision on whether to restart the matched D3U Traffic `336/192` r
 
 ## Definition of Done
 
-- A restart choice is explicitly authorized and documented, or Traffic is deferred.
-- No unconfirmed GPU attempt or destructive artifact operation occurs.
+- Formal training and full test finish without a stop-condition violation.
+- Exact coverage, sample count, metrics, and hashes are independently verified.
+- Result documentation and Git state are updated without committing large artifacts.

@@ -3854,3 +3854,22 @@ Decision boundary:
 - Batch 8 offers only modest training acceleration, does not shorten the 12.8-hour full test, and lacks sustained thermal validation.
 - No formal restart or additional CUDA attempt is allowed without a new user decision after the OOM.
 - Temporary benchmarks: `/tmp/d3u_traffic_4x2080ti_b8a2_20260716T031021Z/` and `/tmp/d3u_traffic_4x2080ti_b16a1_20260716T031319Z/`.
+
+## 2026-07-16: Formal D3U Traffic restarted with batch 4
+
+Decision and health gate:
+- The user selected choice 2: restart the validated batch-4 / accumulation-4 formal configuration rather than batch 8 or deferral.
+- The stopped output root contained only runtime metadata and the old log; no checkpoint or durable part existed, so no large artifact was overwritten or promoted.
+- After the acceleration OOM, every GPU passed a fresh 1 GiB allocation/touch and finite 2048x2048 matrix multiplication with 10.599 GiB free and 36--39°C.
+
+Restart:
+- UTC time: `2026-07-16T03:17:50Z`.
+- Wrapper PID `37168`; initial condition child PID `37185`.
+- Log: `r3ddiff_analysis/d3u_matched_336_192/Traffic/run_20260716T031750Z.log`.
+- A separate 30-second monitor runs as PID `37169` and writes `r3ddiff_analysis/d3u_matched_336_192/Traffic/gpu_monitor_20260716T031750Z.tsv`.
+- Frozen settings: DataParallel `0,1,2,3`; batch 4; accumulation 4; effective batch 16; test batch 1; 100 samples; 20 steps; no sample departures.
+
+Initial health:
+- Condition loaders reported train 11753 rows / 2938 batches and validation 1565 / 391.
+- Utilization was 77--83%, temperature 56--62°C, and free memory 7411--7653 MiB.
+- No active thermal slowdown, CUDA error, OOM, traceback, or CPU fallback was observed.
