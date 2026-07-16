@@ -1,228 +1,228 @@
-# R3D-Diff Paper Claim–Evidence Audit
+# R3D-Diff 论文主张—证据审计
 
-Date: `2026-07-16`
+日期：`2026-07-16`
 
-## 1. Scope and audit rules
+## 1. 审计范围与规则
 
-This is a lightweight, Git-only paper audit for the frozen `seq_len=336`, `pred_len=192` line (`AGENTS.md`). It uses only tracked reports and small tracked metrics available at commit `eb1767e`. It does not inspect ignored sample arrays, memory banks, checkpoints, part caches, experiment logs, or the running D3U Traffic artifacts.
+这是针对冻结 `seq_len=336`、`pred_len=192` 主线的轻量、纯 Git 论文审计（协议来源：`AGENTS.md`）。审计仅使用提交 `eb1767e` 中已跟踪的报告和小型 metrics，不检查 ignored sample arrays、memory banks、checkpoints、part caches、实验日志或正在运行的 D3U Traffic 产物。
 
-Evidence labels used below:
+本文使用以下证据标签：
 
-- **paper-level**: complete local full-test result under the frozen 336/192, 100-sample protocol;
-- **matched local**: locally executed baseline with the relevant 336/192 protocol; this label alone does not make a comparison formal unless the R3D side is also paper-level;
-- **fixed-query**: q512/q2048 subset evidence observed during development, never main-table evidence;
-- **diagnostic**: OOF audit, tiny-query, low-sample, smoke, or other mechanism/boundary evidence;
-- **pilot**: a deliberately reduced execution used to establish feasibility, not a final number;
-- **published target**: a paper-reported average or protocol-mismatched reference, not a local matched result;
-- **missing**: no tracked, eligible evidence.
+- **paper-level**：在冻结 336/192、100 samples 协议下完成的本地 full-test 结果；
+- **matched local**：按相应 336/192 协议在本地运行的 baseline；仅有此标签并不足以形成正式比较，R3D 一侧也必须是 paper-level；
+- **fixed-query**：开发期间已经观察过的 q512/q2048 子集证据，不得进入论文主表；
+- **diagnostic**：OOF 审计、极小 query、低 sample、smoke 或其他机制/边界证据；
+- **pilot**：用于确认可行性的有意缩减实验，不是最终数值；
+- **published target**：论文报告的平均值或协议不匹配参考值，不是本地 matched 结果；
+- **missing**：当前没有已跟踪且合格的证据。
 
-The primary probability metric is sample CRPS. CRPS_SUM is the frozen D3U-style 19-quantile channel-sum score. Lower is better. A formal unit is `(dataset, 192, metric in {CRPS, CRPS_SUM}, baseline)` and requires paper-level R3D plus a protocol-matched baseline. These definitions come from `AGENTS.md`; published targets, fixed-query comparisons, diagnostics, and unavailable baselines do not enter the formal denominator.
+主概率指标为 sample CRPS。CRPS_SUM 是冻结的 D3U-style 19 quantiles channel-sum 指标，数值越低越好。正式比较单元定义为 `(dataset, 192, metric in {CRPS, CRPS_SUM}, baseline)`，要求 R3D 是 paper-level，且 baseline 协议匹配。这些定义来自 `AGENTS.md`；published target、fixed-query、diagnostic 和不可用 baseline 均不进入正式分母。
 
-## 2. Core paper thesis: what the evidence permits
+## 2. 核心论文论点：当前证据允许写到什么程度
 
-1. **Historical similarity does not guarantee residual consistency.** The ETTm1 OOF audit shows split-instability: history-similarity/residual-consistency Spearman is `0.433117` on validation but `-0.125386` on test (`residual_bank_risk_ettm1_336_192_oof_compare.md`). This directly supports an ETTm1-scoped risk statement, not a universal theorem across datasets.
-2. **Naive residual retrieval can be harmful.** On the same ETTm1 OOF audit, test MSE rises from the zero-residual/base value `0.326715` to `0.622349` with naive retrieval (`residual_bank_risk_ettm1_336_192_oof_compare.md`). This is strong diagnostic evidence of possibility, but only one dataset has an OOF audit.
-3. **Retrieval must be used conservatively.** A small ETTm1 prior sweep changes test MSE from `0.299711` to `0.299044` at `shrink=0.02` (`internal_evidence_ettm1_336_192.md`), while unshrunk naive retrieval is severely harmful. The evidence supports conservative shrink as a safety-motivated design choice; it does not prove that the current shrink rule is uniquely necessary or optimal.
-4. **Residual diffusion represents uncertainty left after the point backbone, while retrieval contributes additional probabilistic information.** The strongest causal comparison is Full R3D versus No-Retrieval residual diffusion: on ETTm1 full test, Full R3D improves sample CRPS from `0.304906` to `0.286003` and CRPS_SUM from `0.571872` to `0.542630`, with nearly unchanged point metrics (`ettm1_full_r3d_vs_mmpd_result.md`). Weather and ECL reproduce this direction only on fixed-query subsets. The available evidence does not isolate a paper-level deterministic-backbone-versus-diffusion probability unit because PatchTST has no CRPS/CRPS_SUM samples.
-5. **The learned reliability gate is not a main contribution.** Its ETTm1 residual Spearman is `-0.1974` on validation and `0.0022` on test (`baseline_targets.md`), while the OOF evidence also shows split instability. It belongs in an ablation/negative-result discussion or limitations, unless stable cross-split and cross-dataset evidence is later obtained.
+1. **历史相似性不保证残差一致。** ETTm1 OOF 审计显示明显的 split instability：历史相似性与残差一致性的 Spearman 在 validation 上为 `0.433117`，在 test 上变为 `-0.125386`（`residual_bank_risk_ettm1_336_192_oof_compare.md`）。这直接支持限定于 ETTm1 的风险表述，但不能写成跨数据集的普遍定理。
+2. **朴素 residual retrieval 可能有害。** 在同一 ETTm1 OOF 审计中，test MSE 从 zero-residual/base 的 `0.326715` 上升到 naive retrieval 的 `0.622349`（`residual_bank_risk_ettm1_336_192_oof_compare.md`）。这是“可能有害”的强 diagnostic 证据，但目前只有一个数据集完成 OOF 审计。
+3. **检索信息必须保守使用。** ETTm1 的小型 prior sweep 在 `shrink=0.02` 时将 test MSE 从 `0.299711` 降至 `0.299044`（`internal_evidence_ettm1_336_192.md`），而未收缩的 naive retrieval 严重有害。现有证据支持把 conservative shrink 作为安全驱动的设计选择，但不能证明当前 shrink 规则是唯一必要或最优方案。
+4. **Residual diffusion 用于表达点预测 backbone 之后的剩余不确定性，而 retrieval 提供额外概率信息。** 最强因果对照是 Full R3D 与 No-Retrieval residual diffusion：在 ETTm1 full test 上，Full R3D 将 sample CRPS 从 `0.304906` 降至 `0.286003`，将 CRPS_SUM 从 `0.571872` 降至 `0.542630`，点指标基本不变（`ettm1_full_r3d_vs_mmpd_result.md`）。Weather 和 ECL 仅在 fixed-query 子集上复现该方向。由于 PatchTST 本身没有 CRPS/CRPS_SUM samples，当前证据尚不能形成 paper-level 的 deterministic-backbone-versus-diffusion 概率比较单元。
+5. **Learned reliability gate 不能作为当前主贡献。** 它在 ETTm1 上的 residual Spearman 在 validation 为 `-0.1974`、test 为 `0.0022`（`baseline_targets.md`），OOF 证据也显示 split instability。在获得稳定的跨 split、跨数据集证据前，它只能放在消融、负面结果或 limitations 中。
 
-The defensible high-level contribution is therefore narrower than “retrieval always improves forecasting”: R3D-Diff identifies residual-retrieval risk and combines conservative retrieval conditioning with residual diffusion; current paper-level evidence establishes the mechanism against No-Retrieval on ETTm1, while broad external superiority remains unestablished.
+因此，可辩护的高层贡献必须比“retrieval 总能改善预测”更窄：R3D-Diff 识别 residual retrieval 风险，并将 conservative retrieval conditioning 与 residual diffusion 结合；当前 paper-level 证据只在 ETTm1 上确立了相对 No-Retrieval 的机制收益，尚未确立广泛的外部 baseline 优越性。
 
-## 3. Claim–Evidence Matrix
+## 3. 主张—证据矩阵
 
-| Claim | Dataset / H | Evidence source | Class | Support | Permitted paper location | Current gap |
+| Claim | Dataset / H | 证据来源 | 分类 | 支持程度 | 可写入论文的位置 | 当前缺口 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Historical similarity does not guarantee future-residual consistency | ETTm1 / 192 | `residual_bank_risk_ettm1_336_192_oof_compare.md` | diagnostic, OOF | strong on ETTm1; no cross-dataset replication | qualified abstract motivation;正文; limitations | repeat leakage-safe OOF audit on Weather, ECL, Traffic |
-| Naive residual retrieval can harm prediction | ETTm1 / 192 | `residual_bank_risk_ettm1_336_192_oof_compare.md`; `internal_evidence_ettm1_336_192.md` | diagnostic, OOF | strong on ETTm1 | qualified abstract motivation;正文; ablation | no paper-level/cross-dataset naive-retrieval row |
-| Conservative shrink is needed to control retrieval risk | ETTm1 / 192 | `internal_evidence_ettm1_336_192.md` | diagnostic prior sweep | moderate, indirect: tiny stable gain plus severe naive harm | method rationale; ablation; limitations | no broad shrink sweep, confidence interval, or cross-dataset full-test evidence |
-| Residual diffusion models remaining uncertainty | ETTm1 / 192; Weather/ECL / 192 | `ettm1_full_r3d_vs_mmpd_result.md`; `internal_ablation_table_336_192.md` | ETTm1 paper-level; Weather/ECL fixed-query | moderate; diffusion produces usable distributions, but deterministic PatchTST has no formal probability row | method contribution;正文; ablation | needs a calibrated diffusion-vs-nondiffusion probabilistic ablation if claiming incremental benefit of diffusion itself |
-| Conservative retrieval adds value beyond residual diffusion alone | ETTm1 / 192 | `ettm1_full_r3d_vs_mmpd_result.md` | paper-level, matched internal | strong: wins both probability metrics and preserves point metrics | abstract (qualified);正文; ablation; results | only one paper-level dataset |
-| Same retrieval contribution generalizes directionally | Weather, ECL / 192 | `internal_evidence_weather_336_192.md`; `ecl_192_q2048_no_retrieval_result.md` | fixed-query q2048 | moderate, consistent but development-observed |正文 exploratory analysis; ablation; limitations | paper-level full-test R3D rows missing |
-| Channel-common calibration is dataset-dependent | Weather, ECL / 192 | `internal_evidence_weather_336_192.md`; `internal_evidence_ecl_336_192.md`; `cross_dataset_common_scale_evidence.md` | fixed-query / diagnostic | moderate |正文; ablation; limitations | needs predeclared, full-test validation-only confirmation |
-| Full R3D preserves point accuracy within the 1% gate | ETTm1 / 192 | `ettm1_full_r3d_vs_mmpd_result.md` | paper-level | strong against its own backbone/No-Retrieval; not against MMPD |正文; main result footnote | paper-level Weather/ECL/Traffic absent; R3D loses point metrics to MMPD on ETTm1 |
-| Full R3D is competitive with external diffusion baselines | ETTm1 / 192 | `d3u_ettm1_336_192_result.md`; `ettm1_full_r3d_vs_mmpd_result.md` | paper-level, matched local | mixed: 2 wins and 2 losses across D3U/MMPD probability units | results; limitations | no clean external-baseline win; other datasets lack paper-level R3D |
-| Learned reliability gating is effective | ETTm1 / 192 | `baseline_targets.md`; `internal_evidence_ettm1_336_192.md` | diagnostic negative result | unsupported | ablation negative result; limitations only | stable cross-split and cross-dataset non-oracle signal missing |
-| Oracle Retrieval / Oracle Reliability shows deployable performance | ETTm1 / 192 | `internal_evidence_ettm1_336_192.md` | diagnostic oracle analysis | not a deployable claim | analysis only | oracle information is unavailable at inference |
+| 历史相似性不保证未来残差一致 | ETTm1 / 192 | `residual_bank_risk_ettm1_336_192_oof_compare.md` | diagnostic、OOF | ETTm1 上强；无跨数据集复现 | 限定措辞的摘要动机、正文、limitations | 在 Weather、ECL、Traffic 上重复 leakage-safe OOF 审计 |
+| Naive residual retrieval 可能损害预测 | ETTm1 / 192 | `residual_bank_risk_ettm1_336_192_oof_compare.md`；`internal_evidence_ettm1_336_192.md` | diagnostic、OOF | ETTm1 上强 | 限定措辞的摘要动机、正文、消融 | 缺少 paper-level 或跨数据集 naive-retrieval 结果 |
+| Conservative shrink 对控制 retrieval 风险是必要的设计 | ETTm1 / 192 | `internal_evidence_ettm1_336_192.md` | diagnostic prior sweep | 中等、间接：微小稳定收益加上严重 naive harm | 方法设计理由、消融、limitations | 缺少宽范围 shrink sweep、置信区间和跨数据集 full-test 证据 |
+| Residual diffusion 建模剩余不确定性 | ETTm1 / 192；Weather/ECL / 192 | `ettm1_full_r3d_vs_mmpd_result.md`；`internal_ablation_table_336_192.md` | ETTm1 paper-level；Weather/ECL fixed-query | 中等；diffusion 能产生可用概率分布，但 PatchTST 无正式概率行 | 方法贡献、正文、消融 | 若声称 diffusion 本身的增量收益，需要 calibrated diffusion-vs-nondiffusion 概率消融 |
+| Conservative retrieval 相比 residual diffusion alone 有额外价值 | ETTm1 / 192 | `ettm1_full_r3d_vs_mmpd_result.md` | paper-level、matched internal | 强：两个概率指标均胜出且点指标保持 | 限定措辞的摘要、正文、消融、结果 | 只有一个 paper-level 数据集 |
+| 同一 retrieval contribution 在其他数据集上方向一致 | Weather、ECL / 192 | `internal_evidence_weather_336_192.md`；`ecl_192_q2048_no_retrieval_result.md` | fixed-query q2048 | 中等、方向一致，但开发期间已观察 | 正文探索性分析、消融、limitations | 缺少 paper-level full-test R3D 结果 |
+| Channel-common calibration 具有数据集依赖性 | Weather、ECL / 192 | `internal_evidence_weather_336_192.md`；`internal_evidence_ecl_336_192.md`；`cross_dataset_common_scale_evidence.md` | fixed-query / diagnostic | 中等 | 正文、消融、limitations | 需要预注册、full-test、validation-only 确认 |
+| Full R3D 在 1% gate 内保持点预测精度 | ETTm1 / 192 | `ettm1_full_r3d_vs_mmpd_result.md` | paper-level | 相对自身 backbone/No-Retrieval 为强；相对 MMPD 不成立 | 正文、主结果脚注 | Weather/ECL/Traffic 缺少 paper-level；ETTm1 点指标输给 MMPD |
+| Full R3D 与外部 diffusion baselines 有竞争力 | ETTm1 / 192 | `d3u_ettm1_336_192_result.md`；`ettm1_full_r3d_vs_mmpd_result.md` | paper-level、matched local | 混合：对 D3U/MMPD 的四个概率单元中 2 胜 2 负 | 结果、limitations | 没有干净的外部 baseline 胜利；其他数据集缺少 paper-level R3D |
+| Learned reliability gating 有效 | ETTm1 / 192 | `baseline_targets.md`；`internal_evidence_ettm1_336_192.md` | diagnostic 负面结果 | 不支持 | 仅限消融负面结果、limitations | 缺少稳定的跨 split、跨数据集非 oracle 信号 |
+| Oracle Retrieval / Oracle Reliability 展示可部署性能 | ETTm1 / 192 | `internal_evidence_ettm1_336_192.md` | diagnostic oracle 分析 | 不支持可部署主张 | 仅限分析 | Oracle 信息在推理时不可用 |
 
-## 4. 336/192 main-result coverage matrix
+## 4. 336/192 主结果覆盖矩阵
 
-Each cell gives the best evidence status currently verifiable from tracked files. `ML` means matched local, `PL` paper-level, `FQ` fixed-query, `D` diagnostic, `PT` published target, and `—` missing. A target plus a fixed-query R3D row is still non-formal.
+每个单元格给出当前可由已跟踪文件验证的最佳证据状态。`ML` 表示 matched local，`PL` 表示 paper-level，`FQ` 表示 fixed-query，`D` 表示 diagnostic，`PT` 表示 published target，`—` 表示 missing。Published target 与 fixed-query R3D 的组合仍不是正式比较。
 
 | Dataset | R3D anchor | PatchTST | Naive Retrieval | No-Retrieval residual diffusion | D3U | RATD | MMPD | SimDiff |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ETTm1 | PL full test | ML/PL point backbone | D (OOF; harmful) | ML/PL full test | ML/PL full test | — | ML/PL full test; PT also exists | — |
-| Weather | FQ q2048 | ML/FQ point backbone | — | ML/FQ q2048 | ML/PL baseline; comparison non-formal | PT, protocol mismatch | PT paper-average | — |
-| ECL | FQ q2048 | ML/FQ point backbone | — | ML/FQ q2048 | ML/PL baseline; comparison non-formal | PT, protocol mismatch | PT paper-average | — |
-| Traffic | D q64/s4 | ML/D point backbone | — | — | — in current Git; long run owned elsewhere | — | PT paper-average | — |
+| ETTm1 | PL full test | ML/PL 点预测 backbone | D（OOF；有害） | ML/PL full test | ML/PL full test | — | ML/PL full test；另有 PT | — |
+| Weather | FQ q2048 | ML/FQ 点预测 backbone | — | ML/FQ q2048 | ML/PL baseline；比较非正式 | PT、协议不匹配 | PT paper-average | — |
+| ECL | FQ q2048 | ML/FQ 点预测 backbone | — | ML/FQ q2048 | ML/PL baseline；比较非正式 | PT、协议不匹配 | PT paper-average | — |
+| Traffic | D q64/s4 | ML/D 点预测 backbone | — | — | 当前 Git 中为 —；长实验由另一 task 负责 | — | PT paper-average | — |
 
-Interpretation by baseline:
+按 baseline 解读：
 
-- **PatchTST** is the deterministic point backbone. It provides MSE/MAE and the 1% non-regression gate, but no CRPS/CRPS_SUM comparison unit by itself.
-- **Naive Retrieval** has only ETTm1 diagnostic evidence. It cannot enter a paper-level baseline table yet.
-- **No-Retrieval** is paper-level only on ETTm1; Weather and ECL are fixed-query; Traffic is missing.
-- **D3U** is a complete matched local baseline on ETTm1, Weather, and ECL. Only ETTm1 can currently form formal units because only ETTm1 has paper-level R3D. The running Traffic job is intentionally not inspected or counted.
-- **RATD** values for Weather/ECL are averages over horizons with history length 168, hence published targets with protocol mismatch. There are no eligible 336/192 local units.
-- **MMPD** is matched local and paper-level on ETTm1. Weather/ECL/Traffic values are paper averages only.
-- **SimDiff** has no registered matched machine-readable 336/192 values for any primary dataset.
+- **PatchTST** 是确定性点预测 backbone，提供 MSE/MAE 和 1% non-regression gate，但自身不能形成 CRPS/CRPS_SUM 比较单元。
+- **Naive Retrieval** 只有 ETTm1 diagnostic 证据，尚不能进入 paper-level baseline 表。
+- **No-Retrieval** 仅在 ETTm1 上是 paper-level；Weather 和 ECL 是 fixed-query；Traffic 缺失。
+- **D3U** 在 ETTm1、Weather、ECL 上已有完整 matched local baseline。只有 ETTm1 能形成正式单元，因为只有 ETTm1 的 R3D 是 paper-level。正在运行的 Traffic job 未被本审计检查或计数。
+- **RATD** 的 Weather/ECL 数值是 history length 168、跨 horizon 平均值，因此属于协议不匹配的 published target，没有合格的本地 336/192 单元。
+- **MMPD** 在 ETTm1 上是 matched local 且 paper-level；Weather/ECL/Traffic 仅有 paper averages。
+- **SimDiff** 在四个主数据集上均没有已注册的 matched machine-readable 336/192 数值。
 
-## 5. Verifiable numerical summary
+## 5. 已完成结果的可验证数值摘要
 
-### 5.1 Paper-level ETTm1 full test
+### 5.1 ETTm1 论文级完整测试
 
-All rows use 11,329 test windows and 100 samples. The primary CRPS column is sample CRPS.
+所有行均使用 11,329 个 test windows 和 100 samples。主 CRPS 列为 sample CRPS。
 
-| Model | MSE | MAE | CRPS | CRPS_SUM | Source |
+| Model | MSE | MAE | CRPS | CRPS_SUM | 来源 |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Full R3D | 0.330447 | 0.367873 | 0.286003 | 0.542630 | `ettm1_full_r3d_vs_mmpd_result.md` |
 | No-Retrieval residual diffusion | 0.330878 | 0.368405 | 0.304906 | 0.571872 | `ettm1_full_r3d_vs_mmpd_result.md` |
 | D3U-local | 0.334384 | 0.371021 | 0.278857 | 0.572685 | `d3u_ettm1_336_192_result.md` |
 | MMPD-local | 0.312078 | 0.354997 | 0.257839 | 0.546865 | `ettm1_full_r3d_vs_mmpd_result.md` |
 
-Full R3D beats No-Retrieval on both probability metrics, loses CRPS but wins CRPS_SUM against each of D3U and MMPD, and does not beat MMPD on point metrics. MMPD's native/sample CRPS is used here; its D3U quantile CRPS (`0.340721`) is an additional metric and must not be substituted silently for sample CRPS.
+Full R3D 在两个概率指标上均优于 No-Retrieval；相对 D3U 和 MMPD 都是 CRPS 失利、CRPS_SUM 胜出；点指标不优于 MMPD。这里使用 MMPD native/sample CRPS；其 D3U quantile CRPS `0.340721` 是附加指标，不得在不说明的情况下替代 sample CRPS。
 
-### 5.2 Matched local D3U baselines
+### 5.2 本地匹配的 D3U 基线
 
-| Dataset | Test rows | MSE | MAE | Sample CRPS | CRPS_SUM | Evidence | Source |
+| Dataset | Test rows | MSE | MAE | Sample CRPS | CRPS_SUM | 证据 | 来源 |
 | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
 | ETTm1 | 11,329 | 0.334384 | 0.371021 | 0.278857 | 0.572685 | ML/PL | `d3u_ettm1_336_192_result.md` |
 | Weather | 10,348 | 0.199376 | 0.248823 | 0.194928 | 0.283381 | ML/PL baseline | `d3u_weather_336_192_result.md` |
 | ECL | 5,069 | 0.150567 | 0.246314 | 0.188479 | 0.142378 | ML/PL baseline | `d3u_ecl_336_192_result.md` |
-| Traffic | unknown | unknown | unknown | unknown | unknown | missing in current Git | not counted; owned by the parallel task |
+| Traffic | unknown | unknown | unknown | unknown | unknown | 当前 Git 中 missing | 不计数；由并行 task 负责 |
 
-Weather and ECL D3U rows are paper-level baseline rows, but their comparisons to q2048 R3D are directional only because the query sets differ.
+Weather 和 ECL 的 D3U 行本身是 paper-level baseline，但它们与 q2048 R3D 使用不同 query sets，因此跨模型比较只能作为方向性参考。
 
-### 5.3 Fixed-query R3D versus No-Retrieval
+### 5.3 固定查询 R3D 与 No-Retrieval
 
-| Dataset | Budget | Model | MSE | MAE | CRPS | CRPS_SUM | Source |
+| Dataset | Budget | Model | MSE | MAE | CRPS | CRPS_SUM | 来源 |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | --- |
 | ETTm1 | q2048 | Full R3D | 0.327556 | 0.366042 | 0.284419 | 0.536068 | `internal_evidence_ettm1_336_192.md` |
 | ETTm1 | q2048 | No-Retrieval | 0.327849 | 0.366589 | 0.303180 | 0.564357 | `internal_evidence_ettm1_336_192.md` |
 | Weather | q2048 | Full R3D repaired | 0.197057 | 0.243054 | 0.210962 | 0.268209 | `internal_evidence_weather_336_192.md` |
 | Weather | q2048 | No-Retrieval | 0.198460 | 0.249421 | 0.220241 | 0.291723 | `internal_evidence_weather_336_192.md` |
-| ECL | q2048 | Full R3D, CRPS-selected | 0.148496 | 0.241843 | 0.186631 | 0.123979 | `ecl_192_q2048_full_r3d_result.md` |
-| ECL | q2048 | No-Retrieval, CRPS-selected | 0.154658 | 0.248241 | 0.192022 | 0.127680 | `ecl_192_q2048_no_retrieval_result.md` |
+| ECL | q2048 | Full R3D，CRPS-selected | 0.148496 | 0.241843 | 0.186631 | 0.123979 | `ecl_192_q2048_full_r3d_result.md` |
+| ECL | q2048 | No-Retrieval，CRPS-selected | 0.154658 | 0.248241 | 0.192022 | 0.127680 | `ecl_192_q2048_no_retrieval_result.md` |
 
-These rows support an ablation trend only. q512 and q2048 have been observed during development and must never be promoted to untouched paper-level test results.
+这些结果只能支持消融趋势。q512 和 q2048 已在开发过程中被观察，绝不能提升为 untouched paper-level test 结果。
 
-### 5.4 Metric-specific calibration
+### 5.4 指标专属校准
 
-ECL q2048 is the clearest explicit example of why selection metrics must be shown separately:
+ECL q2048 最清楚地说明了为什么必须分别展示不同 selection metric：
 
-| Model | Validation selection | sum scale | residual scale | Test CRPS | Test CRPS_SUM | Source |
+| Model | Validation selection | sum scale | residual scale | Test CRPS | Test CRPS_SUM | 来源 |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | Full R3D | CRPS | 3.0 | 0.25 | 0.186631 | 0.123979 | `ecl_192_q2048_no_retrieval_result.md` |
-| Full R3D | CRPS_SUM | 3.0 | 0.25 | 0.186631 | 0.123979 | same source |
-| No-Retrieval | CRPS | 3.0 | 0.5 | 0.192022 | 0.127680 | same source |
-| No-Retrieval | CRPS_SUM | 2.5 | 0.25 | 0.201901 | 0.129007 | same source |
+| Full R3D | CRPS_SUM | 3.0 | 0.25 | 0.186631 | 0.123979 | 同上 |
+| No-Retrieval | CRPS | 3.0 | 0.5 | 0.192022 | 0.127680 | 同上 |
+| No-Retrieval | CRPS_SUM | 2.5 | 0.25 | 0.201901 | 0.129007 | 同上 |
 
-Full R3D happens to select the same configuration for both metrics; No-Retrieval does not. This coincidence for one model cannot be generalized into a claim that one calibration optimizes both metrics.
+Full R3D 恰好在两个指标上选择了同一配置，而 No-Retrieval 没有。单个模型上的这种巧合不能推广为“一套 calibration 同时优化两个指标”。
 
-Weather q512 also separates the objectives: the CRPS-selected repair uses `sum_scale=0.0` and yields CRPS `0.211653`, CRPS_SUM `0.356545`; the CRPS_SUM-selected repair uses `sum_scale=0.5` and yields CRPS `0.214441`, CRPS_SUM `0.281812` (`internal_evidence_weather_336_192.md`). The q2048 Weather row uses the preselected `sum_scale=0.5` repair and remains fixed-query evidence.
+Weather q512 同样区分了两个目标：CRPS-selected repair 使用 `sum_scale=0.0`，得到 CRPS `0.211653`、CRPS_SUM `0.356545`；CRPS_SUM-selected repair 使用 `sum_scale=0.5`，得到 CRPS `0.214441`、CRPS_SUM `0.281812`（`internal_evidence_weather_336_192.md`）。q2048 Weather 行使用预先选定的 `sum_scale=0.5` repair，仍然属于 fixed-query 证据。
 
-### 5.5 Diagnostic retrieval-risk values
+### 5.5 诊断性检索风险数值
 
-| Bank / split | Base MSE | Naive MSE | Similarity-prior MSE | Spearman | Source |
+| Bank / split | Base MSE | Naive MSE | Similarity-prior MSE | Spearman | 来源 |
 | --- | ---: | ---: | ---: | ---: | --- |
 | in-sample / validation | 0.466412 | 0.690909 | 0.691318 | 0.403445 | `residual_bank_risk_ettm1_336_192_oof_compare.md` |
-| in-sample / test | 0.326715 | 0.572336 | 0.572719 | -0.115545 | same source |
-| OOF / validation | 0.466412 | 0.721383 | 0.721840 | 0.433117 | same source |
-| OOF / test | 0.326715 | 0.622349 | 0.622737 | -0.125386 | same source |
+| in-sample / test | 0.326715 | 0.572336 | 0.572719 | -0.115545 | 同上 |
+| OOF / validation | 0.466412 | 0.721383 | 0.721840 | 0.433117 | 同上 |
+| OOF / test | 0.326715 | 0.622349 | 0.622737 | -0.125386 | 同上 |
 
-These are diagnostic MSE values, not probabilistic main-table results.
+这些是 diagnostic MSE 数值，不是概率预测主表结果。
 
-### 5.6 Published targets, kept separate
+### 5.6 已发表目标：必须单独列示
 
-| Baseline | Dataset | Published value | What it is | Source |
+| Baseline | Dataset | Published value | 实际含义 | 来源 |
 | --- | --- | ---: | --- | --- |
-| MMPD | Weather | CRPS 0.199 | average over horizons 96/192/336/720 | `baseline_targets.md` |
-| MMPD | ECL | CRPS 0.191 | average over horizons 96/192/336/720 | `baseline_targets.md` |
-| MMPD | Traffic | CRPS 0.202 | average over horizons 96/192/336/720 | `baseline_targets.md` |
-| RATD | Weather | CRPS 0.301 | average over horizons 96/192/336, history 168 | `baseline_targets.md` |
-| RATD | ECL | CRPS 0.373 | average over horizons 96/192/336, history 168 | `baseline_targets.md` |
+| MMPD | Weather | CRPS 0.199 | horizons 96/192/336/720 的平均值 | `baseline_targets.md` |
+| MMPD | ECL | CRPS 0.191 | horizons 96/192/336/720 的平均值 | `baseline_targets.md` |
+| MMPD | Traffic | CRPS 0.202 | horizons 96/192/336/720 的平均值 | `baseline_targets.md` |
+| RATD | Weather | CRPS 0.301 | horizons 96/192/336 的平均值，history 168 | `baseline_targets.md` |
+| RATD | ECL | CRPS 0.373 | horizons 96/192/336 的平均值，history 168 | `baseline_targets.md` |
 
-These values may be labeled targets or context. They are not protocol-matched 336/192 baselines and never enter the formal win rate.
+这些数值可以标为 target 或上下文参考，但不是 protocol-matched 336/192 baseline，绝不能进入正式胜率。
 
-## 6. Formal probability comparison units
+## 6. 当前正式概率比较单元
 
-### 6.1 Frozen-definition recount
+### 6.1 按冻结定义重新计算
 
-The frozen baseline list includes PatchTST, Naive Retrieval, No-Retrieval residual diffusion, D3U, RATD, MMPD, and SimDiff. Applying that list literally and including every currently eligible paper-level, protocol-matched baseline gives:
+冻结 baseline 列表包含 PatchTST、Naive Retrieval、No-Retrieval residual diffusion、D3U、RATD、MMPD 和 SimDiff。严格按该列表纳入当前所有合格的 paper-level、protocol-matched baseline，得到：
 
-| Dataset | Baseline | CRPS result | CRPS_SUM result | Formal units | R3D wins | Source |
+| Dataset | Baseline | CRPS 结果 | CRPS_SUM 结果 | 正式单元 | R3D 胜出 | 来源 |
 | --- | --- | --- | --- | ---: | ---: | --- |
 | ETTm1 | No-Retrieval | `0.286003 < 0.304906` | `0.542630 < 0.571872` | 2 | 2 | `ettm1_full_r3d_vs_mmpd_result.md` |
 | ETTm1 | D3U-local | `0.286004 > 0.278857` | `0.542630 < 0.572685` | 2 | 1 | `d3u_ettm1_336_192_result.md` |
 | ETTm1 | MMPD-local | `0.286003 > 0.257839` | `0.542630 < 0.546865` | 2 | 1 | `ettm1_full_r3d_vs_mmpd_result.md` |
-| **Total** |  |  |  | **6** | **4** | recount from the three rows above |
+| **合计** |  |  |  | **6** | **4** | 由上面三行重新计算 |
 
-Thus the literal frozen-definition formal coverage is **4/6 = 66.7%**, which passes the numerical 60% threshold. The numerator is four lower-is-better R3D outcomes; the denominator is all six eligible probability units, with no baseline selected after seeing test results.
+因此，严格按冻结定义得到的正式覆盖率为 **4/6 = 66.7%**，数值上通过 60% 阈值。分子是 R3D 数值更低的四个结果；分母是全部六个合格概率单元，没有根据 test 结果事后选择 baseline。
 
-This does **not** establish broad external superiority. If the question is restricted to external baselines only, as in the existing `comparison_units_192_audit.md`, No-Retrieval is excluded and the result is **2/4 = 50.0%** against D3U and MMPD. Both rates should be reported with their scope; the 66.7% internal-plus-external rate must not be presented as an external-baseline win rate.
+但这**不代表广泛的外部优越性**。如果像现有 `comparison_units_192_audit.md` 一样只计算 external baselines，排除 No-Retrieval 后，结果是相对 D3U 和 MMPD 的 **2/4 = 50.0%**。两种比率必须连同范围一起报告；包含 internal baseline 的 66.7% 绝不能写成 external-baseline win rate。
 
-### 6.2 Why other registered baselines form no formal units
+### 6.2 其他已注册 baseline 为什么没有形成正式单元
 
-| Dataset/baseline group | Reason no formal unit exists |
+| Dataset/baseline 范围 | 未形成正式单元的原因 |
 | --- | --- |
-| Weather and ECL, any baseline | R3D is q2048 fixed-query, not paper-level full test |
-| Traffic, any baseline | R3D is q64/s4 diagnostic; no paper-level R3D row |
-| PatchTST, all datasets | deterministic backbone has no CRPS/CRPS_SUM sample distribution |
-| Naive Retrieval | only ETTm1 OOF diagnostic MSE is available |
-| RATD | only protocol-mismatched published averages are tracked |
-| SimDiff | no matched machine-readable 336/192 results are registered |
-| D3U Traffic | no completed tracked result in this audit; moreover it would remain non-formal until paper-level Traffic R3D exists |
-| MMPD Weather/ECL/Traffic | tracked values are published averages, not matched local 336/192 rows |
+| Weather 和 ECL，所有 baseline | R3D 是 q2048 fixed-query，不是 paper-level full test |
+| Traffic，所有 baseline | R3D 是 q64/s4 diagnostic，没有 paper-level R3D 结果 |
+| PatchTST，所有数据集 | 确定性 backbone 没有 CRPS/CRPS_SUM sample distribution |
+| Naive Retrieval | 只有 ETTm1 OOF diagnostic MSE |
+| RATD | 只有协议不匹配的 published averages |
+| SimDiff | 没有 matched machine-readable 336/192 结果 |
+| D3U Traffic | 本审计中没有已完成并提交的结果；即使完成，在 paper-level Traffic R3D 出现前仍不能形成正式单元 |
+| MMPD Weather/ECL/Traffic | 已跟踪数值是 published averages，不是 matched local 336/192 结果 |
 
-## 7. Paper-ready writing material
+## 7. 可直接用于论文的写作素材
 
-### Problem motivation
+### 问题动机
 
-Retrieval-augmented forecasting often assumes that similar historical windows imply reusable future corrections. Our leakage-safe ETTm1 audit challenges this assumption: history-similarity/residual-consistency correlation changes sign between validation and test, and directly copying retrieved residuals substantially worsens test MSE. This motivates treating retrieved residuals as uncertain evidence rather than deterministic corrections.
+检索增强预测通常假设相似的历史窗口意味着未来修正项也可以复用。我们的 leakage-safe ETTm1 审计对这一假设提出了质疑：历史相似性与残差一致性的相关性在 validation 和 test 之间发生符号反转，直接复制检索残差还会显著恶化 test MSE。因此，检索残差更适合被视为带有不确定性的证据，而不是确定性修正项。
 
-### Method contribution
+### 方法贡献
 
-R3D-Diff combines a strong deterministic backbone with conservatively shrunk residual retrieval and a residual diffusion model. Retrieval supplies a guarded prior and uncertainty context, while diffusion represents the remaining conditional uncertainty; validation-only, dataset-specific calibration controls marginal and channel-summed dispersion. The current contribution is the reliability-aware conservative formulation, not a claim that the learned reliability gate is already robust.
+R3D-Diff 将强确定性 backbone、保守收缩的 residual retrieval 与 residual diffusion 结合。Retrieval 提供受约束的 prior 和 uncertainty context，diffusion 则表达剩余的条件不确定性；仅由 validation 选择、且依赖数据集的 calibration 控制 marginal 与 channel-summed dispersion。当前贡献是 reliability-aware conservative formulation，而不是 learned reliability gate 已经稳健有效。
 
-### Experimental protocol
+### 实验协议
 
-We evaluate ETTm1, Weather, ECL, and Traffic with input length 336, primary horizon 192, multivariate features, and 100 forecast samples. Point metrics use the sample mean. Probability quality is measured with ensemble sample CRPS and D3U-style CRPS_SUM, which applies 0.05–0.95 quantiles to the channel-summed series. Retrieval for validation/test queries is restricted to train memory, calibration is selected on validation only, and fixed-query diagnostics are kept separate from full-test paper-level results. (Protocol source: `AGENTS.md`.)
+我们在 ETTm1、Weather、ECL 和 Traffic 上使用 input length 336、primary horizon 192、multivariate features 和 100 forecast samples。点指标由 sample mean 计算。概率质量采用 ensemble sample CRPS 和 D3U-style CRPS_SUM；后者在 channel-summed series 上使用 0.05–0.95 quantiles。Validation/test query 只能检索 train memory，calibration 只在 validation 上选择，fixed-query diagnostics 与 full-test paper-level 结果严格分开。（协议来源：`AGENTS.md`。）
 
-### Result analysis
+### 结果分析
 
-On the complete ETTm1 test set, Full R3D improves sample CRPS from 0.304906 to 0.286003 and CRPS_SUM from 0.571872 to 0.542630 relative to matched No-Retrieval residual diffusion, while changing sample-mean MSE by only 0.13% (`ettm1_full_r3d_vs_mmpd_result.md`). Against matched D3U and MMPD, however, R3D loses marginal CRPS and wins CRPS_SUM. Weather and ECL show the same Full-R3D-over-No-Retrieval direction on q2048 subsets, but these development-observed subsets are not paper-level evidence.
+在完整 ETTm1 test set 上，相比 matched No-Retrieval residual diffusion，Full R3D 将 sample CRPS 从 0.304906 降至 0.286003，将 CRPS_SUM 从 0.571872 降至 0.542630，而 sample-mean MSE 仅变化 0.13%（`ettm1_full_r3d_vs_mmpd_result.md`）。但相对 matched D3U 和 MMPD，R3D 均是 marginal CRPS 失利、CRPS_SUM 胜出。Weather 和 ECL 在 q2048 子集上呈现相同的 Full-R3D-over-No-Retrieval 方向，但这些开发期间已观察的子集不是 paper-level 证据。
 
-### Limitations
+### 局限性
 
-Paper-level R3D evidence currently exists only for ETTm1, and its external comparison is mixed rather than uniformly superior. Weather and ECL R3D results are fixed-query subsets, Traffic is diagnostic only, SimDiff is missing, and RATD/MMPD paper averages are not protocol-matched substitutes. The learned reliability gate is split-unstable, and calibration may select different configurations for CRPS and CRPS_SUM; both objectives must therefore be reported explicitly.
+当前只有 ETTm1 具备 paper-level R3D 证据，其外部比较结果是混合的，而不是全面优越。Weather 和 ECL 的 R3D 结果是 fixed-query 子集，Traffic 只有 diagnostic，SimDiff 缺失，RATD/MMPD paper averages 也不能替代 protocol-matched baselines。Learned reliability gate 存在 split instability，CRPS 和 CRPS_SUM 还可能选择不同 calibration 配置，因此必须分别报告两个目标。
 
-## 8. Prohibited or currently unsupported wording
+## 8. 禁止或暂不能使用的表述
 
-Do not write any of the following without new evidence:
+在没有新证据前，不得使用以下表述：
 
-- “q512/q2048 results are paper-level/full-test results.”
-- “R3D-Diff outperforms all baselines” or “wins on all datasets.”
-- “R3D-Diff achieves a 66.7% external-baseline win rate.” The external-only rate is 2/4; 4/6 includes No-Retrieval.
-- “Historical similarity is never predictive of residual consistency.” The evidence shows split instability on ETTm1, not a universal impossibility.
-- “Conservative shrink is proven optimal/necessary on every dataset.” Current direct shrink evidence is narrow and diagnostic.
-- “Residual diffusion alone causes the full gain.” No-Retrieval diffusion is weaker than Full R3D on available comparisons, and there is no paper-level deterministic probabilistic ablation.
-- “The learned reliability gate is a central successful contribution.” Current evidence is neutral/negative and split-unstable.
-- “Oracle Retrieval” or “Oracle Reliability” is a deployable baseline.
-- “The MMPD Weather/ECL/Traffic or RATD averages are matched 336/192 results.” They are published targets with different aggregation/protocols.
-- “Weather/ECL R3D beats matched D3U.” The current comparisons use q2048 R3D versus full-test D3U on different query sets and are directional only.
-- “One calibration setting jointly optimizes CRPS and CRPS_SUM.” Metric-specific selection must be shown even when the selected configuration happens to coincide.
-- “D3U Traffic is complete” or any numerical claim about it until a tracked, independently verified result is committed by its owning task.
-- Any test-driven selection of checkpoint, scale grid, noise rule, model structure, or baseline set.
+- “q512/q2048 是 paper-level/full-test 结果。”
+- “R3D-Diff 优于所有 baselines”或“在所有数据集上胜出”。
+- “R3D-Diff 的 external-baseline win rate 是 66.7%。”External-only 是 2/4；4/6 包含 No-Retrieval。
+- “历史相似性从来不能预测残差一致性。”当前证据只显示 ETTm1 上的 split instability，不是普遍不可能性。
+- “Conservative shrink 已被证明在所有数据集上最优或必要。”当前直接 shrink 证据狭窄且属于 diagnostic。
+- “Residual diffusion alone 产生了全部收益。”现有比较中 No-Retrieval diffusion 弱于 Full R3D，且没有 paper-level deterministic probabilistic ablation。
+- “Learned reliability gate 是核心成功贡献。”当前证据为中性或负面，并且 split-unstable。
+- 将 Oracle Retrieval 或 Oracle Reliability 描述为可部署 baseline。
+- “MMPD Weather/ECL/Traffic 或 RATD averages 是 matched 336/192 结果。”它们是不同聚合方式或协议下的 published targets。
+- “Weather/ECL R3D 优于 matched D3U。”当前比较使用 q2048 R3D 与 full-test D3U，query sets 不同，只能作为方向性参考。
+- “一套 calibration 同时优化 CRPS 和 CRPS_SUM。”即使所选配置恰好相同，也必须展示 metric-specific selection。
+- 在 D3U Traffic 所属 task 提交已独立验证的结果前，写“D3U Traffic 已完成”或引用其任何数值。
+- 根据 test 结果选择 checkpoint、scale grid、noise rule、模型结构或 baseline 集合。
 
-## 9. Evidence-gap priorities after D3U Traffic completes
+## 9. D3U Traffic 完成后的实验缺口优先级
 
-1. **ECL paper-level Full R3D plus equal-budget No-Retrieval full test — highest impact.** ECL already has q2048 wins over No-Retrieval (`ecl_192_q2048_no_retrieval_result.md`) and directional wins over a complete matched D3U baseline. A full 5,069-query R3D result (`d3u_ecl_336_192_result.md` gives the full-test row count) would convert four currently non-formal units—two versus No-Retrieval and two versus D3U—if both sides are completed under equal validation-only calibration. This is a long artifact-dependent GPU sampling/scoring stage and requires fresh explicit user authorization.
-2. **Predeclare the post-Traffic comparison table before reading new test-driven choices — highest no-GPU priority.** Freeze which datasets, baselines, metrics, calibration budgets, and failure handling will count. Update manuscript tables only from committed metrics. This is lightweight and needs no GPU.
-3. **Decide whether Traffic R3D deserves staged escalation.** Completion of D3U Traffic alone creates no formal unit because Traffic R3D remains q64/s4 diagnostic. A predeclared q512 gate could precede a paper-level full test, but any new sampling or full-test evaluation is a long GPU/artifact task requiring explicit authorization.
-4. **Add a matched SimDiff anchor only after the ECL decision.** SimDiff is the largest external coverage hole, but new baseline setup/training/download is a long task and must be explicitly authorized. Start with one predeclared dataset rather than a broad sweep.
-5. **Weather paper-level R3D is lower priority.** Fixed-query R3D loses sample CRPS to matched D3U directionally even though it wins CRPS_SUM; without a validation-only model change that passes a smaller predeclared gate, a costly full test has weaker expected value.
-6. **Repeat OOF retrieval-risk audits without GPU where tracked predictions are sufficient.** Cross-dataset OOF diagnostics would most directly test the motivation's generality. This is no-GPU work only if the necessary small tracked predictions already exist; generating residual banks or accessing ignored memory artifacts would require a separately authorized artifact-stage task.
+1. **ECL paper-level Full R3D 与等预算 No-Retrieval full test——影响最大。** ECL 已在 q2048 上优于 No-Retrieval（`ecl_192_q2048_no_retrieval_result.md`），并且方向性优于完整 matched D3U baseline。若 Full R3D 和 No-Retrieval 都在相同 validation-only calibration 预算下完成，5,069-query full test（full-test row count 来源：`d3u_ecl_336_192_result.md`）可把四个当前非正式单元转为正式单元：两个相对 No-Retrieval，两个相对 D3U。这是依赖大型产物的长时间 GPU sampling/scoring 阶段，必须重新获得用户明确授权。
+2. **在读取任何新的 test-driven 选择前预注册 post-Traffic comparison table——最高优先级的无 GPU 工作。** 冻结要计数的数据集、baselines、指标、calibration budgets 和失败处理规则。论文表格只使用已提交 metrics。该工作轻量且不需要 GPU。
+3. **决定 Traffic R3D 是否值得分阶段升级。** D3U Traffic 单独完成不会产生正式单元，因为 Traffic R3D 仍是 q64/s4 diagnostic。可以先设置预注册 q512 gate，再决定是否进入 paper-level full test；任何新 sampling 或 full-test evaluation 都是长时间 GPU/artifact task，必须明确授权。
+4. **只在 ECL 决策后补充一个 matched SimDiff anchor。** SimDiff 是最大的外部覆盖缺口，但新的 baseline setup、training 或 download 属于长任务，必须明确授权。应从一个预注册数据集开始，而不是直接进行大范围 sweep。
+5. **Weather paper-level R3D 优先级较低。** Fixed-query R3D 相对 matched D3U 方向性输掉 sample CRPS，虽然赢得 CRPS_SUM；如果没有 validation-only 模型变化先通过更小的预注册 gate，昂贵 full test 的预期价值较弱。
+6. **在已有 tracked predictions 足够时，无 GPU 重复 OOF retrieval-risk 审计。** 跨数据集 OOF diagnostic 最直接检验问题动机的普适性。只有在所需小型 predictions 已跟踪时，这才是无 GPU 工作；如果需要生成 residual banks 或访问 ignored memory artifacts，则必须另行授权 artifact-stage task。
 
-Experiments to defer until the primary 192 evidence is stronger: additional horizons 96/336/720, broad RATD/MMPD/SimDiff sweeps, appendix baselines such as NsDiff/MATSD/CNDiff/TSDiff/TimeBridge/ARMD/RDIT, and promotion of the learned gate. Long training, sampling, scoring over ignored caches, downloads, or full-test runs always require renewed explicit user authorization under the workspace policy.
+在 primary 192 证据更强之前应暂缓：额外 horizons 96/336/720、大范围 RATD/MMPD/SimDiff sweeps、NsDiff/MATSD/CNDiff/TSDiff/TimeBridge/ARMD/RDIT 等附录 baselines，以及将 learned gate 提升为主贡献。所有长时间 training、sampling、ignored caches scoring、downloads 或 full-test runs 都必须根据 workspace policy 重新获得用户明确授权。
 
-## 10. Audit conclusion
+## 10. 审计结论
 
-The current evidence supports the problem diagnosis and an ETTm1 paper-level retrieval contribution over No-Retrieval residual diffusion. It also supports a cautious statement that R3D trades stronger joint/channel-sum calibration against weaker marginal CRPS relative to the two matched external baselines on ETTm1. The literal frozen-baseline formal rate is `4/6 = 66.7%`, but the external-only rate is `2/4 = 50.0%`; neither should be used to imply all-dataset superiority. The most consequential missing evidence is paper-level ECL R3D/No-Retrieval, followed by any paper-level Traffic R3D row and a matched SimDiff anchor.
+当前证据支持问题诊断，也支持 ETTm1 上 Full R3D 相对 No-Retrieval residual diffusion 的 paper-level retrieval contribution。它还支持一个谨慎结论：相对 ETTm1 上两个 matched external baselines，R3D 以较弱的 marginal CRPS 换取了更好的 joint/channel-sum calibration。严格按冻结 baseline 定义的正式覆盖率是 `4/6 = 66.7%`，external-only 覆盖率则是 `2/4 = 50.0%`；两者都不能被用来暗示全数据集优越性。最关键的证据缺口依次是 paper-level ECL R3D/No-Retrieval、任意 paper-level Traffic R3D 结果，以及 matched SimDiff anchor。
