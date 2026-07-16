@@ -1,8 +1,22 @@
 import numpy as np
 import torch
 import matplotlib.pyplot as plt
+from collections import OrderedDict
 
 plt.switch_backend('agg')
+
+
+def adapt_state_dict_for_model(state_dict, model):
+    """Match DataParallel `module.` prefixes to the target model."""
+    target_keys = model.state_dict().keys()
+    source_keys = state_dict.keys()
+    target_prefixed = all(key.startswith('module.') for key in target_keys)
+    source_prefixed = all(key.startswith('module.') for key in source_keys)
+    if target_prefixed == source_prefixed:
+        return state_dict
+    if source_prefixed:
+        return OrderedDict((key[len('module.'):], value) for key, value in state_dict.items())
+    return OrderedDict(('module.' + key, value) for key, value in state_dict.items())
 
 
 def adjust_learning_rate(optimizer, epoch, args):

@@ -92,6 +92,22 @@ OUTPUT_ROOT=${OUTPUT_ROOT:-"${REPO_ROOT}/r3ddiff_analysis/d3u_matched_336_192/${
 MODEL_ID="${DATA_NAME}_336_192"
 TRAIN_BATCH_SIZE=${TRAIN_BATCH_SIZE_OVERRIDE:-${TRAIN_BATCH_SIZE}}
 GRADIENT_ACCUMULATION_STEPS=${GRADIENT_ACCUMULATION_STEPS:-1}
+USE_MULTI_GPU=${USE_MULTI_GPU:-0}
+DEVICES=${DEVICES:-0,1,2,3}
+NUM_SAMPLE_DEPARTURES=${NUM_SAMPLE_DEPARTURES:-0}
+
+GPU_ARGS=(--gpu "${GPU}")
+if [[ "${USE_MULTI_GPU}" == "1" ]]; then
+  GPU_ARGS+=(--use_multi_gpu True --devices "${DEVICES}")
+elif [[ "${USE_MULTI_GPU}" != "0" ]]; then
+  echo "USE_MULTI_GPU must be 0 or 1" >&2
+  exit 2
+fi
+
+SAMPLE_DEPARTURE_ARGS=()
+if (( NUM_SAMPLE_DEPARTURES > 0 )); then
+  SAMPLE_DEPARTURE_ARGS+=(--num_sample_departures "${NUM_SAMPLE_DEPARTURES}")
+fi
 
 if [[ "${MODE}" != "smoke" && "${MODE}" != "full" ]]; then
   echo "MODE must be smoke or full" >&2
@@ -114,9 +130,9 @@ if [[ "${MODE}" == "smoke" ]]; then
   OUTPUT_ROOT="${OUTPUT_ROOT}/smoke"
   POINT_EPOCHS=1
   DIFFUSION_EPOCHS=1
-  MAX_TRAIN_BATCHES=2
-  MAX_EVAL_BATCHES=1
-  MAX_TEST_BATCHES=1
+  MAX_TRAIN_BATCHES=${SMOKE_MAX_TRAIN_BATCHES:-2}
+  MAX_EVAL_BATCHES=${SMOKE_MAX_EVAL_BATCHES:-1}
+  MAX_TEST_BATCHES=${SMOKE_MAX_TEST_BATCHES:-1}
   TEST_BATCH_SIZE=1
 else
   POINT_EPOCHS=100
@@ -178,7 +194,7 @@ if [[ ! -f "${CONDITION_CHECKPOINT}" ]]; then
     --checkpoints "${OUTPUT_ROOT}/pretrain_build" \
     --max_train_batches "${MAX_TRAIN_BATCHES}" \
     --max_eval_batches "${MAX_EVAL_BATCHES}" \
-    --gpu "${GPU}"
+    "${GPU_ARGS[@]}"
 else
   echo "Reusing condition checkpoint: ${CONDITION_CHECKPOINT}"
 fi
@@ -237,7 +253,8 @@ if [[ ! -f "${DIFFUSION_CHECKPOINT}" ]]; then
     --results_root "${OUTPUT_ROOT}/results" \
     --max_train_batches "${MAX_TRAIN_BATCHES}" \
     --max_eval_batches "${MAX_EVAL_BATCHES}" \
-    --gpu "${GPU}"
+    "${SAMPLE_DEPARTURE_ARGS[@]}" \
+    "${GPU_ARGS[@]}"
 else
   echo "Reusing diffusion checkpoint: ${DIFFUSION_CHECKPOINT}"
 fi
@@ -287,4 +304,5 @@ fi
   --results_root "${OUTPUT_ROOT}/results" \
   --durable_eval_dir "${EVAL_DIR}" \
   --max_test_batches "${MAX_TEST_BATCHES}" \
-  --gpu "${GPU}"
+  "${SAMPLE_DEPARTURE_ARGS[@]}" \
+  "${GPU_ARGS[@]}"

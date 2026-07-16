@@ -30,3 +30,28 @@ D3U already contains an `nn.DataParallel` path. The next smoke should use all fo
 - optional built-in `n_z_samples_depart=2` only if DataParallel primary-device overhead remains unsafe.
 
 This is a resource execution change, not a reduction in samples or sampling steps. It requires a fresh smoke and explicit user confirmation after the observed CUDA failure.
+
+## Four-GPU Recovery Result
+
+After user confirmation, the matched runner was extended to expose D3U DataParallel devices and optional sample departures while preserving single-GPU defaults and existing durable manifests.
+
+- Validated devices: `cuda:0,1,2,3`.
+- Global micro-batch: 4; gradient accumulation: 4; effective batch: 16.
+- Test batch: one query; samples: 100; DPM-Solver steps: 20; sample departures: disabled.
+- Complete smoke: `/tmp/d3u_traffic_4x2080ti_smoke_20260716T024542Z/`.
+- Output tensor: `(100, 192, 862)`; durable coverage: `1/1`.
+- Minimum free memory: 4.222 GiB on `cuda:0`, 7.324 GiB on `cuda:1--3`.
+
+Two deterministic DataParallel attribute-access defects were found before sampling and fixed. Neither was a CUDA failure: training and validation use the wrapped forward path while diffusion constants and configuration are read from the underlying module; DPM-Solver likewise reads its noise schedule from the underlying module and keeps denoising forwards distributed.
+
+## Throughput and Runtime
+
+The bounded benchmark at `/tmp/d3u_traffic_4x2080ti_benchmark_20260716T024723Z/` used 100 condition batches, 100 diffusion batches, 10 validation batches per stage, and 10 complete test queries.
+
+- Condition train loop: 24.23 seconds per 100 batches; estimated full epoch 12--14 minutes including validation.
+- Diffusion train loop: 18.70 seconds per 100 batches; estimated full epoch 10--11 minutes including validation.
+- Sampling: 10/10 durable parts; steady interval about 13.86 seconds/query.
+- Full test: 3317 queries, estimated about 12.8 hours.
+- End-to-end formal estimate: about 20--27 hours based on prior D3U early-stop ranges; reserve 30 hours.
+
+Four-card execution is feasible without reducing the frozen sample count or enabling chunking. The formal long run was not launched and requires a separate confirmation.

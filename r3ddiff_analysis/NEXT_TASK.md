@@ -1,43 +1,45 @@
-# Next Task: Decide and Validate Four-GPU D3U Traffic Recovery
+# Next Task: Decide Whether to Launch Formal Four-GPU D3U Traffic
 
 ## Objective
 
-After user confirmation, validate a four-RTX-2080-Ti DataParallel configuration that preserves the frozen Traffic effective training batch and distributes 100-sample evaluation memory across GPUs.
+After separate user confirmation, launch the matched D3U Traffic `336/192` formal run on four RTX 2080 Ti GPUs with the validated DataParallel configuration.
 
-## Blocking Fact
+## Validated Preflight
 
 - Four RTX 2080 Ti GPUs are healthy, each with about 10.75 GiB total and 10.60 GiB free.
-- Single-GPU Traffic training/validation passed at micro-batch 1 and accumulation 16.
-- Single-query evaluation with all 100 samples on one GPU OOMed at about 10.22 GiB allocated while requesting another 1012 MiB.
-- No CPU fallback, reduced sample count, formal launch, or second CUDA attempt occurred.
+- Four-GPU condition training, diffusion training/validation, and one complete 100-sample query passed.
+- Minimum free memory was 4.222 GiB on the primary and 7.324 GiB on each secondary GPU.
+- Ten-query benchmark completed all durable parts at about 13.86 seconds/query.
+- No CPU fallback, reduced sample count, sample chunking, or formal launch occurred.
 
-## Recommended Recovery Configuration
+## Frozen Formal Configuration
 
-- Enable the existing D3U `nn.DataParallel` path on devices `0,1,2,3`.
-- Training global micro-batch 4, split to one row per GPU; gradient accumulation 4; effective batch remains 16.
+- Use D3U `nn.DataParallel` on devices `0,1,2,3`.
+- Training global micro-batch 4, split to one row per GPU; gradient accumulation 4; effective batch 16.
 - Test batch remains one query; the 100-sample diffusion batch should split to approximately 25 samples per GPU.
-- First smoke without sample chunking to measure primary-device gather/input overhead.
-- If the four-GPU smoke remains too close to capacity, use built-in `n_z_samples_depart=2`, keeping 100 total samples while generating two groups of 50.
+- Keep `NUM_SAMPLE_DEPARTURES=0`; no chunking is needed under the measured memory margin.
+- Fresh durable output root: `r3ddiff_analysis/d3u_matched_336_192/Traffic/`.
 
-## Required Work After Confirmation
+## Required Work After Formal Confirmation
 
-1. Expose multi-GPU settings through the matched runner without changing default behavior for completed datasets.
-2. Add the evaluation chunk count to the durable manifest so caches cannot mix incompatible execution layouts.
-3. Run synthetic/unit checks for effective-batch and manifest compatibility.
-4. Run a fresh four-GPU smoke covering condition training, diffusion training, validation, and one 100-sample query.
-5. Record per-GPU minimum free memory and steady throughput.
-6. Estimate formal runtime and request separate confirmation before the long Traffic launch.
+1. Recheck all four GPUs with real allocation and matrix computation; require at least 4 GiB free per card before launch.
+2. Verify the formal Traffic output root is absent and launch with durable parts and a timestamped log/PID.
+3. Monitor early training for CUDA, DataParallel, loader, and validation-checkpoint errors.
+4. On completion, require `3317/3317` contiguous parts, 3317 rows, and 100 samples per row.
+5. Independently aggregate MSE, MAE, sample CRPS, and D3U CRPS_SUM and verify checkpoint hashes.
+
+Expected runtime: condition about 12--14 minutes/epoch, diffusion about 10--11 minutes/epoch, full-test about 12.8 hours. Total likely 20--27 hours; reserve 30 hours.
 
 ## Stop Conditions
 
-- Any additional CUDA failure or attempted CPU fallback.
-- Per-GPU free memory below 1.5 GiB during smoke.
+- Any CUDA failure or attempted CPU fallback.
+- Per-GPU free memory below 1.5 GiB during formal execution.
 - DataParallel changes sample count, query ordering, seed policy, or output metrics.
 - Dataset/architecture ambiguity or cache-manifest mismatch.
 - Any need to overwrite or move large artifacts.
 
 ## Definition of Done
 
-- Four-GPU smoke passes with 100 total samples and frozen effective train batch 16, or Traffic is documented infeasible on this hardware.
-- Peak memory and formal runtime are measured.
-- No formal long run starts without a new user confirmation.
+- Formal training selects checkpoints only by validation.
+- Full test completes the exact durable coverage and metrics audit.
+- Phase documents and Git state are updated without committing large artifacts.

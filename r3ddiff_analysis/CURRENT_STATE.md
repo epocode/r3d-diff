@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-16T02:34Z`
+Updated: `2026-07-16T02:52Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -9,31 +9,32 @@ Updated: `2026-07-16T02:34Z`
 - Canonical artifact workspace: `/root/coding/Time-Series-Library`
 - Main branch: `main`
 - Authoritative D3U execution commits: `dc52d6f` (durable evaluation), `7633f48` (generic matched runner), and `88b7b81` (memory-safe recovery mode).
-- `main` is seventeen commits ahead of `origin/main` before this preflight update.
+- `main` is eighteen commits ahead of `origin/main` before this recovery update.
 - Linked Codex worktrees do not contain ignored memory/sample/checkpoint artifacts unless explicitly provisioned.
 
 ## Current Stage
 
-Matched local D3U Traffic `336/192` preflight is paused after the required single-query 100-sample smoke OOM on an RTX 2080 Ti. Training and validation passed with micro-batch 1 and gradient accumulation 16; only the existing single-GPU 100-sample evaluation path failed.
+Matched local D3U Traffic `336/192` four-GPU recovery preflight passed. Four-card DataParallel preserved effective train batch 16 and generated one complete 100-sample query without chunking or CUDA failure. The next action is a separate user decision on the estimated 20--27 hour formal run.
 
-The machine now exposes four healthy RTX 2080 Ti GPUs, each with about 10.75 GiB total and 10.60 GiB free. All four passed real allocation and matrix-compute tests. No formal Traffic run was launched and no CPU fallback was attempted.
+The machine exposes four healthy RTX 2080 Ti GPUs, each with about 10.75 GiB total and 10.60 GiB free. All four passed real allocation and matrix-compute tests. No formal Traffic run was launched and no CPU fallback was attempted.
 
 The selected D3U sequence is ETTm1, Weather, ECL, Traffic. Each result uses the frozen `336/192`, 100-sample, 20-step comparison protocol. The official D3U paper track uses `seq_len=96`; it remains separately labeled.
 
 ## Completed and Running Job Snapshots
 
-### Paused D3U Traffic-336-192 preflight on four RTX 2080 Ti GPUs
+### Passed D3U Traffic-336-192 four-GPU recovery preflight
 
 - GPUs: PyTorch `cuda:0` through `cuda:3`, all RTX 2080 Ti compute capability 7.5, about 10.75 GiB each; four health checks passed.
 - Frozen Traffic architecture: 862 channels; SparseVQ `d_model=256`, 16 heads, 3 layers, two codebooks of size 512; PatchDN depth 1, denoising dimension 128.
 - Frozen data coverage: train `11753` rows, validation `1565` rows, test `3317` rows.
-- Smoke command family: `MODE=smoke DATASET=Traffic GPU=0 TRAIN_BATCH_SIZE_OVERRIDE=1 GRADIENT_ACCUMULATION_STEPS=16 ... run_d3u_matched_336_192.sh`.
-- Temporary output: `/tmp/d3u_traffic_2080ti_preflight_20260716T023126Z/`.
-- Condition and diffusion training/validation passed on one card with effective batch 16.
-- Single-query 100-sample DPM-Solver evaluation OOMed after using about 10.22 GiB and requesting another 1012 MiB; minimum observed free memory was about 0.377 GiB.
-- No durable metric part was written and no formal Traffic output root was created.
-- Recommended recovery: four-GPU DataParallel with global micro-batch 4 and accumulation 4 for training; distribute the 100-sample diffusion batch across four GPUs for evaluation. If needed, combine with the built-in `n_z_samples_depart=2` chunking.
-- A new CUDA smoke requires user confirmation because the single-GPU attempt hit the CUDA stop condition.
+- Recovery command family: `MODE=smoke DATASET=Traffic GPU=0 USE_MULTI_GPU=1 DEVICES=0,1,2,3 TRAIN_BATCH_SIZE_OVERRIDE=4 GRADIENT_ACCUMULATION_STEPS=4 ... run_d3u_matched_336_192.sh`.
+- Complete smoke: `/tmp/d3u_traffic_4x2080ti_smoke_20260716T024542Z/`; condition train/validation, diffusion train/validation, and one 100-sample, 20-step query all passed.
+- Effective training batch remains 16. Test batch remains one query and the generated output shape was `(100, 192, 862)`; one of one durable parts was finalized.
+- Minimum free memory was `4.222 GiB` on primary `cuda:0` and `7.324 GiB` on `cuda:1--3`, safely above the `1.5 GiB` stop threshold. Sample departures remained disabled.
+- Bounded benchmark: `/tmp/d3u_traffic_4x2080ti_benchmark_20260716T024723Z/`; condition 100 batches took `24.23 s`, diffusion 100 batches took `18.70 s`, and all `10/10` query parts completed.
+- Stable query interval was about `13.86 s/query`; 3317-query full-test sampling is estimated at `12.8 h`.
+- Estimated condition epoch is about `12--14 min`; estimated diffusion epoch is about `10--11 min`. Based on prior matched early-stop ranges, formal end-to-end runtime is approximately `20--27 h`; reserve `30 h`.
+- The single-GPU OOM remains preserved at `/tmp/d3u_traffic_2080ti_preflight_20260716T023126Z/`. No formal Traffic output root was created.
 
 ### Completed D3U ECL-336-192
 
@@ -187,7 +188,7 @@ Primary report: `main_table_336_192.md`.
 - Frozen q2048 Full R3D CRPS is `0.186631 < 0.191`; Stage A is a stability pass.
 - Matched D3U ETTm1, Weather, and ECL completed without leakage, coverage, or manifest failure.
 - ECL Full R3D beats matched No-Retrieval at q2048 under equal validation-only calibration budgets, but this remains fixed-query evidence.
-- Traffic formal D3U execution is not yet authorized after the 2080 Ti single-GPU OOM; four-GPU recovery must pass a new smoke first.
+- Traffic four-GPU D3U recovery passed; formal execution is feasible but remains unauthorized pending a separate user confirmation for the 20--27 hour run.
 - Regardless of Stage A outcome, do not launch the 5069-query paper-level full-test without separate user confirmation.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.

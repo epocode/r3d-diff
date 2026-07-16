@@ -140,6 +140,8 @@ if __name__ == '__main__':
     parser.add_argument('--max_test_batches', type=int, default=0, help='0 uses the complete test loader')
     parser.add_argument('--gradient_accumulation_steps', type=int, default=1,
                         help='micro-batches per optimizer step')
+    parser.add_argument('--num_sample_departures', type=int, default=0,
+                        help='0 uses the YAML value; otherwise split total samples into this many groups')
 
     # GPU
     parser.add_argument('--use_gpu', type=bool, default=True, help='use gpu')
@@ -168,6 +170,8 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if args.gradient_accumulation_steps < 1:
         parser.error('--gradient_accumulation_steps must be positive')
+    if args.num_sample_departures < 0:
+        parser.error('--num_sample_departures cannot be negative')
 
     args.use_gpu = True if torch.cuda.is_available() and args.use_gpu else False
 

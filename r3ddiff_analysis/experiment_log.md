@@ -3781,3 +3781,30 @@ Recovery boundary:
 - Recommended next smoke: four-GPU global micro-batch 4 with accumulation 4, and 100-sample evaluation distributed across four GPUs.
 - If primary-device overhead remains unsafe, retain 100 samples but use two 50-sample departures.
 - Because CUDA OOM occurred, no further GPU attempt is allowed without user confirmation.
+
+## 2026-07-16: D3U Traffic four-GPU recovery preflight passed
+
+Implementation:
+- Exposed `USE_MULTI_GPU`, `DEVICES`, optional sample departures, and bounded smoke limits through the matched runner without changing defaults for completed datasets.
+- Added DataParallel-compatible checkpoint prefix conversion and underlying-module access for diffusion constants/configuration while preserving wrapped forward calls.
+- Added sample-departure validation and durable-manifest separation when a non-default departure layout is requested.
+- Added focused state-dict and sampler compatibility tests; all six durable/multi-GPU tests passed.
+
+Validated recovery:
+- Rechecked all four RTX 2080 Ti cards with actual tensor allocation and matrix computation; each reported about 10.60 GiB free.
+- Ran Traffic with global micro-batch 4, accumulation 4, effective batch 16, and DataParallel devices `0,1,2,3`.
+- Condition training/validation, diffusion training/validation, and one 100-sample 20-step query passed without chunking.
+- Generated shape was `(100, 192, 862)` and durable coverage finalized at `1/1`.
+- Minimum free memory was 4.222 GiB on primary `cuda:0` and 7.324 GiB on `cuda:1--3`, above the 1.5 GiB stop line.
+- Complete smoke: `/tmp/d3u_traffic_4x2080ti_smoke_20260716T024542Z/`.
+
+Throughput:
+- Bounded 100-batch condition train loop: 24.23 seconds.
+- Bounded 100-batch diffusion train loop: 18.70 seconds.
+- Ten-query test completed `10/10` durable parts at a steady 13.86 seconds/query.
+- Estimated full test is 12.8 hours; estimated formal end-to-end runtime is 20--27 hours, with 30 hours reserved.
+- Benchmark: `/tmp/d3u_traffic_4x2080ti_benchmark_20260716T024723Z/`.
+
+Boundary:
+- No CUDA error, CPU fallback, sample-count reduction, formal output, or formal launch occurred.
+- The next task is a separate user decision on the formal Traffic launch.

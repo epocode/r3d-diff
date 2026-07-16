@@ -37,6 +37,12 @@ class Model(nn.Module):
 
         diffusion_config.diffusion.timesteps = configs.timesteps
         diffusion_config.diffusion.sampling_timesteps = configs.sampling_timesteps
+        requested_departures = int(getattr(configs, 'num_sample_departures', 0) or 0)
+        if requested_departures:
+            total_samples = int(diffusion_config.testing.n_z_samples)
+            if total_samples % requested_departures:
+                raise ValueError('num_sample_departures must divide total samples')
+            diffusion_config.testing.n_z_samples_depart = requested_departures
         self.args = configs
         self.diffusion_config = diffusion_config
 
@@ -250,4 +256,3 @@ class Model(nn.Module):
 
         dec_out = self.diffussion_model( y_t, t, enc_out)                    # dec_out: [bs x nvars x pred_len]
         return dec_out
-

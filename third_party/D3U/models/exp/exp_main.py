@@ -1,6 +1,6 @@
 from data_provider.data_factory import data_provider
 
-from utils.tools import EarlyStopping
+from utils.tools import EarlyStopping, adapt_state_dict_for_model
 from utils.metrics import metric
 import gc
 # from models.ns_models import ns_Transformer
@@ -96,7 +96,8 @@ class Exp_Main(Exp_Basic):
         print(best_condition_model_path)
 
         if self.args.from_scrach==False:
-            cond_pred_model.load_state_dict(torch.load(best_condition_model_path, map_location=self.device))   
+            condition_state = torch.load(best_condition_model_path, map_location=self.device)
+            cond_pred_model.load_state_dict(adapt_state_dict_for_model(condition_state, cond_pred_model))
             #
             #cond_pred_model
             if self.args.cond_pred_model_requires_grad:
@@ -120,6 +121,9 @@ class Exp_Main(Exp_Basic):
         return os.path.join(condition_path, mode, self.args.data_name,
                             str(self.args.pred_len), 'checkpoint.pth')
 
+    def _raw_diffusion_model(self):
+        return self.model.module if isinstance(self.model, nn.DataParallel) else self.model
+
     def _get_data(self, flag):
         data_set, data_loader = data_provider(self.args, flag)
         return data_set, data_loader
@@ -137,6 +141,7 @@ class Exp_Main(Exp_Basic):
 
     def vali(self, vali_data, vali_loader, criterion):
         total_loss = []
+        diffusion_model = self._raw_diffusion_model()
         self.model.eval()
         self.cond_pred_model.eval()
         with torch.no_grad():
@@ -156,9 +161,9 @@ class Exp_Main(Exp_Basic):
 
                 n = batch_x.size(0)
                 t = torch.randint(
-                    low=0, high=self.model.num_timesteps, size=(n // 2 + 1,)
+                    low=0, high=diffusion_model.num_timesteps, size=(n // 2 + 1,)
                 ).to(self.device)
-                t = torch.cat([t, self.model.num_timesteps - 1 - t], dim=0)[:n]
+                t = torch.cat([t, diffusion_model.num_timesteps - 1 - t], dim=0)[:n]
 
 
 
@@ -184,7 +189,7 @@ class Exp_Main(Exp_Basic):
                 e = torch.randn_like(y_0).to(self.device)
                 
 
-                y_t = self.model.q_sample( y_0, t, noise=e)
+                y_t = diffusion_model.q_sample(y_0, t, noise=e)
 
                 output= self.model( y_t, t,enc_out)
 
@@ -219,6 +224,7 @@ class Exp_Main(Exp_Basic):
 
 
         time_now = time.time()
+        diffusion_model = self._raw_diffusion_model()
 
         train_steps = len(train_loader)
         early_stopping = EarlyStopping(patience=self.args.patience, verbose=True)
@@ -271,10 +277,10 @@ class Exp_Main(Exp_Basic):
 
                 n = batch_x.size(0)
                 t = torch.randint(
-                    low=0, high=self.model.num_timesteps, size=(n // 2 + 1,)
+                    low=0, high=diffusion_model.num_timesteps, size=(n // 2 + 1,)
                 ).to(self.device)
 
-                t = torch.cat([t, self.model.num_timesteps - 1 - t], dim=0)[:n] .to(self.device)             #t: [batch]
+                t = torch.cat([t, diffusion_model.num_timesteps - 1 - t], dim=0)[:n] .to(self.device)             #t: [batch]
 
                 y_T_mean,_,enc_out= self.cond_pred_model(batch_x, None, dec_inp, None)  
                 if self.args.use_pretraining_condition:
@@ -302,7 +308,7 @@ class Exp_Main(Exp_Basic):
                 e = torch.randn_like(y_0).to(self.device)
                 
 
-                y_t = self.model.q_sample( y_0, t, noise=e)
+                y_t = diffusion_model.q_sample(y_0, t, noise=e)
 
                 output= self.model( y_t, t,enc_out)
 
@@ -399,10 +405,10 @@ class Exp_Main(Exp_Basic):
             Store generated y from a mini-batch to the array of corresponding time step.
             """
             if fast_sample:
-                gen_y_by_batch_list = [[] for _ in range(self.model.sampling_timesteps + 1)]
-                y_true_by_batch_list = [[] for _ in range(self.model.sampling_timesteps + 1)]
-                x_true_by_batch_list = [[] for _ in range(self.model.sampling_timesteps + 1)]
-                for current_t  in range(self.model.sampling_timesteps + 1):
+                gen_y_by_batch_list = [[] for _ in range(diffusion_model.sampling_timesteps + 1)]
+                y_true_by_batch_list = [[] for _ in range(diffusion_model.sampling_timesteps + 1)]
+                x_true_by_batch_list = [[] for _ in range(diffusion_model.sampling_timesteps + 1)]
+                for current_t  in range(diffusion_model.sampling_timesteps + 1):
                     gen_y = y_tile_seq[current_t].reshape(-1,
                                                     int(config_diff.testing.n_z_samples / config_diff.testing.n_z_samples_depart),
                                                     config.pred_len,
@@ -421,11 +427,11 @@ class Exp_Main(Exp_Basic):
                         y_true_by_batch_list[current_t] = np.concatenate([y_true_by_batch_list[current_t], true_y], axis=0)
                         x_true_by_batch_list[current_t] = np.concatenate([x_true_by_batch_list[current_t], true_x], axis=0)
             else:
-                gen_y_by_batch_list = [[] for _ in range(self.model.num_timesteps + 1)]
-                y_true_by_batch_list = [[] for _ in range(self.model.num_timesteps + 1)]
-                x_true_by_batch_list = [[] for _ in range(self.model.num_timesteps + 1)]
+                gen_y_by_batch_list = [[] for _ in range(diffusion_model.num_timesteps + 1)]
+                y_true_by_batch_list = [[] for _ in range(diffusion_model.num_timesteps + 1)]
+                x_true_by_batch_list = [[] for _ in range(diffusion_model.num_timesteps + 1)]
 
-                for current_t  in range(self.model.num_timesteps + 1):
+                for current_t  in range(diffusion_model.num_timesteps + 1):
                     gen_y = y_tile_seq[current_t].reshape(-1,
                                                     int(config_diff.testing.n_z_samples / config_diff.testing.n_z_samples_depart),
                                                     config.pred_len,
@@ -462,22 +468,26 @@ class Exp_Main(Exp_Basic):
         test_data, test_loader = self._get_data(flag='test')
         if test:
             print('loading model')
-            self.model.load_state_dict(
-                torch.load(os.path.join(self.args.checkpoints, setting, 'checkpoint.pth'), map_location=self.device))
+            model_state = torch.load(
+                os.path.join(self.args.checkpoints, setting, 'checkpoint.pth'), map_location=self.device)
+            self.model.load_state_dict(adapt_state_dict_for_model(model_state, self.model))
             best_condition_model_path = self._condition_checkpoint_path()
        
             print(best_condition_model_path)
             
-            self.cond_pred_model.load_state_dict(torch.load(best_condition_model_path, map_location=self.device))
+            condition_state = torch.load(best_condition_model_path, map_location=self.device)
+            self.cond_pred_model.load_state_dict(
+                adapt_state_dict_for_model(condition_state, self.cond_pred_model))
             self.cond_pred_model = self.cond_pred_model.to(self.device)
         expected_test_parts = len(test_loader)
         if self.args.max_test_batches:
             expected_test_parts = min(expected_test_parts, self.args.max_test_batches)
         durable_cache = None
+        diffusion_model = self._raw_diffusion_model()
         if self.args.durable_eval_dir:
             diffusion_checkpoint = os.path.join(self.args.checkpoints, setting, 'checkpoint.pth')
             condition_checkpoint = self._condition_checkpoint_path()
-            durable_cache = DurableMetricCache(self.args.durable_eval_dir, {
+            manifest = {
                 'setting': setting,
                 'dataset': self.args.data_name,
                 'seq_len': int(self.args.seq_len),
@@ -486,12 +496,16 @@ class Exp_Main(Exp_Basic):
                 'expected_parts': expected_test_parts,
                 'test_rows': min(len(test_data), expected_test_parts * int(self.args.test_batch_size)),
                 'test_batch_size': int(self.args.test_batch_size),
-                'num_samples': int(self.model.diffusion_config.testing.n_z_samples),
+                'num_samples': int(diffusion_model.diffusion_config.testing.n_z_samples),
                 'sampling_steps': int(self.args.DPMsolver_step),
                 'sampler': self.args.type_sampler,
                 'diffusion_checkpoint_sha256': sha256_file(diffusion_checkpoint),
                 'condition_checkpoint_sha256': sha256_file(condition_checkpoint),
-            })
+            }
+            if int(getattr(self.args, 'num_sample_departures', 0) or 0):
+                manifest['sample_departures'] = int(
+                    diffusion_model.diffusion_config.testing.n_z_samples_depart)
+            durable_cache = DurableMetricCache(self.args.durable_eval_dir, manifest)
             print('durable metric cache: {}/{} parts complete'.format(
                 durable_cache.completed_parts(), expected_test_parts), flush=True)
 
@@ -505,7 +519,12 @@ class Exp_Main(Exp_Basic):
 
         self.model.eval()
         self.cond_pred_model.eval()
-        self.sampler = DPMSolverSampler(self.model,self.device,self.args.parameterization)
+        self.sampler = DPMSolverSampler(
+            self.model,
+            self.device,
+            self.args.parameterization,
+            diffusion_model=diffusion_model,
+        )
         total_mse=0.0
         total_mae=0.0
         total_samples=0.0
@@ -547,11 +566,12 @@ class Exp_Main(Exp_Basic):
 
                 gen_y_box = []
                 gen_y_bias_box=[]
-                for _ in range(self.model.diffusion_config.testing.n_z_samples_depart):
+                for _ in range(diffusion_model.diffusion_config.testing.n_z_samples_depart):
 
                     # sample
                     repeat_n = int(
-                        self.model.diffusion_config.testing.n_z_samples / self.model.diffusion_config.testing.n_z_samples_depart)
+                        diffusion_model.diffusion_config.testing.n_z_samples /
+                        diffusion_model.diffusion_config.testing.n_z_samples_depart)
                     x_tile = batch_x.repeat(repeat_n, 1, 1, 1)
                     x_tile = x_tile.transpose(0, 1).flatten(0, 1).to(self.device)                           
                     #x_tile: [bs*sample, seq_len, var]
@@ -570,9 +590,9 @@ class Exp_Main(Exp_Basic):
 
 
                     if self.args.type_sampler == "none":
-                        y_tile_seq = self.model.p_sample_loop(y_T_mean_tile,enc_out_tile, y_shape) #(如果预测x_0重新更改)
+                        y_tile_seq = diffusion_model.p_sample_loop(y_T_mean_tile,enc_out_tile, y_shape) #(如果预测x_0重新更改)
                     elif self.args.type_sampler == "DDIM":
-                        y_tile_seq =self.model.fast_sample(y_T_mean_tile,enc_out_tile, y_shape,self.args.eta) #(如果预测x_0重新更改)
+                        y_tile_seq = diffusion_model.fast_sample(y_T_mean_tile,enc_out_tile, y_shape,self.args.eta) #(如果预测x_0重新更改)
                     elif self.args.type_sampler == "DPM_solver":
                         
                         y_tile_seq = self.sampler.sample(S=self.args.DPMsolver_step,
@@ -593,11 +613,11 @@ class Exp_Main(Exp_Basic):
 
 
                     
-                    gen_y_bias = exact_y_0(config=self.model.args,\
-                                                    config_diff=self.model.diffusion_config,\
+                    gen_y_bias = exact_y_0(config=diffusion_model.args,\
+                                                    config_diff=diffusion_model.diffusion_config,\
                                                     y_tile_seq=y_tile_bias)        #gen_y: [bs,sample, pred_len, var]
-                    gen_y = exact_y_0(config=self.model.args,\
-                                                    config_diff=self.model.diffusion_config,\
+                    gen_y = exact_y_0(config=diffusion_model.args,\
+                                                    config_diff=diffusion_model.diffusion_config,\
                                                     y_tile_seq=y_tile_seq)        #gen_y: [bs,sample, pred_len, var]
 
                     gen_y_bias_box.append(gen_y_bias.cpu().numpy())

@@ -6,18 +6,19 @@ from .dpm_solver import NoiseScheduleVP, model_wrapper, DPM_Solver
 
 
 class DPMSolverSampler(object):
-    def __init__(self, model, device,parameterization,**kwargs):
+    def __init__(self, model, device, parameterization, diffusion_model=None, **kwargs):
         super().__init__()
         self.model = model
-        self.device=device
-        self.parameterization=parameterization
+        self.diffusion_model = diffusion_model if diffusion_model is not None else model
+        self.device = device
+        self.parameterization = parameterization
         to_torch = lambda x: x.clone().detach().to(torch.float32).to(self.device)
-        self.register_buffer('alphas_cumprod', to_torch(self.model.alphas_cumprod))
+        self.register_buffer('alphas_cumprod', to_torch(self.diffusion_model.alphas_cumprod))
 
     def register_buffer(self, name, attr):
         if type(attr) == torch.Tensor:
-            if attr.device != torch.device("cuda"):
-                attr = attr.to(torch.device("cuda"))
+            if attr.device != self.device:
+                attr = attr.to(self.device)
         setattr(self, name, attr)
 
     @torch.no_grad()
@@ -88,4 +89,3 @@ class DPMSolverSampler(object):
 
 
 
-        
