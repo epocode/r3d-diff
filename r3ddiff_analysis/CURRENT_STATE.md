@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-16T02:57Z`
+Updated: `2026-07-16T03:14Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -14,25 +14,28 @@ Updated: `2026-07-16T02:57Z`
 
 ## Current Stage
 
-Matched local D3U Traffic `336/192` formal execution is running on four RTX 2080 Ti GPUs after explicit user authorization. It uses the validated DataParallel configuration, effective train batch 16, 100 samples, 20 DPM-Solver steps, and durable per-query evaluation parts.
+Matched local D3U Traffic `336/192` formal execution is paused after an authorized remote acceleration audit. The original batch-4 job was stopped before its first checkpoint, all processes exited, and its log/output directory were preserved. No formal checkpoint or test part exists.
 
-Immediately before launch, all four GPUs reported 10.599 GiB free and passed a 1 GiB allocation/touch plus real matrix computation. Early condition training is active with no CUDA, OOM, loader, or traceback error. No CPU fallback has occurred.
+Host power management was unavailable from the container and the user could not access the key-protected host, so the 260 W limits could not be changed. Batch 8 with accumulation 2 passed but offers only modest training speedup and reached 86°C in a short run. Batch 16 with accumulation 1 OOMed immediately on the condition model; all later GPU attempts are stopped pending a new user decision. No CPU fallback occurred.
 
 The selected D3U sequence is ETTm1, Weather, ECL, Traffic. Each result uses the frozen `336/192`, 100-sample, 20-step comparison protocol. The official D3U paper track uses `seq_len=96`; it remains separately labeled.
 
 ## Completed and Running Job Snapshots
 
-### Running D3U Traffic-336-192 formal execution
+### Paused D3U Traffic-336-192 formal execution and acceleration audit
 
-- Authorized and launched at `2026-07-16T02:56:15Z`.
-- Detached wrapper PID: `19963`; initial condition child PID: `19970`.
+- Authorized and launched at `2026-07-16T02:56:15Z`, then stopped at `2026-07-16T03:06:33Z` before the first checkpoint for the user-authorized acceleration audit.
+- Former wrapper PID: `19963`; former condition child PID: `19970`; both exited.
 - Log: `r3ddiff_analysis/d3u_matched_336_192/Traffic/run_20260716T025615Z.log`.
 - Output: `r3ddiff_analysis/d3u_matched_336_192/Traffic/`.
 - Command family: `CONFIRM_LONG_D3U=1 DATASET=Traffic MODE=full GPU=0 USE_MULTI_GPU=1 DEVICES=0,1,2,3 TRAIN_BATCH_SIZE_OVERRIDE=4 GRADIENT_ACCUMULATION_STEPS=4 NUM_SAMPLE_DEPARTURES=0 ... run_d3u_matched_336_192.sh`.
 - Frozen coverage/configuration: train 11753 rows / 2938 batches, validation 1565 / 391, test 3317 / 3317 durable parts; effective train batch 16; test batch 1; 100 samples; 20 sampling steps.
-- Early active-training free memory: 7.088 GiB on `cuda:0` and 7.324 GiB on `cuda:1--3`.
-- Initial log scan found no CUDA, OOM, traceback, DataParallel, shape, or loader error.
-- Estimated end-to-end runtime remains 20--27 hours; reserve 30 hours.
+- Original batch-4 active-training free memory was 7.088 GiB on `cuda:0` and 7.324 GiB on `cuda:1--3`, but sustained temperatures reached 84--90°C and thermal throttling was active.
+- The container could not set a 180 W limit: `nvidia-smi -pl` returned `Insufficient Permissions`; limits remain 260 W.
+- Batch 8 / accumulation 2 benchmark passed at `/tmp/d3u_traffic_4x2080ti_b8a2_20260716T031021Z/`: condition 100 batches `45.73 s`, diffusion 100 batches `31.88 s`, one complete 100-sample query, maximum 86°C, minimum free memory 4239 MiB.
+- Relative to batch 4 / accumulation 4 after accounting for the halved batch count per epoch, batch 8 is estimated about 5.5% faster for condition and 14.8% faster for diffusion.
+- Batch 16 / accumulation 1 failed at `/tmp/d3u_traffic_4x2080ti_b16a1_20260716T031319Z/`: condition forward OOMed on `cuda:0` with 107.62 MiB free while requesting 372 MiB. No checkpoint or part was written.
+- No D3U process is active; GPUs returned to 40--43°C and 11010 MiB free.
 
 ### Passed D3U Traffic-336-192 four-GPU recovery preflight
 
@@ -200,7 +203,7 @@ Primary report: `main_table_336_192.md`.
 - Frozen q2048 Full R3D CRPS is `0.186631 < 0.191`; Stage A is a stability pass.
 - Matched D3U ETTm1, Weather, and ECL completed without leakage, coverage, or manifest failure.
 - ECL Full R3D beats matched No-Retrieval at q2048 under equal validation-only calibration budgets, but this remains fixed-query evidence.
-- Traffic four-GPU D3U recovery passed and the explicitly authorized formal execution is now running; only validation may select checkpoints.
+- Traffic formal execution is paused after the batch-16 acceleration OOM. No restart or additional CUDA attempt is authorized; batch 8 offers limited speedup but unresolved sustained thermal risk.
 - Regardless of Stage A outcome, do not launch the 5069-query paper-level full-test without separate user confirmation.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.

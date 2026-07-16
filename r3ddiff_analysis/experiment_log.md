@@ -3830,3 +3830,27 @@ Initial health:
 - Active-training free memory was 7.088 GiB on `cuda:0` and 7.324 GiB on `cuda:1--3`.
 - Initial scan found no CUDA, OOM, traceback, DataParallel, shape, or loader error.
 - No CPU fallback occurred.
+
+## 2026-07-16: Traffic remote acceleration audit paused after batch-16 OOM
+
+Formal stop and thermal evidence:
+- With explicit user authorization, the formal batch-4 wrapper and condition child were terminated at `03:06:33Z`, before any checkpoint was written; all existing logs and directories were preserved.
+- Continuous monitoring had shown about 76--81% SM utilization, 84--90°C, and active thermal slowdown on multiple cards despite only 3.3--3.6 GiB memory use.
+- After stop, all four cards cooled to 40--43°C and returned to 11010 MiB free.
+
+Power-control limitation:
+- `nvidia-smi -pl 180` failed with `Insufficient Permissions` from the container.
+- The user could not access the key-protected host, so all four limits remained 260 W.
+
+Bounded configuration tests:
+- Batch 8 / accumulation 2 preserved effective batch 16 and passed condition/diffusion 100-batch loops, ten validation batches per stage, and one complete 100-sample query.
+- Its condition loop took 45.73 seconds and diffusion loop 31.88 seconds; maximum temperature was 86°C and minimum free memory 4239 MiB.
+- Accounting for half as many batches per full epoch, estimated improvements over batch 4 / accumulation 4 are 5.5% for condition and 14.8% for diffusion.
+- Batch 16 / accumulation 1 OOMed immediately in the condition attention forward: `cuda:0` had 107.62 MiB free and could not allocate another 372 MiB.
+- The failed batch-16 process group was terminated; it wrote no checkpoint or durable part. No CPU fallback occurred.
+
+Decision boundary:
+- Batch 16 is rejected.
+- Batch 8 offers only modest training acceleration, does not shorten the 12.8-hour full test, and lacks sustained thermal validation.
+- No formal restart or additional CUDA attempt is allowed without a new user decision after the OOM.
+- Temporary benchmarks: `/tmp/d3u_traffic_4x2080ti_b8a2_20260716T031021Z/` and `/tmp/d3u_traffic_4x2080ti_b16a1_20260716T031319Z/`.

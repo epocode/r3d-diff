@@ -54,4 +54,19 @@ The bounded benchmark at `/tmp/d3u_traffic_4x2080ti_benchmark_20260716T024723Z/`
 - Full test: 3317 queries, estimated about 12.8 hours.
 - End-to-end formal estimate: about 20--27 hours based on prior D3U early-stop ranges; reserve 30 hours.
 
-Four-card execution is feasible without reducing the frozen sample count or enabling chunking. The formal long run was not launched and requires a separate confirmation.
+At the end of this recovery preflight, four-card execution was feasible without reducing the frozen sample count or enabling chunking; the later formal launch and acceleration audit are recorded below.
+
+## Remote Acceleration Audit
+
+The authorized formal batch-4 run started at `2026-07-16T02:56:15Z` but was stopped before its first checkpoint at `03:06:33Z` after sustained temperatures reached 84--90°C and multiple cards reported thermal throttling. Its output and log remain preserved under `r3ddiff_analysis/d3u_matched_336_192/Traffic/`; no formal checkpoint or test part was produced.
+
+Container-level `nvidia-smi -pl 180` failed with `Insufficient Permissions`, and host access was unavailable. All cards therefore remained at their 260 W limits.
+
+Two effective-batch-preserving configurations were tested after cooling:
+
+| Configuration | Condition 100 batches | Diffusion 100 batches | Max temp | Min free memory | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| batch 8 / accumulation 2 | 45.73 s | 31.88 s | 86°C | 4239 MiB | Passed, including one 100-sample query |
+| batch 16 / accumulation 1 | n/a | n/a | 52°C before failure | 107 MiB | Condition forward OOM |
+
+Because batch 8 halves the number of batches per epoch, it is estimated about 5.5% faster for condition and 14.8% faster for diffusion than batch 4 / accumulation 4. This does not reduce the approximately 12.8-hour full-test stage, and its sustained thermal behavior remains uncertain. Batch 16 is rejected. Following the OOM, no formal restart or additional GPU attempt occurred.
