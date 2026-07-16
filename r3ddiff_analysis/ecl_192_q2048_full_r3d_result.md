@@ -34,4 +34,4 @@ Primary ignored result directory:
 
 `r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_best_full/`
 
-The next comparison must use the existing frozen No-Retrieval checkpoint, the same q2048 query budget, 100 samples, validation-only selection, and the same 56-combination calibration budget before making a q2048 retrieval contribution claim.
+The matched No-Retrieval comparison subsequently completed with the same q2048 query budget, 100 samples, validation-only selection, and 56-combination calibration budget. Full R3D wins both probability units; see `ecl_192_q2048_no_retrieval_result.md`. This remains fixed-query evidence.

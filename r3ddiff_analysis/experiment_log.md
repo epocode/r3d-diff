@@ -3712,3 +3712,47 @@ Formal launch:
 - Output: `r3ddiff_analysis/d3u_matched_336_192/ECL/`.
 - Frozen batch policy: train 4, gradient accumulation 1, test 1.
 - Launch snapshot: condition training active; about 14.00 GiB free on `cuda:0`; no OOM, CUDA, shape, or split error.
+
+## 2026-07-15: Matched D3U ECL-336-192 completed
+
+Training and coverage:
+- Condition training early-stopped after epoch 7; the frozen `delta=0.001` rule retained the epoch-4 checkpoint with validation loss `0.1281080`.
+- Diffusion training early-stopped after epoch 67; best validation loss was `0.0365732` at epoch 52.
+- Full-test completed `5069/5069` contiguous durable parts and exactly 5069 rows, with 100 samples per row.
+- Actual full-test sampling ran from approximately 16:40 to 19:44 UTC, close to the 3.3-hour preflight estimate.
+
+Metrics:
+- MSE `0.15056678337752788`.
+- MAE `0.2463135169244124`.
+- Sample CRPS `0.18847910213084393`.
+- Normalized D3U quantile CRPS `0.23652095187069114`.
+- D3U-style CRPS_SUM `0.14237832908372663`.
+- PICP90 `0.9502822114016602`.
+- Sample standard deviation `0.4569110761678591`.
+
+Verification:
+- Independent aggregation over all parts reproduced every stored metric exactly.
+- Part indices are continuous from `00000` through `05068`; every part has one row and 100 samples.
+- Checkpoint/manifest hashes match: condition `8a676ff0ffb139e21564278d9939b770959671a4c427c2de0dc980e4fbe86ec9`; diffusion `eeb5ddf0d59a639f308641e19b731cc100a6d1b9a3c282c7c5926e773c877454`.
+- Test evaluation started only after validation-selected training completed.
+- No CUDA, OOM, cache, row-count, or manifest failure occurred.
+
+Evidence boundary:
+- ECL D3U is a complete local full-test `336/192` baseline.
+- ECL R3D remains q2048 fixed-query. Directionally R3D is lower on MSE, MAE, CRPS, and CRPS_SUM, but no formal unit is added.
+- Formal comparison rate remains `2/4 = 50%`.
+
+Artifacts:
+- Lightweight metrics: `r3ddiff_analysis/d3u_ecl_336_192_metrics.json`.
+- Report: `r3ddiff_analysis/d3u_ecl_336_192_result.md`.
+- Large ignored checkpoints, log, and 5069 parts remain under `r3ddiff_analysis/d3u_matched_336_192/ECL/`.
+
+## 2026-07-15: ECL q2048 matched No-Retrieval completed
+
+- Validation and test sampling each completed 2048 cached parts.
+- Equal-budget validation-only calibration completed all 56 scale combinations under one cache identity.
+- CRPS-selected No-Retrieval scored CRPS `0.192022` and CRPS_SUM `0.127680`; Full R3D scored `0.186631` and `0.123979`.
+- CRPS_SUM-selected No-Retrieval scored CRPS_SUM `0.129007`; metric-specific Full R3D scored `0.123979`.
+- Full R3D therefore wins both q2048 probability units and also has lower sample-mean MSE/MAE.
+- This supports the retrieval contribution at q2048 but remains fixed-query evidence.
+- Report: `r3ddiff_analysis/ecl_192_q2048_no_retrieval_result.md`.

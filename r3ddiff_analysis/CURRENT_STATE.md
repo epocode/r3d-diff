@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-15T10:41Z`
+Updated: `2026-07-16T01:43Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -9,22 +9,22 @@ Updated: `2026-07-15T10:41Z`
 - Canonical artifact workspace: `/root/coding/Time-Series-Library`
 - Main branch: `main`
 - Authoritative D3U execution commits: `dc52d6f` (durable evaluation), `7633f48` (generic matched runner), and `88b7b81` (memory-safe recovery mode).
-- `main` is fifteen commits ahead of `origin/main` before this running-state update.
+- `main` is sixteen commits ahead of `origin/main` before this completion update.
 - Linked Codex worktrees do not contain ignored memory/sample/checkpoint artifacts unless explicitly provisioned.
 
 ## Current Stage
 
-Matched local D3U ECL `336/192` formal execution is running on health-checked PyTorch `cuda:0`. The frozen configuration uses train batch 4, test batch 1, 100 samples, and 20 DPM-Solver steps.
+Matched local D3U ECL `336/192` completed normally on health-checked PyTorch `cuda:0`. Durable full-test coverage is `5069/5069` parts and rows with 100 samples per row. Independent aggregation exactly reproduced every metric and both checkpoint hashes match the manifest.
 
-The preflight passed condition training, diffusion training, validation, and ten 100-sample test queries. Peak incremental GPU memory was about 6.5 GiB. Immediately before formal launch, `cuda:0` had about 19.66 GiB free and passed an 8 GiB allocation/touch plus a finite 4096x4096 matrix multiplication. During condition training it retained about 14.00 GiB free with no OOM or CUDA error.
+The matched ECL q2048 No-Retrieval equal-budget scoring also completed. Full R3D wins the fixed-query CRPS and metric-specific CRPS_SUM units under the same validation-only 56-combination calibration budget, supporting the retrieval contribution at q2048 without promoting it to paper-level evidence.
 
 The selected D3U sequence is ETTm1, Weather, ECL, Traffic. Each result uses the frozen `336/192`, 100-sample, 20-step comparison protocol. The official D3U paper track uses `seq_len=96`; it remains separately labeled.
 
 ## Completed and Running Job Snapshots
 
-### Running D3U ECL-336-192
+### Completed D3U ECL-336-192
 
-- Detached wrapper PID: `71935`; condition child PID at launch: `71940`; session/process group `71935`; stdin `/dev/null`.
+- Detached wrapper PID `71935` and its training/evaluation children exited normally.
 - GPU: PyTorch `cuda:0`, RTX 4090; pre-launch free memory about `19.66 GiB`; 8 GiB allocation/compute health test passed.
 - Command: `CONFIRM_LONG_D3U=1 DATASET=ECL GPU=0 PYTHON=.../.venv/bin/python OUTPUT_ROOT=.../d3u_matched_336_192/ECL bash scripts/r3ddiff/run_d3u_matched_336_192.sh`.
 - Log: `r3ddiff_analysis/d3u_matched_336_192/ECL/run_20260715T104010Z.log`.
@@ -33,7 +33,12 @@ The selected D3U sequence is ETTm1, Weather, ECL, Traffic. Each result uses the 
 - Frozen architecture: 321 channels; SparseVQ `d_model=512`, 8 heads, 2 layers, two codebooks; PatchDN depth 2, denoising dimension 128.
 - Resource settings: train batch 4, gradient accumulation 1, test batch 1.
 - Preflight estimates: condition 9--10 minutes/epoch; diffusion 5--6 minutes/epoch; full-test about 3.3 hours; total likely 8--11 hours with 12--14 hours reserved.
-- Launch snapshot: condition training active; `cuda:0` about 14.00 GiB free; no OOM, CUDA, shape, or split error.
+- Condition early-stopped after epoch 7; its validation-selected checkpoint was saved at epoch 4 under `delta=0.001`.
+- Diffusion early-stopped after epoch 67; best validation loss `0.0365732` at epoch 52.
+- Full-test coverage: `5069/5069` contiguous parts, 5069 rows, 100 samples per row.
+- Metrics: MSE `0.150567`, MAE `0.246314`, sample CRPS `0.188479`, CRPS_SUM `0.142378`, PICP90 `0.950282`.
+- Checkpoint hashes: condition `8a676ff0ffb139e21564278d9939b770959671a4c427c2de0dc980e4fbe86ec9`; diffusion `eeb5ddf0d59a639f308641e19b731cc100a6d1b9a3c282c7c5926e773c877454`.
+- Result: `r3ddiff_analysis/d3u_ecl_336_192_result.md`.
 
 ### Completed D3U Weather-336-192 recovery on backup GPU
 
@@ -63,20 +68,22 @@ The selected D3U sequence is ETTm1, Weather, ECL, Traffic. Each result uses the 
 - Diffusion checkpoint was last improved at epoch 10 with validation loss `0.033776`; epoch 11 training finished, but its validation crashed with an invalid timestep index after the GPU device failure. This checkpoint is preserved but not promoted as a normally completed formal run.
 - Preserved hashes: condition `10e564b91832bab38cf35d6670ecf3d7970b83edb14c86c03d71bce2702126a9`; diffusion `cf2659fe9babec6c7d0ae71ad1389d4263644c46a4218815d18a95f7bf4c0a75`.
 
-### Existing ECL q2048 No-Retrieval job
+### Completed ECL q2048 No-Retrieval job
 
-- Detached wrapper PID: `9165`; session/process group `9165`; stdin `/dev/null`.
+- Detached wrapper PID `9165` and scoring child `43362` exited normally.
 - GPU: physical GPU `1` (RTX 4090).
 - Command: `CONFIRM_LONG_EVAL=1 GPU=1 PYTHON=.venv/bin/python bash scripts/r3ddiff/eval_ecl_192_q2048_no_retrieval.sh`.
 - Log: `r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_no_retrieval/eval_no_retrieval_20260715T034532Z.log`.
-- Sampling is complete. Equal-budget CPU scoring is at validation row `1837/2048` (`89.7%`) for the shared 56-combination sweep and still advancing under child PID `43362`.
-- This previously authorized fixed-query job continues independently and was not interrupted or modified by the D3U launch.
+- Sampling and equal-budget CPU scoring completed all 56 calibration combinations.
+- CRPS-selected No-Retrieval: CRPS `0.192022`, CRPS_SUM `0.127680`; Full R3D: `0.186631` / `0.123979`.
+- CRPS_SUM-selected No-Retrieval: CRPS_SUM `0.129007`; Full R3D: `0.123979`.
+- Result: `r3ddiff_analysis/ecl_192_q2048_no_retrieval_result.md`.
 
 Verify rather than trusting the PID snapshot:
 
 ```bash
-ps -p 71935,71940,9165,43362 -o pid,ppid,sid,stat,etime,cmd
-tail -f r3ddiff_analysis/d3u_matched_336_192/ECL/run_20260715T104010Z.log
+find r3ddiff_analysis/d3u_matched_336_192/ECL/full_test_metrics/metric_parts -name 'part_*.npz' | wc -l
+sha256sum r3ddiff_analysis/d3u_matched_336_192/ECL/{pretrain_build/*/checkpoint.pth,checkpoints/*/checkpoint.pth}
 ```
 
 ## Completed Job Snapshot
@@ -141,33 +148,32 @@ Full R3D wins all four q512 pilot metrics, but q512 is fixed-query evidence only
 | ---: | ---: | ---: | ---: | --- |
 | 0.148496 | 0.241843 | 0.186631 | 0.123979 | 3.0 / 0.25 |
 
-The frozen query backbone has MSE `0.154789` and MAE `0.247953`; both point metrics improve, so the 1% non-regression gate passes. CRPS is below `0.191`, so Stage A passes. This remains fixed-query evidence. Primary report: `ecl_192_q2048_full_r3d_result.md`.
+The frozen query backbone has MSE `0.154789` and MAE `0.247953`; both point metrics improve, so the 1% non-regression gate passes. CRPS is below `0.191`, so Stage A passes. The equal-budget No-Retrieval comparison is now complete and Full R3D wins both probability units. This remains fixed-query evidence. Primary reports: `ecl_192_q2048_full_r3d_result.md` and `ecl_192_q2048_no_retrieval_result.md`.
 
 ### Current 336/192 readiness
 
 - ETTm1: paper-level R3D row exists; CRPS loses to matched local MMPD, CRPS_SUM wins.
 - Weather: D3U has a complete matched local full-test baseline; R3D remains q2048 fixed-query and cannot yet form a formal unit. Directionally, D3U wins CRPS while R3D wins CRPS_SUM.
-- ECL: q2048 fixed-query Stage A passed; matched q2048 No-Retrieval and paper-level full-test evidence remain missing.
+- ECL: q2048 fixed-query Stage A and equal-budget No-Retrieval comparison passed; D3U has a complete matched local full-test baseline. R3D paper-level full-test evidence remains missing.
 - Traffic: diagnostic evidence only.
 - Formal matched probability comparison rate is `2/4 = 50%`, below the predeclared 60% gate.
 - ETTm1 versus D3U adds one loss on CRPS and one win on CRPS_SUM.
-- Matched D3U results remain missing for ECL/Traffic; matched SimDiff remains missing.
+- Matched D3U remains missing for Traffic; matched SimDiff remains missing.
 
 Primary report: `main_table_336_192.md`.
 
 ## Current Risks
 
 1. q512/q2048 are fixed-query subsets and have been observed during development; they cannot be presented as untouched paper-level test results.
-2. The matched q2048 No-Retrieval comparison must receive the same validation-only 56-combination calibration budget.
+2. ECL R3D still lacks paper-level full-test evidence and cannot form a formal D3U comparison unit.
 3. MMPD Electricity `0.191` is currently a paper-average target, not yet a fully protocol-matched local baseline.
-4. Full R3D must beat No-Retrieval under equal calibration budget before retrieval can remain a core performance contribution.
-5. Large ignored artifacts exist only in the canonical artifact workspace by default.
+4. Large ignored artifacts exist only in the canonical artifact workspace by default.
 
 ## Decision Gate
 
 - Frozen q2048 Full R3D CRPS is `0.186631 < 0.191`; Stage A is a stability pass.
-- Matched D3U ETTm1 and Weather completed without leakage, coverage, or manifest failure. ECL is now running under the same frozen local protocol.
-- The previously authorized matched ECL q2048 No-Retrieval job continues independently on GPU 1 and must still be closed with equal-budget scoring.
+- Matched D3U ETTm1, Weather, and ECL completed without leakage, coverage, or manifest failure.
+- ECL Full R3D beats matched No-Retrieval at q2048 under equal validation-only calibration budgets, but this remains fixed-query evidence.
 - Regardless of Stage A outcome, do not launch the 5069-query paper-level full-test without separate user confirmation.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.
