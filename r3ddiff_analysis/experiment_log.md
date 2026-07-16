@@ -3756,3 +3756,28 @@ Artifacts:
 - Full R3D therefore wins both q2048 probability units and also has lower sample-mean MSE/MAE.
 - This supports the retrieval contribution at q2048 but remains fixed-query evidence.
 - Report: `r3ddiff_analysis/ecl_192_q2048_no_retrieval_result.md`.
+
+## 2026-07-16: D3U Traffic preflight paused after 2080 Ti OOM
+
+Device transition:
+- The execution host now exposes four RTX 2080 Ti GPUs rather than the prior RTX 4090 devices.
+- Each card has about 10.75 GiB total and 10.60 GiB free; all four passed 1 GiB allocation and matrix-compute health checks.
+
+Frozen Traffic configuration:
+- 862 channels; SparseVQ `d_model=256`, 16 heads, 3 layers, `d_ff=256`.
+- Two codebooks of size 512; PatchDN depth 1 and denoising dimension 128.
+- Loader coverage: train 11753, validation 1565, test 3317 rows.
+- Frozen total samples 100 and 20 DPM-Solver steps.
+
+Smoke outcome:
+- Used single-GPU micro-batch 1 and gradient accumulation 16, preserving effective batch 16.
+- Condition and diffusion training/validation passed.
+- The first test query OOMed while generating all 100 samples on one RTX 2080 Ti.
+- PyTorch reported about 10.22 GiB in use and an additional 1012 MiB allocation request; monitored minimum free memory was about 0.377 GiB.
+- No durable part was written, no formal output root was created, and no CPU fallback occurred.
+
+Recovery boundary:
+- Static inspection confirmed D3U already supports `nn.DataParallel` and built-in sample departure/chunking through `n_z_samples_depart`.
+- Recommended next smoke: four-GPU global micro-batch 4 with accumulation 4, and 100-sample evaluation distributed across four GPUs.
+- If primary-device overhead remains unsafe, retain 100 samples but use two 50-sample departures.
+- Because CUDA OOM occurred, no further GPU attempt is allowed without user confirmation.

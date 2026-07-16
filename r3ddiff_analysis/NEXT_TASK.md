@@ -1,42 +1,43 @@
-# Next Task: Matched D3U Traffic-336-192 Preflight
+# Next Task: Decide and Validate Four-GPU D3U Traffic Recovery
 
 ## Objective
 
-Assess whether the final selected D3U dataset, Traffic (`seq_len=336`, `pred_len=192`), can run safely on the available GPU resources and estimate formal runtime before any long launch.
+After user confirmation, validate a four-RTX-2080-Ti DataParallel configuration that preserves the frozen Traffic effective training batch and distributes 100-sample evaluation memory across GPUs.
 
-## Authorization Boundary
+## Blocking Fact
 
-The earlier selected-dataset sequence includes Traffic after ETTm1, Weather, and ECL. This next stage is preflight only: inspect configuration, run a bounded smoke/throughput benchmark if safe, and report memory/runtime. Do not launch the long formal Traffic run without confirming the preflight result with the user.
+- Four RTX 2080 Ti GPUs are healthy, each with about 10.75 GiB total and 10.60 GiB free.
+- Single-GPU Traffic training/validation passed at micro-batch 1 and accumulation 16.
+- Single-query evaluation with all 100 samples on one GPU OOMed at about 10.22 GiB allocated while requesting another 1012 MiB.
+- No CPU fallback, reduced sample count, formal launch, or second CUDA attempt occurred.
 
-## Frozen Protocol
+## Recommended Recovery Configuration
 
-- dataset: Traffic (`traffic.csv`, 862 channels)
-- `seq_len=336`, `pred_len=192`, features `M`
-- seed `2021`
-- D3U dataset-specific architecture from the generalized matched runner
-- 100 diffusion timesteps
-- 100 samples, 20 DPM-Solver steps
-- validation-only checkpoint selection
-- metrics: MSE, MAE, sample CRPS, D3U quantile CRPS, D3U-style CRPS_SUM, PICP90, sample standard deviation
+- Enable the existing D3U `nn.DataParallel` path on devices `0,1,2,3`.
+- Training global micro-batch 4, split to one row per GPU; gradient accumulation 4; effective batch remains 16.
+- Test batch remains one query; the 100-sample diffusion batch should split to approximately 25 samples per GPU.
+- First smoke without sample chunking to measure primary-device gather/input overhead.
+- If the four-GPU smoke remains too close to capacity, use built-in `n_z_samples_depart=2`, keeping 100 total samples while generating two groups of 50.
 
-## Required Work
+## Required Work After Confirmation
 
-1. Check current PyTorch-visible GPUs with real allocation/compute; global NVML may remain unreliable.
-2. Confirm Traffic data path, 862-channel dimensions, train/validation/test rows, and expected durable parts.
-3. Run an isolated smoke using a fresh temporary output only if current free memory is adequate.
-4. Measure peak incremental memory and steady condition/diffusion/test throughput.
-5. Recommend train/test batch and gradient accumulation while preserving the frozen effective batch where possible.
-6. Report expected runtime and explicit OOM/stop thresholds; do not start formal execution.
+1. Expose multi-GPU settings through the matched runner without changing default behavior for completed datasets.
+2. Add the evaluation chunk count to the durable manifest so caches cannot mix incompatible execution layouts.
+3. Run synthetic/unit checks for effective-batch and manifest compatibility.
+4. Run a fresh four-GPU smoke covering condition training, diffusion training, validation, and one 100-sample query.
+5. Record per-GPU minimum free memory and steady throughput.
+6. Estimate formal runtime and request separate confirmation before the long Traffic launch.
 
 ## Stop Conditions
 
-- CUDA failure or attempted CPU fallback.
-- Dataset/architecture ambiguity affecting protocol fairness.
-- Any need to overwrite, move, delete, compress, or symlink large artifacts.
-- Insufficient GPU memory for a bounded smoke.
+- Any additional CUDA failure or attempted CPU fallback.
+- Per-GPU free memory below 1.5 GiB during smoke.
+- DataParallel changes sample count, query ordering, seed policy, or output metrics.
+- Dataset/architecture ambiguity or cache-manifest mismatch.
+- Any need to overwrite or move large artifacts.
 
 ## Definition of Done
 
-- Traffic memory feasibility and runtime are supported by measured evidence.
-- A safe formal configuration and GPU choice are specified, or the run is documented as infeasible.
-- No formal long run is launched in this stage.
+- Four-GPU smoke passes with 100 total samples and frozen effective train batch 16, or Traffic is documented infeasible on this hardware.
+- Peak memory and formal runtime are measured.
+- No formal long run starts without a new user confirmation.
