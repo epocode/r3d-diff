@@ -3808,3 +3808,25 @@ Throughput:
 Boundary:
 - No CUDA error, CPU fallback, sample-count reduction, formal output, or formal launch occurred.
 - The next task is a separate user decision on the formal Traffic launch.
+
+## 2026-07-16: Formal four-GPU D3U Traffic launched
+
+Authorization and health gate:
+- The user explicitly confirmed the formal 20--27 hour launch.
+- The formal output root was absent and no D3U training process was active.
+- Each of four RTX 2080 Ti GPUs reported 10.599 GiB free and passed a 1 GiB allocation/touch plus finite 2048x2048 matrix multiplication.
+- The primary artifact workspace check passed and storage had ample free capacity.
+
+Launch:
+- UTC launch time: `2026-07-16T02:56:15Z`.
+- Detached wrapper PID: `19963`; initial condition child PID: `19970`.
+- Log: `r3ddiff_analysis/d3u_matched_336_192/Traffic/run_20260716T025615Z.log`.
+- Output: `r3ddiff_analysis/d3u_matched_336_192/Traffic/`.
+- Command family: `CONFIRM_LONG_D3U=1 DATASET=Traffic MODE=full GPU=0 USE_MULTI_GPU=1 DEVICES=0,1,2,3 TRAIN_BATCH_SIZE_OVERRIDE=4 GRADIENT_ACCUMULATION_STEPS=4 NUM_SAMPLE_DEPARTURES=0 OUTPUT_ROOT=.../Traffic PYTHON=/root/coding/D3U/.venv/bin/python bash scripts/r3ddiff/run_d3u_matched_336_192.sh`.
+- Frozen effective train batch is 16; test batch is 1; evaluation remains 100 samples and 20 DPM-Solver steps without chunking.
+
+Initial health:
+- Condition loaders reported train 11753 rows / 2938 batches and validation 1565 / 391.
+- Active-training free memory was 7.088 GiB on `cuda:0` and 7.324 GiB on `cuda:1--3`.
+- Initial scan found no CUDA, OOM, traceback, DataParallel, shape, or loader error.
+- No CPU fallback occurred.

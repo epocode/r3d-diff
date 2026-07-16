@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-16T02:52Z`
+Updated: `2026-07-16T02:57Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -14,13 +14,25 @@ Updated: `2026-07-16T02:52Z`
 
 ## Current Stage
 
-Matched local D3U Traffic `336/192` four-GPU recovery preflight passed. Four-card DataParallel preserved effective train batch 16 and generated one complete 100-sample query without chunking or CUDA failure. The next action is a separate user decision on the estimated 20--27 hour formal run.
+Matched local D3U Traffic `336/192` formal execution is running on four RTX 2080 Ti GPUs after explicit user authorization. It uses the validated DataParallel configuration, effective train batch 16, 100 samples, 20 DPM-Solver steps, and durable per-query evaluation parts.
 
-The machine exposes four healthy RTX 2080 Ti GPUs, each with about 10.75 GiB total and 10.60 GiB free. All four passed real allocation and matrix-compute tests. No formal Traffic run was launched and no CPU fallback was attempted.
+Immediately before launch, all four GPUs reported 10.599 GiB free and passed a 1 GiB allocation/touch plus real matrix computation. Early condition training is active with no CUDA, OOM, loader, or traceback error. No CPU fallback has occurred.
 
 The selected D3U sequence is ETTm1, Weather, ECL, Traffic. Each result uses the frozen `336/192`, 100-sample, 20-step comparison protocol. The official D3U paper track uses `seq_len=96`; it remains separately labeled.
 
 ## Completed and Running Job Snapshots
+
+### Running D3U Traffic-336-192 formal execution
+
+- Authorized and launched at `2026-07-16T02:56:15Z`.
+- Detached wrapper PID: `19963`; initial condition child PID: `19970`.
+- Log: `r3ddiff_analysis/d3u_matched_336_192/Traffic/run_20260716T025615Z.log`.
+- Output: `r3ddiff_analysis/d3u_matched_336_192/Traffic/`.
+- Command family: `CONFIRM_LONG_D3U=1 DATASET=Traffic MODE=full GPU=0 USE_MULTI_GPU=1 DEVICES=0,1,2,3 TRAIN_BATCH_SIZE_OVERRIDE=4 GRADIENT_ACCUMULATION_STEPS=4 NUM_SAMPLE_DEPARTURES=0 ... run_d3u_matched_336_192.sh`.
+- Frozen coverage/configuration: train 11753 rows / 2938 batches, validation 1565 / 391, test 3317 / 3317 durable parts; effective train batch 16; test batch 1; 100 samples; 20 sampling steps.
+- Early active-training free memory: 7.088 GiB on `cuda:0` and 7.324 GiB on `cuda:1--3`.
+- Initial log scan found no CUDA, OOM, traceback, DataParallel, shape, or loader error.
+- Estimated end-to-end runtime remains 20--27 hours; reserve 30 hours.
 
 ### Passed D3U Traffic-336-192 four-GPU recovery preflight
 
@@ -188,7 +200,7 @@ Primary report: `main_table_336_192.md`.
 - Frozen q2048 Full R3D CRPS is `0.186631 < 0.191`; Stage A is a stability pass.
 - Matched D3U ETTm1, Weather, and ECL completed without leakage, coverage, or manifest failure.
 - ECL Full R3D beats matched No-Retrieval at q2048 under equal validation-only calibration budgets, but this remains fixed-query evidence.
-- Traffic four-GPU D3U recovery passed; formal execution is feasible but remains unauthorized pending a separate user confirmation for the 20--27 hour run.
+- Traffic four-GPU D3U recovery passed and the explicitly authorized formal execution is now running; only validation may select checkpoints.
 - Regardless of Stage A outcome, do not launch the 5069-query paper-level full-test without separate user confirmation.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.
