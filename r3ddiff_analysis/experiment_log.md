@@ -1,5 +1,32 @@
 # R3D-Diff Experiment Log
 
+## 2026-07-17 - ECL Stage B Four-GPU Full-Test Launch
+
+Goal: run the user-authorized 5069-row ECL-336-192 Stage B expansion under the frozen checkpoint, sampling, query-order, and validation-only calibration protocol.
+
+Audit and implementation:
+- Four RTX 2080 Ti GPUs passed NVML visibility and 1 GiB allocation/compute checks with about 11 GiB free each.
+- Checkpoint SHA256 is `21af4b593e28d0419a33f4e9270cd4fe0f205c1d61848264f29dc10fbd4900c0`.
+- Memory headers verify 5069 test rows with `x=(5069,336,321)` and `y/mu=(5069,192,321)`; `max_queries=0` preserves `np.arange(5069)` order.
+- The existing q2048 validation sweep has 56 complete rows; CRPS and CRPS_SUM both selected sum/residual scales `3.0/0.25`.
+- Added single-process four-GPU denoiser DataParallel, parts-only full generation, separate validation/test cache roots for streaming scoring, and a full-test launcher at commit `e5e6f9c`.
+- Parts-only generation skips the unused retrieval calibration bank, avoiding an approximately 125 GB host allocation. Expected full output reserve is about 300 GB; 36 TiB was free.
+- Six cached-scoring tests, Python compilation, Bash syntax, dry-run, and NPZ header-only shape validation passed.
+
+Thermal preflight:
+- Container permissions rejected a 200 W power-limit request; cards remain at 260 W.
+- 100-trajectory peak temperatures were `43/36/39/35°C`.
+- 400-trajectory peak temperatures were `57/44/46/43°C`.
+- Selected 1600-trajectory load peaked at `60/55/49/48°C`; primary minimum free memory was 5359 MiB and other GPUs retained 9403 MiB. No thermal slowdown occurred.
+- The formal monitor samples every five seconds and stops at 83°C, active thermal slowdown, less than 1536 MiB free memory, or NVML failure.
+
+Launch:
+- Wrapper PID `32272`, PPID `1`, session/process group `32272`.
+- Command: `CONFIRM_LONG_EVAL=1 PYTHON=.venv/bin/python PHYSICAL_GPUS=0,1,2,3 DATA_PARALLEL_DEVICES=0,1,2,3 MAX_TEMP_C=83 MIN_FREE_MIB=1536 EVAL_BATCH_SIZE=16 QUERY_CHUNK_SIZE=16 SAMPLE_CHUNK_SIZE=100 bash scripts/r3ddiff/eval_ecl_192_full_4gpu.sh`.
+- Log: `r3ddiff_analysis/formal_eval_192_full/ECL_336_192_best_full/eval_full_4gpu_20260717T115924Z.log`.
+- Monitor: `r3ddiff_analysis/formal_eval_192_full/ECL_336_192_best_full/gpu_monitor.tsv`.
+- Initial state: workspace guards passed and the process began complete test pair-cache construction. No large existing artifact was moved, deleted, overwritten, compressed, symlinked, or committed.
+
 ## 2026-07-15 - Matched ECL q2048 No-Retrieval Launch
 
 Goal: launch the user-authorized, fixed-query matched No-Retrieval comparison with the existing checkpoint and equal validation-only calibration budget.

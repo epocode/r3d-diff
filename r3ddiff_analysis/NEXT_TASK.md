@@ -1,33 +1,44 @@
-# Next Task: Audit ECL Paper-Level Full-Test Feasibility
+# Next Task: Monitor And Verify ECL Stage B Full-Test
 
 ## Objective
 
-Determine whether the existing ECL q2048 R3D artifacts and current hardware/storage state can support a validation-frozen 5069-query paper-level full-test expansion, and produce a launch/no-launch recommendation without starting the long job.
+Monitor the authorized ECL/Electricity `336/192` Stage B full-test through complete 5069-row durable sampling and validation-frozen streaming scoring, then independently verify coverage, metrics, query order, and the point-metric non-regression gate.
 
-## Starting Point
+## Running Job
 
-- Matched D3U local full-test baselines are complete on all four frozen datasets.
-- ECL R3D q2048 fixed-query Full R3D beats matched No-Retrieval and is directionally better than D3U, but cannot form paper-level units.
-- ECL full test requires 5069 queries, 100 samples, validation-only frozen calibration, resumable parts, and no reuse of test information.
-- No ECL paper-level R3D launch is authorized by this task.
+- Wrapper PID: `32272`; session/process group `32272`.
+- Log: `r3ddiff_analysis/formal_eval_192_full/ECL_336_192_best_full/eval_full_4gpu_20260717T115924Z.log`.
+- Output: `r3ddiff_analysis/formal_eval_192_full/ECL_336_192_best_full/`.
+- Monitor: `r3ddiff_analysis/formal_eval_192_full/ECL_336_192_best_full/gpu_monitor.tsv`.
+- Hardware: physical GPUs `0,1,2,3`, all RTX 2080 Ti.
 
-## Required Audit
+## Frozen Configuration
 
-1. Verify available ECL checkpoints, validation calibration state, sample caches, output layout, and disk capacity.
-2. Confirm an untouched 5069-query test expansion can preserve validation-only selection and exact query ordering.
-3. Estimate additional storage, GPU runtime, CPU scoring runtime, and resume behavior.
-4. Recheck GPU visibility because NVML ended the Traffic run with `Unknown Error`; do not run a CUDA smoke without separate authorization if the fault persists.
-5. Produce a concrete launch command and stop conditions, but request separate confirmation before execution.
+- Checkpoint SHA256: `21af4b593e28d0419a33f4e9270cd4fe0f205c1d61848264f29dc10fbd4900c0`.
+- Complete test order: 5069 rows, `max_queries=0`, seed 2021, pair seed 2023.
+- 100 samples, 20 steps, `start_t=30`, `x0_clip=3`.
+- Four-GPU single-process denoiser DataParallel; query chunk 16, sample chunk 100.
+- Calibration selection remains the frozen q2048 validation-only 8 by 7 grid. Both metrics previously selected `sum_scale=3.0`, `residual_scale=0.25`.
+
+## Required Monitoring And Verification
+
+1. Monitor wrapper/child state, pair-cache completion, durable part/row coverage, temperatures, free memory, thermal slowdown, and NVML health.
+2. Require the safety monitor to stop rather than continue after any stop condition.
+3. Require exactly 5069 ordered test rows and sample shape `(B,100,192,321)` across contiguous parts.
+4. Reproduce the 56-row validation sweep using the frozen q2048 validation cache; do not select on full-test labels.
+5. Independently aggregate MSE, MAE, sample CRPS, D3U-style CRPS_SUM, and PICP90.
+6. Check sample-mean MSE/MAE against the frozen PatchTST query baseline with the 1% non-regression gate.
 
 ## Stop Conditions
 
-- Any train/test leakage or need to change validation-selected calibration.
-- Missing query-order provenance or incompatible cache identity.
-- Any need to move, overwrite, or delete large artifacts.
-- Persistent GPU/NVML fault that prevents a trustworthy feasibility result.
-- Any attempt to start full-test generation without separate user confirmation.
+- NVML query failure, CUDA error, or any CPU fallback.
+- Any GPU reaches `83°C`, activates thermal slowdown, or falls below `1536 MiB` free memory.
+- Checkpoint, pair seed, query order, part shape, validation cache, or calibration grid mismatch.
+- Any need to overwrite, move, delete, compress, or symlink a large artifact.
 
-## Definition of Done
+## Definition Of Done
 
-- Feasibility, runtime, storage, cache identity, and launch command are documented.
-- The next action is an explicit launch/defer decision; no long job has started.
+- Sampling completes 5069 ordered rows with 100 samples each without a stop violation.
+- Validation-only scoring and selected full-test metrics complete.
+- Independent aggregation and point non-regression checks agree.
+- Lightweight result/state/log documentation is committed; large artifacts remain uncommitted.

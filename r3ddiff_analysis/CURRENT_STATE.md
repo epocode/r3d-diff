@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-17T10:34Z`
+Updated: `2026-07-17T12:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -9,18 +9,31 @@ Updated: `2026-07-17T10:34Z`
 - Canonical artifact workspace: `/root/coding/Time-Series-Library`
 - Main branch: `main`
 - Authoritative D3U execution commits: `dc52d6f` (durable evaluation), `7633f48` (generic matched runner), and `88b7b81` (memory-safe recovery mode).
-- `main` is twenty-two commits ahead of `origin/main` before this result update.
+- Four-GPU ECL Stage B execution support is committed at `e5e6f9c`.
+- `main` is twenty-four commits ahead of `origin/main` before this running-state update.
 - Linked Codex worktrees do not contain ignored memory/sample/checkpoint artifacts unless explicitly provisioned.
 
 ## Current Stage
 
-Matched local D3U Traffic `336/192` formal execution completed. The restart used the user-selected batch-4 / accumulation-4 four-GPU configuration, effective batch 16, 100 samples, and 20 DPM-Solver steps. All `3317/3317` durable parts finalized and independent aggregation exactly reproduced the stored metrics.
+ECL/Electricity `336/192` Stage B paper-level full-test generation is running under the user's explicit authorization. It evaluates all 5069 test rows with the frozen checkpoint, 100 samples, 20 steps, seed 2021, complete memory order, and q2048 validation-only calibration budget. No training or new tuning is enabled.
 
-Final Traffic D3U metrics are MSE `0.404903`, MAE `0.277472`, sample CRPS `0.212359`, and D3U CRPS_SUM `0.171845`. Both checkpoint hashes match the durable manifest. The process exited normally after metrics were written at `2026-07-17T08:42Z`; NVML subsequently remains unavailable with `Unknown Error` and should be treated as a hardware-monitoring issue before another GPU task.
-
-The selected D3U sequence is ETTm1, Weather, ECL, Traffic. Each result uses the frozen `336/192`, 100-sample, 20-step comparison protocol. The official D3U paper track uses `seq_len=96`; it remains separately labeled.
+The execution uses one process and four RTX 2080 Ti GPUs through denoiser DataParallel. The formal chunks contain 16 queries and 100 samples, giving 1600 parallel diffusion trajectories while preserving one query-ordered RNG stream and a single atomic cache writer. A mandatory five-second NVML monitor stops generation at `83°C`, active thermal slowdown, less than `1536 MiB` free memory, or any NVML failure. No CPU fallback is allowed.
 
 ## Completed and Running Job Snapshots
+
+### Running ECL-336-192 Stage B full-test
+
+- Detached wrapper PID: `32272`; PPID `1`; session/process group `32272`.
+- Launch time: `2026-07-17T11:59:24Z`.
+- Log: `r3ddiff_analysis/formal_eval_192_full/ECL_336_192_best_full/eval_full_4gpu_20260717T115924Z.log`.
+- Output: `r3ddiff_analysis/formal_eval_192_full/ECL_336_192_best_full/`.
+- GPU monitor: `r3ddiff_analysis/formal_eval_192_full/ECL_336_192_best_full/gpu_monitor.tsv`.
+- Command: `CONFIRM_LONG_EVAL=1 PYTHON=.venv/bin/python PHYSICAL_GPUS=0,1,2,3 DATA_PARALLEL_DEVICES=0,1,2,3 MAX_TEMP_C=83 MIN_FREE_MIB=1536 EVAL_BATCH_SIZE=16 QUERY_CHUNK_SIZE=16 SAMPLE_CHUNK_SIZE=100 bash scripts/r3ddiff/eval_ecl_192_full_4gpu.sh`.
+- Frozen checkpoint SHA256: `21af4b593e28d0419a33f4e9270cd4fe0f205c1d61848264f29dc10fbd4900c0`.
+- Preflight: 1600-trajectory load passed at peak temperatures `60/55/49/48°C`; primary minimum free memory `5359 MiB`, other GPUs `9403 MiB`; no thermal slowdown.
+- Startup state: workspace and artifact guards passed; complete test pair cache construction is in progress before GPU sampling.
+- Frozen q2048 validation selection is `sum_scale=3.0`, `residual_scale=0.25` for both CRPS and CRPS_SUM. The scorer will reproduce the full 8 by 7 validation sweep from the existing q2048 validation cache, then score all 5069 Stage B rows.
+- Feasibility and safety report: `r3ddiff_analysis/ecl_192_full_feasibility.md`.
 
 ### Completed D3U Traffic-336-192 batch-4 restart
 
@@ -201,7 +214,7 @@ The frozen query backbone has MSE `0.154789` and MAE `0.247953`; both point metr
 
 - ETTm1: paper-level R3D row exists; CRPS loses to matched local MMPD, CRPS_SUM wins.
 - Weather: D3U has a complete matched local full-test baseline; R3D remains q2048 fixed-query and cannot yet form a formal unit. Directionally, D3U wins CRPS while R3D wins CRPS_SUM.
-- ECL: q2048 fixed-query Stage A and equal-budget No-Retrieval comparison passed; D3U has a complete matched local full-test baseline. R3D paper-level full-test evidence remains missing.
+- ECL: q2048 fixed-query Stage A and equal-budget No-Retrieval comparison passed; D3U has a complete matched local full-test baseline. R3D paper-level full-test is running.
 - Traffic: diagnostic evidence only.
 - Formal matched probability comparison rate is `2/4 = 50%`, below the predeclared 60% gate.
 - ETTm1 versus D3U adds one loss on CRPS and one win on CRPS_SUM.
@@ -222,6 +235,6 @@ Primary report: `main_table_336_192.md`.
 - Matched D3U ETTm1, Weather, and ECL completed without leakage, coverage, or manifest failure.
 - ECL Full R3D beats matched No-Retrieval at q2048 under equal validation-only calibration budgets, but this remains fixed-query evidence.
 - Matched D3U full-test baselines are complete for ETTm1, Weather, ECL, and Traffic. Traffic R3D remains diagnostic q64/s4 and cannot yet form a formal comparison unit.
-- Regardless of Stage A outcome, do not launch the 5069-query paper-level full-test without separate user confirmation.
+- The user explicitly authorized the 5069-query Stage B launch on four RTX 2080 Ti GPUs; it is running with hard thermal/NVML/memory stop conditions.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.
