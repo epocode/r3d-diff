@@ -170,6 +170,11 @@ def main():
     )
     parser.add_argument("--seed", type=int, default=2021)
     parser.add_argument("--device", default="cuda")
+    parser.add_argument(
+        "--data_parallel_devices",
+        default="",
+        help="Optional comma/space-separated logical CUDA device ids used to parallelize the denoiser in one process.",
+    )
     args = parser.parse_args()
 
     set_seed(args.seed)
@@ -178,6 +183,35 @@ def main():
         raise RuntimeError("CUDA was requested but torch.cuda.is_available() is false; refusing CPU fallback.")
     device = torch.device(args.device)
     model, saved, residual_mean, residual_std = load_model(args.checkpoint, device)
+    if args.data_parallel_devices:
+        if device.type != "cuda":
+            parser.error("--data_parallel_devices requires --device cuda")
+        device_ids = [
+            int(item)
+            for item in args.data_parallel_devices.replace(",", " ").split()
+            if item
+        ]
+        if not device_ids:
+            parser.error("--data_parallel_devices did not contain any device ids")
+        if device_ids[0] != 0:
+            parser.error("--data_parallel_devices must start with logical device 0")
+        visible = torch.cuda.device_count()
+        invalid = [item for item in device_ids if item < 0 or item >= visible]
+        if invalid:
+            parser.error(
+                "--data_parallel_devices includes unavailable logical ids {}; visible device count is {}".format(
+                    invalid, visible
+                )
+            )
+        if len(set(device_ids)) != len(device_ids):
+            parser.error("--data_parallel_devices contains duplicate ids")
+        if len(device_ids) > 1:
+            model.denoiser = torch.nn.DataParallel(
+                model.denoiser,
+                device_ids=device_ids,
+                output_device=device_ids[0],
+            )
+        print("denoiser data parallel logical devices: {}".format(device_ids), flush=True)
     saved.top_k = args.top_k
 
     scales = parse_scales(args.scales)

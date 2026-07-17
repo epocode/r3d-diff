@@ -391,6 +391,16 @@ def prefix_metrics(metrics, prefix):
 def main():
     parser = argparse.ArgumentParser(description="Resumable streaming scoring for cached R3D-Diff samples.")
     parser.add_argument("--cache_dir", required=True)
+    parser.add_argument(
+        "--validation_cache_dir",
+        default="",
+        help="Optional validation cache root; defaults to --cache_dir.",
+    )
+    parser.add_argument(
+        "--test_cache_dir",
+        default="",
+        help="Optional test cache root; defaults to --cache_dir.",
+    )
     parser.add_argument("--output_dir", default="")
     parser.add_argument("--sum_scales", default="1.0 1.5")
     parser.add_argument("--residual_scales", default="0.5")
@@ -406,9 +416,11 @@ def main():
         parser.error("--progress_interval cannot be negative")
 
     output_dir = args.output_dir or args.cache_dir
+    validation_cache_dir = args.validation_cache_dir or args.cache_dir
+    test_cache_dir = args.test_cache_dir or args.cache_dir
     os.makedirs(output_dir, exist_ok=True)
-    val = load_cache(args.cache_dir, "val", force_parts=args.force_parts)
-    test = load_cache(args.cache_dir, "test", force_parts=args.force_parts)
+    val = load_cache(validation_cache_dir, "val", force_parts=args.force_parts)
+    test = load_cache(test_cache_dir, "test", force_parts=args.force_parts)
     sum_scales = parse_scales(args.sum_scales)
     residual_scales = parse_scales(args.residual_scales)
     select_metrics = [item for item in args.select_metrics.replace(",", " ").split() if item]
@@ -417,7 +429,7 @@ def main():
         parser.error("unsupported selection metrics: {}".format(", ".join(unknown_metrics)))
     configurations = [(sum_scale, residual_scale) for sum_scale in sum_scales for residual_scale in residual_scales]
     state_path = args.state_file or os.path.join(output_dir, "calibration_sweep_state.jsonl")
-    identity = cache_identity(val, args.cache_dir, "val")
+    identity = cache_identity(val, validation_cache_dir, "val")
     sweep = evaluate_selection_sweep(
         val,
         configurations,
@@ -440,7 +452,9 @@ def main():
         summary = {
             "checkpoint": "",
             "device": "cached",
-            "max_queries": int(best["num_rows"]),
+            "max_queries": cache_num_rows(test),
+            "validation_num_rows": int(best["num_rows"]),
+            "test_num_rows": cache_num_rows(test),
             "num_samples": cache_num_samples(val),
             "sample_steps": None,
             "center_samples": "cached",
@@ -460,6 +474,8 @@ def main():
             "softmax_temperature": float(val.get("softmax_temperature", 0.0)),
             "retrieval_bank_scale": float(val.get("retrieval_bank_scale", 0.0)),
             "force_parts": bool(args.force_parts),
+            "validation_cache_dir": validation_cache_dir,
+            "test_cache_dir": test_cache_dir,
             "sweep_state_file": state_path,
             "val_sweep": sweep,
         }

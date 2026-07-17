@@ -186,6 +186,49 @@ class CachedScoringTest(unittest.TestCase):
             self.assertNotIn("val_sample_mean_mse", sweep_row)
             self.assertNotIn("val_picp90", sweep_row)
 
+    def test_main_accepts_separate_validation_and_test_cache_roots(self):
+        val_arrays = make_fixture(seed=13)
+        test_arrays = make_fixture(seed=17)
+        with tempfile.TemporaryDirectory() as root:
+            val_root = os.path.join(root, "validation")
+            test_root = os.path.join(root, "test")
+            output_root = os.path.join(root, "output")
+            os.makedirs(val_root)
+            os.makedirs(test_root)
+            write_parts(val_root, "val", val_arrays)
+            write_parts(test_root, "test", test_arrays, rows_per_part=5)
+            argv = [
+                "score_cached_r3ddiff_samples.py",
+                "--cache_dir",
+                output_root,
+                "--validation_cache_dir",
+                val_root,
+                "--test_cache_dir",
+                test_root,
+                "--output_dir",
+                output_root,
+                "--sum_scales",
+                "1.0",
+                "--residual_scales",
+                "0.5",
+                "--select_metrics",
+                "crps crps_sum",
+                "--force_parts",
+                "--progress_interval",
+                "999",
+            ]
+            with mock.patch("sys.argv", argv):
+                scorer.main()
+            with open(
+                os.path.join(output_root, "sum_decomp_crps", "calibration_metrics.json"),
+                encoding="utf-8",
+            ) as handle:
+                summary = json.load(handle)
+            self.assertEqual(summary["validation_num_rows"], 8)
+            self.assertEqual(summary["test_num_rows"], 8)
+            self.assertEqual(summary["validation_cache_dir"], val_root)
+            self.assertEqual(summary["test_cache_dir"], test_root)
+
 
 if __name__ == "__main__":
     unittest.main()

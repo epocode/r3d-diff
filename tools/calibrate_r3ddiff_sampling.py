@@ -157,13 +157,19 @@ def generate_samples(model, saved, residual_mean, residual_std, split_name, args
         prior_shrink_tau,
     )
     retrieval_bank_scale = shrink_alpha if args.retrieval_bank_scale is None else args.retrieval_bank_scale
-    retrieval_bank = retrieval_residual_bank(
-        pairs,
-        weights,
-        retrieval_bank_scale,
-        args.num_samples,
-        args.seed + (101 if split_name == "val" else 202),
-    )
+    parts_only = bool(getattr(args, "parts_only", False))
+    # retrieval_bank is used only by in-memory retrieval-blend calibration.  A
+    # full ECL split would require roughly 125 GB for this array, while the
+    # parts-only generation path exits before calibration and never reads it.
+    retrieval_bank = None
+    if not parts_only:
+        retrieval_bank = retrieval_residual_bank(
+            pairs,
+            weights,
+            retrieval_bank_scale,
+            args.num_samples,
+            args.seed + (101 if split_name == "val" else 202),
+        )
 
     joint_uncert_weight = (
         getattr(saved, "joint_uncert_weight", 0.0) if args.joint_uncert_weight is None else args.joint_uncert_weight
@@ -310,7 +316,7 @@ def generate_samples(model, saved, residual_mean, residual_std, split_name, args
                 if not defer_part_load:
                     append_sample_part(part, all_samples, all_target, all_mu, all_prior_y)
 
-    if defer_part_load and bool(getattr(args, "parts_only", False)):
+    if defer_part_load and parts_only:
         print(
             "completed {} sample part cache without assembling an in-memory split cache: {} parts".format(
                 split_name, part_idx
