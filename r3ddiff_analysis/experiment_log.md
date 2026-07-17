@@ -3873,3 +3873,34 @@ Initial health:
 - Condition loaders reported train 11753 rows / 2938 batches and validation 1565 / 391.
 - Utilization was 77--83%, temperature 56--62°C, and free memory 7411--7653 MiB.
 - No active thermal slowdown, CUDA error, OOM, traceback, or CPU fallback was observed.
+
+## 2026-07-17: Matched D3U Traffic-336-192 completed
+
+Training:
+- Condition training early-stopped after epoch 9; validation retained the epoch-6 checkpoint with loss `0.3363525`.
+- Diffusion training reached the configured epoch-100 limit; validation retained the epoch-99 checkpoint with loss `0.0522432`.
+- Test evaluation began only after both validation-selected checkpoints were finalized.
+
+Coverage and metrics:
+- Durable coverage completed `3317/3317` contiguous parts, from `part_00000.npz` through `part_03316.npz`.
+- Every part contains one row and records 100 samples; total rows are exactly 3317.
+- MSE `0.40490272296373614`.
+- MAE `0.2774721043045122`.
+- Sample CRPS `0.2123588013720824`.
+- D3U quantile CRPS `0.2753400528474965`.
+- D3U-style CRPS_SUM `0.17184452965647354`.
+- PICP90 `0.9251229625804493`; sample standard deviation `0.49957266123384025`.
+
+Independent verification:
+- A separate traversal of all 3317 parts reproduced every stored metric exactly.
+- Part numbering, row counts, and sample counts all passed exact checks.
+- Condition checkpoint hash `cf35f34a63a29d31231f8b7c82febe09393f053f3a363c317b4f026745a238df` matches the manifest.
+- Diffusion checkpoint hash `7a5870e2fbe1f5ca96d23507644f6ef0dd09021f9ec0928c4b71a03002b86813` matches the manifest.
+- The wrapper and all children exited after atomic metrics finalization at `2026-07-17T08:42Z`.
+
+Resource caveats and evidence boundary:
+- One sampling-stage snapshot showed 939 MiB free on the DataParallel primary, below the predeclared 1.5 GiB monitoring line, but no CUDA allocation failed and durable generation continued to completion.
+- NVML began returning `Unknown Error` during the final minutes. This did not interrupt CUDA evaluation, but GPU health must be re-established before another GPU task.
+- Traffic D3U is a complete local full-test baseline. The current R3D row remains q64/s4 diagnostic, so directional comparisons do not enter the formal 60% rate.
+- Report: `r3ddiff_analysis/d3u_traffic_336_192_result.md`; lightweight metrics: `r3ddiff_analysis/d3u_traffic_336_192_metrics.json`.
+- Large ignored checkpoints, metric parts, logs, and monitor output remain under `r3ddiff_analysis/d3u_matched_336_192/Traffic/`.

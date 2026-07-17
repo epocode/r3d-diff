@@ -1,43 +1,33 @@
-# Next Task: Monitor and Verify Restarted D3U Traffic
+# Next Task: Audit ECL Paper-Level Full-Test Feasibility
 
 ## Objective
 
-Monitor the restarted matched D3U Traffic `336/192` batch-4 job through validation-selected condition/diffusion training and complete durable full-test evaluation, then independently verify coverage, metrics, and checkpoint hashes.
+Determine whether the existing ECL q2048 R3D artifacts and current hardware/storage state can support a validation-frozen 5069-query paper-level full-test expansion, and produce a launch/no-launch recommendation without starting the long job.
 
-## Running Job
+## Starting Point
 
-- Wrapper PID `37168`; initial condition child PID `37185`.
-- Log: `r3ddiff_analysis/d3u_matched_336_192/Traffic/run_20260716T031750Z.log`.
-- Monitor: `r3ddiff_analysis/d3u_matched_336_192/Traffic/gpu_monitor_20260716T031750Z.tsv`.
-- Output: `r3ddiff_analysis/d3u_matched_336_192/Traffic/`.
-- Early restarted training passed health checks with 56--62°C, 77--83% utilization, and 7411--7653 MiB free.
-- Estimated end-to-end runtime remains 20--27 hours; full-test sampling remains about 12.8 hours.
+- Matched D3U local full-test baselines are complete on all four frozen datasets.
+- ECL R3D q2048 fixed-query Full R3D beats matched No-Retrieval and is directionally better than D3U, but cannot form paper-level units.
+- ECL full test requires 5069 queries, 100 samples, validation-only frozen calibration, resumable parts, and no reuse of test information.
+- No ECL paper-level R3D launch is authorized by this task.
 
-## Frozen Configuration
+## Required Audit
 
-- DataParallel devices `0,1,2,3` at unchanged 260 W limits.
-- Global batch 4, accumulation 4, effective batch 16.
-- Test batch 1, 100 samples, 20 DPM-Solver steps, no sample departures.
-- Batch 8 and batch 16 are not part of the restarted formal run.
-
-## Required Monitoring and Verification
-
-1. Monitor process state, epoch/validation progress, thermal history, CUDA health, and free memory.
-2. Confirm condition and diffusion checkpoints are retained only by validation early stopping.
-3. Monitor full-test durable coverage toward `3317/3317` contiguous parts.
-4. Require exactly 3317 rows and 100 samples per row.
-5. Independently aggregate MSE, MAE, sample CRPS, and D3U CRPS_SUM and verify checkpoint hashes.
+1. Verify available ECL checkpoints, validation calibration state, sample caches, output layout, and disk capacity.
+2. Confirm an untouched 5069-query test expansion can preserve validation-only selection and exact query ordering.
+3. Estimate additional storage, GPU runtime, CPU scoring runtime, and resume behavior.
+4. Recheck GPU visibility because NVML ended the Traffic run with `Unknown Error`; do not run a CUDA smoke without separate authorization if the fault persists.
+5. Produce a concrete launch command and stop conditions, but request separate confirmation before execution.
 
 ## Stop Conditions
 
-- Any further CUDA failure or attempted CPU fallback.
-- Per-GPU free memory below 1.5 GiB during formal execution.
-- DataParallel changes sample count, query ordering, seed policy, or output metrics.
-- Dataset/architecture ambiguity or cache-manifest mismatch.
-- Any need to overwrite or move large artifacts.
+- Any train/test leakage or need to change validation-selected calibration.
+- Missing query-order provenance or incompatible cache identity.
+- Any need to move, overwrite, or delete large artifacts.
+- Persistent GPU/NVML fault that prevents a trustworthy feasibility result.
+- Any attempt to start full-test generation without separate user confirmation.
 
 ## Definition of Done
 
-- Formal training and full test finish without a stop-condition violation.
-- Exact coverage, sample count, metrics, and hashes are independently verified.
-- Result documentation and Git state are updated without committing large artifacts.
+- Feasibility, runtime, storage, cache identity, and launch command are documented.
+- The next action is an explicit launch/defer decision; no long job has started.

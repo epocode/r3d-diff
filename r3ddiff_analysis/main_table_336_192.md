@@ -15,7 +15,8 @@ This table includes every primary dataset but preserves evidence class. Only `pa
 - The predeclared 60% gate is `not passed`.
 - ECL R3D paper-level full-test and staged Traffic confirmation remain required before those rows can be promoted.
 - Weather is not promoted because repaired q2048 CRPS remains above its MMPD paper-average target.
-- Matched D3U is registered for ETTm1, Electricity, Weather; remaining unavailable matched baselines: SimDiff.
+- Matched D3U is now registered for all four frozen datasets; the remaining unavailable matched primary baseline is SimDiff.
+- Traffic D3U full-test scores CRPS `0.212359` and CRPS_SUM `0.171845`. The existing R3D row remains q64/s4 diagnostic, so no formal unit is added.
 
 ## Provenance
 

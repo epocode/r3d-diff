@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-16T03:18Z`
+Updated: `2026-07-17T10:34Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -9,28 +9,35 @@ Updated: `2026-07-16T03:18Z`
 - Canonical artifact workspace: `/root/coding/Time-Series-Library`
 - Main branch: `main`
 - Authoritative D3U execution commits: `dc52d6f` (durable evaluation), `7633f48` (generic matched runner), and `88b7b81` (memory-safe recovery mode).
-- `main` is eighteen commits ahead of `origin/main` before this recovery update.
+- `main` is twenty-two commits ahead of `origin/main` before this result update.
 - Linked Codex worktrees do not contain ignored memory/sample/checkpoint artifacts unless explicitly provisioned.
 
 ## Current Stage
 
-Matched local D3U Traffic `336/192` formal execution was explicitly restarted with the user-selected batch-4 / accumulation-4 configuration after the acceleration audit. Four-GPU condition training is active; effective batch remains 16 and the frozen 100-sample, 20-step test protocol is unchanged.
+Matched local D3U Traffic `336/192` formal execution completed. The restart used the user-selected batch-4 / accumulation-4 four-GPU configuration, effective batch 16, 100 samples, and 20 DPM-Solver steps. All `3317/3317` durable parts finalized and independent aggregation exactly reproduced the stored metrics.
 
-Host power limits remain 260 W. Immediately before restart all four cards passed a fresh 1 GiB allocation/touch and matrix computation after the batch-16 OOM. Early restarted training reports 56--62°C, 77--83% utilization, 7.24--7.47 GiB free, no thermal throttling, and no CUDA/OOM error. A detached 30-second GPU monitor records the long-run temperature/utilization history. No CPU fallback occurred.
+Final Traffic D3U metrics are MSE `0.404903`, MAE `0.277472`, sample CRPS `0.212359`, and D3U CRPS_SUM `0.171845`. Both checkpoint hashes match the durable manifest. The process exited normally after metrics were written at `2026-07-17T08:42Z`; NVML subsequently remains unavailable with `Unknown Error` and should be treated as a hardware-monitoring issue before another GPU task.
 
 The selected D3U sequence is ETTm1, Weather, ECL, Traffic. Each result uses the frozen `336/192`, 100-sample, 20-step comparison protocol. The official D3U paper track uses `seq_len=96`; it remains separately labeled.
 
 ## Completed and Running Job Snapshots
 
-### Running D3U Traffic-336-192 batch-4 restart
+### Completed D3U Traffic-336-192 batch-4 restart
 
 - User selected restart choice 2: validated batch 4 / accumulation 4, accepting the original 20--27 hour estimate and thermal-throttling risk.
 - Restarted at `2026-07-16T03:17:50Z` after all four GPUs passed post-OOM health checks with 10.599 GiB free and 36--39°C.
-- Wrapper PID: `37168`; initial condition child PID: `37185`.
+- Former wrapper PID: `37168`; it and all training/evaluation children exited normally.
 - Log: `r3ddiff_analysis/d3u_matched_336_192/Traffic/run_20260716T031750Z.log`.
-- GPU monitor PID: `37169`; monitor: `r3ddiff_analysis/d3u_matched_336_192/Traffic/gpu_monitor_20260716T031750Z.tsv`.
+- GPU monitor: `r3ddiff_analysis/d3u_matched_336_192/Traffic/gpu_monitor_20260716T031750Z.tsv`.
 - The existing output root was reused only because it contained no checkpoint or durable part; the stopped log was preserved and a new timestamped log was created.
-- Early health: four-card utilization 77--83%, temperature 56--62°C, free memory 7411--7653 MiB, no active thermal slowdown, CUDA error, OOM, or traceback.
+- Condition early-stopped after epoch 9; the retained epoch-6 checkpoint had validation loss `0.3363525`.
+- Diffusion reached epoch 100; the retained epoch-99 checkpoint had validation loss `0.0522432`.
+- Full-test coverage is `3317/3317` contiguous parts, 3317 rows, and 100 samples per row.
+- Metrics: MSE `0.404903`, MAE `0.277472`, sample CRPS `0.212359`, CRPS_SUM `0.171845`, PICP90 `0.925123`.
+- Checkpoint hashes: condition `cf35f34a63a29d31231f8b7c82febe09393f053f3a363c317b4f026745a238df`; diffusion `7a5870e2fbe1f5ca96d23507644f6ef0dd09021f9ec0928c4b71a03002b86813`.
+- Independent aggregation exactly matched all stored metrics and manifest fingerprints.
+- Resource caveats: primary free memory fell to 939 MiB during one test snapshot, and NVML failed with `Unknown Error` near the final minutes; CUDA sampling and atomic finalization still completed without an evaluation error.
+- Result: `r3ddiff_analysis/d3u_traffic_336_192_result.md`.
 - Frozen configuration: devices `0,1,2,3`; batch 4; accumulation 4; effective batch 16; test batch 1; 100 samples; 20 DPM-Solver steps; no sample departures.
 
 ### Paused D3U Traffic-336-192 formal execution and acceleration audit
@@ -214,7 +221,7 @@ Primary report: `main_table_336_192.md`.
 - Frozen q2048 Full R3D CRPS is `0.186631 < 0.191`; Stage A is a stability pass.
 - Matched D3U ETTm1, Weather, and ECL completed without leakage, coverage, or manifest failure.
 - ECL Full R3D beats matched No-Retrieval at q2048 under equal validation-only calibration budgets, but this remains fixed-query evidence.
-- Traffic batch-4 formal execution is running after explicit post-OOM authorization; only validation may select checkpoints and the test must complete 3317 durable parts.
+- Matched D3U full-test baselines are complete for ETTm1, Weather, ECL, and Traffic. Traffic R3D remains diagnostic q64/s4 and cannot yet form a formal comparison unit.
 - Regardless of Stage A outcome, do not launch the 5069-query paper-level full-test without separate user confirmation.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.
