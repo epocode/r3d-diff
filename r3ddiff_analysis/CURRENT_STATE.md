@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-17T12:00Z`
+Updated: `2026-07-18T04:50Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -15,15 +15,15 @@ Updated: `2026-07-17T12:00Z`
 
 ## Current Stage
 
-ECL/Electricity `336/192` Stage B paper-level full-test generation is running under the user's explicit authorization. It evaluates all 5069 test rows with the frozen checkpoint, 100 samples, 20 steps, seed 2021, complete memory order, and q2048 validation-only calibration budget. No training or new tuning is enabled.
+ECL/Electricity `336/192` Stage B paper-level full-test generation and primary streaming scoring completed normally. All 5069 test rows were sampled with the frozen checkpoint, 100 samples, 20 steps, seed 2021, complete memory order, and q2048 validation-only calibration budget. No training or new tuning occurred.
 
-The execution uses one process and four RTX 2080 Ti GPUs through denoiser DataParallel. The formal chunks contain 16 queries and 100 samples, giving 1600 parallel diffusion trajectories while preserving one query-ordered RNG stream and a single atomic cache writer. A mandatory five-second NVML monitor stops generation at `83°C`, active thermal slowdown, less than `1536 MiB` free memory, or any NVML failure. No CPU fallback is allowed.
+The current single-stage task is not yet closed: the required independent second aggregation, exact target/backbone query-order comparison, and final documentation remain pending. Do not launch another dataset stage before those checks complete.
 
 ## Completed and Running Job Snapshots
 
-### Running ECL-336-192 Stage B full-test
+### ECL-336-192 Stage B full-test scored; independent verification pending
 
-- Detached wrapper PID: `32272`; PPID `1`; session/process group `32272`.
+- Former detached wrapper PID `32272` and scorer PID `92991` exited after the completion marker was written.
 - Launch time: `2026-07-17T11:59:24Z`.
 - Log: `r3ddiff_analysis/formal_eval_192_full/ECL_336_192_best_full/eval_full_4gpu_20260717T115924Z.log`.
 - Output: `r3ddiff_analysis/formal_eval_192_full/ECL_336_192_best_full/`.
@@ -31,8 +31,12 @@ The execution uses one process and four RTX 2080 Ti GPUs through denoiser DataPa
 - Command: `CONFIRM_LONG_EVAL=1 PYTHON=.venv/bin/python PHYSICAL_GPUS=0,1,2,3 DATA_PARALLEL_DEVICES=0,1,2,3 MAX_TEMP_C=83 MIN_FREE_MIB=1536 EVAL_BATCH_SIZE=16 QUERY_CHUNK_SIZE=16 SAMPLE_CHUNK_SIZE=100 bash scripts/r3ddiff/eval_ecl_192_full_4gpu.sh`.
 - Frozen checkpoint SHA256: `21af4b593e28d0419a33f4e9270cd4fe0f205c1d61848264f29dc10fbd4900c0`.
 - Preflight: 1600-trajectory load passed at peak temperatures `60/55/49/48°C`; primary minimum free memory `5359 MiB`, other GPUs `9403 MiB`; no thermal slowdown.
-- Startup state: workspace and artifact guards passed; complete test pair cache construction is in progress before GPU sampling.
-- Frozen q2048 validation selection is `sum_scale=3.0`, `residual_scale=0.25` for both CRPS and CRPS_SUM. The scorer will reproduce the full 8 by 7 validation sweep from the existing q2048 validation cache, then score all 5069 Stage B rows.
+- Durable coverage is `317/317` contiguous parts: 316 parts contain 16 rows and the last contains 13 rows, totaling 5069. Every inspected sample header has `(B,100,192,321)`.
+- The reproduced q2048 validation sweep contains all `56/56` configurations. Both CRPS and CRPS_SUM select `sum_scale=3.0`, `residual_scale=0.25`.
+- Primary full-test metrics: backbone MSE/MAE `0.153500/0.247189`; sample-mean MSE/MAE `0.147321/0.241160`; sample CRPS `0.185989`; D3U-style CRPS_SUM `0.122070`; PICP90 `0.739346`.
+- Point MSE and MAE improve by about `4.03%` and `2.44%` over the complete-test backbone, so the 1% non-regression gate passes in the primary scorer.
+- Sampling temperature maxima were `55/49/47/45°C`; no thermal slowdown, memory stop, NVML failure, CUDA error, or CPU fallback occurred.
+- Large ignored cache size is approximately `229 GB`. Independent metric aggregation and exact memory-order comparison are still required before stage close.
 - Feasibility and safety report: `r3ddiff_analysis/ecl_192_full_feasibility.md`.
 
 ### Completed D3U Traffic-336-192 batch-4 restart

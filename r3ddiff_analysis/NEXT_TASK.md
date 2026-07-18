@@ -4,13 +4,16 @@
 
 Monitor the authorized ECL/Electricity `336/192` Stage B full-test through complete 5069-row durable sampling and validation-frozen streaming scoring, then independently verify coverage, metrics, query order, and the point-metric non-regression gate.
 
-## Running Job
+## Completed Primary Job
 
-- Wrapper PID: `32272`; session/process group `32272`.
+- Former wrapper PID `32272` and scorer PID `92991` exited normally.
 - Log: `r3ddiff_analysis/formal_eval_192_full/ECL_336_192_best_full/eval_full_4gpu_20260717T115924Z.log`.
 - Output: `r3ddiff_analysis/formal_eval_192_full/ECL_336_192_best_full/`.
 - Monitor: `r3ddiff_analysis/formal_eval_192_full/ECL_336_192_best_full/gpu_monitor.tsv`.
 - Hardware: physical GPUs `0,1,2,3`, all RTX 2080 Ti.
+- Primary completion time: `2026-07-18T01:58:00Z`.
+- Durable sample coverage: `317/317` parts, 5069 rows.
+- Primary selected metrics: MSE `0.147321`, MAE `0.241160`, CRPS `0.185989`, CRPS_SUM `0.122070`, PICP90 `0.739346`.
 
 ## Frozen Configuration
 
@@ -22,12 +25,12 @@ Monitor the authorized ECL/Electricity `336/192` Stage B full-test through compl
 
 ## Required Monitoring And Verification
 
-1. Monitor wrapper/child state, pair-cache completion, durable part/row coverage, temperatures, free memory, thermal slowdown, and NVML health.
-2. Require the safety monitor to stop rather than continue after any stop condition.
-3. Require exactly 5069 ordered test rows and sample shape `(B,100,192,321)` across contiguous parts.
-4. Reproduce the 56-row validation sweep using the frozen q2048 validation cache; do not select on full-test labels.
-5. Independently aggregate MSE, MAE, sample CRPS, D3U-style CRPS_SUM, and PICP90.
-6. Check sample-mean MSE/MAE against the frozen PatchTST query baseline with the 1% non-regression gate.
+1. [completed] Monitor wrapper/child state, pair-cache completion, durable part/row coverage, temperatures, free memory, thermal slowdown, and NVML health.
+2. [completed] Require the safety monitor to stop rather than continue after any stop condition.
+3. [primary check passed; independent order check pending] Require exactly 5069 ordered test rows and sample shape `(B,100,192,321)` across contiguous parts.
+4. [completed] Reproduce the 56-row validation sweep using the frozen q2048 validation cache; do not select on full-test labels.
+5. [pending] Independently aggregate MSE, MAE, sample CRPS, D3U-style CRPS_SUM, and PICP90.
+6. [primary check passed; independent confirmation pending] Check sample-mean MSE/MAE against the frozen PatchTST query baseline with the 1% non-regression gate.
 
 ## Stop Conditions
 

@@ -1,5 +1,21 @@
 # R3D-Diff Experiment Log
 
+## 2026-07-18 - ECL Stage B Primary Sampling And Scoring Completed
+
+The four-GPU ECL-336-192 full-test run completed its primary generation and streaming scorer without a CUDA, NVML, thermal, memory, or CPU-fallback violation.
+
+- Former wrapper PID `32272` and scorer PID `92991` exited after the explicit completion marker.
+- Coverage is `317/317` contiguous sample parts and 5069 rows; parts 0 through 315 contain 16 rows and part 316 contains 13 rows. Sample headers are `(B,100,192,321)`.
+- The ignored pair/sample cache occupies approximately 229 GB and remains uncommitted.
+- Sampling temperature maxima were `55/49/47/45°C`; no thermal slowdown occurred.
+- The q2048 validation-only calibration traversal completed all 56 grid configurations. CRPS and CRPS_SUM both selected `sum_scale=3.0`, `residual_scale=0.25`.
+- Primary full-test metrics: backbone MSE `0.1534997`, backbone MAE `0.2471891`, sample-mean MSE `0.1473205`, sample-mean MAE `0.2411604`, sample CRPS `0.1859890`, D3U-style CRPS_SUM `0.1220701`, and PICP90 `0.7393462`.
+- Sample-mean MSE and MAE improve about 4.03% and 2.44% over the complete-test backbone, passing the 1% non-regression gate in the primary scorer.
+- Against matched D3U ECL (`0.188479` CRPS, `0.142378` CRPS_SUM), the primary R3D result is directionally better on both frozen probability metrics. This comparison is not finalized until independent aggregation passes.
+- PICP90 is materially below nominal 90% coverage despite favorable CRPS metrics and must be reported as a calibration limitation, not hidden.
+
+The stage remains open because `NEXT_TASK.md` also requires an independent second aggregation and exact memory-order comparison. No subsequent dataset stage has been started.
+
 ## 2026-07-17 - ECL Stage B Four-GPU Full-Test Launch
 
 Goal: run the user-authorized 5069-row ECL-336-192 Stage B expansion under the frozen checkpoint, sampling, query-order, and validation-only calibration protocol.
