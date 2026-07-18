@@ -1,41 +1,38 @@
-# Next Task: Traffic Untouched-Holdout and Fairness Audit
+# Next Task: Resolve the Traffic Fresh-Data Blocker
 
 ## Objective
 
-Determine whether the user-selected sequential plan is protocol-feasible before any long job starts: develop/freeze a better Traffic model using the current split as diagnostic-only evidence, then run a separately retrained paper-level experiment against a prospectively frozen untouched temporal holdout.
+Resolve exactly one external blocker before any Traffic long job: either supply/authorize a genuine consecutive temporal extension for the same 862 sensors, or keep Traffic diagnostic-only and exclude it from the formal main table.
 
-This is a planning-only, read-only stage. It does not authorize training, sampling, downloading new data, or changing any stored split/artifact.
+The selected recommended protocol requires 5,264 hourly rows immediately following `2018-07-02 01:00`: 1,756 hours for prospective validation and 3,508 hours for a sealed untouched test. A 3,508-hour full-test-only extension is a weaker alternative, not the selected design. This is a decision/intake stage, not a training or sampling stage.
 
-## Required Audit
+## Accepted Resolution Paths
 
-1. Reconstruct the timestamp coverage and exact train/validation/test boundaries of the current Traffic source without rewriting archives.
-2. Inventory which timestamps, rows, aggregate metrics, checkpoints, sampling recipes, and baseline results have already influenced development.
-3. Decide whether any contiguous period in the locally available data is genuinely untouched at the project level. Seeing aggregate outcomes for a period counts as exposure.
-4. If an untouched period exists, propose exact prospective train/validation/test boundaries and freeze rules. If none exists, identify the minimum fresh temporal extension needed and issue a formal-stage `NO-GO` until it is supplied.
-5. Enumerate all R3D/backbone/baseline retraining and reevaluation required for changed-split fairness; no paper value or current-split result may be counted as protocol-matched.
-6. Estimate memory, disk, GPU-hours, runtime, thermal monitoring, durable recovery, and independent-log/PID requirements for both the diagnostic-development run and the later formal run.
-7. Audit `tools/train_r3ddiff_v0.py` for test-free model selection, durable resume, atomic output, cache identity, CUDA fail-closed behavior, and four-RTX-2080-Ti feasibility. Record required hardening, but do not implement or launch it in this stage.
+1. **Supply a local extension (recommended for keeping Traffic formal):** provide the exact local path to a CSV containing the existing history plus at least 5,264 new consecutive hours, or a new-hours-only CSV with the same 862 sensor columns and ordering.
+2. **Explicitly authorize a named source acquisition:** identify the source and scope. Acquisition must be handled in a later dedicated stage; this task does not silently browse for or download data.
+3. **Diagnostic-only exclusion:** confirm that no fresh extension will be supplied; Traffic remains development evidence and the next task moves to one remaining protocol-matched main-baseline gap.
 
-## Evidence Boundary
+## Intake Checks If Data Is Supplied
 
-- The existing Traffic split, power-2 recipe, q32/q64 caches, and any complete-test expansion are permanently diagnostic/development-seen.
-- A diagnostic checkpoint may guide a prospectively frozen architecture or hyperparameter choice, but it may not be presented as the formal checkpoint.
-- The formal checkpoint and every protocol-matched baseline must be trained/selected without access to the new test outcomes.
-- Formal stage 2 may begin only after diagnostic stage 1 is completed and accepted, as the user requested.
+- Read-only hash, size, schema, column-order, units, timestamp frequency, gap, duplicate, and overlap checks.
+- Exact continuity from `2018-07-02 02:00` and at least 5,264 new hours through `2019-02-06 09:00`.
+- Evidence that the source is not the byte-identical local backup.
+- A lightweight sealed manifest for prospective boundaries; no test metric or target-distribution inspection.
+- Confirmation that architecture/hyperparameters, selection budget, 100 samples, metrics, and baseline scope will be frozen before test unsealing.
 
 ## Prohibited In This Stage
 
-- Do not launch R3D training, full-test sampling, or any baseline job.
-- Do not download a fresh Traffic extension.
-- Do not create, rewrite, move, delete, compress, overwrite, or symlink large artifacts.
-- Do not modify existing memory-bank arrays or split files.
-- Do not fall back to CPU after any CUDA issue.
-- Do not relabel current-split evidence as paper-level.
+- Do not start diagnostic/full training, sampling, calibration, or any baseline run.
+- Do not run the current unsafe `tools/train_r3ddiff_v0.py` full command.
+- Do not download data without an explicitly named source and a later execution stage.
+- Do not rewrite, append to, move, delete, compress, overwrite, or symlink existing Traffic artifacts.
+- Do not inspect or use prospective test outcomes for selection.
+- Do not fall back to CPU after CUDA failure.
 
 ## Definition Of Done
 
-- A lightweight audit report gives an explicit untouched-data `GO` or `NO-GO`, exact evidence boundaries, required reruns, and resource estimates.
-- `CURRENT_STATE.md` records the verified conclusion and confirms that no long job ran.
-- `NEXT_TASK.md` advances to exactly one safe objective: either diagnostic-training hardening/freeze (when the later formal route remains feasible) or resolution of the missing untouched-data blocker.
-- `experiment_log.md` receives commands, verified facts, negative findings, and the no-execution boundary.
-- Necessary lightweight checks pass and only small reports/metrics/docs are committed.
+- One accepted resolution path is explicitly recorded.
+- If data is supplied, its lightweight continuity/schema manifest passes and `NEXT_TASK.md` advances to diagnostic-trainer hardening and bounded preflight.
+- If acquisition is authorized, `NEXT_TASK.md` becomes one source-specific acquisition/integrity task with no training mixed into it.
+- If Traffic is excluded, `NEXT_TASK.md` advances to one remaining protocol-matched main-baseline gap.
+- State/log updates and lightweight checks are committed; no long job or large artifact is created in this stage.

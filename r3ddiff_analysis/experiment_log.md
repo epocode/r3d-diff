@@ -4023,3 +4023,38 @@ Permanent evidence boundary:
 Stage action:
 - This was the decision-only stage required by `NEXT_TASK.md`. No training, sampling, download, split rewrite, CUDA workload, or large-artifact mutation was performed.
 - The next single stage is a read-only untouched-holdout/fairness and training-safety audit. It must issue a data-availability `GO/NO-GO`, quantify reruns/resources, and inspect test-free selection, resumability, atomic writes, and cache identity before any long launch.
+
+## 2026-07-18: Traffic untouched-holdout, fairness, and training-safety audit
+
+Data boundary and exposure:
+- Verified `dataset/traffic/traffic.csv` SHA256 `cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16`, size `136478119 B`, and exactly 17,544 consecutive hourly rows from `2016-07-01 02:00` through `2018-07-02 01:00`; there are no gaps or duplicate timestamps.
+- The standard boundary exhausts the file: train raw `0..12279`, validation targets `12280..14035`, and test targets `14036..17543`, yielding `11753/1565/3317` query windows.
+- The backup Traffic CSV has the same size and SHA256 and is not new data.
+- q32/q64 seed-2023 diagnostics expose 95 distinct queries whose `H=192` target union covers raw rows `14079..17526`, or 3,448 of 3,508 test target hours. The remaining 43-hour and 17-hour edges cannot form a prediction window; D3U has additionally evaluated all 3,317 test queries.
+- Conclusion: local untouched formal data is **NO-GO**. No relabeling or subsetting of the current source can repair it.
+
+Prospective protocol and fairness:
+- The selected recommended fresh-validation plus full-test extension is 5,264 consecutive new hours with identical 862 sensors: fresh validation rows `17544..19299` (`2018-07-02 02:00` through `2018-09-13 05:00`, 1,565 queries) and sealed test rows `19300..22807` (`2018-09-13 06:00` through `2019-02-06 09:00`, 3,317 queries). A 3,508-hour complete-test-only extension is mechanically possible but is a weaker, non-selected design.
+- Formal train becomes the complete old 17,544 hours, yielding 17,017 windows. Standardization and retrieval memory remain formal-train-only.
+- The changed split requires new PatchTST/R3D checkpoints and memory plus protocol-matched reruns of Naive Retrieval, No-Retrieval diffusion, D3U, RATD, MMPD, and SimDiff. Existing checkpoints, caches, local metrics, and published averages cannot count.
+
+Trainer and resource audit:
+- `tools/train_r3ddiff_v0.py` always constructs/evaluates test, uses one GPU, lacks patience/epoch resume/atomic finalization, writes weakly identified non-atomic pair caches, and has no fail-closed telemetry.
+- At the full train FFT step, its current all-at-once builder has about 206.52 GiB core arrays, 76.54 GiB retained FFT abs, a 127.57 GiB top-5 complex FFT temporary, and a retained 12.68 GiB train history feature. This conservative lower bound is about 423.31 GiB before archive copies and other workspace, versus about 337 GiB available and no swap: direct full launch is **NO-GO**.
+- A future hardened path must be test-free, compact/sharded/atomic, identity-bound, lazy, four-GPU compatible, early-stopped, durably resumable, and monitored fail-closed. Provisional gated budgets are 128/64 one-epoch preflight, 2048/512 medium, then 11753/1565 full only after acceptance.
+- Post-hardening estimates: medium 10--12 h; full diagnostic 48--60 h with at least 200 GiB MemAvailable and 256 GiB disk reserve. The fresh formal R3D train+sample pipeline is provisionally four to five days and requires at least 768 GiB for R3D artifacts; 1.5 TiB is recommended with baseline artifacts.
+- Start gates for future work are cool idle GPUs, stable NVML, five-second monitoring, and fail-closed termination on CUDA/NVML/thermal/free-memory violations; CPU fallback remains prohibited.
+
+Runtime state and action:
+- Four RTX 2080 Ti GPUs were idle at `29--32 C` with about `11010 MiB` free each; host MemAvailable was about 337 GiB with no swap and disk free was about 35.2 TiB.
+- No training, sampling, data download, split rewrite, CUDA allocation, or large-artifact mutation was performed.
+- Report: `r3ddiff_analysis/traffic_192_untouched_holdout_fairness_audit.md`.
+- A read-only `>=100 MiB` ignored-artifact inventory is saved at `r3ddiff_analysis/large_artifact_inventory_2026-07-18.md`; it confirms no large artifact was created in this stage.
+- The next single task is resolution of the external fresh-data blocker. Until then neither requested long stage is launched.
+
+Lightweight validation:
+- `.venv/bin/python tools/check_r3ddiff_workspace.py --require-artifacts` passed in the primary worktree.
+- An independent Python assertion probe reproduced the CSV hash, 17,544 rows, `11753/1565/3317` queries, 95-query q32/q64 union, 3,448 covered test hours, 43/17 uncovered edges, and 5,264-hour extension requirement.
+- A separate deterministic size probe reproduced the conservative train-FFT lower bounds `17.153/84.234/423.306 GiB` for train budgets `128/2048/11753`.
+- The first probe invocation contained a reversed expected value in the check for the 43-hour uncovered prefix and raised `AssertionError`; the assertion was corrected without changing data or results, and the full probe then passed.
+- `git diff --check` passed.

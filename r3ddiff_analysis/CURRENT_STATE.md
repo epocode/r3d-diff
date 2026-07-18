@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-18T08:26Z`
+Updated: `2026-07-18T08:59Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -15,13 +15,26 @@ Updated: `2026-07-18T08:26Z`
 
 ## Current Stage
 
-The Traffic-336-192 protocol-disposition decision is complete. The user selected a strict sequential route: first develop a better model on the current, already-seen Traffic split with every resulting checkpoint and metric labeled diagnostic/development-only; only after that development stage is completed may a separate paper-level workflow begin, and that workflow must use a prospectively frozen untouched temporal holdout and fresh protocol-matched retraining.
+The Traffic untouched-holdout, fairness, and training-safety audit is complete. **The locally available formal route is NO-GO:** the only Traffic CSV has 17,544 continuous hourly rows, and prior train/validation/full-test use exhausts every timestamp. No contiguous unexposed interval can produce even one `H=192` test query. A byte-identical backup is not an extension.
 
-This decision does not rehabilitate the existing power-2 recipe, q32/q64 test exposure, or any future result on the current split. They remain permanently ineligible for the paper-level main table. No training, sampling, split mutation, or large-artifact change was performed during the decision-only stage.
+The current trainer is also **NO-GO for direct full diagnostic launch**: it unconditionally loads/evaluates test, is single-GPU, lacks durable resume/atomic checkpointing and strong cache identity, and its full train-build FFT step has a conservative memory lower bound of about 423.31 GiB versus about 337 GiB available with no swap. Four idle RTX 2080 Ti cards make a hardened sharded preflight feasible, but do not remove these blockers.
 
-The next single stage is a read-only Traffic untouched-holdout and changed-split fairness audit. It must establish whether genuinely unexposed contiguous timestamps exist, which R3D and baseline models must be retrained, and the compute/storage cost before any diagnostic training or formal execution is launched. If no defensible untouched period exists in the current data, the formal stage is blocked pending a fresh temporal extension or Traffic must remain excluded.
+The selected recommended prospective fresh-validation plus full-test protocol requires 5,264 new consecutive hourly rows with the same 862 sensors: 1,756 hours for fresh validation and 3,508 hours for untouched test. Until that extension is supplied and sealed, no diagnostic full training or formal execution will be launched. The next single stage is resolution of this external fresh-data blocker.
 
 ## Completed and Running Job Snapshots
+
+### Completed Traffic untouched-holdout, fairness, and training-safety audit
+
+- Report: `r3ddiff_analysis/traffic_192_untouched_holdout_fairness_audit.md`.
+- Existing ignored large-artifact inventory: `r3ddiff_analysis/large_artifact_inventory_2026-07-18.md`; this stage created none of those artifacts.
+- Local source SHA256 `cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16`; 17,544 gap-free hourly rows from `2016-07-01 02:00` through `2018-07-02 01:00`.
+- Exact target boundaries are train raw `0..12279`, validation `12280..14035`, and test `14036..17543`, producing `11753/1565/3317` windows.
+- q32/q64 target unions cover 3,448 of 3,508 test target hours; the two remaining edge fragments are 43 and 17 hours, both shorter than `H=192`. D3U already evaluated every test query.
+- No project-level untouched interval exists locally. The selected recommended acquisition is 5,264 consecutive new hours through `2019-02-06 09:00`, keeping 1,756 hours as fresh validation and 3,508 as sealed test; 3,508 hours would be the weaker full-test-only alternative.
+- Changed-split formal work requires fresh PatchTST/R3D training, residual-memory export, and protocol-matched reruns of Naive Retrieval, No-Retrieval diffusion, D3U, RATD, MMPD, and SimDiff.
+- Current full train construction has a conservative FFT-step lower bound of about 423.31 GiB and cannot fit safely in 337 GiB available/no-swap RAM. Required future hardening includes test-free selection, compact atomic shards, strong identities, lazy loading, four-GPU support, early stopping, durable resume, and fail-closed telemetry.
+- Current resources were idle and sufficient for future bounded preflight: four 2080 Ti cards at `29--32 C` and about `11010 MiB` free each, 337 GiB MemAvailable, and 35.2 TiB disk free.
+- No training, sampling, download, split rewrite, CUDA workload, or large-artifact mutation occurred.
 
 ### Completed Traffic paper-level protocol disposition
 
