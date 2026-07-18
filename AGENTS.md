@@ -59,7 +59,16 @@
 - MMPD；
 - SimDiff。
 
-Oracle Retrieval / Oracle Reliability 只作分析。NsDiff、MATSD/MG-TSD、CNDiff、TSDiff、TimeBridge、ARMD、RDIT 可暂缓或放附录，除非 `NEXT_TASK.md` 明确提升优先级。
+Oracle Retrieval / Oracle Reliability 只作分析。
+
+近三年备选 baseline 默认暂缓，只有在上述主 baseline 的同协议比较完成、预定义胜率门槛仍未通过，且 `NEXT_TASK.md` 将其中某一项提升为唯一当前阶段目标后才启动：
+
+- 第一梯队备选：TMDM（ICLR 2024）、TSDiff（NeurIPS 2023）、mr-Diff（ICLR 2024）；
+- 第二梯队备选：Diffusion-TS（ICLR 2024）、ARMD（AAAI 2025）；
+- 强竞争备选：MA-TSD（ICML 2025）、NsDiff（ICML 2025）、CN-Diff（ICML 2025）；
+- TimeBridge、RDIT 继续暂缓或仅作附录候选。
+
+启用备选 baseline 是为了扩大可信的近年方法覆盖，不得根据 test 结果事后挑选容易击败的模型来制造胜率。候选一旦启用，必须先冻结数据切分、输入/输出长度、样本数、指标实现和 validation-only 选择预算；协议不匹配的论文值只能作为 target，不能计入正式比较单元。
 
 ## 数据与评估安全
 
