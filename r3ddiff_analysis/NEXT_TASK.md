@@ -1,37 +1,73 @@
-# Next Task: Traffic Post-Intake Disposition
+# Next Task: Traffic Test-Free Trainer Hardening and Bounded Preflight
 
 ## Objective
 
-Choose exactly one defensible route now that read-only intake proved the project `dataset/` contains only the already-seen Traffic CSV and a byte-identical ZIP copy.
+Produce a safe, resumable, four-GPU R3D training path for the standard Traffic benchmark and prove it with one bounded train/validation-only preflight.
 
-This is a decision-only stage. Do not start training, sampling, extraction, downloading, or split changes.
+This stage implements and tests the trainer. It does **not** launch medium/full training and does not read, construct, sample, score, or report Traffic test outcomes.
 
-## Decision Required
+## Frozen Protocol Boundary
 
-1. **Keep a future paper-level Traffic route:** name a genuine subsequent source for the same 862 sensors, or explicitly authorize a source-discovery/acquisition stage. The selected protocol requires 5,264 continuous new hours: 1,756 for fresh validation and 3,508 for sealed test.
-2. **Proceed diagnostic-only on the current CSV:** accept that Traffic is excluded from paper-level formal comparison under the current data, and advance to trainer hardening plus bounded preflight for a better development-only model.
+- Dataset: Traffic source SHA256 `cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16`.
+- Split: train raw `0..12279`, validation target `12280..14035`, standard test target `14036..17543`; this stage may access only train/validation.
+- Task: `seq_len=336`, `pred_len=192`, `features=M`, 862 channels, `top_k=5`.
+- Candidate evidence label: `standard_benchmark_candidate_validation_only`, `test_loaded=0`.
+- Existing Traffic checkpoint/config/q32/q64/power-2 artifacts remain `legacy_development_seen` and cannot seed or satisfy the new checkpoint.
+- The exact candidate grid, search budget, validation metric, tie-break, seed aggregation, epoch limits, patience, and `min_delta` must be committed before any later long training. Power 2 cannot be silently fixed from historical Traffic test evidence; any power grid must be symmetric, closed before validation selection, and justified by theory or non-Traffic evidence.
 
-The local `traffic.csv`, its ZIP member, the backup repository copy, and any resplit of those bytes are not fresh sources.
+## Required Implementation
 
-## Evidence
+1. **Physical test isolation**
+   - Add a selection/training mode that loads only train and validation.
+   - It must succeed when `test.npz` is absent and must fail if any training artifact contains `test_*` metrics or claims test access.
+   - Keep standard-test evaluation in a separate future confirmation-gated entry point.
 
-- `r3ddiff_analysis/traffic_dataset_local_intake_2026-07-18.md`;
-- direct and archived Traffic SHA256 `cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16`;
-- existing test-guided R3D exposure and complete D3U test evaluation;
-- `r3ddiff_analysis/traffic_192_untouched_holdout_fairness_audit.md`.
+2. **Compact, identity-bound shards**
+   - Replace the all-at-once training path for this mode with lazy compact shards containing only fields consumed by training.
+   - Do not materialize the unused FFT/correlation, retrieved-future, or diagnostic pair fields.
+   - Bind train/validation archive identities, setting/schema, query order, code/config hash, seed, and retrieval parameters.
+   - Write each shard through a temporary file plus flush/fsync/atomic replace; reject corrupt, incomplete, reordered, or identity-mismatched reuse.
 
-## Prohibited In This Stage
+3. **Durable deterministic training**
+   - Atomically save last and best states with canonical prefix-free model weights, optimizer, epoch, best validation value, patience state, manifest identity, and Python/NumPy/Torch/CUDA RNG.
+   - Implement minimum epochs, patience, and `min_delta` using validation only.
+   - A controlled interruption/resume test must match an uninterrupted synthetic run's best epoch and model hash.
 
-- Do not launch diagnostic/full training, sampling, calibration, or baseline runs.
-- Do not extract or duplicate `dataset/all_datasets.zip`.
-- Do not browse for or download data until route 1 explicitly authorizes a dedicated source task.
-- Do not rewrite, append, move, delete, compress, overwrite, or symlink dataset/experiment artifacts.
-- Do not relabel existing bytes or results as untouched.
-- Do not fall back to CPU after CUDA failure.
+4. **Four-GPU and fail-closed safety**
+   - Require the explicit logical devices `0,1,2,3`; reject duplicates, missing devices, or CUDA/NVML instability.
+   - Use DataParallel or an equivalent four-card implementation while sharing the host cache rather than duplicating it per process.
+   - Save/load canonical weights across single- and multi-GPU wrappers.
+   - Never fall back to CPU after a CUDA failure.
+
+5. **Traffic-only guarded runner**
+   - Default to dry-run and require a later explicit long-run acknowledgement for medium/full training.
+   - Use a unique output root, RUN_ID, independent log, PID, and five-second GPU/host monitor.
+   - Fail closed on malformed/missing NVML, CUDA error, thermal slowdown, `>=83 C`, insufficient GPU/host memory, insufficient disk, manifest drift, or non-finite loss.
+
+## Bounded Real-Data Preflight
+
+Run only after focused synthetic/unit tests pass:
+
+- hard wall-clock limit: 30 minutes;
+- full 862 channels, `top_k=5`, train/validation only;
+- at least two train batches, one validation batch, and two compact cache shards;
+- one controlled interruption plus deterministic resume;
+- demonstrable compute use on all four GPUs;
+- record peak RSS, per-GPU memory/temperature/utilization, disk written, throughput, losses, cache identities, and checkpoint identities;
+- cap the preflight output below 2 GiB and mark every artifact `preflight_only=1`, `paper_level_eligible=0`.
+
+## Prohibited
+
+- Do not open or inspect Traffic test targets, pairs, metrics, samples, or prior test result files for selection.
+- Do not start medium/full training, full-test sampling, calibration, or a baseline run.
+- Do not execute `scripts/r3ddiff/run_existing_patchtst_r3d.sh` or the current unsafe trainer command unchanged.
+- Do not download data/baselines or alter the standard split.
+- Do not move, delete, compress, overwrite, or symlink existing large artifacts.
+- Do not retry on CPU after CUDA failure.
 
 ## Definition Of Done
 
-- The selected route is recorded in `CURRENT_STATE.md` and `experiment_log.md`.
-- Route 1 advances `NEXT_TASK.md` to one source-specific discovery/acquisition/integrity objective, with no training mixed in.
-- Route 2 permanently records Traffic formal exclusion under current data and advances `NEXT_TASK.md` to diagnostic-trainer hardening and bounded preflight.
-- Lightweight documentation is committed; no long job or large artifact is created.
+- Focused tests prove physical test isolation, strong cache identity and corruption rejection, atomic shard resume, deterministic training resume, validation-only early stopping, canonical DataParallel checkpoints, and fail-closed device checks.
+- The bounded four-GPU Traffic preflight completes within its limits without reading test or producing a formal checkpoint.
+- A lightweight report gives an explicit trainer/preflight `GO` or `NO-GO`, measured resource/runtime estimates, the frozen validation-only candidate protocol, and an exact confirmation-gated command for the later long training stage; that command is not launched here.
+- `CURRENT_STATE.md` and `experiment_log.md` are updated, `NEXT_TASK.md` advances to exactly one later objective, lightweight files are committed, and every uncommitted preflight/large artifact is listed.

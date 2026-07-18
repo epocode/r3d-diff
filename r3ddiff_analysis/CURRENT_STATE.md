@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-18T09:13Z`
+Updated: `2026-07-18T09:46Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -15,13 +15,23 @@ Updated: `2026-07-18T09:13Z`
 
 ## Current Stage
 
-The local `dataset/` intake is complete. It resolves to `/root/coding/dataset` and contains the existing `dataset/traffic/traffic.csv`, not a fresh extension. The only other local candidate, `dataset/all_datasets.zip`, contains a byte-identical Traffic member with the same SHA256. No later Traffic timestamp range, shard, or alternate archive was found.
+The Traffic post-intake disposition is complete. The user selected the literature-aligned **standard benchmark** route: retain the existing chronological 70/10/20 Traffic split for like-for-like paper comparison, and treat a later same-sensor extension as optional external confirmation rather than a prerequisite.
 
-The current CSV is valid for explicitly diagnostic/development-only work, but the locally available formal route remains **NO-GO**: its 17,544 hourly rows have already been exhausted by prior train/validation/full-test use. The current trainer also remains unsafe for direct full launch until it is hardened for test-free selection, compact sharded caches, durable resume, four-GPU execution, and fail-closed monitoring.
+All existing Traffic R3D checkpoints, q32/q64 caches, power-2 choices, and test-guided selections remain `legacy_development_seen` and are ineligible for promotion. A newly trained validation-only candidate may later enter a clearly disclosed standard-benchmark table as `standard_benchmark_frozen_retrain`, with `historically_test_exposed=1` and `prospective_untouched=0`; it will not retroactively alter the frozen `4/6 = 66.7%` confirmatory gate.
 
-The next single stage is a narrowed user disposition: either name/authorize a genuine subsequent source for the selected 5,264-hour fresh-validation plus test protocol, or accept current-data diagnostic training while excluding Traffic from paper-level formal comparison. No long job starts before that choice.
+The current trainer is still **NO-GO for direct long launch** because it opens/evaluates test, has a conservative full pair-build lower bound of about 423.31 GiB versus about 337 GiB available, and lacks compact atomic shards, durable resume, four-GPU support, early stopping, and fail-closed monitoring. The next single stage is test-free trainer hardening plus a bounded train/validation-only preflight; no medium/full training or test sampling is authorized in that stage.
 
 ## Completed and Running Job Snapshots
+
+### Completed Traffic standard-benchmark protocol disposition
+
+- Decision time: `2026-07-18`; report: `r3ddiff_analysis/traffic_standard_benchmark_disposition_2026-07-18.md`.
+- The frozen source and boundary remain SHA256 `cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16`, train/validation/test raw rows `12280/1756/3508`, and query windows `11753/1565/3317` at `336/192/M`.
+- Existing Traffic R3D artifacts are `legacy_development_seen`, `paper_level_eligible=0`; the historical `formal_config_selection_traffic_192.md` is explicitly superseded for future selection.
+- A corrected candidate must be trained from scratch without opening test; candidate grid, budgets, tie-break, checkpoint selection, noise, power, scale/calibration grids, and multi-seed aggregation must be frozen from theory/non-Traffic evidence and Traffic validation only.
+- A post-freeze complete standard test may support a disclosed literature-aligned comparison, labeled `standard_benchmark_frozen_retrain`, `historically_test_exposed=1`, and `prospective_untouched=0`. It is separate from the predeclared confirmatory gate.
+- Independent protocol review issued a conditional `GO`; independent trainer review confirmed that the present entry point cannot safely implement it without hardening.
+- Four RTX 2080 Ti GPUs were idle at `29--32 C` with `11010 MiB` free each; about 337 GiB host memory and 36 TiB disk were free, no experiment process was active, and no large artifact was created or changed.
 
 ### Completed local `dataset/` Traffic intake
 
@@ -30,7 +40,7 @@ The next single stage is a narrowed user disposition: either name/authorize a ge
 - Direct CSV: `dataset/traffic/traffic.csv`, `136478119 B`, SHA256 `cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16`.
 - It has 17,544 rows, 863 columns (`date` plus `0..860, OT`), exact hourly continuity, no malformed/empty/nonnumeric value cells, and coverage only through `2018-07-02 01:00`; unit metadata is absent.
 - `dataset/all_datasets.zip` is `1262459422 B`, SHA256 `3730ee9f111b7761c465d373cfe004756c365b28245c1c7942a590bd54a2bf7c`; its sole Traffic CSV member has the same size and SHA256 as the direct CSV.
-- All 30 disk CSV headers and 30 archived CSV members were checked; no hidden/alternate Traffic extension was found. PEMS-SF is an incompatible 963-dimensional, ten-minute classification dataset. The local path is diagnostic-data `GO` and untouched-formal-data `NO-GO`.
+- All 30 disk CSV headers and 30 archived CSV members were checked; no hidden/alternate Traffic extension was found. PEMS-SF is an incompatible 963-dimensional, ten-minute classification dataset. The local path is standard-benchmark-data `GO` and prospective-untouched-data `NO-GO`.
 - Four GPUs remained idle at `29--32 C` with about `11010 MiB` free; no training, sampling, download, extraction, CUDA workload, or large-artifact mutation occurred.
 
 ### Completed Traffic untouched-holdout, fairness, and training-safety audit
@@ -40,19 +50,20 @@ The next single stage is a narrowed user disposition: either name/authorize a ge
 - Local source SHA256 `cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16`; 17,544 gap-free hourly rows from `2016-07-01 02:00` through `2018-07-02 01:00`.
 - Exact target boundaries are train raw `0..12279`, validation `12280..14035`, and test `14036..17543`, producing `11753/1565/3317` windows.
 - q32/q64 target unions cover 3,448 of 3,508 test target hours; the two remaining edge fragments are 43 and 17 hours, both shorter than `H=192`. D3U already evaluated every test query.
-- No project-level untouched interval exists locally. The selected recommended acquisition is 5,264 consecutive new hours through `2019-02-06 09:00`, keeping 1,756 hours as fresh validation and 3,508 as sealed test; 3,508 hours would be the weaker full-test-only alternative.
+- No project-level untouched interval exists locally. The earlier prospective design requires 5,264 consecutive new hours through `2019-02-06 09:00`, keeping 1,756 hours as fresh validation and 3,508 as sealed test; it is now optional external confirmation rather than a standard-benchmark gate.
 - Changed-split formal work requires fresh PatchTST/R3D training, residual-memory export, and protocol-matched reruns of Naive Retrieval, No-Retrieval diffusion, D3U, RATD, MMPD, and SimDiff.
 - Current full train construction has a conservative FFT-step lower bound of about 423.31 GiB and cannot fit safely in 337 GiB available/no-swap RAM. Required future hardening includes test-free selection, compact atomic shards, strong identities, lazy loading, four-GPU support, early stopping, durable resume, and fail-closed telemetry.
 - Current resources were idle and sufficient for future bounded preflight: four 2080 Ti cards at `29--32 C` and about `11010 MiB` free each, 337 GiB MemAvailable, and 35.2 TiB disk free.
 - No training, sampling, download, split rewrite, CUDA workload, or large-artifact mutation occurred.
 
-### Completed Traffic paper-level protocol disposition
+### Superseded initial Traffic prospective protocol disposition
 
 - Decision time: `2026-07-18`; no long job was launched.
 - User-selected order: (1) improve/freeze the model using the current split strictly as diagnostic development evidence; (2) only after stage 1 completes, begin a separately frozen paper-level experiment on untouched time data with fresh protocol-matched retraining.
 - All existing Traffic R3D checkpoints, q32/q64 caches, power-2 choices, and any complete-test expansion on the current split remain `development_seen` and cannot count as formal comparison units.
 - The future paper-level model is not the diagnostic checkpoint reused on a relabeled test set. Architecture and hyperparameters may be frozen from development, but the formal checkpoint must be retrained under the untouched protocol without using its test outcomes for selection.
 - Before spending long-run compute, the next planning audit must prove untouched timestamp availability, define the temporal boundaries, enumerate every required baseline rerun, and issue an explicit feasibility decision.
+- Superseded by the later user decision to use the standard benchmark with explicit historical-exposure labeling. The bullets above remain as the historical record of the initially selected prospective route.
 
 ### Completed Traffic-336-192 R3D full-test feasibility and protocol audit
 
@@ -271,7 +282,7 @@ The frozen query backbone has MSE `0.154789` and MAE `0.247953`; both point metr
 - ETTm1: paper-level R3D row exists; CRPS loses to matched local MMPD, CRPS_SUM wins.
 - Weather: D3U has a complete matched local full-test baseline; R3D remains q2048 fixed-query and cannot yet form a formal unit. Directionally, D3U wins CRPS while R3D wins CRPS_SUM.
 - ECL: paper-level R3D and matched D3U full tests are independently verified; R3D wins CRPS and CRPS_SUM, but has low PICP90.
-- Traffic: diagnostic evidence only.
+- Traffic: existing R3D evidence remains diagnostic; a corrected standard-benchmark retrain is conditionally permitted but has not started.
 - Formal matched probability comparison rate is `4/6 = 66.7%`, passing the predeclared 60% gate.
 - ETTm1 versus D3U adds one loss on CRPS and one win on CRPS_SUM.
 - Matched D3U is complete for all four datasets; matched SimDiff remains missing.
@@ -282,7 +293,7 @@ Primary report: `main_table_336_192.md`.
 
 1. q512/q2048 are fixed-query subsets and have been observed during development; they cannot be presented as untouched paper-level test results.
 2. ECL PICP90 is `0.739346`, so favorable CRPS must not be presented as nominal 90% interval calibration.
-3. Weather remains fixed-query. Traffic is diagnostic-only and its current power-2/checkpoint recipe is explicitly NO-GO for paper-level promotion because it was selected after Traffic test exposure.
+3. Weather remains fixed-query. Traffic's current power-2/checkpoint recipe is explicitly NO-GO for promotion; only a new test-free, validation-selected retrain may produce a disclosed standard-benchmark row, and it cannot count as prospective confirmation.
 4. MMPD Electricity `0.191` is a paper-average target, not a fully protocol-matched local baseline.
 5. Large ignored artifacts exist only in the canonical artifact workspace by default.
 
@@ -291,7 +302,7 @@ Primary report: `main_table_336_192.md`.
 - Frozen q2048 Full R3D CRPS is `0.186631 < 0.191`; Stage A is a stability pass.
 - Matched D3U ETTm1, Weather, and ECL completed without leakage, coverage, or manifest failure.
 - ECL Full R3D beats matched No-Retrieval at q2048 under equal validation-only calibration budgets and beats matched D3U on the independently verified full test.
-- Matched D3U full-test baselines are complete for ETTm1, Weather, ECL, and Traffic. The Traffic audit found the current R3D candidate resource-feasible but protocol-ineligible; it remains diagnostic and cannot form a formal comparison unit.
+- Matched D3U full-test baselines are complete for ETTm1, Weather, ECL, and Traffic. The current Traffic R3D candidate remains diagnostic and protocol-ineligible; a future corrected standard-benchmark retrain will be reported separately and will not alter this frozen gate.
 - The ECL full-test adds two formal wins, bringing the rate to `4/6 = 66.7%`; the 60% decision gate passes.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.

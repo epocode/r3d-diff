@@ -4083,3 +4083,45 @@ Conclusion:
 - The project dataset is suitable for current-split diagnostic development, but it does not satisfy the fresh-data requirement for a paper-level Traffic result.
 - The local extension candidate is rejected. The next single task is a user choice between a genuine source-acquisition route and diagnostic-only training with formal Traffic exclusion.
 - Report: `r3ddiff_analysis/traffic_dataset_local_intake_2026-07-18.md`.
+
+## 2026-07-18: Traffic standard-benchmark protocol disposition
+
+User correction and decision:
+- The user correctly noted that comparison papers normally use the existing Traffic benchmark split rather than acquiring a later same-sensor extension, then explicitly said to begin.
+- The project now retains the standard chronological 70/10/20 split for like-for-like paper comparison. A 5,264-hour fresh extension remains optional prospective confirmation, not a prerequisite for the standard-benchmark table.
+- This supersedes the earlier plan that made fresh data mandatory. It does not erase prior Traffic test exposure or convert the standard test into a prospective untouched set.
+
+Frozen boundary and evidence labels:
+- Source SHA256 remains `cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16`; train/validation/test raw hours remain `12280/1756/3508`, producing `11753/1565/3317` windows at `seq_len=336`, `pred_len=192`, `features=M`.
+- Existing R3D checkpoints, q32/q64 caches, power-2 promotion, historical ranked configuration, and any current complete-test expansion are `legacy_development_seen`, `paper_level_eligible=0`.
+- A future training output starts as `standard_benchmark_candidate_validation_only`, `test_loaded=0`.
+- Only a newly trained, manifest-frozen, validation-selected result may later be labeled `standard_benchmark_frozen_retrain`, `historically_test_exposed=1`, `prospective_untouched=0` and enter a clearly footnoted standard-benchmark comparison.
+- Such a result will not retroactively alter the already frozen `4/6 = 66.7%` confirmatory gate.
+
+Selection correction:
+- Training/selection may use only train and validation. Train statistics and retrieval memory remain train-only.
+- Before long training, the complete candidate set, search budget, selection metric, tie-break, training seeds/aggregation, epoch limits, patience, `min_delta`, noise/power settings, and calibration grids must be committed.
+- Historical Traffic test results cannot justify a unique power-2 recipe. Any candidate grid must be closed and justified from theory and/or non-Traffic evidence before Traffic validation chooses among it.
+- Full R3D and No-Retrieval retain equal validation/calibration budgets; raw and calibrated metrics remain separate, and metric-specific selections must be labeled.
+- Before standard-test generation, an immutable manifest must bind data/config/code/checkpoint/validation-selection identities. Identical interrupted parts may resume; test outcomes cannot trigger configuration or seed changes.
+
+Independent static reviews:
+- A protocol review issued a conditional `GO` for a disclosed standard-benchmark retrain and confirmed that it must not be called untouched/prospective evidence.
+- A trainer review confirmed `tools/train_r3ddiff_v0.py:663-707` unconditionally loads/builds test and line 855 evaluates test before the checkpoint is saved. The parser has no test-free, resume, patience, bounded-batch, or multi-GPU mode.
+- The current all-at-once pair builder retains unused large FFT/correlation/future fields, and the audited conservative Traffic full-build lower bound remains about 423.31 GiB versus about 337 GiB available with no swap.
+- Pair caches bind a path and limited arguments rather than content/schema/code identity, are written non-atomically, and are not sharded. Best state is RAM-only until post-training test evaluation; no optimizer/epoch/RNG resume or fail-closed monitor exists.
+- The existing multi-dataset wrapper and calibration path also enter test automatically and have no adequate long-job confirmation, independent PID/log, durable resume, or resource monitor, so they remain prohibited for the corrected run.
+
+Runtime and action:
+- Git was clean at `ecb63e0b29cbf527b27dbbc94d6a118ce09cd234`, with `main` ahead of `origin/main` by 33 commits before this stage.
+- Four RTX 2080 Ti GPUs were idle at `30/30/32/29 C`, 0% utilization, 1 MiB used and 11010 MiB free each; no compute process was present.
+- Host memory had about 337 GiB available and no swap; disk had about 36 TiB free.
+- No training, sampling, calibration, baseline run, download, extraction, CUDA workload, or large-artifact mutation occurred.
+- Added the disposition report `r3ddiff_analysis/traffic_standard_benchmark_disposition_2026-07-18.md` and marked `formal_config_selection_traffic_192.md` as a superseded historical artifact.
+- The next single stage is test-free compact/resumable four-GPU trainer hardening plus a <=30-minute train/validation-only Traffic preflight. Medium/full training and standard-test access remain prohibited until that stage passes and prepares an exact confirmation-gated launch command.
+
+Lightweight validation:
+- A deterministic assertion probe rechecked the source SHA256, `12280/1756/3508` raw split, `11753/1565/3317` query counts, current trainer's unconditional test-load/evaluation sites, required evidence labels, superseded-config warning, and next-stage long-run prohibition.
+- `.venv/bin/python -m py_compile tools/train_r3ddiff_v0.py` passed.
+- `.venv/bin/python tools/check_r3ddiff_workspace.py --require-artifacts` passed in the primary worktree.
+- `git diff --check` passed.

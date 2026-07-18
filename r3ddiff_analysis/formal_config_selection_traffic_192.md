@@ -1,5 +1,7 @@
 # R3D-Diff Formal Config Selection
 
+> **Superseded protocol artifact.** The rankings and command below were produced after Traffic test-result exposure and are retained only as historical development evidence. Do not execute this command for the corrected standard-benchmark retrain. Evidence labels: `legacy_development_seen`, `paper_level_eligible=0`. The authoritative replacement is `traffic_standard_benchmark_disposition_2026-07-18.md`.
+
 Dataset: `Traffic`
 Horizon: `192`
 Objective: `balanced`
