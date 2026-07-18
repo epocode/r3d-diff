@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-18T09:46Z`
+Updated: `2026-07-18T11:14Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -15,13 +15,25 @@ Updated: `2026-07-18T09:46Z`
 
 ## Current Stage
 
-The Traffic post-intake disposition is complete. The user selected the literature-aligned **standard benchmark** route: retain the existing chronological 70/10/20 Traffic split for like-for-like paper comparison, and treat a later same-sensor extension as optional external confirmation rather than a prerequisite.
+The Traffic test-free trainer-hardening stage is complete. A new independent standard-benchmark path uses only frozen train/validation archives, compact identity-bound atomic shards, canonical atomic checkpoints, validation-only early stopping, deterministic epoch-boundary resume, one-process four-GPU DataParallel, and a guarded Traffic runner. It does not load, construct, score, or report Traffic test data.
 
-All existing Traffic R3D checkpoints, q32/q64 caches, power-2 choices, and test-guided selections remain `legacy_development_seen` and are ineligible for promotion. A newly trained validation-only candidate may later enter a clearly disclosed standard-benchmark table as `standard_benchmark_frozen_retrain`, with `historically_test_exposed=1` and `prospective_untouched=0`; it will not retroactively alter the frozen `4/6 = 66.7%` confirmatory gate.
+The bounded real-data preflight completed in 800.3 seconds with two train batches and one validation batch per epoch, a controlled epoch-1 stop, and a successful epoch-2 resume. Cache/trainer evidence is **GO**; later full validation-only training is a **conditional GO** only after the stage files are committed and the user explicitly confirms the long run. Formal Traffic test generation remains **NO-GO** because no full validation selection or immutable test manifest exists.
 
-The current trainer is still **NO-GO for direct long launch** because it opens/evaluates test, has a conservative full pair-build lower bound of about 423.31 GiB versus about 337 GiB available, and lacks compact atomic shards, durable resume, four-GPU support, early stopping, and fail-closed monitoring. The next single stage is test-free trainer hardening plus a bounded train/validation-only preflight; no medium/full training or test sampling is authorized in that stage.
+All existing Traffic R3D checkpoints, q32/q64 caches, power-2 choices, and test-guided selections remain `legacy_development_seen` and ineligible for promotion. The new protocol freezes three training seeds, a log-symmetric power grid `{0.5,1.0,2.0}`, equal Full/No-Retrieval calibration budgets, and explicit tie rules. Historical power 2 is not inherited. The next single stage is the confirmation-gated seed-2021 Full R3D validation-only training; seeds 2022/2023, No-Retrieval training, validation sampling/selection, calibration, and all test work remain later stages.
 
 ## Completed and Running Job Snapshots
+
+### Completed Traffic test-free trainer hardening and bounded preflight
+
+- Run ID/output: `20260718T104155Z`, `r3ddiff_analysis/traffic_standard_benchmark/preflight/20260718T104155Z/`; no process remains active.
+- Frozen inputs: train SHA256 `c7c6ffc7d2cde1cfdd68e8eff88ca98fe81d9b65e6b7b2cdf97b8305f17cc650`, val SHA256 `3a613538c1867ebb2b6a74323a8d80fb2a6b8ea8a84625601092f2609e9452e2`, setting SHA256 `f7de90f2432f5431cb6b3ef5c35fcf0c5da48ca6bf9ee4b8a6fcf0d073dee269`.
+- Protocol: `r3ddiff_analysis/traffic_standard_validation_protocol_v1.json`, SHA256 `7798534b3811b61477e7909fb4ae7c635d1e85f174a9feeb8266d814e456643b`; it freezes one training recipe, seeds `2021/2022/2023`, epochs `50`, minimum epochs `5`, patience `5`, `min_delta=1e-4`, power grid `{0.5,1.0,2.0}`, and equal 56-row Full/No-Retrieval calibration grids.
+- Cache: identity `a041a3b12c324d1817d431e5517e535f9ca94cab1cc82111e74b5284b8c2d3a8`, complete `32/16` train/validation rows in `2/1` compact shards; every identity/corruption/order check passed and `test_loaded=0`.
+- Recovery: epoch 1 committed atomically and returned controlled RC `75`; resume completed epoch 2. Train loss was `0.992788 -> 0.954353`, validation loss `0.979925 -> 0.935801`; best canonical model SHA256 is `43d5be9d9de0e56262052972688b181eac2ae07bccab63410311185f023f8e6e`.
+- Resource evidence: wall time `800.3 s`; peak process-tree RSS `44.24 GiB`; minimum MemAvailable `293.25 GiB`; final output `243,140,159 B` (`231.88 MiB`), below the 2 GiB cap. GPU 0--3 peak temperature was `34/33/36/32 C`, peak used memory `603/423/423/423 MiB`, and sampled peak utilization `2/1/1/1%`; all thermal flags stayed inactive.
+- Evidence labels are `standard_benchmark_candidate_validation_only`, `test_loaded=0`, `test_access=forbidden`, `preflight_only=1`, and `paper_level_eligible=0`. No test target/result/sample was opened or produced.
+- The preflight exposed a wrapper-only PID audit bug: log PID `624977`, PID-file value `625481`, and status PID `635701` differed because `BASHPID` was expanded inside subshells. The final runner snapshots `RUNNER_PID` before subshells; focused tests cover the fix. Per the one-real-preflight cap, no second real-data preflight was launched; the original directory remains diagnostic evidence and this caveat must stay disclosed.
+- Lightweight metrics: `r3ddiff_analysis/traffic_standard_trainer_preflight_metrics_2026-07-18.json`. Full report: `r3ddiff_analysis/traffic_standard_trainer_preflight_2026-07-18.md`.
 
 ### Completed Traffic standard-benchmark protocol disposition
 

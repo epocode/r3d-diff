@@ -1,73 +1,54 @@
-# Next Task: Traffic Test-Free Trainer Hardening and Bounded Preflight
+# Next Task: Traffic Full R3D Seed-2021 Validation-Only Long Training
 
 ## Objective
 
-Produce a safe, resumable, four-GPU R3D training path for the standard Traffic benchmark and prove it with one bounded train/validation-only preflight.
+After explicit user confirmation, build/reuse the frozen complete Traffic compact train/validation cache and finish exactly one canonical Full R3D training run for seed `2021`.
 
-This stage implements and tests the trainer. It does **not** launch medium/full training and does not read, construct, sample, score, or report Traffic test outcomes.
+This is the first of the three predeclared Full R3D seeds. It is not a complete model-selection stage and does not authorize No-Retrieval training, validation sampling, power selection, calibration, standard-test generation, or any baseline run.
 
-## Frozen Protocol Boundary
+## Mandatory Confirmation And Freeze
 
-- Dataset: Traffic source SHA256 `cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16`.
-- Split: train raw `0..12279`, validation target `12280..14035`, standard test target `14036..17543`; this stage may access only train/validation.
-- Task: `seq_len=336`, `pred_len=192`, `features=M`, 862 channels, `top_k=5`.
-- Candidate evidence label: `standard_benchmark_candidate_validation_only`, `test_loaded=0`.
-- Existing Traffic checkpoint/config/q32/q64/power-2 artifacts remain `legacy_development_seen` and cannot seed or satisfy the new checkpoint.
-- The exact candidate grid, search budget, validation metric, tie-break, seed aggregation, epoch limits, patience, and `min_delta` must be committed before any later long training. Power 2 cannot be silently fixed from historical Traffic test evidence; any power grid must be symmetric, closed before validation selection, and justified by theory or non-Traffic evidence.
+- Do not launch until the user explicitly accepts an exclusive four-GPU window of up to 72 hours and sends a clear long-run confirmation.
+- Start from the clean commit produced by the completed hardening/preflight stage. Record that one Git head and the runner/trainer/cache/protocol hashes before launch; do not change them during recovery.
+- Protocol file: `r3ddiff_analysis/traffic_standard_validation_protocol_v1.json`, SHA256 `7798534b3811b61477e7909fb4ae7c635d1e85f174a9feeb8266d814e456643b`.
+- Variant/seed/cache seed are frozen to `full_r3d/2021/2021`.
+- Register the first output root as the sole canonical seed-2021 root. An interrupted run must resume that root with a new attempt `RUN_ID`; do not start an alternative root and select between retrains.
 
-## Required Implementation
+## Frozen Data And Training
 
-1. **Physical test isolation**
-   - Add a selection/training mode that loads only train and validation.
-   - It must succeed when `test.npz` is absent and must fail if any training artifact contains `test_*` metrics or claims test access.
-   - Keep standard-test evaluation in a separate future confirmation-gated entry point.
+- Only `train.npz` and `val.npz`; `test.npz` and every Traffic test metric/result/sample path remain forbidden.
+- Train SHA256 `c7c6ffc7d2cde1cfdd68e8eff88ca98fe81d9b65e6b7b2cdf97b8305f17cc650`; validation SHA256 `3a613538c1867ebb2b6a74323a8d80fb2a6b8ea8a84625601092f2609e9452e2`; setting SHA256 `f7de90f2432f5431cb6b3ef5c35fcf0c5da48ca6bf9ee4b8a6fcf0d073dee269`.
+- Full query coverage: train `11753`, validation `1565`; `336/192/M`, 862 channels, `top_k=5`, train self-exclusion, validation retrieval from train memory only.
+- One frozen recipe: hidden `64`, layers `2`, heads `4`, dropout `0.1`, DDPM steps `50`, batch `16`, AdamW `1e-3`, weight decay `1e-4`, grad clip `1.0`.
+- Maximum epochs `50`, minimum epochs `5`, patience `5`, `min_delta=1e-4`; checkpoint selection uses deterministic complete-validation diffusion loss only.
+- Evidence remains `standard_benchmark_candidate_validation_only`, `test_loaded=0`, `test_access=forbidden`, `paper_level_eligible=0`.
 
-2. **Compact, identity-bound shards**
-   - Replace the all-at-once training path for this mode with lazy compact shards containing only fields consumed by training.
-   - Do not materialize the unused FFT/correlation, retrieved-future, or diagnostic pair fields.
-   - Bind train/validation archive identities, setting/schema, query order, code/config hash, seed, and retrieval parameters.
-   - Write each shard through a temporary file plus flush/fsync/atomic replace; reject corrupt, incomplete, reordered, or identity-mismatched reuse.
+## Resource And Runtime Envelope
 
-3. **Durable deterministic training**
-   - Atomically save last and best states with canonical prefix-free model weights, optimizer, epoch, best validation value, patience state, manifest identity, and Python/NumPy/Torch/CUDA RNG.
-   - Implement minimum epochs, patience, and `min_delta` using validation only.
-   - A controlled interruption/resume test must match an uninterrupted synthetic run's best epoch and model hash.
+- First complete compact cache estimate: about `57.48 GiB`, `105` shards, `52--55 GiB` peak RSS, and `17.5--20 h` expected build time (`22 h` conservative).
+- Training estimate: `35--65 min/epoch`; common first-run total `23--40 h`, conservative worst case `47--72 h`.
+- Require all four RTX 2080 Ti devices idle/cool, stable CUDA/NVML, at least `200 GiB` MemAvailable, and at least `256 GiB` disk free.
+- Keep the five-second monitor and fail closed at `>=83 C`, thermal slowdown, malformed/missing NVML, insufficient GPU/host memory, insufficient disk, non-finite loss, manifest drift, or CUDA error. Never retry on CPU.
+- The cache phase is CPU/storage dominated and may leave GPUs mostly idle for 18--22 hours; this is expected, not permission to launch another GPU job concurrently because the global runner lock remains authoritative.
 
-4. **Four-GPU and fail-closed safety**
-   - Require the explicit logical devices `0,1,2,3`; reject duplicates, missing devices, or CUDA/NVML instability.
-   - Use DataParallel or an equivalent four-card implementation while sharing the host cache rather than duplicating it per process.
-   - Save/load canonical weights across single- and multi-GPU wrappers.
-   - Never fall back to CPU after a CUDA failure.
+## Recovery And Audit
 
-5. **Traffic-only guarded runner**
-   - Default to dry-run and require a later explicit long-run acknowledgement for medium/full training.
-   - Use a unique output root, RUN_ID, independent log, PID, and five-second GPU/host monitor.
-   - Fail closed on malformed/missing NVML, CUDA error, thermal slowdown, `>=83 C`, insufficient GPU/host memory, insufficient disk, manifest drift, or non-finite loss.
-
-## Bounded Real-Data Preflight
-
-Run only after focused synthetic/unit tests pass:
-
-- hard wall-clock limit: 30 minutes;
-- full 862 channels, `top_k=5`, train/validation only;
-- at least two train batches, one validation batch, and two compact cache shards;
-- one controlled interruption plus deterministic resume;
-- demonstrable compute use on all four GPUs;
-- record peak RSS, per-GPU memory/temperature/utilization, disk written, throughput, losses, cache identities, and checkpoint identities;
-- cap the preflight output below 2 GiB and mark every artifact `preflight_only=1`, `paper_level_eligible=0`.
+- The fresh canonical root must first exercise the atomic epoch-1 controlled stop and automatic resume.
+- Verify immediately after launch that log PID, PID-file value, and live runner PID are identical. If not, stop before accepting the run.
+- Every recovery uses the original `OUTPUT_ROOT`, unchanged variant/seed/commit/config, and a new strict UTC `RUN_ID`, producing a separate log/PID/status/monitor.
+- Preserve `runner_manifest.txt`, `run_manifest.json`, last/best checkpoint, training metrics, logs, monitor, PID, and status together.
+- Report complete cache coverage/identity, epoch history, best validation loss/epoch/model hash, stop reason, peak RSS, disk written, and per-GPU temperature/utilization/memory.
 
 ## Prohibited
 
-- Do not open or inspect Traffic test targets, pairs, metrics, samples, or prior test result files for selection.
-- Do not start medium/full training, full-test sampling, calibration, or a baseline run.
-- Do not execute `scripts/r3ddiff/run_existing_patchtst_r3d.sh` or the current unsafe trainer command unchanged.
-- Do not download data/baselines or alter the standard split.
-- Do not move, delete, compress, overwrite, or symlink existing large artifacts.
-- Do not retry on CPU after CUDA failure.
+- No Traffic test access, sampling, scoring, metrics, or formal checkpoint promotion.
+- No power-grid generation, 56-row calibration, seed selection, or test-manifest creation.
+- No seed `2022/2023` or No-Retrieval launch in this stage.
+- No new baseline/download, dataset/split change, CPU fallback, alternate retrain root, or mutation of existing large artifacts.
 
 ## Definition Of Done
 
-- Focused tests prove physical test isolation, strong cache identity and corruption rejection, atomic shard resume, deterministic training resume, validation-only early stopping, canonical DataParallel checkpoints, and fail-closed device checks.
-- The bounded four-GPU Traffic preflight completes within its limits without reading test or producing a formal checkpoint.
-- A lightweight report gives an explicit trainer/preflight `GO` or `NO-GO`, measured resource/runtime estimates, the frozen validation-only candidate protocol, and an exact confirmation-gated command for the later long training stage; that command is not launched here.
-- `CURRENT_STATE.md` and `experiment_log.md` are updated, `NEXT_TASK.md` advances to exactly one later objective, lightweight files are committed, and every uncommitted preflight/large artifact is listed.
+- Seed-2021 Full R3D reaches validation early stop or epoch 50 through the canonical recoverable root with exit code `0` and reason `full_training_complete`.
+- Complete train/validation cache and checkpoint identities validate; all evidence remains test-free and validation-only.
+- `CURRENT_STATE.md`, `NEXT_TASK.md`, and `experiment_log.md` are updated, lightweight metrics/report files are committed, and all new ignored cache/checkpoint/log artifacts are listed.
+- If the job is still running at handoff, keep the stage active and record exact live PID/log/coverage rather than claiming completion.

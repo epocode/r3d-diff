@@ -4125,3 +4125,41 @@ Lightweight validation:
 - `.venv/bin/python -m py_compile tools/train_r3ddiff_v0.py` passed.
 - `.venv/bin/python tools/check_r3ddiff_workspace.py --require-artifacts` passed in the primary worktree.
 - `git diff --check` passed.
+
+## 2026-07-18: Traffic test-free trainer hardening and bounded four-GPU preflight
+
+Scope and safety:
+- Executed only the `Traffic Test-Free Trainer Hardening and Bounded Preflight` stage. No medium/full training, standard-test access, sampling, calibration, baseline run, or download occurred.
+- Required bootstrap, primary-worktree artifact check, Git status/history, process scan, and GPU/RAM/disk gates passed. At launch, all four RTX 2080 Ti cards were idle at `29/29/32/29 C`, 1 MiB used and 11010 MiB free; MemAvailable was about 337 GiB and disk free about 36 TiB.
+- Computed and froze complete archive identities: train `c7c6ffc7d2cde1cfdd68e8eff88ca98fe81d9b65e6b7b2cdf97b8305f17cc650`, validation `3a613538c1867ebb2b6a74323a8d80fb2a6b8ea8a84625601092f2609e9452e2`, and setting `f7de90f2432f5431cb6b3ef5c35fcf0c5da48ca6bf9ee4b8a6fcf0d073dee269`. The cold read-only SHA runs took `431.277 s` and `76.051 s` for train and validation respectively.
+
+Implementation:
+- Added `tools/r3ddiff_compact_cache.py`: train/validation-only, non-symlink archives, full-file identities, exact schema/query/config/code binding, train self-exclusion, train-only standardization, precomputed normalized train features, compact consumed fields, atomic uncompressed NPZ shards, corruption/order/path-traversal rejection, builder lock, and verified fast reuse.
+- Added `tools/train_r3ddiff_standard.py`: four-card-only CUDA route, deterministic shard-local sampler, validation-only early stop, canonical prefix-free DataParallel state, atomic complete last/best snapshots with optimizer/history/patience/Python/NumPy/Torch/CUDA/loader RNG, finite-loss checks, and no test/sampling/scoring path.
+- Added `scripts/r3ddiff/train_traffic_standard_benchmark.sh`: non-mutating preflight/full dry runs, strict confirmations and RUN_ID, frozen data/protocol hashes, global/output locks, unique log/PID/status/monitor, five-second NVML/RAM/disk/output monitoring, controlled RC75 stop plus resume, CUDA fail-closed behavior, and no CPU fallback.
+- Froze `r3ddiff_analysis/traffic_standard_validation_protocol_v1.json`, SHA256 `7798534b3811b61477e7909fb4ae7c635d1e85f174a9feeb8266d814e456643b`: one recipe, seeds `2021/2022/2023`, validation early-stop budget, log-symmetric power grid `{0.5,1.0,2.0}`, unified power selection, and equal 56-row Full/No-Retrieval calibration budgets. Historical Traffic power 2 was not inherited.
+
+Focused validation before the real run:
+- `.venv/bin/python -m unittest tests.test_r3ddiff_compact_cache tests.test_train_r3ddiff_standard tests.test_train_traffic_standard_runner -v`: `22/22` passed at that point.
+- The interrupted/resumed synthetic run exactly matched the uninterrupted best epoch, validation loss, and canonical best model hash.
+- Python compilation, JSON parsing, Bash syntax, non-mutating dry-run, and `git diff --check` passed.
+
+Bounded preflight:
+- Command: `MODE=preflight RUN_ID=20260718T104155Z CONFIRM_BOUNDED_PREFLIGHT=1 ACK_TEST_FREE_SELECTION=1 bash scripts/r3ddiff/train_traffic_standard_benchmark.sh`.
+- Output: `r3ddiff_analysis/traffic_standard_benchmark/preflight/20260718T104155Z/`; exit `0`, status reason `preflight_complete`; wall time `800.3 s` under the 1800-second cap.
+- Cache identity `a041a3b12c324d1817d431e5517e535f9ca94cab1cc82111e74b5284b8c2d3a8`; complete train/validation coverage `32/16`, shards `2/1`; apparent total output `243,140,159 B` (`231.88 MiB`) below 2 GiB.
+- Epoch 1 train/validation loss `0.9927882850/0.9799250960`; it atomically committed and returned controlled code `75`. A new process reused the cache and completed epoch 2 at `0.9543528557/0.9358006120`.
+- Best epoch `2`; canonical best model SHA256 `43d5be9d9de0e56262052972688b181eac2ae07bccab63410311185f023f8e6e`; last/best file SHA256 `b9f1ffc7bc32ced5ebba10a0e8fc7a5f1f57228f18e566203a623cb7aea947d8` / `c305622415a7f759260bb7f6cf715ea4e285cd19dda8c702ddf1d1219750d3de`.
+- Peak process-tree RSS `44.24 GiB`; minimum MemAvailable `293.25 GiB`; GPU 0--3 maximum temperature `34/33/36/32 C`, peak used memory `603/423/423/423 MiB`, and sampled maximum utilization `2/1/1/1%`; no thermal slowdown, CUDA/NVML failure, or CPU fallback.
+- Cache/run/checkpoint/metrics evidence consistently says `standard_benchmark_candidate_validation_only`, `test_loaded=0`, `test_access=forbidden`, `preflight_only=1`, and `paper_level_eligible=0`.
+
+Negative finding and repair:
+- The successful wrapper log recorded actual runner PID `624977`, but the PID file and status recorded `625481` and `635701`. `BASHPID` was being expanded inside noclobber subshells.
+- The final runner captures parent `RUNNER_PID` before spawning subshells and uses it consistently; full dry-run and focused tests cover the correction. Trainer/cache hashes still match the successful preflight. A second real-data preflight was not launched because the stage budget specified one; the original artifact retains this caveat.
+- Final closure validation passed `23/23` focused tests plus Python compilation, JSON parsing, Bash syntax, full-mode non-mutating dry-run, complete preflight cache/checkpoint revalidation, workspace/artifact checks, and `git diff --check`.
+
+Feasibility and disposition:
+- Full compact cache estimate is `57.48 GiB`, peak RSS `52--55 GiB`, and `17.5--20 h` build time (`22 h` reserve). Training is estimated at `35--65 min/epoch`; first seed commonly `23--40 h`, worst-case `47--72 h`.
+- Decision: cache/trainer and bounded preflight **GO**; seed-2021 validation-only long training **conditional GO** after commit plus explicit acceptance of an exclusive 72-hour window; Traffic test remains **NO-GO**.
+- Report: `r3ddiff_analysis/traffic_standard_trainer_preflight_2026-07-18.md`; lightweight metrics: `r3ddiff_analysis/traffic_standard_trainer_preflight_metrics_2026-07-18.json`.
+- Next single task: confirmation-gated Full R3D seed-2021 validation-only long training. It must use one canonical recoverable root and must not start seeds 2022/2023, No-Retrieval, validation sampling, calibration, or test work.

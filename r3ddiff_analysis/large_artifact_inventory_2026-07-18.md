@@ -1,8 +1,8 @@
 # Uncommitted Large-Artifact Inventory
 
-Audit time: `2026-07-18`
+Audit time: `2026-07-18`; updated after the bounded Traffic trainer preflight.
 
-Scope: Git-ignored/uncommitted experiment artifacts at least 100 MiB, grouped at a meaningful directory boundary. Sizes are read-only `du` results and are rounded. These are pre-existing artifacts; this Traffic audit created no large output.
+Scope: Git-ignored/uncommitted experiment artifacts at least 100 MiB, grouped at a meaningful directory boundary. Sizes are read-only `du` results and are rounded. All entries are pre-existing except the explicitly marked bounded Traffic preflight.
 
 ## `r3ddiff_analysis/` (about 932 GiB total)
 
@@ -25,6 +25,7 @@ Scope: Git-ignored/uncommitted experiment artifacts at least 100 MiB, grouped at
 - `r3ddiff_analysis/traffic_336_192_prior_center_sa0.30_low_noise_calibrated_tiny/` -- 259 MiB
 - `r3ddiff_analysis/traffic_336_192_element_adaptive_power1.5_tiny_calibrated/` -- 259 MiB
 - `r3ddiff_analysis/traffic_336_192_element_adaptive_power2_tiny_calibrated/` -- 259 MiB
+- `r3ddiff_analysis/traffic_standard_benchmark/preflight/20260718T104155Z/` -- 232 MiB (new bounded preflight; `preflight_only=1`, not paper eligible)
 - `r3ddiff_analysis/traffic_336_192_adaptive_gate_sa1.0_calibrated_tiny/` -- 130 MiB
 
 ## `r3ddiff_memory/` (about 74 GiB total)
@@ -57,4 +58,4 @@ Scope: Git-ignored/uncommitted experiment artifacts at least 100 MiB, grouped at
 - `third_party/test_results/False_ts100_PatchDN_ETTm1_96_192_SVQ_ETTm1_ftM_sl96_ll48_pl192_dm512_nh8_el2_dl1_df512_fc3_ebtimeF_dtTrue_Exp_0/` -- 831 MiB
 - `checkpoints/` -- 247 MiB total; no direct checkpoint subdirectory reaches 100 MiB.
 
-No directory in this inventory was moved, deleted, compressed, overwritten, copied, or symlinked. The newest at-least-100-MiB file under `formal_eval_192_full` predates this stage (`2026-07-17T21:39Z`).
+No directory in this inventory was moved, deleted, compressed, overwritten, copied, or symlinked. The new preflight directory was created in place by the guarded runner and remains ignored/uncommitted; all other listed large artifacts predate this stage.
