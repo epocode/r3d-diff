@@ -1,38 +1,37 @@
-# Next Task: Resolve the Traffic Fresh-Data Blocker
+# Next Task: Traffic Post-Intake Disposition
 
 ## Objective
 
-Resolve exactly one external blocker before any Traffic long job: either supply/authorize a genuine consecutive temporal extension for the same 862 sensors, or keep Traffic diagnostic-only and exclude it from the formal main table.
+Choose exactly one defensible route now that read-only intake proved the project `dataset/` contains only the already-seen Traffic CSV and a byte-identical ZIP copy.
 
-The selected recommended protocol requires 5,264 hourly rows immediately following `2018-07-02 01:00`: 1,756 hours for prospective validation and 3,508 hours for a sealed untouched test. A 3,508-hour full-test-only extension is a weaker alternative, not the selected design. This is a decision/intake stage, not a training or sampling stage.
+This is a decision-only stage. Do not start training, sampling, extraction, downloading, or split changes.
 
-## Accepted Resolution Paths
+## Decision Required
 
-1. **Supply a local extension (recommended for keeping Traffic formal):** provide the exact local path to a CSV containing the existing history plus at least 5,264 new consecutive hours, or a new-hours-only CSV with the same 862 sensor columns and ordering.
-2. **Explicitly authorize a named source acquisition:** identify the source and scope. Acquisition must be handled in a later dedicated stage; this task does not silently browse for or download data.
-3. **Diagnostic-only exclusion:** confirm that no fresh extension will be supplied; Traffic remains development evidence and the next task moves to one remaining protocol-matched main-baseline gap.
+1. **Keep a future paper-level Traffic route:** name a genuine subsequent source for the same 862 sensors, or explicitly authorize a source-discovery/acquisition stage. The selected protocol requires 5,264 continuous new hours: 1,756 for fresh validation and 3,508 for sealed test.
+2. **Proceed diagnostic-only on the current CSV:** accept that Traffic is excluded from paper-level formal comparison under the current data, and advance to trainer hardening plus bounded preflight for a better development-only model.
 
-## Intake Checks If Data Is Supplied
+The local `traffic.csv`, its ZIP member, the backup repository copy, and any resplit of those bytes are not fresh sources.
 
-- Read-only hash, size, schema, column-order, units, timestamp frequency, gap, duplicate, and overlap checks.
-- Exact continuity from `2018-07-02 02:00` and at least 5,264 new hours through `2019-02-06 09:00`.
-- Evidence that the source is not the byte-identical local backup.
-- A lightweight sealed manifest for prospective boundaries; no test metric or target-distribution inspection.
-- Confirmation that architecture/hyperparameters, selection budget, 100 samples, metrics, and baseline scope will be frozen before test unsealing.
+## Evidence
+
+- `r3ddiff_analysis/traffic_dataset_local_intake_2026-07-18.md`;
+- direct and archived Traffic SHA256 `cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16`;
+- existing test-guided R3D exposure and complete D3U test evaluation;
+- `r3ddiff_analysis/traffic_192_untouched_holdout_fairness_audit.md`.
 
 ## Prohibited In This Stage
 
-- Do not start diagnostic/full training, sampling, calibration, or any baseline run.
-- Do not run the current unsafe `tools/train_r3ddiff_v0.py` full command.
-- Do not download data without an explicitly named source and a later execution stage.
-- Do not rewrite, append to, move, delete, compress, overwrite, or symlink existing Traffic artifacts.
-- Do not inspect or use prospective test outcomes for selection.
+- Do not launch diagnostic/full training, sampling, calibration, or baseline runs.
+- Do not extract or duplicate `dataset/all_datasets.zip`.
+- Do not browse for or download data until route 1 explicitly authorizes a dedicated source task.
+- Do not rewrite, append, move, delete, compress, overwrite, or symlink dataset/experiment artifacts.
+- Do not relabel existing bytes or results as untouched.
 - Do not fall back to CPU after CUDA failure.
 
 ## Definition Of Done
 
-- One accepted resolution path is explicitly recorded.
-- If data is supplied, its lightweight continuity/schema manifest passes and `NEXT_TASK.md` advances to diagnostic-trainer hardening and bounded preflight.
-- If acquisition is authorized, `NEXT_TASK.md` becomes one source-specific acquisition/integrity task with no training mixed into it.
-- If Traffic is excluded, `NEXT_TASK.md` advances to one remaining protocol-matched main-baseline gap.
-- State/log updates and lightweight checks are committed; no long job or large artifact is created in this stage.
+- The selected route is recorded in `CURRENT_STATE.md` and `experiment_log.md`.
+- Route 1 advances `NEXT_TASK.md` to one source-specific discovery/acquisition/integrity objective, with no training mixed in.
+- Route 2 permanently records Traffic formal exclusion under current data and advances `NEXT_TASK.md` to diagnostic-trainer hardening and bounded preflight.
+- Lightweight documentation is committed; no long job or large artifact is created.

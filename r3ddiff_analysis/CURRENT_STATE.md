@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-18T08:59Z`
+Updated: `2026-07-18T09:13Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -15,13 +15,23 @@ Updated: `2026-07-18T08:59Z`
 
 ## Current Stage
 
-The Traffic untouched-holdout, fairness, and training-safety audit is complete. **The locally available formal route is NO-GO:** the only Traffic CSV has 17,544 continuous hourly rows, and prior train/validation/full-test use exhausts every timestamp. No contiguous unexposed interval can produce even one `H=192` test query. A byte-identical backup is not an extension.
+The local `dataset/` intake is complete. It resolves to `/root/coding/dataset` and contains the existing `dataset/traffic/traffic.csv`, not a fresh extension. The only other local candidate, `dataset/all_datasets.zip`, contains a byte-identical Traffic member with the same SHA256. No later Traffic timestamp range, shard, or alternate archive was found.
 
-The current trainer is also **NO-GO for direct full diagnostic launch**: it unconditionally loads/evaluates test, is single-GPU, lacks durable resume/atomic checkpointing and strong cache identity, and its full train-build FFT step has a conservative memory lower bound of about 423.31 GiB versus about 337 GiB available with no swap. Four idle RTX 2080 Ti cards make a hardened sharded preflight feasible, but do not remove these blockers.
+The current CSV is valid for explicitly diagnostic/development-only work, but the locally available formal route remains **NO-GO**: its 17,544 hourly rows have already been exhausted by prior train/validation/full-test use. The current trainer also remains unsafe for direct full launch until it is hardened for test-free selection, compact sharded caches, durable resume, four-GPU execution, and fail-closed monitoring.
 
-The selected recommended prospective fresh-validation plus full-test protocol requires 5,264 new consecutive hourly rows with the same 862 sensors: 1,756 hours for fresh validation and 3,508 hours for untouched test. Until that extension is supplied and sealed, no diagnostic full training or formal execution will be launched. The next single stage is resolution of this external fresh-data blocker.
+The next single stage is a narrowed user disposition: either name/authorize a genuine subsequent source for the selected 5,264-hour fresh-validation plus test protocol, or accept current-data diagnostic training while excluding Traffic from paper-level formal comparison. No long job starts before that choice.
 
 ## Completed and Running Job Snapshots
+
+### Completed local `dataset/` Traffic intake
+
+- Report: `r3ddiff_analysis/traffic_dataset_local_intake_2026-07-18.md`.
+- `dataset` resolves to `/root/coding/dataset`.
+- Direct CSV: `dataset/traffic/traffic.csv`, `136478119 B`, SHA256 `cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16`.
+- It has 17,544 rows, 863 columns (`date` plus `0..860, OT`), exact hourly continuity, no malformed/empty/nonnumeric value cells, and coverage only through `2018-07-02 01:00`; unit metadata is absent.
+- `dataset/all_datasets.zip` is `1262459422 B`, SHA256 `3730ee9f111b7761c465d373cfe004756c365b28245c1c7942a590bd54a2bf7c`; its sole Traffic CSV member has the same size and SHA256 as the direct CSV.
+- All 30 disk CSV headers and 30 archived CSV members were checked; no hidden/alternate Traffic extension was found. PEMS-SF is an incompatible 963-dimensional, ten-minute classification dataset. The local path is diagnostic-data `GO` and untouched-formal-data `NO-GO`.
+- Four GPUs remained idle at `29--32 C` with about `11010 MiB` free; no training, sampling, download, extraction, CUDA workload, or large-artifact mutation occurred.
 
 ### Completed Traffic untouched-holdout, fairness, and training-safety audit
 

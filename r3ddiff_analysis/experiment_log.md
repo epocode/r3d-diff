@@ -4058,3 +4058,28 @@ Lightweight validation:
 - A separate deterministic size probe reproduced the conservative train-FFT lower bounds `17.153/84.234/423.306 GiB` for train budgets `128/2048/11753`.
 - The first probe invocation contained a reversed expected value in the check for the 43-hour uncovered prefix and raised `AssertionError`; the assertion was corrected without changing data or results, and the full probe then passed.
 - `git diff --check` passed.
+
+## 2026-07-18: Local `dataset/` Traffic intake
+
+User-supplied location:
+- The user identified the current project's `dataset/` directory as the dataset location.
+- Required bootstrap and workspace/artifact checks passed on clean `main`, ahead of `origin/main` by 32 commits.
+
+Read-only tree and identity checks:
+- `dataset` is a symlink resolving to `/root/coding/dataset`.
+- `dataset/traffic/` contains only `.DS_Store` and `traffic.csv`; the CSV is `136478119 B` with SHA256 `cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16`.
+- The CSV has 17,544 rows and 863 columns (`date` plus `0..860, OT`), from `2016-07-01 02:00` through `2018-07-02 01:00`, with zero duplicate timestamps, non-hourly intervals, malformed-width rows, empty numeric cells, or nonnumeric values. The raw header line including terminating CRLF has SHA256 `835da6ab3dfedf2c8e898eef36012e0f5efecbfa8d2a66753ffc4d0b86787cab`; sensor-unit metadata is absent.
+- The only additional local candidate is `dataset/all_datasets.zip`, `1262459422 B`, SHA256 `3730ee9f111b7761c465d373cfe004756c365b28245c1c7942a590bd54a2bf7c`.
+- The ZIP contains exactly one Traffic CSV member. Its uncompressed size and SHA256 exactly match the direct CSV, so it is a packaged duplicate rather than a temporal extension.
+- Recursive inspection of all 30 disk CSV headers and all 30 archived CSV members found no other Traffic shard, CSV, Parquet file, compressed extension, or later timestamp range under `dataset/`.
+- PEMS-SF train/test files are an incompatible 963-dimensional daily classification dataset with 144 ten-minute values and no compatible timestamps; they cannot serve as an extension.
+
+Tool fallback and safety:
+- `unzip -Z1` and `unzip -l` could not run because the host has no `unzip` binary. Python standard-library `zipfile` then listed and hashed members directly without extraction.
+- No file was extracted, created, copied, modified, downloaded, moved, deleted, compressed, overwritten, or symlinked.
+- Four RTX 2080 Ti cards remained idle at `29--32 C`, about `11010 MiB` free each; no experiment process or CUDA workload was active.
+
+Conclusion:
+- The project dataset is suitable for current-split diagnostic development, but it does not satisfy the fresh-data requirement for a paper-level Traffic result.
+- The local extension candidate is rejected. The next single task is a user choice between a genuine source-acquisition route and diagnostic-only training with formal Traffic exclusion.
+- Report: `r3ddiff_analysis/traffic_dataset_local_intake_2026-07-18.md`.
