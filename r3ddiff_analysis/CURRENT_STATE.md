@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-18T07:15Z`
+Updated: `2026-07-18T08:26Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -15,11 +15,21 @@ Updated: `2026-07-18T07:15Z`
 
 ## Current Stage
 
-The Traffic-336-192 R3D full-test feasibility and protocol audit is complete. Hardware, memory, and a guarded four-GPU cache design are conditionally feasible, but the existing candidate is **NO-GO for paper-level use** because Traffic test diagnostics guided checkpoint/noise/recipe selection before protocol freeze. No long job was launched and no large artifact was created or changed.
+The Traffic-336-192 protocol-disposition decision is complete. The user selected a strict sequential route: first develop a better model on the current, already-seen Traffic split with every resulting checkpoint and metric labeled diagnostic/development-only; only after that development stage is completed may a separate paper-level workflow begin, and that workflow must use a prospectively frozen untouched temporal holdout and fresh protocol-matched retraining.
 
-The next single stage is a Traffic protocol-disposition decision: either keep current Traffic evidence diagnostic-only and exclude it from the paper-level table, or explicitly authorize design of a new prospectively frozen untouched temporal holdout/retraining protocol. No sampling, training, or split redesign may start before that decision.
+This decision does not rehabilitate the existing power-2 recipe, q32/q64 test exposure, or any future result on the current split. They remain permanently ineligible for the paper-level main table. No training, sampling, split mutation, or large-artifact change was performed during the decision-only stage.
+
+The next single stage is a read-only Traffic untouched-holdout and changed-split fairness audit. It must establish whether genuinely unexposed contiguous timestamps exist, which R3D and baseline models must be retrained, and the compute/storage cost before any diagnostic training or formal execution is launched. If no defensible untouched period exists in the current data, the formal stage is blocked pending a fresh temporal extension or Traffic must remain excluded.
 
 ## Completed and Running Job Snapshots
+
+### Completed Traffic paper-level protocol disposition
+
+- Decision time: `2026-07-18`; no long job was launched.
+- User-selected order: (1) improve/freeze the model using the current split strictly as diagnostic development evidence; (2) only after stage 1 completes, begin a separately frozen paper-level experiment on untouched time data with fresh protocol-matched retraining.
+- All existing Traffic R3D checkpoints, q32/q64 caches, power-2 choices, and any complete-test expansion on the current split remain `development_seen` and cannot count as formal comparison units.
+- The future paper-level model is not the diagnostic checkpoint reused on a relabeled test set. Architecture and hyperparameters may be frozen from development, but the formal checkpoint must be retrained under the untouched protocol without using its test outcomes for selection.
+- Before spending long-run compute, the next planning audit must prove untouched timestamp availability, define the temporal boundaries, enumerate every required baseline rerun, and issue an explicit feasibility decision.
 
 ### Completed Traffic-336-192 R3D full-test feasibility and protocol audit
 

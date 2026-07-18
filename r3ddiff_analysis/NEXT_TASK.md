@@ -1,39 +1,41 @@
-# Next Task: Traffic Paper-Level Protocol Disposition
+# Next Task: Traffic Untouched-Holdout and Fairness Audit
 
 ## Objective
 
-Record one explicit governance decision for Traffic-336-192 after the feasibility audit found the current R3D checkpoint/power-2 recipe resource-feasible but test-guided and therefore ineligible for paper-level promotion under the frozen split.
+Determine whether the user-selected sequential plan is protocol-feasible before any long job starts: develop/freeze a better Traffic model using the current split as diagnostic-only evidence, then run a separately retrained paper-level experiment against a prospectively frozen untouched temporal holdout.
 
-This is a decision-only stage. Do not launch sampling, training, downloads, or split reconstruction.
+This is a planning-only, read-only stage. It does not authorize training, sampling, downloading new data, or changing any stored split/artifact.
 
-## Decision Required
+## Required Audit
 
-Choose exactly one path:
+1. Reconstruct the timestamp coverage and exact train/validation/test boundaries of the current Traffic source without rewriting archives.
+2. Inventory which timestamps, rows, aggregate metrics, checkpoints, sampling recipes, and baseline results have already influenced development.
+3. Decide whether any contiguous period in the locally available data is genuinely untouched at the project level. Seeing aggregate outcomes for a period counts as exposure.
+4. If an untouched period exists, propose exact prospective train/validation/test boundaries and freeze rules. If none exists, identify the minimum fresh temporal extension needed and issue a formal-stage `NO-GO` until it is supplied.
+5. Enumerate all R3D/backbone/baseline retraining and reevaluation required for changed-split fairness; no paper value or current-split result may be counted as protocol-matched.
+6. Estimate memory, disk, GPU-hours, runtime, thermal monitoring, durable recovery, and independent-log/PID requirements for both the diagnostic-development run and the later formal run.
+7. Audit `tools/train_r3ddiff_v0.py` for test-free model selection, durable resume, atomic output, cache identity, CUDA fail-closed behavior, and four-RTX-2080-Ti feasibility. Record required hardening, but do not implement or launch it in this stage.
 
-1. **Diagnostic-only exclusion (recommended):** keep all existing Traffic R3D results as diagnostic/development evidence, do not run the prepared complete-test command, and exclude Traffic R3D from the paper-level main table under the current split.
-2. **New untouched protocol design:** authorize a separate planning stage to define a prospectively frozen temporal holdout/retraining protocol that has not been used for Traffic model, noise, or scale selection. The plan must quantify changed-split fairness, baseline rerun requirements, compute/storage cost, and what prior Traffic evidence must be relabeled.
+## Evidence Boundary
 
-The existing power-2 complete test may never be retroactively labeled untouched or paper-level.
-
-## Evidence To Use
-
-- `r3ddiff_analysis/traffic_192_full_feasibility.md`;
-- the `2026-07-10` Traffic power-2 experiment-log entry;
-- commit `2ee398e`, which froze the staged protocol on `2026-07-12`;
-- current q32/q64 test exposure and checkpoint provenance;
-- the frozen main-table and comparison-unit rules in `AGENTS.md`.
+- The existing Traffic split, power-2 recipe, q32/q64 caches, and any complete-test expansion are permanently diagnostic/development-seen.
+- A diagnostic checkpoint may guide a prospectively frozen architecture or hyperparameter choice, but it may not be presented as the formal checkpoint.
+- The formal checkpoint and every protocol-matched baseline must be trained/selected without access to the new test outcomes.
+- Formal stage 2 may begin only after diagnostic stage 1 is completed and accepted, as the user requested.
 
 ## Prohibited In This Stage
 
-- Do not run `scripts/r3ddiff/eval_traffic_192_full_4gpu.sh`.
-- Do not set `ACK_TRAFFIC_PROTOCOL_LIMITATION=1`.
-- Do not redefine train/validation/test boundaries before explicit authorization.
-- Do not delete, move, compress, overwrite, or symlink existing Traffic artifacts.
-- Do not relabel diagnostic or development-seen results as formal comparison units.
+- Do not launch R3D training, full-test sampling, or any baseline job.
+- Do not download a fresh Traffic extension.
+- Do not create, rewrite, move, delete, compress, overwrite, or symlink large artifacts.
+- Do not modify existing memory-bank arrays or split files.
+- Do not fall back to CPU after any CUDA issue.
+- Do not relabel current-split evidence as paper-level.
 
 ## Definition Of Done
 
-- The user-selected disposition is recorded in `CURRENT_STATE.md` and `experiment_log.md`.
-- If diagnostic-only exclusion is selected, `NEXT_TASK.md` advances to one remaining protocol-matched main-baseline gap.
-- If a new untouched protocol is selected, `NEXT_TASK.md` becomes a planning-only holdout/fairness audit with no execution authorization.
-- Lightweight documentation changes are committed; no long job or large artifact is created.
+- A lightweight audit report gives an explicit untouched-data `GO` or `NO-GO`, exact evidence boundaries, required reruns, and resource estimates.
+- `CURRENT_STATE.md` records the verified conclusion and confirms that no long job ran.
+- `NEXT_TASK.md` advances to exactly one safe objective: either diagnostic-training hardening/freeze (when the later formal route remains feasible) or resolution of the missing untouched-data blocker.
+- `experiment_log.md` receives commands, verified facts, negative findings, and the no-execution boundary.
+- Necessary lightweight checks pass and only small reports/metrics/docs are committed.

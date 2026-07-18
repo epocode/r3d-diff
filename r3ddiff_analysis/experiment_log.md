@@ -4008,3 +4008,18 @@ Prepared safeguards and handoff:
 
 Next decision:
 - Choose either the recommended diagnostic-only exclusion from the paper-level main table, with no complete Traffic R3D launch, or authorize a separately designed prospectively frozen untouched temporal holdout/retraining plan. No split redesign or long run is authorized by this completed audit.
+
+## 2026-07-18: Traffic paper-level protocol disposition
+
+User decision:
+- The user selected a strict two-stage sequence: first train and accept a better Traffic model using the current split for diagnostic development only; after that stage is complete, begin a separate paper-level experiment workflow.
+- The later paper-level workflow must use a prospectively frozen untouched temporal holdout and fresh protocol-matched retraining. It may freeze architecture/hyperparameters learned during diagnostic development, but it may not promote the diagnostic checkpoint or reuse seen-test outcomes for selection.
+
+Permanent evidence boundary:
+- Existing Traffic R3D checkpoints, q32/q64 caches, power-2 selection, and any future complete-test expansion on the current split remain `development_seen` and are ineligible for the main paper table.
+- The decision does not erase the 2026-07-10 test-guided recipe selection and does not turn unqueried rows from the same already-scored test interval into an automatically untouched test set.
+- Changed temporal boundaries require fresh R3D, backbone, and protocol-matched baseline training/evaluation unless a later audit proves an exact fair reuse case.
+
+Stage action:
+- This was the decision-only stage required by `NEXT_TASK.md`. No training, sampling, download, split rewrite, CUDA workload, or large-artifact mutation was performed.
+- The next single stage is a read-only untouched-holdout/fairness and training-safety audit. It must issue a data-availability `GO/NO-GO`, quantify reruns/resources, and inspect test-free selection, resumability, atomic writes, and cache identity before any long launch.
