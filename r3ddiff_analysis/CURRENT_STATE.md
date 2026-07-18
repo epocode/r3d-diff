@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-18T05:10Z`
+Updated: `2026-07-18T07:15Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -15,11 +15,27 @@ Updated: `2026-07-18T05:10Z`
 
 ## Current Stage
 
-ECL/Electricity `336/192` Stage B is complete and independently verified. The paper-level row wins both matched D3U probability units, and the formal matched rate is now `4/6 = 66.7%`, passing the predeclared 60% gate.
+The Traffic-336-192 R3D full-test feasibility and protocol audit is complete. Hardware, memory, and a guarded four-GPU cache design are conditionally feasible, but the existing candidate is **NO-GO for paper-level use** because Traffic test diagnostics guided checkpoint/noise/recipe selection before protocol freeze. No long job was launched and no large artifact was created or changed.
 
-The next single stage is a read-only Traffic-336-192 R3D full-test feasibility and protocol audit. It must not launch sampling or alter large artifacts without separate user authorization.
+The next single stage is a Traffic protocol-disposition decision: either keep current Traffic evidence diagnostic-only and exclude it from the paper-level table, or explicitly authorize design of a new prospectively frozen untouched temporal holdout/retraining protocol. No sampling, training, or split redesign may start before that decision.
 
 ## Completed and Running Job Snapshots
+
+### Completed Traffic-336-192 R3D full-test feasibility and protocol audit
+
+- Audit time: `2026-07-18`; report: `r3ddiff_analysis/traffic_192_full_feasibility.md`.
+- No training, sampling, baseline download, CUDA load test, or large-artifact mutation was performed.
+- Verified R3D checkpoint: `r3ddiff_analysis/traffic_336_192_PatchTST_R3DDiff_tk5_sa0.08_psglobal_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5_pc64_b10/r3ddiff_v0.pt`; SHA256 `6b5fe7d48c6e98c2d235b81effd29d2d97596d8d22d6fb86799c01a8113d706c`.
+- The checkpoint is architecture-compatible with `H=192`, `C=862`, hidden `64`, four heads, two layers, and 50 diffusion steps, but it is a weak diagnostic model trained for one epoch on only 128 train queries.
+- Verified memory rows are train/val/test `11753/1565/3317`; all core arrays are `float32`, with `x=(B,336,862)` and `y/mu/residual=(B,192,862)`.
+- Retrieval is train-only for the deployed similarity/element-adaptive path. Train statistics standardize val/test history queries, and query future residual diagnostic fields are not consumed by this inference recipe.
+- `max_queries=0` preserves complete memory order. The prepared q4/s100 layout has 392 validation parts and 830 test parts, each `(B,100,192,862)`, with a one-row final part.
+- Resource estimate: about `593 GiB` pair+sample cache, `160--170 GiB` host-memory peak, `34--42 h` expected runtime, and a 48-hour reserve. Launch gates are `>=768 GiB` disk free and `>=200 GiB` MemAvailable.
+- Current machine audit found about `35.2 TiB` disk free, `337.4 GiB` MemAvailable, no swap, and four idle RTX 2080 Ti GPUs at `29/29/32/29 C` with about `11010 MiB` free each.
+- Protocol blocker: power-2 was promoted from Traffic q32 test metrics on `2026-07-10`; q64 val/test caches were also written that day; the staged protocol was not committed until `2026-07-12`. q32 and q64 alone expose at least 95 distinct test rows.
+- Therefore a complete expansion may only be labeled `development_seen_complete_test`; it cannot enter the paper-level main table under the current split.
+- Prepared runner: `scripts/r3ddiff/eval_traffic_192_full_4gpu.sh`. It writes outside `formal_eval`, freezes validation selection before test generation, binds audited memory and pair-cache identities, uses strict immutable parts and indexed chunk seeds, verifies completion hashes, has fail-closed NVML/temperature/free-memory guards, refuses CPU fallback, and requires two explicit acknowledgements.
+- The development output root `r3ddiff_analysis/development_eval_192_full/Traffic_336_192_power2_complete_test` does not exist; the runner was validated only in dry-run mode.
 
 ### Completed and independently verified ECL-336-192 Stage B full-test
 
@@ -233,7 +249,7 @@ Primary report: `main_table_336_192.md`.
 
 1. q512/q2048 are fixed-query subsets and have been observed during development; they cannot be presented as untouched paper-level test results.
 2. ECL PICP90 is `0.739346`, so favorable CRPS must not be presented as nominal 90% interval calibration.
-3. Weather remains fixed-query and Traffic diagnostic; neither is eligible for the paper-level main table.
+3. Weather remains fixed-query. Traffic is diagnostic-only and its current power-2/checkpoint recipe is explicitly NO-GO for paper-level promotion because it was selected after Traffic test exposure.
 4. MMPD Electricity `0.191` is a paper-average target, not a fully protocol-matched local baseline.
 5. Large ignored artifacts exist only in the canonical artifact workspace by default.
 
@@ -242,7 +258,7 @@ Primary report: `main_table_336_192.md`.
 - Frozen q2048 Full R3D CRPS is `0.186631 < 0.191`; Stage A is a stability pass.
 - Matched D3U ETTm1, Weather, and ECL completed without leakage, coverage, or manifest failure.
 - ECL Full R3D beats matched No-Retrieval at q2048 under equal validation-only calibration budgets and beats matched D3U on the independently verified full test.
-- Matched D3U full-test baselines are complete for ETTm1, Weather, ECL, and Traffic. Traffic R3D remains diagnostic q64/s4 and cannot yet form a formal comparison unit.
+- Matched D3U full-test baselines are complete for ETTm1, Weather, ECL, and Traffic. The Traffic audit found the current R3D candidate resource-feasible but protocol-ineligible; it remains diagnostic and cannot form a formal comparison unit.
 - The ECL full-test adds two formal wins, bringing the rate to `4/6 = 66.7%`; the 60% decision gate passes.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.

@@ -230,5 +230,56 @@ class CachedScoringTest(unittest.TestCase):
             self.assertEqual(summary["test_cache_dir"], test_root)
 
 
+    def test_selection_only_freezes_validation_without_test_cache(self):
+        arrays = make_fixture(seed=19)
+        with tempfile.TemporaryDirectory() as root:
+            write_parts(root, "val", arrays)
+            argv = [
+                "score_cached_r3ddiff_samples.py",
+                "--cache_dir",
+                root,
+                "--sum_scales",
+                "0.5 1.0",
+                "--residual_scales",
+                "0.25",
+                "--select_metrics",
+                "crps crps_sum",
+                "--force_parts",
+                "--selection_only",
+                "--progress_interval",
+                "999",
+            ]
+            with mock.patch("sys.argv", argv):
+                scorer.main()
+            with open(os.path.join(root, "validation_selection.json"), encoding="utf-8") as handle:
+                selection = json.load(handle)
+            self.assertEqual(selection["validation_num_rows"], 8)
+            self.assertEqual(selection["num_samples"], 11)
+            self.assertEqual({row["metric"] for row in selection["selected"]}, {"crps", "crps_sum"})
+            self.assertFalse(os.path.exists(os.path.join(root, "calibration_index.json")))
+
+    def test_selection_artifact_rejects_scale_drift(self):
+        arrays = make_fixture(seed=23)
+        with tempfile.TemporaryDirectory() as root:
+            write_merged(root, "val", arrays)
+            base_argv = [
+                "score_cached_r3ddiff_samples.py",
+                "--cache_dir",
+                root,
+                "--residual_scales",
+                "0.5",
+                "--select_metrics",
+                "crps crps_sum",
+                "--selection_only",
+                "--progress_interval",
+                "999",
+            ]
+            with mock.patch("sys.argv", base_argv + ["--sum_scales", "1.0"]):
+                scorer.main()
+            with mock.patch("sys.argv", base_argv + ["--sum_scales", "2.0"]):
+                with self.assertRaisesRegex(RuntimeError, "immutable validation selection"):
+                    scorer.main()
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,7 +1,9 @@
 import argparse
+import hashlib
 import json
 import os
 import sys
+import zipfile
 from argparse import Namespace
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -68,6 +70,68 @@ def pair_cache_path(args, saved, split_name, seed):
     return os.path.join(root, name)
 
 
+PAIR_CACHE_IDENTITY_VERSION = 1
+
+
+def archive_directory_identity(path):
+    stat = os.stat(path)
+    with zipfile.ZipFile(path) as archive:
+        entries = [
+            (item.filename, int(item.CRC), int(item.file_size), int(item.compress_size))
+            for item in archive.infolist()
+        ]
+    value = {"entries": entries, "size": int(stat.st_size)}
+    serialized = json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(serialized).hexdigest()
+
+
+def file_sha256(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def pair_cache_identity(args, saved, split_name, seed):
+    memory_dir = os.path.realpath(saved.memory_dir)
+    setting_path = os.path.join(memory_dir, "setting.txt")
+    if not os.path.isfile(setting_path):
+        raise RuntimeError("memory setting file is missing: {}".format(setting_path))
+    archive_identities = {}
+    for archive_split in sorted({"train", split_name}):
+        archive_path = os.path.join(memory_dir, "{}.npz".format(archive_split))
+        archive_identities[archive_split] = archive_directory_identity(archive_path)
+    value = {
+        "identity_version": PAIR_CACHE_IDENTITY_VERSION,
+        "memory_dir": memory_dir,
+        "memory_setting_sha256": file_sha256(setting_path),
+        "archive_identities": archive_identities,
+        "split_name": split_name,
+        "seed": int(seed),
+        "max_queries": int(args.max_queries),
+        "top_k": int(getattr(saved, "top_k", getattr(args, "top_k", 0))),
+        "max_channels": int(getattr(saved, "max_channels", 0) or 0),
+        "pair_corr_channels": int(getattr(saved, "pair_corr_channels", 0) or 0),
+        "prior_mode": str(getattr(args, "prior_mode", "") or getattr(saved, "prior_mode", "")),
+        "tau_future": float(getattr(saved, "tau_future", 0.75)),
+        "tau_residual": float(getattr(saved, "tau_residual", 0.5)),
+    }
+    serialized = json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(serialized).hexdigest()
+
+
+def validate_pair_cache_identity(pairs, expected_identity, path):
+    required = {"pair_cache_identity_version", "pair_cache_identity"}
+    missing = required - set(pairs)
+    if missing:
+        raise RuntimeError("existing pair cache {} is missing {}".format(path, sorted(missing)))
+    version = int(scalar_value(pairs, "pair_cache_identity_version", -1))
+    identity = str(scalar_value(pairs, "pair_cache_identity", ""))
+    if version != PAIR_CACHE_IDENTITY_VERSION or identity != expected_identity:
+        raise RuntimeError("existing pair cache identity mismatch: {}".format(path))
+
+
 def load_pair_cache(path):
     with np.load(path, allow_pickle=False) as loaded:
         return {key: loaded[key] for key in loaded.files}
@@ -113,22 +177,107 @@ def load_sample_chunk(path):
         return {key: loaded[key] for key in loaded.files}
 
 
-def valid_sample_chunk(chunk_part, expected_shape, sample_offset, sample_chunk_size):
+INDEXED_SEED_MODE = "indexed_sha256_v1"
+STREAM_SEED_MODE = "stream_v0"
+
+
+def indexed_chunk_seed(base_seed, split_name, part_index, sample_offset, sample_chunk_size):
+    payload = "{}:{}:{}:{}:{}".format(
+        int(base_seed),
+        split_name,
+        int(part_index),
+        int(sample_offset),
+        int(sample_chunk_size),
+    ).encode("ascii")
+    value = int.from_bytes(hashlib.sha256(payload).digest()[:8], "little")
+    return value & ((1 << 63) - 1)
+
+
+def scalar_value(values, key, default=None):
+    if key not in values:
+        return default
+    value = values[key]
+    return value.item() if getattr(value, "shape", ()) == () else value
+
+
+def valid_sample_chunk(
+    chunk_part,
+    expected_shape,
+    sample_offset,
+    sample_chunk_size,
+    expected_seed_mode=None,
+    expected_rng_seed=None,
+):
     if "residual_samples" not in chunk_part:
         return False
     if tuple(chunk_part["residual_samples"].shape) != expected_shape:
         return False
-    saved_offset = int(chunk_part["sample_offset"].item()) if "sample_offset" in chunk_part else -1
-    saved_chunk_size = int(chunk_part["sample_chunk_size"].item()) if "sample_chunk_size" in chunk_part else 1
-    return saved_offset == sample_offset and saved_chunk_size == sample_chunk_size
+    saved_offset = int(scalar_value(chunk_part, "sample_offset", -1))
+    saved_chunk_size = int(scalar_value(chunk_part, "sample_chunk_size", 1))
+    if saved_offset != sample_offset or saved_chunk_size != sample_chunk_size:
+        return False
+    if expected_seed_mode is not None and str(scalar_value(chunk_part, "rng_seed_mode", "")) != expected_seed_mode:
+        return False
+    if expected_rng_seed is not None and int(scalar_value(chunk_part, "rng_seed", -1)) != expected_rng_seed:
+        return False
+    return True
+
+
+def validate_existing_sample_part(
+    path,
+    expected_shape,
+    expected_target,
+    expected_mu,
+    sample_chunk_size,
+    split_name,
+    part_index,
+    seed_mode,
+):
+    try:
+        part = load_sample_part(path)
+    except Exception as exc:
+        raise RuntimeError("invalid existing sample part {}: {}".format(path, exc)) from exc
+    required = {"samples", "target", "mu", "prior_y", "sample_chunk_size", "split_name", "part_index", "rng_seed_mode"}
+    missing = required - set(part)
+    if missing:
+        raise RuntimeError("existing sample part {} is missing {}".format(path, sorted(missing)))
+    if tuple(part["samples"].shape) != expected_shape:
+        raise RuntimeError(
+            "existing sample part {} shape {} does not match {}".format(path, tuple(part["samples"].shape), expected_shape)
+        )
+    target_shape = expected_shape[:1] + expected_shape[2:]
+    if tuple(part["target"].shape) != target_shape or tuple(part["mu"].shape) != target_shape:
+        raise RuntimeError("existing sample part {} target/mu shape mismatch".format(path))
+    if not np.array_equal(part["target"], expected_target) or not np.array_equal(part["mu"], expected_mu):
+        raise RuntimeError("existing sample part {} target/mu order mismatch".format(path))
+    if part_sample_chunk_size(part) != sample_chunk_size:
+        raise RuntimeError("existing sample part {} sample chunk size mismatch".format(path))
+    if str(scalar_value(part, "split_name", "")) != split_name:
+        raise RuntimeError("existing sample part {} split mismatch".format(path))
+    if int(scalar_value(part, "part_index", -1)) != part_index:
+        raise RuntimeError("existing sample part {} index mismatch".format(path))
+    if str(scalar_value(part, "rng_seed_mode", "")) != seed_mode:
+        raise RuntimeError("existing sample part {} RNG seed mode mismatch".format(path))
+    return part
 
 
 def generate_samples(model, saved, residual_mean, residual_std, split_name, args, device):
     pair_seed = args.seed + (1 if split_name == "val" else 2)
     prior_mode = args.prior_mode or saved.prior_mode
     pair_path = pair_cache_path(args, saved, split_name, pair_seed)
+    strict_part_cache = bool(getattr(args, "strict_part_cache", False))
+    expected_pair_identity = (
+        pair_cache_identity(args, saved, split_name, pair_seed) if strict_part_cache and pair_path else ""
+    )
     if pair_path and os.path.exists(pair_path):
-        pairs = load_pair_cache(pair_path)
+        try:
+            pairs = load_pair_cache(pair_path)
+        except Exception as exc:
+            if strict_part_cache:
+                raise RuntimeError("invalid existing pair cache {}: {}".format(pair_path, exc)) from exc
+            raise
+        if strict_part_cache:
+            validate_pair_cache_identity(pairs, expected_pair_identity, pair_path)
         print("loaded pair cache: {}".format(pair_path), flush=True)
     else:
         train = slice_split_channels(load_split(saved.memory_dir, "train"), getattr(saved, "max_channels", 0))
@@ -138,6 +287,10 @@ def generate_samples(model, saved, residual_mean, residual_std, split_name, args
         else:
             pairs = prepare_pairs(saved, train, split, split_name, args.max_queries, pair_seed)
         if pair_path:
+            if strict_part_cache:
+                pairs = dict(pairs)
+                pairs["pair_cache_identity_version"] = np.array(PAIR_CACHE_IDENTITY_VERSION, dtype=np.int64)
+                pairs["pair_cache_identity"] = np.array(expected_pair_identity)
             save_pair_cache(pair_path, pairs)
 
     shrink_alpha = saved.shrink_alpha if args.shrink_alpha is None else args.shrink_alpha
@@ -177,6 +330,8 @@ def generate_samples(model, saved, residual_mean, residual_std, split_name, args
     ds = make_tensor_dataset(pairs, prior, uncert, residual_mean, residual_std, joint_uncert_weight)
     loader = DataLoader(ds, batch_size=args.eval_batch_size, shuffle=False)
     sample_chunk_size = max(1, int(getattr(args, "sample_chunk_size", 1)))
+    indexed_part_seeds = bool(getattr(args, "indexed_part_seeds", False))
+    seed_mode = INDEXED_SEED_MODE if indexed_part_seeds else STREAM_SEED_MODE
     query_chunk_size = int(getattr(args, "query_chunk_size", 0) or args.eval_batch_size)
     query_chunk_size = max(1, query_chunk_size)
     part_dir = sample_part_dir(args, split_name)
@@ -214,33 +369,28 @@ def generate_samples(model, saved, residual_mean, residual_std, split_name, args
                 residual = batch_residual[query_start:query_end]
                 rprior = batch_rprior[query_start:query_end]
                 u = batch_u[query_start:query_end]
-                part_path = os.path.join(part_dir, "part_{:05d}.npz".format(part_idx)) if part_dir else ""
+                current_part_index = part_idx
+                part_path = (
+                    os.path.join(part_dir, "part_{:05d}.npz".format(current_part_index)) if part_dir else ""
+                )
                 part_idx += 1
+                expected_shape = (y.shape[0], args.num_samples) + tuple(y.shape[1:])
 
                 if defer_part_load and part_path and os.path.exists(part_path):
-                    if (part_idx - 1) % 50 == 0:
+                    if strict_part_cache:
+                        validate_existing_sample_part(
+                            part_path,
+                            expected_shape,
+                            y.numpy(),
+                            mu.numpy(),
+                            sample_chunk_size,
+                            split_name,
+                            current_part_index,
+                            seed_mode,
+                        )
+                    if current_part_index % 50 == 0:
                         print("found {} sample part: {}".format(split_name, part_path), flush=True)
                     continue
-
-                if part_path and os.path.exists(part_path):
-                    part = load_sample_part(part_path)
-                    expected_shape = (y.shape[0], args.num_samples) + tuple(y.shape[1:])
-                    if tuple(part["samples"].shape) == expected_shape and part_sample_chunk_size(part) == sample_chunk_size:
-                        if not defer_part_load:
-                            append_sample_part(part, all_samples, all_target, all_mu, all_prior_y)
-                        print("found {} sample part: {}".format(split_name, part_path), flush=True)
-                        continue
-                    print(
-                        "ignoring mismatched {} sample part: {} has samples shape {}, chunk {}, expected shape {}, chunk {}".format(
-                            split_name,
-                            part_path,
-                            tuple(part["samples"].shape),
-                            part_sample_chunk_size(part),
-                            expected_shape,
-                            sample_chunk_size,
-                        ),
-                        flush=True,
-                    )
                 y = y.to(device)
                 mu = mu.to(device)
                 rprior = rprior.to(device)
@@ -251,19 +401,42 @@ def generate_samples(model, saved, residual_mean, residual_std, split_name, args
                     chunk = min(sample_chunk_size, args.num_samples - sample_offset)
                     chunk_path = sample_chunk_path(part_path, sample_offset) if part_path else ""
                     expected_chunk_shape = (y.shape[0], chunk, residual.shape[1], residual.shape[2])
+                    rng_seed = (
+                        indexed_chunk_seed(args.seed, split_name, current_part_index, sample_offset, sample_chunk_size)
+                        if indexed_part_seeds
+                        else None
+                    )
                     if chunk_path:
                         os.makedirs(os.path.dirname(chunk_path), exist_ok=True)
+                    r_sample = None
                     if chunk_path and os.path.exists(chunk_path):
-                        chunk_part = load_sample_chunk(chunk_path)
-                        if valid_sample_chunk(chunk_part, expected_chunk_shape, sample_offset, sample_chunk_size):
-                            r_sample = torch.from_numpy(chunk_part["residual_samples"]).to(device)
-                            print("loaded {} sample chunk: {}".format(split_name, chunk_path), flush=True)
+                        try:
+                            chunk_part = load_sample_chunk(chunk_path)
+                        except Exception as exc:
+                            if strict_part_cache:
+                                raise RuntimeError("invalid existing sample chunk {}: {}".format(chunk_path, exc)) from exc
+                            print("ignoring unreadable {} sample chunk: {}".format(split_name, chunk_path), flush=True)
                         else:
-                            print("ignoring mismatched {} sample chunk: {}".format(split_name, chunk_path), flush=True)
-                            r_sample = None
-                    else:
-                        r_sample = None
+                            compatible = valid_sample_chunk(
+                                chunk_part,
+                                expected_chunk_shape,
+                                sample_offset,
+                                sample_chunk_size,
+                                expected_seed_mode=seed_mode if strict_part_cache else None,
+                                expected_rng_seed=rng_seed if strict_part_cache else None,
+                            )
+                            if compatible:
+                                r_sample = torch.from_numpy(chunk_part["residual_samples"]).to(device)
+                                print("loaded {} sample chunk: {}".format(split_name, chunk_path), flush=True)
+                            elif strict_part_cache:
+                                raise RuntimeError("incompatible existing sample chunk: {}".format(chunk_path))
+                            else:
+                                print("ignoring mismatched {} sample chunk: {}".format(split_name, chunk_path), flush=True)
                     if r_sample is None:
+                        if indexed_part_seeds:
+                            torch.manual_seed(rng_seed)
+                            if device.type == "cuda":
+                                torch.cuda.manual_seed_all(rng_seed)
                         mu_chunk = mu.repeat_interleave(chunk, dim=0)
                         rprior_chunk = rprior.repeat_interleave(chunk, dim=0)
                         u_chunk = u.repeat_interleave(chunk, dim=0)
@@ -292,6 +465,8 @@ def generate_samples(model, saved, residual_mean, residual_std, split_name, args
                                 residual_samples=r_sample.cpu().numpy().astype(np.float32),
                                 sample_offset=np.array(sample_offset, dtype=np.int64),
                                 sample_chunk_size=np.array(sample_chunk_size, dtype=np.int64),
+                                rng_seed_mode=np.array(seed_mode),
+                                rng_seed=np.array(rng_seed if rng_seed is not None else -1, dtype=np.int64),
                             )
                             print("saved {} sample chunk: {}".format(split_name, chunk_path), flush=True)
                     residual_samples.append(r_sample)
@@ -309,6 +484,9 @@ def generate_samples(model, saved, residual_mean, residual_std, split_name, args
                     "mu": mu.cpu().numpy().astype(np.float32),
                     "prior_y": (mu + prior_residual).cpu().numpy().astype(np.float32),
                     "sample_chunk_size": np.array(sample_chunk_size, dtype=np.int64),
+                    "split_name": np.array(split_name),
+                    "part_index": np.array(current_part_index, dtype=np.int64),
+                    "rng_seed_mode": np.array(seed_mode),
                 }
                 if part_path:
                     save_npz_atomic(part_path, **part)
@@ -482,9 +660,21 @@ def main():
         default="",
         help="Optional directory for resumable per-batch sample parts before final split caches are assembled.",
     )
+    parser.add_argument(
+        "--strict_part_cache",
+        action="store_true",
+        help="Validate existing parts/chunks and abort on incompatibility instead of overwriting or blindly skipping.",
+    )
+    parser.add_argument(
+        "--indexed_part_seeds",
+        action="store_true",
+        help="Derive each sample chunk RNG seed from seed/split/part/offset for interruption-stable resume.",
+    )
     parser.add_argument("--seed", type=int, default=2021)
     parser.add_argument("--device", default="cuda")
     args = parser.parse_args()
+    if args.strict_part_cache and not args.sample_part_cache_dir:
+        parser.error("--strict_part_cache requires --sample_part_cache_dir")
 
     set_seed(args.seed)
     os.makedirs(args.output_dir, exist_ok=True)

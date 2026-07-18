@@ -168,6 +168,16 @@ def main():
         action="store_true",
         help="With --generate_only_split, keep durable part files without assembling a large split array in memory.",
     )
+    parser.add_argument(
+        "--strict_part_cache",
+        action="store_true",
+        help="Validate existing parts/chunks and abort on incompatibility instead of overwriting or blindly skipping.",
+    )
+    parser.add_argument(
+        "--indexed_part_seeds",
+        action="store_true",
+        help="Derive each sample chunk RNG seed from seed/split/part/offset for interruption-stable resume.",
+    )
     parser.add_argument("--seed", type=int, default=2021)
     parser.add_argument("--device", default="cuda")
     parser.add_argument(
@@ -224,6 +234,8 @@ def main():
 
     if args.parts_only and not args.generate_only_split:
         parser.error("--parts_only requires --generate_only_split")
+    if args.strict_part_cache and not args.sample_part_cache_dir:
+        parser.error("--strict_part_cache requires --sample_part_cache_dir")
     if args.generate_only_split:
         result = generate_samples(
             model,

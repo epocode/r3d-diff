@@ -15,6 +15,7 @@ if REPO_ROOT not in sys.path:
 
 QUANTILES = np.arange(0.05, 1.0, 0.05, dtype=np.float64)
 SWEEP_STATE_VERSION = 1
+SELECTION_STATE_VERSION = 1
 
 
 class PartCache:
@@ -388,6 +389,51 @@ def prefix_metrics(metrics, prefix):
     return {"{}_{}".format(prefix, key): value for key, value in metrics.items()}
 
 
+def build_selection_artifact(sweep, select_metrics, identity, validation_cache_dir, val):
+    selected = []
+    for select_metric in select_metrics:
+        metric_key = "val_crps_sample" if select_metric == "crps" else "val_crps_sum_quantile_d3u"
+        best = min(sweep, key=lambda row: row[metric_key])
+        selected.append(
+            {
+                "metric": select_metric,
+                "metric_key": metric_key,
+                "best_sum_scale": float(best["sum_scale"]),
+                "best_residual_scale": float(best["residual_scale"]),
+                "validation_value": float(best[metric_key]),
+            }
+        )
+    return {
+        "state_version": SELECTION_STATE_VERSION,
+        "cache_identity": identity,
+        "validation_cache_dir": os.path.abspath(validation_cache_dir),
+        "validation_num_rows": int(sweep[0]["num_rows"]),
+        "num_samples": cache_num_samples(val),
+        "selected": selected,
+    }
+
+
+def write_json_immutable(path, value):
+    if os.path.exists(path):
+        with open(path, "r", encoding="utf-8") as handle:
+            existing = json.load(handle)
+        if existing != value:
+            raise RuntimeError("immutable validation selection differs from current sweep: {}".format(path))
+        print("validated immutable selection: {}".format(path), flush=True)
+        return
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    temporary = path + ".tmp"
+    if os.path.exists(temporary):
+        raise RuntimeError("refusing to overwrite incomplete selection artifact: {}".format(temporary))
+    with open(temporary, "x", encoding="utf-8") as handle:
+        json.dump(value, handle, indent=2, sort_keys=True)
+        handle.write("\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temporary, path)
+    print("froze validation selection: {}".format(path), flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Resumable streaming scoring for cached R3D-Diff samples.")
     parser.add_argument("--cache_dir", required=True)
@@ -408,6 +454,16 @@ def main():
     parser.add_argument("--chunk_size", type=int, default=64)
     parser.add_argument("--force_parts", action="store_true", help="Require and stream part caches even when merged caches exist.")
     parser.add_argument("--state_file", default="", help="JSONL calibration state (default: OUTPUT_DIR/calibration_sweep_state.jsonl).")
+    parser.add_argument(
+        "--selection_only",
+        action="store_true",
+        help="Freeze validation-selected scales and exit without loading a test cache.",
+    )
+    parser.add_argument(
+        "--selection_file",
+        default="",
+        help="Immutable validation-selection JSON (default: OUTPUT_DIR/validation_selection.json).",
+    )
     parser.add_argument("--progress_interval", type=float, default=30.0)
     args = parser.parse_args()
     if args.chunk_size <= 0:
@@ -420,7 +476,6 @@ def main():
     test_cache_dir = args.test_cache_dir or args.cache_dir
     os.makedirs(output_dir, exist_ok=True)
     val = load_cache(validation_cache_dir, "val", force_parts=args.force_parts)
-    test = load_cache(test_cache_dir, "test", force_parts=args.force_parts)
     sum_scales = parse_scales(args.sum_scales)
     residual_scales = parse_scales(args.residual_scales)
     select_metrics = [item for item in args.select_metrics.replace(",", " ").split() if item]
@@ -438,7 +493,14 @@ def main():
         identity,
         progress_interval=args.progress_interval,
     )
+    selection = build_selection_artifact(sweep, select_metrics, identity, validation_cache_dir, val)
+    selection_path = args.selection_file or os.path.join(output_dir, "validation_selection.json")
+    write_json_immutable(selection_path, selection)
+    if args.selection_only:
+        print(json.dumps(selection, indent=2, sort_keys=True), flush=True)
+        return
 
+    test = load_cache(test_cache_dir, "test", force_parts=args.force_parts)
     index = []
     test_metrics_by_scale = {}
     for select_metric in select_metrics:

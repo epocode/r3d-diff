@@ -1,34 +1,39 @@
-# Next Task: Traffic-336-192 R3D Full-Test Feasibility Audit
+# Next Task: Traffic Paper-Level Protocol Disposition
 
 ## Objective
 
-Determine whether the existing Traffic R3D checkpoint, memory, and four RTX 2080 Ti GPUs can support a paper-level `336/192` full-test run under the frozen protocol. Produce a concrete command, resumable cache layout, runtime/disk/thermal estimate, and go/no-go recommendation without launching long sampling.
+Record one explicit governance decision for Traffic-336-192 after the feasibility audit found the current R3D checkpoint/power-2 recipe resource-feasible but test-guided and therefore ineligible for paper-level promotion under the frozen split.
 
-## Why This Is Next
+This is a decision-only stage. Do not launch sampling, training, downloads, or split reconstruction.
 
-- ECL Stage B is complete and independently verified.
-- The formal matched probability rate is `4/6 = 66.7%`, so the predeclared 60% gate already passes.
-- Traffic R3D remains only q64/s4 diagnostic evidence, while a complete matched D3U full-test baseline already exists.
-- Weather has stronger q2048 evidence; Traffic is the weakest remaining primary-dataset evidence class.
+## Decision Required
 
-## Required Audit
+Choose exactly one path:
 
-1. Identify the exact reusable Traffic checkpoint and verify its SHA256, architecture, memory split, and query count.
-2. Verify that val/test retrieval uses train-only memory and that complete test order can be preserved.
-3. Freeze 100 samples, 20 steps, seeds, calibration budget, part shape, and validation-only selection before any test generation.
-4. Estimate pair-cache, sample-cache, host-memory, disk, and runtime requirements from actual headers and bounded measurements.
-5. Audit a four-2080-Ti execution design for memory balance and the existing `83°C`/NVML/free-memory safety stops.
-6. Produce a lightweight feasibility report and confirmation-gated launch command.
+1. **Diagnostic-only exclusion (recommended):** keep all existing Traffic R3D results as diagnostic/development evidence, do not run the prepared complete-test command, and exclude Traffic R3D from the paper-level main table under the current split.
+2. **New untouched protocol design:** authorize a separate planning stage to define a prospectively frozen temporal holdout/retraining protocol that has not been used for Traffic model, noise, or scale selection. The plan must quantify changed-split fairness, baseline rerun requirements, compute/storage cost, and what prior Traffic evidence must be relabeled.
+
+The existing power-2 complete test may never be retroactively labeled untouched or paper-level.
+
+## Evidence To Use
+
+- `r3ddiff_analysis/traffic_192_full_feasibility.md`;
+- the `2026-07-10` Traffic power-2 experiment-log entry;
+- commit `2ee398e`, which froze the staged protocol on `2026-07-12`;
+- current q32/q64 test exposure and checkpoint provenance;
+- the frozen main-table and comparison-unit rules in `AGENTS.md`.
 
 ## Prohibited In This Stage
 
-- Do not launch full-test sampling or training.
-- Do not modify checkpoints, model structure, calibration grids, or test-selected settings.
-- Do not move, delete, compress, overwrite, or symlink large artifacts.
-- Do not fall back to CPU after a CUDA failure.
+- Do not run `scripts/r3ddiff/eval_traffic_192_full_4gpu.sh`.
+- Do not set `ACK_TRAFFIC_PROTOCOL_LIMITATION=1`.
+- Do not redefine train/validation/test boundaries before explicit authorization.
+- Do not delete, move, compress, overwrite, or symlink existing Traffic artifacts.
+- Do not relabel diagnostic or development-seen results as formal comparison units.
 
 ## Definition Of Done
 
-- Checkpoint, memory, protocol, cache layout, resource estimates, and safety controls are verified from current artifacts.
-- A go/no-go report and exact confirmation-gated command are committed.
-- `CURRENT_STATE.md`, `NEXT_TASK.md`, and `experiment_log.md` are updated; no large artifact is committed.
+- The user-selected disposition is recorded in `CURRENT_STATE.md` and `experiment_log.md`.
+- If diagnostic-only exclusion is selected, `NEXT_TASK.md` advances to one remaining protocol-matched main-baseline gap.
+- If a new untouched protocol is selected, `NEXT_TASK.md` becomes a planning-only holdout/fairness audit with no execution authorization.
+- Lightweight documentation changes are committed; no long job or large artifact is created.

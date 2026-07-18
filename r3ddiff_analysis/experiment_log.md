@@ -3971,3 +3971,40 @@ Resource caveats and evidence boundary:
 - Traffic D3U is a complete local full-test baseline. The current R3D row remains q64/s4 diagnostic, so directional comparisons do not enter the formal 60% rate.
 - Report: `r3ddiff_analysis/d3u_traffic_336_192_result.md`; lightweight metrics: `r3ddiff_analysis/d3u_traffic_336_192_metrics.json`.
 - Large ignored checkpoints, metric parts, logs, and monitor output remain under `r3ddiff_analysis/d3u_matched_336_192/Traffic/`.
+
+## 2026-07-18: Traffic-336-192 R3D full-test feasibility and protocol audit
+
+Scope and startup checks:
+- Read `AGENTS.md`, `CURRENT_STATE.md`, `NEXT_TASK.md`, and `WORKSPACE_POLICY.md` in the required order; checked `git status --short --branch`, the latest five commits, and ran `.venv/bin/python tools/check_r3ddiff_workspace.py --require-artifacts`.
+- Inspected current files, Git state, Traffic archive headers, checkpoint metadata and hashes, processes, all four GPUs, host RAM, disk space, and existing experiment outputs. No training, sampling, baseline download, CUDA load test, CPU fallback, or large-artifact mutation was performed.
+- The primary worktree was clean at stage start on `main` (`origin/main` ahead by 29 commits). Four RTX 2080 Ti GPUs were idle at `29/29/32/29 C`, with about `11010 MiB` free each and no compute process. Host memory was about `377.7 GiB` total / `337.4 GiB` available with no swap; disk had about `35.2 TiB` free.
+
+Verified Traffic inputs:
+- R3D checkpoint: `r3ddiff_analysis/traffic_336_192_PatchTST_R3DDiff_tk5_sa0.08_psglobal_pt0.5_st0.15_cw0_cn0.25_ju1_ch0.5_pc64_b10/r3ddiff_v0.pt`, `1,722,101 B`, SHA256 `6b5fe7d48c6e98c2d235b81effd29d2d97596d8d22d6fb86799c01a8113d706c`.
+- Its saved architecture is horizon `192`, channels `862`, hidden width `64`, four heads, two transformer layers, 50 diffusion steps, and 422,831 state elements. It is a weak diagnostic checkpoint trained for one epoch on at most 128 train queries.
+- PatchTST checkpoint SHA256 is `d031415ea296e2dad7fa30933182a6b8eb5f33fb119893cae8f9ad9f8778f299`.
+- Traffic memory has train/val/test rows `11753/1565/3317`, all with `x=(N,336,862)` and `y/mu/residual=(N,192,862)` float32 members. The archives total `47,344,530,248 B` (`44.09 GiB`).
+- Existing q64/s4 validation and test caches both have 64 rows, four samples, horizon 192, and 862 channels; they are diagnostics, not full-test evidence.
+
+Retrieval, order, and protocol findings:
+- The current inference path builds standardization statistics and the retrieval bank from train only. Validation/test rows are queries only; the similarity prior and element-adaptive shrink do not consume query future residuals. No direct retrieval-bank leakage was found.
+- `max_queries=0`, `shuffle=False`, sequential chunks, and monotonically indexed parts preserve complete original split order. The prepared verifier additionally requires contiguous `392` validation parts and `830` test parts and exact `target`/`mu` equality against memory.
+- The blocking issue is test-guided selection: on 2026-07-10, q32 Traffic test CRPS was used to prefer power 2 over power 1.5, and q64 validation/test caches were also produced before the staged protocol commit `2ee398e` on 2026-07-12. The q32 and q64 seed-2023 selections overlap in only one row, exposing at least 95 distinct test rows.
+- Overall paper-level decision: **NO-GO**. A complete run of this checkpoint/recipe can only be labeled `development_seen_complete_test`; full coverage cannot restore untouched-test eligibility.
+
+Resource and execution audit:
+- Estimated pair caches are `10.3--10.6 GiB` for validation and `21.7--22.4 GiB` for test. Estimated final parts plus retained chunks are `179.65 GiB` and `380.77 GiB`, for about `593 GiB` total durable cache; the launch gate reserves at least `768 GiB`.
+- Explainable pair-build memory peak is about `132 GiB`; planning peak is `160--170 GiB`, so the host gate requires at least `200 GiB` available. `--parts_only` is mandatory.
+- The four-GPU plan uses one DataParallel process on devices `0,1,2,3`, query chunks of four, sample chunks of 100, and 400 trajectories per denoising call. Estimated total runtime is `34--42 h`, with a 48-hour scheduling reserve.
+- Start gates require cool, idle GPUs and adequate memory/disk. Runtime monitoring fails closed on missing/malformed NVML telemetry, monitor-write failure, temperature at least `83 C`, free memory below `2048 MiB`, thermal slowdown, or CUDA failure. CPU fallback is prohibited.
+
+Prepared safeguards and handoff:
+- Added immutable validation selection support to `tools/score_cached_r3ddiff_samples.py`; test data is not loaded until a frozen selection artifact exists.
+- Added strict pair/part-cache validation and SHA256-indexed per-chunk RNG to the calibration path. Pair caches bind lightweight train/query archive identities, memory settings, split/seed, and retrieval metadata; interrupted chunks/parts can resume without silent overwrite or RNG-order dependence.
+- Added `scripts/r3ddiff/eval_traffic_192_full_4gpu.sh`. It defaults to a non-mutating dry run, writes only below `development_eval_192_full`, declares `paper_level_eligible=0`, and requires both `CONFIRM_LONG_EVAL=1` and `ACK_TRAFFIC_PROTOCOL_LIMITATION=1` before a long run.
+- The exact independent-log/PID `nohup setsid` command, frozen settings, estimates, and go/no-go matrix are recorded in `r3ddiff_analysis/traffic_192_full_feasibility.md`. The command was not run and its output root does not exist.
+- Lightweight validation covered Python compilation, 13 focused unit tests, shell syntax, a non-mutating runner dry run with memory-identity verification, workspace/artifact checks, and Git whitespace checks.
+- No new large artifact was created. Existing ignored memory, checkpoints, diagnostic caches, D3U Traffic outputs, and ECL full-test outputs remain in place.
+
+Next decision:
+- Choose either the recommended diagnostic-only exclusion from the paper-level main table, with no complete Traffic R3D launch, or authorize a separately designed prospectively frozen untouched temporal holdout/retraining plan. No split redesign or long run is authorized by this completed audit.
