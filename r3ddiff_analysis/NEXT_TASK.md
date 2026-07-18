@@ -1,47 +1,34 @@
-# Next Task: Monitor And Verify ECL Stage B Full-Test
+# Next Task: Traffic-336-192 R3D Full-Test Feasibility Audit
 
 ## Objective
 
-Monitor the authorized ECL/Electricity `336/192` Stage B full-test through complete 5069-row durable sampling and validation-frozen streaming scoring, then independently verify coverage, metrics, query order, and the point-metric non-regression gate.
+Determine whether the existing Traffic R3D checkpoint, memory, and four RTX 2080 Ti GPUs can support a paper-level `336/192` full-test run under the frozen protocol. Produce a concrete command, resumable cache layout, runtime/disk/thermal estimate, and go/no-go recommendation without launching long sampling.
 
-## Completed Primary Job
+## Why This Is Next
 
-- Former wrapper PID `32272` and scorer PID `92991` exited normally.
-- Log: `r3ddiff_analysis/formal_eval_192_full/ECL_336_192_best_full/eval_full_4gpu_20260717T115924Z.log`.
-- Output: `r3ddiff_analysis/formal_eval_192_full/ECL_336_192_best_full/`.
-- Monitor: `r3ddiff_analysis/formal_eval_192_full/ECL_336_192_best_full/gpu_monitor.tsv`.
-- Hardware: physical GPUs `0,1,2,3`, all RTX 2080 Ti.
-- Primary completion time: `2026-07-18T01:58:00Z`.
-- Durable sample coverage: `317/317` parts, 5069 rows.
-- Primary selected metrics: MSE `0.147321`, MAE `0.241160`, CRPS `0.185989`, CRPS_SUM `0.122070`, PICP90 `0.739346`.
+- ECL Stage B is complete and independently verified.
+- The formal matched probability rate is `4/6 = 66.7%`, so the predeclared 60% gate already passes.
+- Traffic R3D remains only q64/s4 diagnostic evidence, while a complete matched D3U full-test baseline already exists.
+- Weather has stronger q2048 evidence; Traffic is the weakest remaining primary-dataset evidence class.
 
-## Frozen Configuration
+## Required Audit
 
-- Checkpoint SHA256: `21af4b593e28d0419a33f4e9270cd4fe0f205c1d61848264f29dc10fbd4900c0`.
-- Complete test order: 5069 rows, `max_queries=0`, seed 2021, pair seed 2023.
-- 100 samples, 20 steps, `start_t=30`, `x0_clip=3`.
-- Four-GPU single-process denoiser DataParallel; query chunk 16, sample chunk 100.
-- Calibration selection remains the frozen q2048 validation-only 8 by 7 grid. Both metrics previously selected `sum_scale=3.0`, `residual_scale=0.25`.
+1. Identify the exact reusable Traffic checkpoint and verify its SHA256, architecture, memory split, and query count.
+2. Verify that val/test retrieval uses train-only memory and that complete test order can be preserved.
+3. Freeze 100 samples, 20 steps, seeds, calibration budget, part shape, and validation-only selection before any test generation.
+4. Estimate pair-cache, sample-cache, host-memory, disk, and runtime requirements from actual headers and bounded measurements.
+5. Audit a four-2080-Ti execution design for memory balance and the existing `83°C`/NVML/free-memory safety stops.
+6. Produce a lightweight feasibility report and confirmation-gated launch command.
 
-## Required Monitoring And Verification
+## Prohibited In This Stage
 
-1. [completed] Monitor wrapper/child state, pair-cache completion, durable part/row coverage, temperatures, free memory, thermal slowdown, and NVML health.
-2. [completed] Require the safety monitor to stop rather than continue after any stop condition.
-3. [primary check passed; independent order check pending] Require exactly 5069 ordered test rows and sample shape `(B,100,192,321)` across contiguous parts.
-4. [completed] Reproduce the 56-row validation sweep using the frozen q2048 validation cache; do not select on full-test labels.
-5. [pending] Independently aggregate MSE, MAE, sample CRPS, D3U-style CRPS_SUM, and PICP90.
-6. [primary check passed; independent confirmation pending] Check sample-mean MSE/MAE against the frozen PatchTST query baseline with the 1% non-regression gate.
-
-## Stop Conditions
-
-- NVML query failure, CUDA error, or any CPU fallback.
-- Any GPU reaches `83°C`, activates thermal slowdown, or falls below `1536 MiB` free memory.
-- Checkpoint, pair seed, query order, part shape, validation cache, or calibration grid mismatch.
-- Any need to overwrite, move, delete, compress, or symlink a large artifact.
+- Do not launch full-test sampling or training.
+- Do not modify checkpoints, model structure, calibration grids, or test-selected settings.
+- Do not move, delete, compress, overwrite, or symlink large artifacts.
+- Do not fall back to CPU after a CUDA failure.
 
 ## Definition Of Done
 
-- Sampling completes 5069 ordered rows with 100 samples each without a stop violation.
-- Validation-only scoring and selected full-test metrics complete.
-- Independent aggregation and point non-regression checks agree.
-- Lightweight result/state/log documentation is committed; large artifacts remain uncommitted.
+- Checkpoint, memory, protocol, cache layout, resource estimates, and safety controls are verified from current artifacts.
+- A go/no-go report and exact confirmation-gated command are committed.
+- `CURRENT_STATE.md`, `NEXT_TASK.md`, and `experiment_log.md` are updated; no large artifact is committed.

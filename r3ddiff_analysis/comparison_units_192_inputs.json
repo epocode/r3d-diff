@@ -30,15 +30,15 @@
     {
       "dataset": "Electricity",
       "pred_len": 192,
-      "run": "frozen_eval_192_q2048/ECL_336_192_best_full/sum_decomp_crps",
-      "evidence_class": "fixed_query",
-      "mse": 0.148496,
-      "mae": 0.241843,
-      "backbone_mse": 0.154789,
-      "backbone_mae": 0.247953,
-      "crps": 0.186631,
-      "crps_sum": 0.123979,
-      "source": "r3ddiff_analysis/frozen_eval_192_q2048/ECL_336_192_best_full/sum_decomp_crps/calibration_metrics.txt"
+      "run": "formal_eval_192_full/ECL_336_192_best_full/sum_decomp_crps",
+      "evidence_class": "paper_level",
+      "mse": 0.14732053051434787,
+      "mae": 0.24116042200952534,
+      "backbone_mse": 0.15349970926811124,
+      "backbone_mae": 0.2471890679878305,
+      "crps": 0.1859890193842419,
+      "crps_sum": 0.1220700633942682,
+      "source": "r3ddiff_analysis/ecl_192_full_r3d_metrics.json"
     },
     {
       "dataset": "Traffic",
@@ -117,6 +117,15 @@
       "crps": 0.202,
       "crps_sum": null,
       "source": "MMPD Table 1 average over horizons"
+    },
+    {
+      "baseline": "D3U-local",
+      "dataset": "Traffic",
+      "pred_len": 192,
+      "comparison_class": "formal_matched",
+      "crps": 0.21235887741235127,
+      "crps_sum": 0.1718447801954025,
+      "source": "r3ddiff_analysis/d3u_traffic_336_192_metrics.json"
     },
     {
       "baseline": "RATD-paper-average",

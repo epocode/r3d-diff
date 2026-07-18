@@ -1,5 +1,29 @@
 # R3D-Diff Experiment Log
 
+## 2026-07-18 - ECL Stage B Independently Verified And Closed
+
+Goal: independently verify the complete ECL-336-192 R3D full-test cache without reusing the primary scorer's aggregation path, then update the formal comparison audit.
+
+Independent verifier:
+- Added `tools/verify_r3ddiff_full_parts.py` and synthetic tests at commit `1937907`.
+- Command used 8 CPU workers, exact authoritative memory hashes, per-part atomic JSON state, and the frozen `sum_scale=3.0`, `residual_scale=0.25`.
+- All `317/317` contiguous parts passed; row coverage is 5069 and shape is `(B,100,192,321)`.
+- Every target and backbone-mean slice exactly matches the same ordered rows in `r3ddiff_memory/long_term_forecast_ECL_336_192_PatchTST_R3DStrongBackbone/test.npz`.
+- Independent metrics: backbone MSE/MAE `0.1534997093/0.2471890680`; R3D MSE/MAE `0.1473205305/0.2411604220`; sample CRPS `0.1859890194`; D3U CRPS_SUM `0.1220700634`; PICP90 `0.7393462526`.
+- Maximum absolute difference from the primary scorer is `3.21e-9`; the 1% point non-regression gate passes.
+
+Protocol and safety verification:
+- Checkpoint SHA256 exactly matches `21af4b593e28d0419a33f4e9270cd4fe0f205c1d61848264f29dc10fbd4900c0`.
+- Calibration state has 56 unique configurations, each evaluated on 2048 validation rows under one compatible cache identity.
+- GPU maximum temperatures were `55/49/47/45°C`; minimum free memory was `5339/9403/9403/9403 MiB`; no thermal slowdown or logged CUDA/NVML/safety/CPU-fallback failure occurred.
+
+Decision:
+- ECL R3D becomes paper-level evidence.
+- Against matched D3U, R3D wins CRPS (`0.185989 < 0.188479`) and CRPS_SUM (`0.122070 < 0.142378`).
+- Formal matched comparison rate becomes `4/6 = 66.7%`, passing the predeclared 60% gate.
+- PICP90 `0.739346` is a material undercoverage limitation and remains explicit in the result report.
+- Large ignored cache, per-part verifier state, logs, and GPU monitor remain under `r3ddiff_analysis/formal_eval_192_full/ECL_336_192_best_full/` and were not committed.
+
 ## 2026-07-18 - ECL Stage B Primary Sampling And Scoring Completed
 
 The four-GPU ECL-336-192 full-test run completed its primary generation and streaming scorer without a CUDA, NVML, thermal, memory, or CPU-fallback violation.

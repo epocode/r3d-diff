@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-18T04:50Z`
+Updated: `2026-07-18T05:10Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -10,18 +10,18 @@ Updated: `2026-07-18T04:50Z`
 - Main branch: `main`
 - Authoritative D3U execution commits: `dc52d6f` (durable evaluation), `7633f48` (generic matched runner), and `88b7b81` (memory-safe recovery mode).
 - Four-GPU ECL Stage B execution support is committed at `e5e6f9c`.
-- `main` is twenty-four commits ahead of `origin/main` before this running-state update.
+- Independent full-part verifier support is committed at `1937907`.
 - Linked Codex worktrees do not contain ignored memory/sample/checkpoint artifacts unless explicitly provisioned.
 
 ## Current Stage
 
-ECL/Electricity `336/192` Stage B paper-level full-test generation and primary streaming scoring completed normally. All 5069 test rows were sampled with the frozen checkpoint, 100 samples, 20 steps, seed 2021, complete memory order, and q2048 validation-only calibration budget. No training or new tuning occurred.
+ECL/Electricity `336/192` Stage B is complete and independently verified. The paper-level row wins both matched D3U probability units, and the formal matched rate is now `4/6 = 66.7%`, passing the predeclared 60% gate.
 
-The current single-stage task is not yet closed: the required independent second aggregation, exact target/backbone query-order comparison, and final documentation remain pending. Do not launch another dataset stage before those checks complete.
+The next single stage is a read-only Traffic-336-192 R3D full-test feasibility and protocol audit. It must not launch sampling or alter large artifacts without separate user authorization.
 
 ## Completed and Running Job Snapshots
 
-### ECL-336-192 Stage B full-test scored; independent verification pending
+### Completed and independently verified ECL-336-192 Stage B full-test
 
 - Former detached wrapper PID `32272` and scorer PID `92991` exited after the completion marker was written.
 - Launch time: `2026-07-17T11:59:24Z`.
@@ -36,7 +36,10 @@ The current single-stage task is not yet closed: the required independent second
 - Primary full-test metrics: backbone MSE/MAE `0.153500/0.247189`; sample-mean MSE/MAE `0.147321/0.241160`; sample CRPS `0.185989`; D3U-style CRPS_SUM `0.122070`; PICP90 `0.739346`.
 - Point MSE and MAE improve by about `4.03%` and `2.44%` over the complete-test backbone, so the 1% non-regression gate passes in the primary scorer.
 - Sampling temperature maxima were `55/49/47/45°C`; no thermal slowdown, memory stop, NVML failure, CUDA error, or CPU fallback occurred.
-- Large ignored cache size is approximately `229 GB`. Independent metric aggregation and exact memory-order comparison are still required before stage close.
+- Independent aggregation over all 317 parts exactly matches authoritative ECL memory target/backbone slices in order and differs from the primary metrics by at most `3.21e-9`.
+- The matched D3U comparison adds two wins: CRPS `0.185989 < 0.188479` and CRPS_SUM `0.122070 < 0.142378`.
+- PICP90 is only `0.739346`; this undercoverage is a material calibration limitation even though CRPS metrics win.
+- Large ignored cache size is approximately `229 GB`; it remains uncommitted.
 - Feasibility and safety report: `r3ddiff_analysis/ecl_192_full_feasibility.md`.
 
 ### Completed D3U Traffic-336-192 batch-4 restart
@@ -218,27 +221,28 @@ The frozen query backbone has MSE `0.154789` and MAE `0.247953`; both point metr
 
 - ETTm1: paper-level R3D row exists; CRPS loses to matched local MMPD, CRPS_SUM wins.
 - Weather: D3U has a complete matched local full-test baseline; R3D remains q2048 fixed-query and cannot yet form a formal unit. Directionally, D3U wins CRPS while R3D wins CRPS_SUM.
-- ECL: q2048 fixed-query Stage A and equal-budget No-Retrieval comparison passed; D3U has a complete matched local full-test baseline. R3D paper-level full-test is running.
+- ECL: paper-level R3D and matched D3U full tests are independently verified; R3D wins CRPS and CRPS_SUM, but has low PICP90.
 - Traffic: diagnostic evidence only.
-- Formal matched probability comparison rate is `2/4 = 50%`, below the predeclared 60% gate.
+- Formal matched probability comparison rate is `4/6 = 66.7%`, passing the predeclared 60% gate.
 - ETTm1 versus D3U adds one loss on CRPS and one win on CRPS_SUM.
-- Matched D3U remains missing for Traffic; matched SimDiff remains missing.
+- Matched D3U is complete for all four datasets; matched SimDiff remains missing.
 
 Primary report: `main_table_336_192.md`.
 
 ## Current Risks
 
 1. q512/q2048 are fixed-query subsets and have been observed during development; they cannot be presented as untouched paper-level test results.
-2. ECL R3D still lacks paper-level full-test evidence and cannot form a formal D3U comparison unit.
-3. MMPD Electricity `0.191` is currently a paper-average target, not yet a fully protocol-matched local baseline.
-4. Large ignored artifacts exist only in the canonical artifact workspace by default.
+2. ECL PICP90 is `0.739346`, so favorable CRPS must not be presented as nominal 90% interval calibration.
+3. Weather remains fixed-query and Traffic diagnostic; neither is eligible for the paper-level main table.
+4. MMPD Electricity `0.191` is a paper-average target, not a fully protocol-matched local baseline.
+5. Large ignored artifacts exist only in the canonical artifact workspace by default.
 
 ## Decision Gate
 
 - Frozen q2048 Full R3D CRPS is `0.186631 < 0.191`; Stage A is a stability pass.
 - Matched D3U ETTm1, Weather, and ECL completed without leakage, coverage, or manifest failure.
-- ECL Full R3D beats matched No-Retrieval at q2048 under equal validation-only calibration budgets, but this remains fixed-query evidence.
+- ECL Full R3D beats matched No-Retrieval at q2048 under equal validation-only calibration budgets and beats matched D3U on the independently verified full test.
 - Matched D3U full-test baselines are complete for ETTm1, Weather, ECL, and Traffic. Traffic R3D remains diagnostic q64/s4 and cannot yet form a formal comparison unit.
-- The user explicitly authorized the 5069-query Stage B launch on four RTX 2080 Ti GPUs; it is running with hard thermal/NVML/memory stop conditions.
+- The ECL full-test adds two formal wins, bringing the rate to `4/6 = 66.7%`; the 60% decision gate passes.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.

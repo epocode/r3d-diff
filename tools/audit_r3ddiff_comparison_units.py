@@ -151,6 +151,12 @@ def main_table(data, report):
         for baseline in data["baselines"]
         if baseline["baseline"] == "D3U-local" and baseline.get("crps") is not None
     )
+    paper_level_datasets = [result["dataset"] for result in data["r3d_results"] if result["evidence_class"] == "paper_level"]
+    pending_rows = [
+        "{} ({})".format(result["dataset"], result["evidence_class"])
+        for result in data["r3d_results"]
+        if result["evidence_class"] != "paper_level"
+    ]
     preferred = {}
     priority = {"formal_matched": 0, "paper_target_track": 1, "protocol_mismatch": 2}
     for baseline in data["baselines"]:
@@ -199,7 +205,10 @@ def main_table(data, report):
             formal["wins"], formal["units"], formal["win_rate"] or 0.0
         ),
         "- The predeclared 60% gate is `{}`.".format("passed" if formal["passes_60pct"] else "not passed"),
-        "- ECL R3D paper-level full-test and staged Traffic confirmation remain required before those rows can be promoted.",
+        "- Paper-level R3D rows: {}; rows still ineligible: {}.".format(
+            ", ".join(paper_level_datasets) if paper_level_datasets else "none",
+            ", ".join(pending_rows) if pending_rows else "none",
+        ),
         "- Weather is not promoted because repaired q2048 CRPS remains above its MMPD paper-average target.",
         "- Matched D3U is registered for {}; remaining unavailable matched baselines: {}.".format(
             ", ".join(d3u_datasets) if d3u_datasets else "no dataset",
