@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-19T05:40Z`
+Updated: `2026-07-19T06:15Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -15,11 +15,11 @@ Updated: `2026-07-19T05:40Z`
 
 ## Current Stage
 
-Traffic Full R3D seed `2021` validation-only training completed successfully from frozen commit `1fbe602053f575a756ecee866d34505a6926867f`. The canonical runner built the complete train/validation compact cache, committed epoch 1 atomically, returned the required controlled code `75`, resumed in a fresh trainer process, and stopped normally at epoch 12 after five non-improving validation epochs. Best epoch is 7 with validation diffusion loss `0.7687210439`; no Traffic test input, metric, sample, or result was accessed.
+Traffic Full R3D seed `2021` validation-only training is complete. At the user's direction, the active stage is now an earlier **single-seed diagnostic validation selection** rather than immediate seed-2022 training. The user accepted up to 48 hours of exclusive four-GPU use and about 350 GiB of new artifacts. This route retains the formal three-seed protocol as unfinished and cannot be labeled paper-level.
 
-The full cache is complete at train/validation coverage `11753/1565` in `92/13` shards, identity `6c108575cf1cb2f04b9138357fd66e049e3d939e909a3269eeb379a0ba468f43`, and `test_loaded=0`. Formal Traffic test generation remains **NO-GO**: seeds `2022/2023`, No-Retrieval training, validation sampling/selection, calibration, and an immutable test manifest are still incomplete.
+The diagnostic protocol freezes complete validation sampling at powers `{0.5,1.0,2.0}`, 100 samples, common indexed random numbers, a 1% MSE/MAE non-regression gate, raw power selection by sample CRPS, and a 56-row metric-specific calibration grid. New sampling code consumes only the immutable compact `val` shards and exposes no test argument. The implementation has passed syntax, JSON, non-mutating dry-run, and `6/6` focused unit tests; a bounded real four-GPU preflight is the next execution gate.
 
-All existing Traffic R3D checkpoints, q32/q64 caches, power-2 choices, and test-guided selections remain `legacy_development_seen` and ineligible for promotion. The frozen protocol still requires three Full R3D seeds without best-seed selection. The next single stage is confirmation-gated Full R3D seed `2022` validation-only training using the already complete cache; seed `2023`, No-Retrieval, validation sampling/selection, calibration, and all test work remain later stages.
+Formal Traffic test generation remains **NO-GO**. Existing Traffic q32/q64 caches and power-2 choices remain `legacy_development_seen`; seeds `2022/2023`, No-Retrieval training, formal three-seed validation aggregation, and an immutable formal test manifest are still incomplete.
 
 ## Completed and Running Job Snapshots
 

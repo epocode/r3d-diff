@@ -4191,3 +4191,22 @@ Disposition:
 - Seed-2021 stage **PASS**. Formal Traffic test remains **NO-GO** because two Full R3D seeds, all No-Retrieval seeds, validation sampling/selection, calibration, and immutable test-manifest work remain incomplete.
 - Report: `r3ddiff_analysis/traffic_standard_full_r3d_seed2021_2026-07-19.md`; lightweight metrics: `r3ddiff_analysis/traffic_standard_full_r3d_seed2021_metrics_2026-07-19.json`.
 - Next single task: confirmation-gated Full R3D seed-2022 validation-only training using the immutable complete cache. It must not be combined with seed 2023 or any later selection/test stage.
+
+## 2026-07-19: Traffic single-seed diagnostic validation selection started
+
+User-directed protocol change:
+- The user asked to evaluate the trained model sooner and accepted that a seed-2021-only result is preliminary rather than the complete three-seed paper protocol.
+- The user explicitly accepted up to 48 hours of exclusive four-GPU use and about 350 GiB of new validation artifacts.
+- The formal three-seed protocol remains intact and unfinished. This diagnostic branch cannot be promoted to paper-level evidence and does not authorize Traffic test access.
+
+Frozen diagnostic route and implementation:
+- Added `r3ddiff_analysis/traffic_single_seed_diagnostic_validation_protocol_v1.json`, SHA256 `f3deb79329f3c59d58a65140edfe53b6d2187b34cf46105996c04a4820249067`.
+- The route binds the seed-2021 best checkpoint/model SHA256 `752cf0ee6f9abf0cc208bae62242d40a84b69cb48ea2a091986bbd4cf77dd520` / `97c0e9b00a83faa0faf5d30854d7c553d14f9f41f3be8ac186a3231406f3dcd0` and complete compact-cache identity `6c108575cf1cb2f04b9138357fd66e049e3d939e909a3269eeb379a0ba468f43`.
+- Added a validation-only compact-shard sampler with no test or CPU-fallback argument, immutable identity-bound atomic parts, deterministic common indexed random numbers across powers, complete resume validation, and four exact RTX 2080 Ti enforcement.
+- Added a validation-only selector implementing the frozen point gate, power tie rules, all 56 calibration rows, raw-row retention, and separately labeled CRPS/CRPS_SUM selections.
+- Added a guarded runner with non-mutating dry-run, global/output locks, independent log/PID/status/monitor files, resource/thermal fail-closed behavior, and strict confirmations.
+
+Preparation validation:
+- New focused tests passed `6/6`; the existing compact-cache/trainer/runner suite passed `23/23`.
+- Python compilation, JSON parsing, Bash syntax, protocol SHA assertion, workspace/artifact validation, non-mutating full dry-run, and `git diff --check` passed.
+- The next action after committing this clean preparation state is a bounded real-data preflight at four validation queries and four samples for each power. Full 100-sample validation generation will start only if that preflight passes.

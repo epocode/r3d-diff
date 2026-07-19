@@ -1,0 +1,109 @@
+{
+  "calibration": {
+    "metric_specific_allowed": true,
+    "metrics": [
+      "sample_crps",
+      "d3u_style_crps_sum"
+    ],
+    "raw_row": {
+      "residual_scale": 1.0,
+      "sum_scale": 1.0
+    },
+    "residual_scale_grid": [
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      2.0
+    ],
+    "rows": 56,
+    "sum_scale_grid": [
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      2.0,
+      2.5,
+      3.0
+    ],
+    "tie_epsilon": 1e-06,
+    "tie_order": [
+      "other_probability_metric",
+      "minimum_abs_log2_scale_distance_from_raw",
+      "ascending_sum_scale_then_residual_scale"
+    ]
+  },
+  "cache": {
+    "identity": "6c108575cf1cb2f04b9138357fd66e049e3d939e909a3269eeb379a0ba468f43",
+    "manifest_sha256_at_freeze": "cd69019db291e2c26735c949b51a462717af64e7ea4a08f20815c401ee3f6a73",
+    "shards": {
+      "train": 92,
+      "val": 13
+    },
+    "validation_queries": 1565
+  },
+  "checkpoint": {
+    "best_epoch": 7,
+    "file_sha256": "752cf0ee6f9abf0cc208bae62242d40a84b69cb48ea2a091986bbd4cf77dd520",
+    "model_sha256": "97c0e9b00a83faa0faf5d30854d7c553d14f9f41f3be8ac186a3231406f3dcd0",
+    "training_seed": 2021
+  },
+  "data": {
+    "channels": 862,
+    "dataset": "Traffic",
+    "features": "M",
+    "pred_len": 192,
+    "seq_len": 336,
+    "test_access": "forbidden",
+    "test_loaded": 0,
+    "top_k": 5
+  },
+  "evidence": {
+    "evidence_class": "single_seed_diagnostic_validation_only",
+    "historically_test_exposed": 1,
+    "paper_level_eligible": 0,
+    "prospective_untouched": 0
+  },
+  "power_selection": {
+    "admissibility_gate": "sample_mean_mse_and_mae_each_degrade_no_more_than_1_percent_vs_validation_backbone",
+    "common_random_numbers_across_power": true,
+    "grid": [
+      0.5,
+      1.0,
+      2.0
+    ],
+    "primary_metric": "sample_crps",
+    "raw_scales_only": true,
+    "tie_epsilon": 1e-06,
+    "tie_order": [
+      "d3u_style_crps_sum",
+      "minimum_worst_point_metric_degradation",
+      "minimum_abs_log2_power",
+      "smaller_power"
+    ]
+  },
+  "sampling": {
+    "base_noise_scale": 1.0,
+    "center_samples": "prior",
+    "common_noise_sample": 0.0,
+    "eta": 0.0,
+    "init_mode": "prior",
+    "num_samples": 100,
+    "query_chunk_size": 4,
+    "sample_steps": 20,
+    "seed": 2021,
+    "start_t": 30,
+    "uncert_noise_scale": 1.0,
+    "x0_clip": 3.0
+  },
+  "schema": "traffic_single_seed_diagnostic_validation_protocol_v1",
+  "scope": {
+    "formal_three_seed_protocol_superseded": false,
+    "next_test_may_not_change_frozen_selection": true,
+    "single_seed_only": true,
+    "standard_test_not_authorized_in_this_stage": true
+  }
+}
