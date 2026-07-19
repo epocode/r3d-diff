@@ -4163,3 +4163,31 @@ Feasibility and disposition:
 - Decision: cache/trainer and bounded preflight **GO**; seed-2021 validation-only long training **conditional GO** after commit plus explicit acceptance of an exclusive 72-hour window; Traffic test remains **NO-GO**.
 - Report: `r3ddiff_analysis/traffic_standard_trainer_preflight_2026-07-18.md`; lightweight metrics: `r3ddiff_analysis/traffic_standard_trainer_preflight_metrics_2026-07-18.json`.
 - Next single task: confirmation-gated Full R3D seed-2021 validation-only long training. It must use one canonical recoverable root and must not start seeds 2022/2023, No-Retrieval, validation sampling, calibration, or test work.
+
+## 2026-07-19: Traffic Full R3D seed-2021 validation-only training
+
+Authorization and scope:
+- The user explicitly confirmed Traffic Full R3D seed 2021 and accepted the previously disclosed exclusive four-GPU window of up to 72 hours.
+- Executed exactly one canonical `full_r3d/2021/2021` run. No seed 2022/2023, No-Retrieval, sampling, calibration, Traffic test access, baseline, download, dataset change, or CPU fallback occurred.
+- Launch commit was clean `1fbe602053f575a756ecee866d34505a6926867f`; protocol/runner/trainer/cache-builder SHA256 values were `7798534b3811b61477e7909fb4ae7c635d1e85f174a9feeb8266d814e456643b`, `fddcc9fcce1ca65770d5fbed2bcab5463ec5b0cb82cb05822e20359fffbc8f9d`, `b983ea77fd6153e3e3e8c277da6518bfc8bad872a27b1a1e7873f30e28fe8c7a`, and `7a356bb9da13b4e3e4af62758a51aee109c6820a0abf05080632708a5b8fc2f6`.
+
+Launch and recovery:
+- Run ID `20260718T114028Z`; output `r3ddiff_analysis/traffic_standard_benchmark/full_candidate_v1/full_r3d/seed_2021/20260718T114028Z/`; runner PID `673696`. Log PID, PID-file value, and live runner PID matched at launch.
+- The runner built the frozen complete compact cache, committed epoch 1 atomically, received the required controlled return code `75`, and started a fresh trainer process with `--resume`. Recovery metrics verification passed.
+- Final status was `exit_code=0`, reason `full_training_complete`, ending `2026-07-19T05:25:47Z`. Training stop reason was `validation_early_stop` at epoch 12 after patience reached five.
+
+Cache and training result:
+- Cache identity `6c108575cf1cb2f04b9138357fd66e049e3d939e909a3269eeb379a0ba468f43`; complete train/validation coverage `11753/1565` in `92/13` shards; apparent bytes `61,717,768,853`; manifest SHA256 `cd69019db291e2c26735c949b51a462717af64e7ea4a08f20815c401ee3f6a73`; `test_loaded=0`.
+- Completed 12 epochs, `8,808` train batches, and `1,176` validation batches. Best epoch was 7: train loss `0.7237608454`, validation loss `0.7687210439`.
+- Canonical best-model SHA256 `97c0e9b00a83faa0faf5d30854d7c553d14f9f41f3be8ac186a3231406f3dcd0`; best/last checkpoint file SHA256 `752cf0ee6f9abf0cc208bae62242d40a84b69cb48ea2a091986bbd4cf77dd520` / `5799cf2fe1bdae52e46b8f6a1532dea43132ae45dfca20b4bbbb00287041e554`.
+- Evidence remained `standard_benchmark_candidate_validation_only`, `paper_level_eligible=0`, `test_loaded=0`, and `test_access=forbidden`. This is not yet a selected, sampled, calibrated, tested, or paper-level checkpoint.
+
+Runtime and resources:
+- Runner wall time was about `63,920 s` (`17 h 45 m 20 s`); the complete cache manifest was finalized at `2026-07-19T04:46:39Z`.
+- Peak process-tree RSS was `69,024,620 KiB` (`65.83 GiB`), above the `52--55 GiB` estimate but below the 200 GiB gate. Minimum MemAvailable was `284,876,832 KiB` (`271.68 GiB`); minimum disk free was `37,511,646,208 KiB`.
+- GPU 0--3 maximum temperatures were `54/51/53/51 C`, maximum sampled utilization `13/4/4/3%`, and maximum used memory `793/441/441/441 MiB`. Thermal slowdown was never active; no CUDA/NVML error occurred.
+
+Disposition:
+- Seed-2021 stage **PASS**. Formal Traffic test remains **NO-GO** because two Full R3D seeds, all No-Retrieval seeds, validation sampling/selection, calibration, and immutable test-manifest work remain incomplete.
+- Report: `r3ddiff_analysis/traffic_standard_full_r3d_seed2021_2026-07-19.md`; lightweight metrics: `r3ddiff_analysis/traffic_standard_full_r3d_seed2021_metrics_2026-07-19.json`.
+- Next single task: confirmation-gated Full R3D seed-2022 validation-only training using the immutable complete cache. It must not be combined with seed 2023 or any later selection/test stage.

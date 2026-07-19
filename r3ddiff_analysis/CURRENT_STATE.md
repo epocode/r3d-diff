@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-18T11:14Z`
+Updated: `2026-07-19T05:40Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -15,13 +15,24 @@ Updated: `2026-07-18T11:14Z`
 
 ## Current Stage
 
-The Traffic test-free trainer-hardening stage is complete. A new independent standard-benchmark path uses only frozen train/validation archives, compact identity-bound atomic shards, canonical atomic checkpoints, validation-only early stopping, deterministic epoch-boundary resume, one-process four-GPU DataParallel, and a guarded Traffic runner. It does not load, construct, score, or report Traffic test data.
+Traffic Full R3D seed `2021` validation-only training completed successfully from frozen commit `1fbe602053f575a756ecee866d34505a6926867f`. The canonical runner built the complete train/validation compact cache, committed epoch 1 atomically, returned the required controlled code `75`, resumed in a fresh trainer process, and stopped normally at epoch 12 after five non-improving validation epochs. Best epoch is 7 with validation diffusion loss `0.7687210439`; no Traffic test input, metric, sample, or result was accessed.
 
-The bounded real-data preflight completed in 800.3 seconds with two train batches and one validation batch per epoch, a controlled epoch-1 stop, and a successful epoch-2 resume. Cache/trainer evidence is **GO**; later full validation-only training is a **conditional GO** only after the stage files are committed and the user explicitly confirms the long run. Formal Traffic test generation remains **NO-GO** because no full validation selection or immutable test manifest exists.
+The full cache is complete at train/validation coverage `11753/1565` in `92/13` shards, identity `6c108575cf1cb2f04b9138357fd66e049e3d939e909a3269eeb379a0ba468f43`, and `test_loaded=0`. Formal Traffic test generation remains **NO-GO**: seeds `2022/2023`, No-Retrieval training, validation sampling/selection, calibration, and an immutable test manifest are still incomplete.
 
-All existing Traffic R3D checkpoints, q32/q64 caches, power-2 choices, and test-guided selections remain `legacy_development_seen` and ineligible for promotion. The new protocol freezes three training seeds, a log-symmetric power grid `{0.5,1.0,2.0}`, equal Full/No-Retrieval calibration budgets, and explicit tie rules. Historical power 2 is not inherited. The next single stage is the confirmation-gated seed-2021 Full R3D validation-only training; seeds 2022/2023, No-Retrieval training, validation sampling/selection, calibration, and all test work remain later stages.
+All existing Traffic R3D checkpoints, q32/q64 caches, power-2 choices, and test-guided selections remain `legacy_development_seen` and ineligible for promotion. The frozen protocol still requires three Full R3D seeds without best-seed selection. The next single stage is confirmation-gated Full R3D seed `2022` validation-only training using the already complete cache; seed `2023`, No-Retrieval, validation sampling/selection, calibration, and all test work remain later stages.
 
 ## Completed and Running Job Snapshots
+
+### Completed Traffic Full R3D seed-2021 validation-only training
+
+- Run ID/output: `20260718T114028Z`, `r3ddiff_analysis/traffic_standard_benchmark/full_candidate_v1/full_r3d/seed_2021/20260718T114028Z/`; status `exit_code=0`, reason `full_training_complete`, ended `2026-07-19T05:25:47Z`; no runner or trainer process remains active.
+- Frozen execution identity: Git `1fbe602053f575a756ecee866d34505a6926867f`; protocol `7798534b3811b61477e7909fb4ae7c635d1e85f174a9feeb8266d814e456643b`; runner `fddcc9fcce1ca65770d5fbed2bcab5463ec5b0cb82cb05822e20359fffbc8f9d`; trainer `b983ea77fd6153e3e3e8c277da6518bfc8bad872a27b1a1e7873f30e28fe8c7a`; cache builder `7a356bb9da13b4e3e4af62758a51aee109c6820a0abf05080632708a5b8fc2f6`.
+- Cache: identity `6c108575cf1cb2f04b9138357fd66e049e3d939e909a3269eeb379a0ba468f43`; complete train/validation coverage `11753/1565` in `92/13` shards; apparent bytes `61,717,768,853` (`57.47 GiB`); manifest SHA256 `cd69019db291e2c26735c949b51a462717af64e7ea4a08f20815c401ee3f6a73`; `test_loaded=0`.
+- Recovery: epoch 1 committed atomically and returned controlled code `75`; a fresh process resumed epochs 2--12. The final stop reason is `validation_early_stop`, with `8,808` train and `1,176` validation batches in total.
+- Selection: best epoch `7`, validation diffusion loss `0.7687210439`, train loss `0.7237608454`; canonical best-model SHA256 `97c0e9b00a83faa0faf5d30854d7c553d14f9f41f3be8ac186a3231406f3dcd0`; best/last checkpoint file SHA256 `752cf0ee6f9abf0cc208bae62242d40a84b69cb48ea2a091986bbd4cf77dd520` / `5799cf2fe1bdae52e46b8f6a1532dea43132ae45dfca20b4bbbb00287041e554`.
+- Runtime/resource evidence: runner wall time about `63,920 s` (`17 h 45 m 20 s`); cache completed at `2026-07-19T04:46:39Z`; peak process-tree RSS `69,024,620 KiB` (`65.83 GiB`), above the `52--55 GiB` estimate but safely below the 200 GiB gate; minimum MemAvailable `284,876,832 KiB` (`271.68 GiB`). GPU 0--3 maximum temperatures were `54/51/53/51 C`, maximum sampled utilization `13/4/4/3%`, and maximum used memory `793/441/441/441 MiB`; thermal slowdown was never active.
+- Evidence remains `standard_benchmark_candidate_validation_only`, `paper_level_eligible=0`, `test_loaded=0`, and `test_access=forbidden`. This checkpoint is not yet selected, sampled, calibrated, tested, or paper-level.
+- Lightweight metrics: `r3ddiff_analysis/traffic_standard_full_r3d_seed2021_metrics_2026-07-19.json`. Report: `r3ddiff_analysis/traffic_standard_full_r3d_seed2021_2026-07-19.md`.
 
 ### Completed Traffic test-free trainer hardening and bounded preflight
 

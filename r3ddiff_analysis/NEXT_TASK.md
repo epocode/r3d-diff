@@ -1,54 +1,51 @@
-# Next Task: Traffic Full R3D Seed-2021 Validation-Only Long Training
+# Next Task: Traffic Full R3D Seed-2022 Validation-Only Training
 
 ## Objective
 
-After explicit user confirmation, build/reuse the frozen complete Traffic compact train/validation cache and finish exactly one canonical Full R3D training run for seed `2021`.
+After explicit user confirmation, reuse the frozen complete Traffic compact train/validation cache and finish exactly one canonical Full R3D training run for seed `2022`.
 
-This is the first of the three predeclared Full R3D seeds. It is not a complete model-selection stage and does not authorize No-Retrieval training, validation sampling, power selection, calibration, standard-test generation, or any baseline run.
+This is the second of three predeclared Full R3D seeds. It does not authorize seed `2023`, No-Retrieval training, validation sampling/selection, calibration, standard-test generation, or any baseline run.
 
 ## Mandatory Confirmation And Freeze
 
-- Do not launch until the user explicitly accepts an exclusive four-GPU window of up to 72 hours and sends a clear long-run confirmation.
-- Start from the clean commit produced by the completed hardening/preflight stage. Record that one Git head and the runner/trainer/cache/protocol hashes before launch; do not change them during recovery.
-- Protocol file: `r3ddiff_analysis/traffic_standard_validation_protocol_v1.json`, SHA256 `7798534b3811b61477e7909fb4ae7c635d1e85f174a9feeb8266d814e456643b`.
-- Variant/seed/cache seed are frozen to `full_r3d/2021/2021`.
-- Register the first output root as the sole canonical seed-2021 root. An interrupted run must resume that root with a new attempt `RUN_ID`; do not start an alternative root and select between retrains.
+- Do not launch until the seed-2021 closure is committed, the user explicitly accepts an exclusive four-GPU window of up to four hours, and the user sends a clear seed-2022 confirmation.
+- Start from that clean committed Git head. Record Git, runner, trainer, cache-builder, protocol, data, and complete-cache identities before launch; do not change them during recovery.
+- Protocol: `r3ddiff_analysis/traffic_standard_validation_protocol_v1.json`, SHA256 `7798534b3811b61477e7909fb4ae7c635d1e85f174a9feeb8266d814e456643b`.
+- Variant/train seed/cache seed are frozen to `full_r3d/2022/2021`; only the training seed changes from the completed seed-2021 run.
+- Register the first output root as the sole canonical seed-2022 root. Any interruption must resume that root with a new strict UTC attempt `RUN_ID`; do not create alternative retrains and select among them.
 
-## Frozen Data And Training
+## Frozen Cache And Training
 
-- Only `train.npz` and `val.npz`; `test.npz` and every Traffic test metric/result/sample path remain forbidden.
-- Train SHA256 `c7c6ffc7d2cde1cfdd68e8eff88ca98fe81d9b65e6b7b2cdf97b8305f17cc650`; validation SHA256 `3a613538c1867ebb2b6a74323a8d80fb2a6b8ea8a84625601092f2609e9452e2`; setting SHA256 `f7de90f2432f5431cb6b3ef5c35fcf0c5da48ca6bf9ee4b8a6fcf0d073dee269`.
-- Full query coverage: train `11753`, validation `1565`; `336/192/M`, 862 channels, `top_k=5`, train self-exclusion, validation retrieval from train memory only.
-- One frozen recipe: hidden `64`, layers `2`, heads `4`, dropout `0.1`, DDPM steps `50`, batch `16`, AdamW `1e-3`, weight decay `1e-4`, grad clip `1.0`.
-- Maximum epochs `50`, minimum epochs `5`, patience `5`, `min_delta=1e-4`; checkpoint selection uses deterministic complete-validation diffusion loss only.
-- Evidence remains `standard_benchmark_candidate_validation_only`, `test_loaded=0`, `test_access=forbidden`, `paper_level_eligible=0`.
+- Reuse only `r3ddiff_analysis/traffic_standard_benchmark/compact_cache_full_v1`, identity `6c108575cf1cb2f04b9138357fd66e049e3d939e909a3269eeb379a0ba468f43`, manifest SHA256 `cd69019db291e2c26735c949b51a462717af64e7ea4a08f20815c401ee3f6a73` at seed-2021 closure.
+- Require complete train/validation coverage `11753/1565` in `92/13` shards and `test_loaded=0`. Fail closed on any cache identity, manifest, shard, order, size, hash, or schema drift; do not rebuild or repair the cache in this stage.
+- Only `train.npz` and `val.npz` are permitted. Traffic `test.npz` and all test metric/result/sample paths remain forbidden.
+- Frozen data SHA256 train/validation/setting: `c7c6ffc7d2cde1cfdd68e8eff88ca98fe81d9b65e6b7b2cdf97b8305f17cc650` / `3a613538c1867ebb2b6a74323a8d80fb2a6b8ea8a84625601092f2609e9452e2` / `f7de90f2432f5431cb6b3ef5c35fcf0c5da48ca6bf9ee4b8a6fcf0d073dee269`.
+- Recipe remains hidden `64`, layers `2`, heads `4`, dropout `0.1`, DDPM steps `50`, batch `16`, AdamW `1e-3`, weight decay `1e-4`, grad clip `1.0`, maximum epochs `50`, minimum epochs `5`, patience `5`, and `min_delta=1e-4`.
+- Checkpoint selection uses deterministic complete-validation diffusion loss only. Evidence remains `standard_benchmark_candidate_validation_only`, `test_loaded=0`, `test_access=forbidden`, and `paper_level_eligible=0`.
 
 ## Resource And Runtime Envelope
 
-- First complete compact cache estimate: about `57.48 GiB`, `105` shards, `52--55 GiB` peak RSS, and `17.5--20 h` expected build time (`22 h` conservative).
-- Training estimate: `35--65 min/epoch`; common first-run total `23--40 h`, conservative worst case `47--72 h`.
+- Seed 2021 showed complete-cache reuse plus validation-only training can finish well inside four hours; retain a conservative four-hour exclusive window for cache verification, controlled stop/resume, up to 50 epochs, and audit overhead.
 - Require all four RTX 2080 Ti devices idle/cool, stable CUDA/NVML, at least `200 GiB` MemAvailable, and at least `256 GiB` disk free.
-- Keep the five-second monitor and fail closed at `>=83 C`, thermal slowdown, malformed/missing NVML, insufficient GPU/host memory, insufficient disk, non-finite loss, manifest drift, or CUDA error. Never retry on CPU.
-- The cache phase is CPU/storage dominated and may leave GPUs mostly idle for 18--22 hours; this is expected, not permission to launch another GPU job concurrently because the global runner lock remains authoritative.
+- Use the five-second fail-closed monitor. Stop at `>=83 C`, thermal slowdown, malformed/missing NVML, insufficient GPU/host memory, insufficient disk, non-finite loss, manifest drift, or CUDA error. Never retry on CPU.
+- Seed-2021 observed peak process-tree RSS was `65.83 GiB`; use this observed value rather than the earlier `52--55 GiB` estimate for planning.
 
 ## Recovery And Audit
 
-- The fresh canonical root must first exercise the atomic epoch-1 controlled stop and automatic resume.
-- Verify immediately after launch that log PID, PID-file value, and live runner PID are identical. If not, stop before accepting the run.
-- Every recovery uses the original `OUTPUT_ROOT`, unchanged variant/seed/commit/config, and a new strict UTC `RUN_ID`, producing a separate log/PID/status/monitor.
-- Preserve `runner_manifest.txt`, `run_manifest.json`, last/best checkpoint, training metrics, logs, monitor, PID, and status together.
-- Report complete cache coverage/identity, epoch history, best validation loss/epoch/model hash, stop reason, peak RSS, disk written, and per-GPU temperature/utilization/memory.
+- The fresh canonical seed-2022 root must exercise the atomic epoch-1 controlled stop and automatic fresh-process resume.
+- Immediately verify that log PID, PID-file value, and live runner PID are identical.
+- Preserve runner manifest, run manifest, last/best checkpoints, training metrics, independent log/PID/status/monitor files, and the original canonical root.
+- Report epoch history, best validation loss/epoch/model hash, stop reason, cache identity/reuse evidence, peak RSS, disk written, and per-GPU temperature/utilization/memory.
 
 ## Prohibited
 
-- No Traffic test access, sampling, scoring, metrics, or formal checkpoint promotion.
-- No power-grid generation, 56-row calibration, seed selection, or test-manifest creation.
-- No seed `2022/2023` or No-Retrieval launch in this stage.
+- No cache rebuild/mutation, Traffic test access, sampling, scoring, metrics, or checkpoint promotion.
+- No seed `2023`, No-Retrieval launch, power-grid generation, calibration, seed selection, or test-manifest creation.
 - No new baseline/download, dataset/split change, CPU fallback, alternate retrain root, or mutation of existing large artifacts.
 
 ## Definition Of Done
 
-- Seed-2021 Full R3D reaches validation early stop or epoch 50 through the canonical recoverable root with exit code `0` and reason `full_training_complete`.
-- Complete train/validation cache and checkpoint identities validate; all evidence remains test-free and validation-only.
-- `CURRENT_STATE.md`, `NEXT_TASK.md`, and `experiment_log.md` are updated, lightweight metrics/report files are committed, and all new ignored cache/checkpoint/log artifacts are listed.
-- If the job is still running at handoff, keep the stage active and record exact live PID/log/coverage rather than claiming completion.
+- Seed-2022 Full R3D reaches validation early stop or epoch 50 through its sole canonical recoverable root with exit code `0` and reason `full_training_complete`.
+- Complete cache and checkpoint identities validate; all evidence remains test-free and validation-only.
+- `CURRENT_STATE.md`, `NEXT_TASK.md`, and `experiment_log.md` are updated, lightweight metrics/report files are committed, and all new ignored artifacts are listed.
+- If still running at handoff, keep this stage active and report exact live PID/log/epoch rather than claiming completion.
