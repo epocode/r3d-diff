@@ -161,7 +161,7 @@ monitor() {
       index=$(echo "${index}"|xargs); temp=$(echo "${temp}"|xargs); util=$(echo "${util}"|xargs); used=$(echo "${used}"|xargs); free=$(echo "${free}"|xargs); slow=$(echo "${slow}"|xargs)
       printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "${now}" "${phase}" "${child_pid}" "${index}" "${temp}" "${util}" "${used}" "${free}" "${slow}" "${mem}" "${disk}" "${output}" >>"${MONITOR}"
       [ "${temp}" -lt "${MAX_TEMP_C}" ] && [ "${slow}" = "Not Active" ] || bad=1
-    done < <(nvidia-smi --query-gpu=index,temperature.gpu,utilization.gpu,memory.used,memory.free,clocks_throttle_reasons.active --format=csv,noheader,nounits) || bad=1
+    done < <(nvidia-smi --query-gpu=index,temperature.gpu,utilization.gpu,memory.used,memory.free,clocks_throttle_reasons.sw_thermal_slowdown --format=csv,noheader,nounits) || bad=1
     [ "${mem}" -ge $((MIN_HOST_AVAILABLE_GIB*1024*1024)) ] || bad=1
     [ "${disk}" -ge $((MIN_DISK_FREE_GIB*1024*1024)) ] || bad=1
     [ "${output}" -le $((MAX_OUTPUT_GIB*1024*1024)) ] || bad=1

@@ -61,6 +61,11 @@ class TrafficSingleSeedValidationTest(unittest.TestCase):
         self.assertFalse(value["scope"]["formal_three_seed_protocol_superseded"])
         self.assertEqual(value["sampling"]["num_samples"], 100)
 
+    def test_runner_monitors_thermal_reason_not_idle_bitmask(self):
+        source = RUNNER.read_text()
+        self.assertIn("clocks_throttle_reasons.sw_thermal_slowdown", source)
+        self.assertNotIn("clocks_throttle_reasons.active", source)
+
 
 if __name__ == "__main__":
     unittest.main()
