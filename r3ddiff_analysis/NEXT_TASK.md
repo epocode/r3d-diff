@@ -1,40 +1,37 @@
-# Next Task: Traffic Seed-2021 Single-Seed Diagnostic Validation Selection
+# Next Task: Traffic Seed-2021 Diagnostic Frozen-Test Feasibility And Launch Package
 
 ## Objective
 
-Complete exactly one test-free validation-selection stage for the trained Traffic Full R3D seed-2021 checkpoint: generate 100 samples for every validation query at frozen uncertainty powers `{0.5,1.0,2.0}`, apply the point non-regression gate, select one shared power, and freeze raw plus metric-specific CRPS/CRPS_SUM calibration rows.
+Complete exactly one lightweight preparation stage for a one-time complete Traffic standard-test evaluation of the frozen seed-2021 diagnostic model. Bind the completed validation selection, audit test isolation and resources, freeze the diagnostic-test protocol, and prepare a recoverable confirmation-gated launch command. Do **not** run test sampling or scoring in this stage.
 
-This user-directed diagnostic route does not supersede the formal three-seed protocol. It exists to obtain an earlier single-seed indication of model quality. No Traffic standard-test access is authorized in this stage.
+## Frozen Inputs
 
-## Authorization And Frozen Scope
+- Validation report/metrics: `r3ddiff_analysis/traffic_single_seed_diagnostic_validation_2026-07-20.md` and `r3ddiff_analysis/traffic_single_seed_diagnostic_validation_metrics_2026-07-20.json`.
+- Validation selection SHA256: `96b6e551b37412046de771c43ff002b1de21173ce9425018bfa420e4637ba5fb`.
+- Training seed/checkpoint/model: `2021`, `752cf0ee6f9abf0cc208bae62242d40a84b69cb48ea2a091986bbd4cf77dd520`, `97c0e9b00a83faa0faf5d30854d7c553d14f9f41f3be8ac186a3231406f3dcd0`.
+- Sampling configuration: power `2.0`, `100` samples, `20` steps, query chunk `4`, indexed seed `2021`, start `30`, center `prior`, base/uncertainty/common noise `1/1/0`.
+- Raw scales `(1.0,1.0)` must be retained. Metric-specific CRPS and CRPS_SUM scales are both `(sum_scale=1.5,residual_scale=0.25)` but must remain independently labeled.
+- Dataset/split stays Traffic `336 -> 192`, features `M`, standard test coverage `3317` queries, and retrieval memory must remain train-only.
 
-- The user accepted up to 48 hours of exclusive use of four RTX 2080 Ti GPUs and about 350 GiB of new validation artifacts.
-- Protocol: `r3ddiff_analysis/traffic_single_seed_diagnostic_validation_protocol_v1.json`, SHA256 `f3deb79329f3c59d58a65140edfe53b6d2187b34cf46105996c04a4820249067`.
-- Checkpoint: seed-2021 best epoch 7, file SHA256 `752cf0ee6f9abf0cc208bae62242d40a84b69cb48ea2a091986bbd4cf77dd520`, canonical model SHA256 `97c0e9b00a83faa0faf5d30854d7c553d14f9f41f3be8ac186a3231406f3dcd0`.
-- Compact cache identity `6c108575cf1cb2f04b9138357fd66e049e3d939e909a3269eeb379a0ba468f43`; validation coverage `1565` queries in 13 immutable shards; cache manifest SHA256 at freeze `cd69019db291e2c26735c949b51a462717af64e7ea4a08f20815c401ee3f6a73`.
-- Samples `100`, steps `20`, query chunk `4`, seed `2021`, start `30`, base noise `1`, uncertainty noise `1`, common noise `0`, center `prior`; common indexed random numbers across all three powers.
-- Power is selected on raw validation sample CRPS among candidates passing both sample-mean MSE and MAE degradation `<=1%` versus the matching validation backbone. Tie rules are frozen in the protocol.
-- The selected power receives the complete `8 x 7 = 56` sum/residual calibration grid. Raw `(1,1)` remains present; CRPS and CRPS_SUM may select different rows and must be labeled metric-specific.
+## Required Audit And Preparation
 
-## Execution And Recovery
+1. Verify the selection/protocol/checkpoint/model/cache identities and prove that no later choice can depend on test outcomes.
+2. Audit a test-only sampler/scorer path for exact query order, train-only retrieval, immutable atomic parts, complete resume, finite checks, raw plus both frozen metric-specific rows, and no validation reselection.
+3. Estimate part count, apparent bytes, disk/RAM/GPU needs, sampling/scoring time, temperature envelope, and a conservative reserve from the completed validation run.
+4. Prepare or harden a four-RTX-2080-Ti runner with independent UTC output root, lock, PID, log, status, five-second monitor, fail-closed CUDA/NVML/thermal/resource gates, and no CPU fallback.
+5. Run only syntax, unit, dry-run, identity, and synthetic or explicitly bounded non-test checks. Do not open Traffic test targets merely to validate the code.
+6. Produce a lightweight feasibility report with explicit GO/NO-GO and one exact recoverable command that requires fresh confirmation variables.
 
-- Use only `tools/sample_r3ddiff_compact_validation.py`, `tools/select_r3ddiff_single_seed_validation.py`, and `scripts/r3ddiff/sample_traffic_single_seed_validation.sh` from the clean committed preparation head.
-- First run a bounded real validation preflight with four queries and four samples for every power. It must validate checkpoint/cache identities, four-card execution, atomic parts, selection, PID/log/status/monitor behavior, and physical test isolation.
-- After preflight passes, launch exactly one canonical full output root with independent log, PID, status, and five-second GPU/resource monitor.
-- Parts are immutable and resumable. Recovery must reuse the canonical root, unchanged identities/configuration, and a new UTC `RUN_ID`; never create an alternative full root and choose between results.
-- Fail closed at `>=83 C`, thermal slowdown, CUDA/NVML error, fewer/different GPUs, insufficient memory/disk, non-finite arrays/metrics, identity drift, missing/reordered query coverage, or output beyond the frozen cap. Never fall back to CPU.
+## Evidence Label And Prohibitions
 
-## Prohibited
-
-- No Traffic test archive/path, test sampling, test scoring, test metric, or test manifest.
-- No checkpoint, cache, dataset, split, architecture, noise grid, power grid, calibration grid, or selection-rule change.
-- No seed 2022/2023, No-Retrieval, baseline, download, or artifact relocation/deletion/compression/overwrite.
-- Do not label this result paper-level or imply that one configuration jointly optimizes both probability metrics.
+- Any later result must be labeled `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, and `paper_level_eligible=0`.
+- It cannot replace the unfinished formal three-seed Full R3D/No-Retrieval protocol or count as a paper-level comparison unit.
+- No test archive/target loading, test sampling, test scoring, training, seed 2022/2023, No-Retrieval run, baseline download, dataset/split change, new selection grid, or large-artifact move/delete/compress/overwrite/symlink is allowed.
+- Do not launch the prepared command. Full-test sampling requires a separate explicit user confirmation after reporting the estimated exclusive GPU time and new disk usage.
 
 ## Definition Of Done
 
-- All `3 x 1565` validation rows have exactly 100 samples with complete immutable part coverage and common-random-number identities.
-- One admissible power is frozen using raw validation metrics, and all 56 calibration rows for that power are complete.
-- Raw validation MSE, MAE, CRPS, and CRPS_SUM plus both metric-specific selected validation results are recorded.
-- Status is `exit_code=0`, reason `validation_selection_complete`; no process remains active and all evidence says `test_loaded=0`, `test_access=forbidden`, `paper_level_eligible=0`.
-- State, next single goal, experiment log, report, and lightweight metrics are committed; ignored validation sample parts/logs are listed but not committed.
+- A frozen lightweight diagnostic-test protocol and launch manifest bind all validation-selected identities and labels.
+- The isolated recoverable sampler/scorer/runner passes the permitted lightweight checks without loading test data.
+- The report gives a conservative resource estimate, explicit disposition, exact launch/monitor/recovery commands, and the confirmation text required to proceed.
+- `CURRENT_STATE.md`, `NEXT_TASK.md`, and `experiment_log.md` are accurate; only lightweight files are committed and every ignored large artifact is listed.

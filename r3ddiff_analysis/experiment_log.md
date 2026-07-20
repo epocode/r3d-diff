@@ -4210,3 +4210,30 @@ Preparation validation:
 - New focused tests passed `6/6`; the existing compact-cache/trainer/runner suite passed `23/23`.
 - Python compilation, JSON parsing, Bash syntax, protocol SHA assertion, workspace/artifact validation, non-mutating full dry-run, and `git diff --check` passed.
 - The next action after committing this clean preparation state is a bounded real-data preflight at four validation queries and four samples for each power. Full 100-sample validation generation will start only if that preflight passes.
+
+## 2026-07-20: Traffic seed-2021 single-seed diagnostic validation selection completed
+
+Scope and execution:
+- Executed only the user-authorized validation-only single-seed diagnostic route. No Traffic test access, training, seed 2022/2023, No-Retrieval, baseline, download, dataset change, or CPU fallback occurred.
+- A first bounded preflight at `preflight/20260719T100223Z` fail-closed before sampling because the initial monitor treated harmless aggregate idle throttle bits as thermal slowdown. The explicit software-thermal flag repair was committed at `065eb93`; the successful repeated preflight is `preflight/20260719T100353Z`.
+- A full-shape one-part probe at `full_shape_preflight/20260719T102506Z` produced `(4,100,192,862)` in `35.04 s`, used at most `3703/1183/1183/1183 MiB`, reached at most `37/35/38/34 C`, and had no CUDA, OOM, or thermal issue.
+- Canonical command family: `MODE=full RUN_ID=20260719T103244Z CONFIRM_LONG_VALIDATION=1 ACK_SINGLE_SEED_DIAGNOSTIC=1 ACK_TEST_FORBIDDEN=1 bash scripts/r3ddiff/sample_traffic_single_seed_validation.sh`.
+- Canonical output: `r3ddiff_analysis/traffic_standard_benchmark/single_seed_diagnostic/seed_2021_validation_v1/20260719T103244Z/`; launch Git `065eb93126a23937e1b26bbbb2e0a42c1a87c9cd`; final status `exit_code=0`, reason `validation_selection_complete`, ended `2026-07-20T08:53:45Z`; no process remains.
+
+Coverage and identities:
+- Each power `{0.5,1.0,2.0}` completed `1565` validation queries, `100` samples/query, and `392/392` immutable parts. The calibration sweep completed `56/56` rows.
+- Protocol/checkpoint/model SHA256: `f3deb79329f3c59d58a65140edfe53b6d2187b34cf46105996c04a4820249067`, `752cf0ee6f9abf0cc208bae62242d40a84b69cb48ea2a091986bbd4cf77dd520`, `97c0e9b00a83faa0faf5d30854d7c553d14f9f41f3be8ac186a3231406f3dcd0`.
+- Selection/sweep SHA256: `96b6e551b37412046de771c43ff002b1de21173ce9425018bfa420e4637ba5fb`, `47f468c8109865280b66bf869a327cce4ecee5ae642794d1b83b80dfadda37e3`.
+- All completion and selection evidence says `test_loaded=0`, `test_access=forbidden`, `paper_level_eligible=0`.
+
+Validation result:
+- Backbone MSE/MAE: `0.336849318/0.237173028`.
+- Raw power `0.5/1.0/2.0` sample CRPS: `0.333706966/0.317091725/0.303094774`; all passed the point gate, so the frozen primary rule selected power `2.0`.
+- At power `2.0`, sample-mean MSE/MAE are `0.334788359/0.234277951`, improvements of about `0.612%/1.221%`; raw CRPS_SUM is `0.109213142` and raw PICP90 is `0.973054`.
+- Both independently selected metric-specific rows happen to use `sum_scale=1.5`, `residual_scale=0.25`: validation sample CRPS `0.197436859`, D3U-style CRPS_SUM `0.106798407`. Calibrated PICP90 was not computed.
+
+Runtime and disposition:
+- Wall time was about `80,461 s` (`22 h 21 m 1 s`); canonical output about `274 GiB`, within the authorized 48-hour/about-350-GiB envelope.
+- Maximum monitored GPU temperature, used memory, and utilization were `54 C`, `4217 MiB`, and `53%`; minimum MemAvailable/disk free were `350,717,264/37,659,214,848 KiB`. No thermal slowdown, CUDA/NVML error, OOM, or CPU fallback occurred.
+- Stage disposition: **PASS** for seed-2021 diagnostic validation selection. Report: `r3ddiff_analysis/traffic_single_seed_diagnostic_validation_2026-07-20.md`; metrics: `r3ddiff_analysis/traffic_single_seed_diagnostic_validation_metrics_2026-07-20.json`.
+- Next single stage is a lightweight frozen-test feasibility and launch-package audit. It must prepare but not launch a one-time complete diagnostic standard-test command; test work still requires separate explicit confirmation and remains non-paper-level/historically exposed.

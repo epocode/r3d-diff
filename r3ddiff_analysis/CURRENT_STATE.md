@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-19T06:15Z`
+Updated: `2026-07-20T11:30Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -15,13 +15,23 @@ Updated: `2026-07-19T06:15Z`
 
 ## Current Stage
 
-Traffic Full R3D seed `2021` validation-only training is complete. At the user's direction, the active stage is now an earlier **single-seed diagnostic validation selection** rather than immediate seed-2022 training. The user accepted up to 48 hours of exclusive four-GPU use and about 350 GiB of new artifacts. This route retains the formal three-seed protocol as unfinished and cannot be labeled paper-level.
+Traffic Full R3D seed `2021` training and the user-directed **single-seed diagnostic validation selection** are complete. All three powers `{0.5,1.0,2.0}` passed the point gate; raw validation sample CRPS froze `power=2.0`. The complete 56-row sweep selected `sum_scale=1.5`, `residual_scale=0.25` independently for both sample CRPS and D3U-style CRPS_SUM. The evidence remains validation-only, single-seed, historically exposed, and not paper-level.
 
-The diagnostic protocol freezes complete validation sampling at powers `{0.5,1.0,2.0}`, 100 samples, common indexed random numbers, a 1% MSE/MAE non-regression gate, raw power selection by sample CRPS, and a 56-row metric-specific calibration grid. New sampling code consumes only the immutable compact `val` shards and exposes no test argument. The implementation has passed syntax, JSON, non-mutating dry-run, and `6/6` focused unit tests; a bounded real four-GPU preflight is the next execution gate.
+The next single stage is a lightweight **seed-2021 diagnostic frozen-test feasibility and launch-package audit**. It may bind the completed selection, estimate runtime/storage/resources, implement and dry-run an isolated recoverable test-only path, and prepare an exact confirmation-gated command. It must not load test targets, sample or score Traffic test, train, download baselines, or mutate large artifacts.
 
-Formal Traffic test generation remains **NO-GO**. Existing Traffic q32/q64 caches and power-2 choices remain `legacy_development_seen`; seeds `2022/2023`, No-Retrieval training, formal three-seed validation aggregation, and an immutable formal test manifest are still incomplete.
+Formal/paper-level Traffic test generation remains **NO-GO**. A future one-time seed-2021 diagnostic complete test may become conditional GO only after the audit and separate user confirmation; it must be labeled `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, and `paper_level_eligible=0`. Seeds `2022/2023`, No-Retrieval training, formal three-seed validation aggregation, and an immutable formal test manifest remain incomplete.
 
 ## Completed and Running Job Snapshots
+
+### Completed Traffic seed-2021 single-seed diagnostic validation selection
+
+- Run ID/output: `20260719T103244Z`, `r3ddiff_analysis/traffic_standard_benchmark/single_seed_diagnostic/seed_2021_validation_v1/20260719T103244Z/`; status `exit_code=0`, reason `validation_selection_complete`, ended `2026-07-20T08:53:45Z`; no process remains.
+- Complete coverage: each power `{0.5,1.0,2.0}` has `1565` validation queries, `100` samples/query, and `392/392` immutable parts; the calibration sweep has `56/56` rows. Every artifact records `test_loaded=0` and test access was forbidden.
+- Frozen identity: launch Git `065eb93126a23937e1b26bbbb2e0a42c1a87c9cd`; protocol `f3deb79329f3c59d58a65140edfe53b6d2187b34cf46105996c04a4820249067`; checkpoint/model `752cf0ee6f9abf0cc208bae62242d40a84b69cb48ea2a091986bbd4cf77dd520` / `97c0e9b00a83faa0faf5d30854d7c553d14f9f41f3be8ac186a3231406f3dcd0`; selection/sweep `96b6e551b37412046de771c43ff002b1de21173ce9425018bfa420e4637ba5fb` / `47f468c8109865280b66bf869a327cce4ecee5ae642794d1b83b80dfadda37e3`.
+- Matching backbone MSE/MAE are `0.336849318/0.237173028`. Selected raw power `2.0` has sample-mean MSE/MAE `0.334788359/0.234277951`, raw sample CRPS `0.303094774`, raw CRPS_SUM `0.109213142`, and raw PICP90 `0.973054`; point MSE/MAE improve about `0.612%/1.221%`.
+- Both metric-specific selections happen to choose `sum_scale=1.5`, `residual_scale=0.25`: validation sample CRPS `0.197436859` and CRPS_SUM `0.106798407`. They remain separately selected results; calibrated PICP90 was not computed.
+- Runtime was about `22 h 21 m`; output about `274 GiB`; maximum GPU temperature/used memory/sampled utilization were `54 C` / `4217 MiB` / `53%`; no thermal slowdown, CUDA/NVML error, OOM, or CPU fallback occurred.
+- Evidence is `single_seed_diagnostic_validation_only`, `historically_test_exposed=1`, `paper_level_eligible=0`. Report: `r3ddiff_analysis/traffic_single_seed_diagnostic_validation_2026-07-20.md`; metrics: `r3ddiff_analysis/traffic_single_seed_diagnostic_validation_metrics_2026-07-20.json`.
 
 ### Completed Traffic Full R3D seed-2021 validation-only training
 
