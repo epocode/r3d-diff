@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-20T11:30Z`
+Updated: `2026-07-20T11:57Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -15,13 +15,23 @@ Updated: `2026-07-20T11:30Z`
 
 ## Current Stage
 
-Traffic Full R3D seed `2021` training and the user-directed **single-seed diagnostic validation selection** are complete. All three powers `{0.5,1.0,2.0}` passed the point gate; raw validation sample CRPS froze `power=2.0`. The complete 56-row sweep selected `sum_scale=1.5`, `residual_scale=0.25` independently for both sample CRPS and D3U-style CRPS_SUM. The evidence remains validation-only, single-seed, historically exposed, and not paper-level.
+Traffic Full R3D seed `2021` training, its user-directed single-seed diagnostic validation selection, and the frozen-test feasibility/launch-package audit are complete. The audit gives **conditional GO** for one complete diagnostic standard-test only after fresh user acceptance of an exclusive four-GPU window up to `24 h`, up to `240 GiB` new output, and the historically exposed/non-paper label. This audit did not open Traffic test data and did not launch sampling or scoring.
 
-The next single stage is a lightweight **seed-2021 diagnostic frozen-test feasibility and launch-package audit**. It may bind the completed selection, estimate runtime/storage/resources, implement and dry-run an isolated recoverable test-only path, and prepare an exact confirmation-gated command. It must not load test targets, sample or score Traffic test, train, download baselines, or mutate large artifacts.
+The next single stage is the **confirmation-gated Traffic seed-2021 single-seed diagnostic standard test**. It will evaluate the already frozen power `2.0`, raw row `(1,1)`, and the two separately labeled validation-selected rows (both `(1.5,0.25)`) on all `3,317` test queries. Until the user gives the exact resource/evidence confirmation, its status is `awaiting_confirmation`; no command is running and no test output root exists.
 
-Formal/paper-level Traffic test generation remains **NO-GO**. A future one-time seed-2021 diagnostic complete test may become conditional GO only after the audit and separate user confirmation; it must be labeled `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, and `paper_level_eligible=0`. Seeds `2022/2023`, No-Retrieval training, formal three-seed validation aggregation, and an immutable formal test manifest remain incomplete.
+Formal/paper-level Traffic generation remains **NO-GO**. Any diagnostic result must be labeled `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, and `paper_level_eligible=0`. Seeds `2022/2023`, No-Retrieval training, formal three-seed validation aggregation, and an immutable formal test manifest remain incomplete.
 
 ## Completed and Running Job Snapshots
+
+### Completed Traffic seed-2021 diagnostic frozen-test feasibility and launch package
+
+- Audit time `2026-07-20`; report `r3ddiff_analysis/traffic_single_seed_diagnostic_test_feasibility_2026-07-20.md`; protocol SHA256 `3e9dc88350d67d6a1385392234edf2c4ca91d9752039d6e46749bc2393a60164`.
+- Frozen validation selection/checkpoint/model SHA256 are `96b6e551b37412046de771c43ff002b1de21173ce9425018bfa420e4637ba5fb`, `752cf0ee6f9abf0cc208bae62242d40a84b69cb48ea2a091986bbd4cf77dd520`, and `97c0e9b00a83faa0faf5d30854d7c553d14f9f41f3be8ac186a3231406f3dcd0`.
+- The isolated path fixes all `3,317` ordered test queries, `100` samples, `20` steps, query chunk `4`, exactly `830` immutable sample parts, train-only retrieval/standardization, no validation reselection, raw scoring, and two independently labeled fixed calibrated metrics.
+- Estimate: about `193.4 GiB` sample parts plus `14.3 GiB` compact test cache; expected `16--18 h`, conservative `24 h` and `240 GiB` reserve; launch gates are `>=320 GiB` disk free and `>=200 GiB` MemAvailable.
+- Audit resources: four idle RTX 2080 Ti GPUs at `28/28/30/28 C`, `1 MiB` used each, about `337.6 GiB` MemAvailable, and `36 TiB` disk free; no R3D process was active.
+- Disposition is conditional `GO`, awaiting a fresh user confirmation. The prepared runner has independent UTC root/log/PID/status/monitor, locks, same-root resume, immutable identities, five-second fail-closed resource/thermal monitoring, and no CPU fallback.
+- The test archive was not opened, no test target was loaded, and no sampling/scoring/training/download or large-artifact mutation occurred. No diagnostic test output root exists.
 
 ### Completed Traffic seed-2021 single-seed diagnostic validation selection
 

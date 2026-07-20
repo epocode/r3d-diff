@@ -1,15 +1,17 @@
 # Uncommitted Large-Artifact Inventory
 
-Audit time: `2026-07-18`; updated after the bounded Traffic trainer preflight.
+Audit time: `2026-07-18`; updated `2026-07-20` after the Traffic single-seed validation and frozen-test launch audit.
 
 Scope: Git-ignored/uncommitted experiment artifacts at least 100 MiB, grouped at a meaningful directory boundary. Sizes are read-only `du` results and are rounded. All entries are pre-existing except the explicitly marked bounded Traffic preflight.
 
-## `r3ddiff_analysis/` (about 932 GiB total)
+## `r3ddiff_analysis/` (at least about 1.2 TiB total)
 
 - `r3ddiff_analysis/frozen_eval_192_q2048/` -- 471 GiB
 - `r3ddiff_analysis/formal_eval_192_full/` -- 229 GiB
+- `r3ddiff_analysis/traffic_standard_benchmark/single_seed_diagnostic/seed_2021_validation_v1/20260719T103244Z/` -- 274 GiB (complete validation samples; `test_loaded=0`)
 - `r3ddiff_analysis/ECL_internal_eval_q512/` -- 67 GiB
 - `r3ddiff_analysis/frozen_eval_192_q512/` -- 59 GiB
+- `r3ddiff_analysis/traffic_standard_benchmark/compact_cache_full_v1/` -- 58 GiB (complete train/validation compact cache; `test_loaded=0`)
 - `r3ddiff_analysis/ettm1_full_eval/` -- 44 GiB
 - `r3ddiff_analysis/weather_internal_eval_q2048/` -- 18 GiB
 - `r3ddiff_analysis/ettm1_internal_eval_q2048/` -- 13 GiB
@@ -25,7 +27,8 @@ Scope: Git-ignored/uncommitted experiment artifacts at least 100 MiB, grouped at
 - `r3ddiff_analysis/traffic_336_192_prior_center_sa0.30_low_noise_calibrated_tiny/` -- 259 MiB
 - `r3ddiff_analysis/traffic_336_192_element_adaptive_power1.5_tiny_calibrated/` -- 259 MiB
 - `r3ddiff_analysis/traffic_336_192_element_adaptive_power2_tiny_calibrated/` -- 259 MiB
-- `r3ddiff_analysis/traffic_standard_benchmark/preflight/20260718T104155Z/` -- 232 MiB (new bounded preflight; `preflight_only=1`, not paper eligible)
+- `r3ddiff_analysis/traffic_standard_benchmark/preflight/20260718T104155Z/` -- 232 MiB (bounded preflight; `preflight_only=1`, not paper eligible)
+- `r3ddiff_analysis/traffic_standard_benchmark/single_seed_diagnostic/full_shape_preflight/20260719T102506Z/` -- 239 MiB (one validation-only full-shape part; `test_loaded=0`)
 - `r3ddiff_analysis/traffic_336_192_adaptive_gate_sa1.0_calibrated_tiny/` -- 130 MiB
 
 ## `r3ddiff_memory/` (about 74 GiB total)
@@ -58,4 +61,4 @@ Scope: Git-ignored/uncommitted experiment artifacts at least 100 MiB, grouped at
 - `third_party/test_results/False_ts100_PatchDN_ETTm1_96_192_SVQ_ETTm1_ftM_sl96_ll48_pl192_dm512_nh8_el2_dl1_df512_fc3_ebtimeF_dtTrue_Exp_0/` -- 831 MiB
 - `checkpoints/` -- 247 MiB total; no direct checkpoint subdirectory reaches 100 MiB.
 
-No directory in this inventory was moved, deleted, compressed, overwritten, copied, or symlinked. The new preflight directory was created in place by the guarded runner and remains ignored/uncommitted; all other listed large artifacts predate this stage.
+No directory in this inventory was moved, deleted, compressed, overwritten, copied, or symlinked by the `2026-07-20` frozen-test launch audit. That audit created no large artifact and no diagnostic test output root. The compact cache and validation/preflight outputs were created by earlier guarded stages and remain ignored/uncommitted.

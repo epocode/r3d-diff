@@ -1,0 +1,113 @@
+{
+  "schema": "traffic_single_seed_diagnostic_test_protocol_v1",
+  "scope": {
+    "single_seed_only": true,
+    "full_standard_test_queries": 3317,
+    "validation_reselection_forbidden": true,
+    "formal_three_seed_protocol_superseded": false,
+    "launch_requires_fresh_user_confirmation": true
+  },
+  "evidence": {
+    "evidence_class": "single_seed_diagnostic_standard_test",
+    "historically_test_exposed": 1,
+    "prospective_untouched": 0,
+    "paper_level_eligible": 0
+  },
+  "data": {
+    "dataset": "Traffic",
+    "features": "M",
+    "seq_len": 336,
+    "pred_len": 192,
+    "channels": 862,
+    "source_csv_sha256": "cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16",
+    "memory_root": "r3ddiff_memory/long_term_forecast_traffic_336_192_PatchTST_R3DStrongBackbone",
+    "memory_setting_sha256": "f7de90f2432f5431cb6b3ef5c35fcf0c5da48ca6bf9ee4b8a6fcf0d073dee269",
+    "train_archive": {
+      "size_bytes": 33438091819,
+      "sha256": "c7c6ffc7d2cde1cfdd68e8eff88ca98fe81d9b65e6b7b2cdf97b8305f17cc650",
+      "zip_directory_identity": "45fac26e51bdeac03a3deed05a97f695330cc4d5fdef8cbc1b3c7e82d437530f",
+      "rows": 11753
+    },
+    "test_archive": {
+      "size_bytes": 9444728787,
+      "zip_directory_identity": "534895be59ab163aa513c84059b67bffb105b59c331d6ee3de46fad27740e7fe",
+      "rows": 3317,
+      "full_sha256_policy": "computed_and_frozen_in_test_cache_manifest_on_first_authorized_launch"
+    },
+    "retrieval": {
+      "memory_split": "train_only",
+      "standardization_source": "train_x_only",
+      "top_k": 5,
+      "candidate_chunk_size": 256,
+      "stable_tie_break": "ascending_train_index",
+      "query_order": "all_test_rows_ascending"
+    }
+  },
+  "training_identity": {
+    "training_seed": 2021,
+    "best_epoch": 7,
+    "checkpoint_sha256": "752cf0ee6f9abf0cc208bae62242d40a84b69cb48ea2a091986bbd4cf77dd520",
+    "model_sha256": "97c0e9b00a83faa0faf5d30854d7c553d14f9f41f3be8ac186a3231406f3dcd0",
+    "training_cache_identity": "6c108575cf1cb2f04b9138357fd66e049e3d939e909a3269eeb379a0ba468f43",
+    "training_cache_manifest_sha256": "cd69019db291e2c26735c949b51a462717af64e7ea4a08f20815c401ee3f6a73"
+  },
+  "validation_freeze": {
+    "selection_path": "r3ddiff_analysis/traffic_standard_benchmark/single_seed_diagnostic/seed_2021_validation_v1/20260719T103244Z/validation_selection.json",
+    "selection_sha256": "96b6e551b37412046de771c43ff002b1de21173ce9425018bfa420e4637ba5fb",
+    "validation_protocol_sha256": "f3deb79329f3c59d58a65140edfe53b6d2187b34cf46105996c04a4820249067",
+    "selected_power": 2.0,
+    "raw_row": {
+      "sum_scale": 1.0,
+      "residual_scale": 1.0
+    },
+    "metric_specific_rows": [
+      {
+        "metric": "sample_crps",
+        "sum_scale": 1.5,
+        "residual_scale": 0.25,
+        "validation_value": 0.1974368585898197
+      },
+      {
+        "metric": "d3u_style_crps_sum",
+        "sum_scale": 1.5,
+        "residual_scale": 0.25,
+        "validation_value": 0.10679840658533325
+      }
+    ]
+  },
+  "sampling": {
+    "num_samples": 100,
+    "sample_steps": 20,
+    "query_chunk_size": 4,
+    "seed": 2021,
+    "rng_seed_mode": "indexed_sha256_v1",
+    "eta": 0.0,
+    "init_mode": "prior",
+    "start_t": 30,
+    "x0_clip": 3.0,
+    "base_noise_scale": 1.0,
+    "uncert_noise_scale": 1.0,
+    "uncert_noise_power": 2.0,
+    "common_noise_sample": 0.0,
+    "center_samples": "prior"
+  },
+  "scoring": {
+    "raw_and_calibrated_retained": true,
+    "point_prediction": "sample_mean",
+    "sample_crps": "gneiting_raftery_empirical",
+    "crps_sum": "d3u_quantiles_0.05_to_0.95_pinball_normalized_by_abs_target_sum",
+    "test_selection_or_tuning": "forbidden",
+    "metric_specific_labels_required": true
+  },
+  "execution": {
+    "required_physical_gpus": [0, 1, 2, 3],
+    "required_gpu_name": "NVIDIA GeForce RTX 2080 Ti",
+    "cpu_fallback": "forbidden",
+    "atomic_immutable_parts": true,
+    "same_root_resume": true,
+    "max_temperature_c": 83,
+    "minimum_host_available_gib": 200,
+    "minimum_start_disk_free_gib": 320,
+    "maximum_output_gib": 240
+  }
+}

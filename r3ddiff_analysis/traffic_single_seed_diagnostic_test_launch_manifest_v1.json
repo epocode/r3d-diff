@@ -1,0 +1,68 @@
+{
+  "schema": "traffic_single_seed_diagnostic_test_launch_manifest_v1",
+  "prepared_at_utc": "2026-07-20T11:57:34Z",
+  "disposition": "conditional_go_after_fresh_user_confirmation",
+  "launch_performed": false,
+  "test_archive_opened_during_preparation": false,
+  "evidence": {
+    "evidence_class": "single_seed_diagnostic_standard_test",
+    "historically_test_exposed": 1,
+    "prospective_untouched": 0,
+    "paper_level_eligible": 0
+  },
+  "frozen_identities": {
+    "test_protocol_sha256": "3e9dc88350d67d6a1385392234edf2c4ca91d9752039d6e46749bc2393a60164",
+    "validation_selection_sha256": "96b6e551b37412046de771c43ff002b1de21173ce9425018bfa420e4637ba5fb",
+    "validation_protocol_sha256": "f3deb79329f3c59d58a65140edfe53b6d2187b34cf46105996c04a4820249067",
+    "checkpoint_sha256": "752cf0ee6f9abf0cc208bae62242d40a84b69cb48ea2a091986bbd4cf77dd520",
+    "model_sha256": "97c0e9b00a83faa0faf5d30854d7c553d14f9f41f3be8ac186a3231406f3dcd0",
+    "training_cache_identity": "6c108575cf1cb2f04b9138357fd66e049e3d939e909a3269eeb379a0ba468f43",
+    "training_cache_manifest_sha256": "cd69019db291e2c26735c949b51a462717af64e7ea4a08f20815c401ee3f6a73",
+    "test_cache_builder_sha256": "5f90472177b374049b4ab539d44b7a622aa8f0373ea978fc2990e8e7aed12d1a",
+    "sampler_sha256": "6b5956e731ed0ea1dac3d6e7c2b228bc9ce70d5e2353cc55a4abde36bb5f7de0",
+    "scorer_sha256": "2950d62f4ad230e93b54bbcbcceed38f2ac0b8481e7d582132cac59f802e4e10",
+    "runner_sha256": "3e017e08d2e269a48f88427e4fb706dfb6ccd73c12354c6c579963c8b9788186"
+  },
+  "coverage": {
+    "test_queries": 3317,
+    "samples_per_query": 100,
+    "sample_steps": 20,
+    "query_chunk_size": 4,
+    "expected_sample_parts": 830
+  },
+  "frozen_selection": {
+    "uncert_noise_power": 2.0,
+    "raw_sum_scale": 1.0,
+    "raw_residual_scale": 1.0,
+    "metric_specific_rows": [
+      {
+        "metric": "sample_crps",
+        "sum_scale": 1.5,
+        "residual_scale": 0.25
+      },
+      {
+        "metric": "d3u_style_crps_sum",
+        "sum_scale": 1.5,
+        "residual_scale": 0.25
+      }
+    ],
+    "test_reselection": "forbidden"
+  },
+  "resource_reserve": {
+    "exclusive_wall_clock_hours": 24,
+    "new_output_gib_maximum": 240,
+    "start_disk_free_gib_minimum": 320,
+    "host_available_gib_minimum": 200,
+    "gpu_count": 4,
+    "gpu_model": "NVIDIA GeForce RTX 2080 Ti",
+    "max_temperature_c": 83,
+    "cpu_fallback": "forbidden"
+  },
+  "required_confirmations": {
+    "CONFIRM_LONG_TRAFFIC_TEST": "1",
+    "ACK_SINGLE_SEED_DIAGNOSTIC_TEST": "1",
+    "ACK_HISTORICALLY_TEST_EXPOSED": "1",
+    "ACK_RESOURCE_BUDGET": "24H_240G",
+    "ACK_PROTOCOL_SHA256": "3e9dc88350d67d6a1385392234edf2c4ca91d9752039d6e46749bc2393a60164"
+  }
+}

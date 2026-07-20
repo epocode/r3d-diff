@@ -4237,3 +4237,27 @@ Runtime and disposition:
 - Maximum monitored GPU temperature, used memory, and utilization were `54 C`, `4217 MiB`, and `53%`; minimum MemAvailable/disk free were `350,717,264/37,659,214,848 KiB`. No thermal slowdown, CUDA/NVML error, OOM, or CPU fallback occurred.
 - Stage disposition: **PASS** for seed-2021 diagnostic validation selection. Report: `r3ddiff_analysis/traffic_single_seed_diagnostic_validation_2026-07-20.md`; metrics: `r3ddiff_analysis/traffic_single_seed_diagnostic_validation_metrics_2026-07-20.json`.
 - Next single stage is a lightweight frozen-test feasibility and launch-package audit. It must prepare but not launch a one-time complete diagnostic standard-test command; test work still requires separate explicit confirmation and remains non-paper-level/historically exposed.
+
+## 2026-07-20: Traffic seed-2021 diagnostic frozen-test feasibility and launch package
+
+Scope and safety:
+- Completed only the lightweight test-feasibility/protocol-freeze stage. The Traffic test archive and targets were not opened; no test sampling, scoring, training, baseline download, CUDA workload, or large-artifact mutation occurred.
+- Git started clean at `aa9c835`; the workspace/artifact check passed. No R3D process was active. Four RTX 2080 Ti GPUs were idle at `28/28/30/28 C`, 1 MiB used each; MemAvailable was about `337.6 GiB`, and disk free was about `36 TiB`.
+
+Frozen package and isolation:
+- Added test protocol `r3ddiff_analysis/traffic_single_seed_diagnostic_test_protocol_v1.json`, SHA256 `3e9dc88350d67d6a1385392234edf2c4ca91d9752039d6e46749bc2393a60164`, and a lightweight launch manifest.
+- Bound validation selection/protocol SHA256 `96b6e551b37412046de771c43ff002b1de21173ce9425018bfa420e4637ba5fb` / `f3deb79329f3c59d58a65140edfe53b6d2187b34cf46105996c04a4820249067`, checkpoint/model SHA256 `752cf0ee6f9abf0cc208bae62242d40a84b69cb48ea2a091986bbd4cf77dd520` / `97c0e9b00a83faa0faf5d30854d7c553d14f9f41f3be8ac186a3231406f3dcd0`, and training-cache identity/manifest SHA256 `6c108575cf1cb2f04b9138357fd66e049e3d939e909a3269eeb379a0ba468f43` / `cd69019db291e2c26735c949b51a462717af64e7ea4a08f20815c401ee3f6a73`.
+- Added a test-only compact-cache builder and sampler. Test histories query only standardized train features; neighbor residuals come only from train memory. Test residuals are used only as scoring targets. The first authorized launch computes and freezes the full test-archive SHA256; preparation relied only on previously audited size and ZIP-directory identity.
+- Added a fixed scorer with no sweep/selection path. It retains raw `(1,1)` and scores only the separately labeled validation-frozen CRPS and CRPS_SUM rows; both happen to be `(1.5,0.25)`. Test outcomes cannot change checkpoint, power, scales, seed, samples, or protocol.
+- Added a guarded four-GPU runner with independent UTC output root/log/PID/status/monitor, global and output locks, exact identity checks, immutable atomic parts, same-root recovery, five-second thermal/resource monitoring, output cap, and no CPU fallback.
+
+Resource estimate and disposition:
+- Frozen coverage is `3,317` queries, `100` samples, `20` steps, query chunk `4`, and exactly `830` sample parts.
+- Scaling the completed validation measurements gives about `193.4 GiB` of sample parts and `14.3 GiB` of compact test cache. Expected total is about `208 GiB`; the runner reserves/caps `240 GiB` and requires `>=320 GiB` free disk.
+- Sampling is estimated at `6.8--7.1 h`; compact-cache build and two fixed scoring passes bring the expected total to `16--18 h`, with a conservative `24 h` exclusive window. Expected peak host memory is `66--80 GiB`; launch requires `>=200 GiB` available. Prior observed GPU peak was `4,217 MiB` and `54 C`; the fail-closed limit is `83 C`.
+- Disposition: **conditional GO** after fresh user acceptance of `24 h`, `240 GiB`, and the evidence label `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, `paper_level_eligible=0`. No launch occurred in this stage.
+- Report: `r3ddiff_analysis/traffic_single_seed_diagnostic_test_feasibility_2026-07-20.md`. Next single stage is the confirmation-gated complete diagnostic standard test and currently remains `awaiting_confirmation`.
+
+Lightweight validation:
+- Synthetic test-cache interruption/resume, train-only retrieval, archive identity failure, selection freeze, RNG, protocol, dry-run, confirmation gate, and no-CPU-fallback tests passed.
+- Related compact-cache/validation/test suites passed together. Python compilation, Bash syntax, JSON parsing, non-mutating dry-run, workspace/artifact validation, and `git diff --check` passed.
