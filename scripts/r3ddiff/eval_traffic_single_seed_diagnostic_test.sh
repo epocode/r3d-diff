@@ -45,8 +45,8 @@ EXPECTED_SCORER_SHA256=2950d62f4ad230e93b54bbcbcceed38f2ac0b8481e7d582132cac59f8
 die() { echo "ERROR: $*" >&2; exit 1; }
 
 sample_command() {
-  printf 'env CUDA_VISIBLE_DEVICES=%q CUBLAS_WORKSPACE_CONFIG=%q PYTHONHASHSEED=2021 %q -u %q' \
-    "${PHYSICAL_GPUS}" ':4096:8' "${PYTHON}" "${SAMPLER}"
+  printf 'env PYTHONPATH=%q CUDA_VISIBLE_DEVICES=%q CUBLAS_WORKSPACE_CONFIG=%q PYTHONHASHSEED=2021 %q -u %q' \
+    "${REPO_ROOT}" "${PHYSICAL_GPUS}" ':4096:8' "${PYTHON}" "${SAMPLER}"
   printf ' %q' \
     --checkpoint "${CHECKPOINT}" --training_cache_dir "${TRAINING_CACHE_DIR}" \
     --memory_dir "${MEMORY_DIR}" --output_dir "${OUTPUT_ROOT}" \
@@ -66,7 +66,7 @@ sample_command() {
 }
 
 score_command() {
-  printf '%q -u %q' "${PYTHON}" "${SCORER}"
+  printf 'env PYTHONPATH=%q %q -u %q' "${REPO_ROOT}" "${PYTHON}" "${SCORER}"
   printf ' %q' \
     --sample_root "${OUTPUT_ROOT}" --validation_selection "${VALIDATION_SELECTION}" \
     --expected_validation_selection_sha256 "${EXPECTED_VALIDATION_SELECTION_SHA256}" \
@@ -232,7 +232,7 @@ run_guarded() {
 exec > >(tee -a "${LOG}") 2>&1
 echo "Traffic single-seed diagnostic test runner run_id=${RUN_ID} pid=${RUNNER_PID}"
 phase=test_cache_and_sampling
-run_guarded "${phase}" env CUDA_VISIBLE_DEVICES="${PHYSICAL_GPUS}" CUBLAS_WORKSPACE_CONFIG=:4096:8 PYTHONHASHSEED=2021 \
+run_guarded "${phase}" env PYTHONPATH="${REPO_ROOT}" CUDA_VISIBLE_DEVICES="${PHYSICAL_GPUS}" CUBLAS_WORKSPACE_CONFIG=:4096:8 PYTHONHASHSEED=2021 \
   "${PYTHON}" -u "${SAMPLER}" --checkpoint "${CHECKPOINT}" --training_cache_dir "${TRAINING_CACHE_DIR}" \
   --memory_dir "${MEMORY_DIR}" --output_dir "${OUTPUT_ROOT}" --validation_selection "${VALIDATION_SELECTION}" \
   --expected_checkpoint_sha256 "${EXPECTED_CHECKPOINT_SHA256}" --expected_model_sha256 "${EXPECTED_MODEL_SHA256}" \
@@ -246,7 +246,7 @@ run_guarded "${phase}" env CUDA_VISIBLE_DEVICES="${PHYSICAL_GPUS}" CUBLAS_WORKSP
   --test_protocol_sha256 "${EXPECTED_TEST_PROTOCOL_SHA256}" --expected_test_queries 3317 \
   --num_samples 100 --sample_steps 20 --query_chunk_size 4 --test_cache_shard_size 128 --seed 2021
 phase=frozen_test_scoring
-run_guarded "${phase}" "${PYTHON}" -u "${SCORER}" --sample_root "${OUTPUT_ROOT}" \
+run_guarded "${phase}" env PYTHONPATH="${REPO_ROOT}" "${PYTHON}" -u "${SCORER}" --sample_root "${OUTPUT_ROOT}" \
   --validation_selection "${VALIDATION_SELECTION}" \
   --expected_validation_selection_sha256 "${EXPECTED_VALIDATION_SELECTION_SHA256}" \
   --expected_validation_protocol_sha256 "${EXPECTED_VALIDATION_PROTOCOL_SHA256}" \

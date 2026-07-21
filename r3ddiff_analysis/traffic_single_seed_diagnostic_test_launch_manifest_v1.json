@@ -21,7 +21,7 @@
     "test_cache_builder_sha256": "5f90472177b374049b4ab539d44b7a622aa8f0373ea978fc2990e8e7aed12d1a",
     "sampler_sha256": "6b5956e731ed0ea1dac3d6e7c2b228bc9ce70d5e2353cc55a4abde36bb5f7de0",
     "scorer_sha256": "2950d62f4ad230e93b54bbcbcceed38f2ac0b8481e7d582132cac59f802e4e10",
-    "runner_sha256": "3e017e08d2e269a48f88427e4fb706dfb6ccd73c12354c6c579963c8b9788186"
+    "runner_sha256": "c4bad2195bbefab4c3f4009dd9d79c7930340911cc4b44dc6c19e6aaf78275db"
   },
   "coverage": {
     "test_queries": 3317,

@@ -4261,3 +4261,10 @@ Resource estimate and disposition:
 Lightweight validation:
 - Synthetic test-cache interruption/resume, train-only retrieval, archive identity failure, selection freeze, RNG, protocol, dry-run, confirmation gate, and no-CPU-fallback tests passed.
 - Related compact-cache/validation/test suites passed together. Python compilation, Bash syntax, JSON parsing, non-mutating dry-run, workspace/artifact validation, and `git diff --check` passed.
+
+## 2026-07-21: Traffic seed-2021 diagnostic standard-test launch incident
+
+- The user authorized the disclosed single-seed diagnostic test, including the exclusive four-GPU `24 h` / `240 GiB` reserve and historically exposed, non-paper-level evidence label.
+- Initial run ID `20260721T022200Z` passed Git, identity, workspace, process, GPU, RAM, disk, and confirmation gates, then failed closed before opening the test archive. Direct execution of `tools/sample_r3ddiff_compact_test.py` did not place the repository root on `sys.path`, causing `ModuleNotFoundError: No module named 'tools'`.
+- Status is `exit_code=1`, reason `failed_closed`, ended `2026-07-21T02:22:05Z`. The preserved output is only `52 KiB`; no compact test cache, sample part, target load, CUDA work, or metric was produced.
+- The runner now supplies the canonical repository root as an explicit `PYTHONPATH` to both sampler and scorer. A focused assertion prevents removing that execution binding. The failed root is retained as immutable audit evidence; the corrected launch must use a new UTC output root.

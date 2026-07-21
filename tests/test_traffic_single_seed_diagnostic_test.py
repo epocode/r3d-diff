@@ -181,6 +181,7 @@ class TrafficDiagnosticTestPreparationTest(unittest.TestCase):
 
     def test_runner_has_fail_closed_gpu_and_no_cpu_fallback(self):
         source = RUNNER.read_text()
+        self.assertIn('PYTHONPATH="${REPO_ROOT}"', source)
         self.assertIn("clocks_throttle_reasons.sw_thermal_slowdown", source)
         self.assertIn("ACK_HISTORICALLY_TEST_EXPOSED", source)
         self.assertIn("ACK_RESOURCE_BUDGET=24H_240G", source)
