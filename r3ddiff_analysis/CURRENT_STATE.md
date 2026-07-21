@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-20T11:57Z`
+Updated: `2026-07-21T02:25Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -17,11 +17,19 @@ Updated: `2026-07-20T11:57Z`
 
 Traffic Full R3D seed `2021` training, its user-directed single-seed diagnostic validation selection, and the frozen-test feasibility/launch-package audit are complete. The audit gives **conditional GO** for one complete diagnostic standard-test only after fresh user acceptance of an exclusive four-GPU window up to `24 h`, up to `240 GiB` new output, and the historically exposed/non-paper label. This audit did not open Traffic test data and did not launch sampling or scoring.
 
-The next single stage is the **confirmation-gated Traffic seed-2021 single-seed diagnostic standard test**. It will evaluate the already frozen power `2.0`, raw row `(1,1)`, and the two separately labeled validation-selected rows (both `(1.5,0.25)`) on all `3,317` test queries. Until the user gives the exact resource/evidence confirmation, its status is `awaiting_confirmation`; no command is running and no test output root exists.
+The current single stage is the **running Traffic seed-2021 single-seed diagnostic standard test**. The user accepted the exclusive four-GPU `24 h` / `240 GiB` reserve and the historically exposed, non-paper-level evidence label. Corrected run `20260721T022436Z` is building the test compact cache before sampling the frozen power `2.0`, raw row `(1,1)`, and two separately labeled validation-selected rows (both `(1.5,0.25)`) over all `3,317` test queries.
 
 Formal/paper-level Traffic generation remains **NO-GO**. Any diagnostic result must be labeled `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, and `paper_level_eligible=0`. Seeds `2022/2023`, No-Retrieval training, formal three-seed validation aggregation, and an immutable formal test manifest remain incomplete.
 
 ## Completed and Running Job Snapshots
+
+### Running Traffic seed-2021 diagnostic standard test
+
+- User authorization: `2026-07-21`; accepted four RTX 2080 Ti GPUs for up to `24 h`, up to `240 GiB` new output, and labels `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, `paper_level_eligible=0`.
+- Canonical corrected run ID/output: `20260721T022436Z`, `r3ddiff_analysis/traffic_standard_benchmark/single_seed_diagnostic/seed_2021_test_v1/20260721T022436Z/`; runner PID `3039080`; sampler/cache PID at launch `3039219`.
+- Launch Git `2a5ce2c`; protocol SHA256 `3e9dc88350d67d6a1385392234edf2c4ca91d9752039d6e46749bc2393a60164`; checkpoint/model and validation selection identities remain frozen.
+- At `2026-07-21T02:25Z`, the run was alive in `test_cache_and_sampling`, with the compact-cache builder lock present and no sample parts yet. GPU temperatures were `31/31/33/30 C`; no CUDA/thermal/resource failure or CPU fallback was observed.
+- Initial run `20260721T022200Z` failed closed before test access because direct script execution lacked repository-root `PYTHONPATH`. It ended `exit_code=1`, produced only `52 KiB`, and created no cache/sample/metric. The corrected runner supplies a fixed root to both sampler and scorer; the failed root remains audit evidence.
 
 ### Completed Traffic seed-2021 diagnostic frozen-test feasibility and launch package
 

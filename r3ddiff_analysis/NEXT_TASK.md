@@ -2,11 +2,11 @@
 
 ## Status
 
-`awaiting_confirmation`. Do not start until the user explicitly accepts all of the following: exclusive use of four RTX 2080 Ti GPUs for up to `24 h`, up to `240 GiB` of new output, and evidence labeled `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, `paper_level_eligible=0`.
+`running`. The user accepted exclusive use of four RTX 2080 Ti GPUs for up to `24 h`, up to `240 GiB` of new output, and evidence labeled `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, `paper_level_eligible=0`. Canonical corrected run ID is `20260721T022436Z`.
 
 ## Single Objective
 
-After that fresh confirmation, execute exactly one recoverable complete Traffic standard-test evaluation of the validation-frozen seed-2021 diagnostic model. Use all `3,317` ordered test queries, `100` samples/query, `20` steps, query chunk `4`, and the already selected power `2.0`; score the raw row `(sum=1.0,residual=1.0)` plus the two independently labeled validation-frozen metric rows, both `(sum=1.5,residual=0.25)`.
+Complete exactly one recoverable Traffic standard-test evaluation of the validation-frozen seed-2021 diagnostic model. Use all `3,317` ordered test queries, `100` samples/query, `20` steps, query chunk `4`, and the already selected power `2.0`; score the raw row `(sum=1.0,residual=1.0)` plus the two independently labeled validation-frozen metric rows, both `(sum=1.5,residual=0.25)`.
 
 This is a diagnostic measurement of the current model, not the paper-level three-seed result.
 
