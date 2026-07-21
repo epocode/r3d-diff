@@ -35,27 +35,19 @@
 
 ## 3. 四指标综合排名表
 
-模型名为一级表头，每个模型下设 `MSE`、`MAE`、`CRPS`、`CRPS_SUM` 四个独立子列。每行对应一个数据集。本地结果括号中为数值排名；`PT` 数值不参与排名。
+每行对应一个模型。数据集为一级表头，每个数据集下设 `MSE`、`MAE`、`CRPS`、`CRPS_SUM` 四个独立子列。本地结果括号中为数值排名；`PT` 数值不参与排名。
 
 <div style="overflow-x: auto;">
 <table style="white-space: nowrap;">
   <thead>
     <tr>
-      <th rowspan="2">Dataset</th>
-      <th colspan="4"><strong>R3D-Diff (OURS)</strong></th>
-      <th colspan="4">D3U</th>
-      <th colspan="4">No-Retrieval Diffusion</th>
-      <th colspan="4">PatchTST</th>
-      <th colspan="4">MMPD</th>
-      <th colspan="4">Naive Retrieval</th>
-      <th colspan="4">RATD</th>
-      <th colspan="4">SimDiff</th>
+      <th rowspan="2">Method</th>
+      <th colspan="4">ETTm1</th>
+      <th colspan="4">Weather</th>
+      <th colspan="4">ECL</th>
+      <th colspan="4">Traffic</th>
     </tr>
     <tr>
-      <th>MSE</th><th>MAE</th><th>CRPS</th><th>CRPS_SUM</th>
-      <th>MSE</th><th>MAE</th><th>CRPS</th><th>CRPS_SUM</th>
-      <th>MSE</th><th>MAE</th><th>CRPS</th><th>CRPS_SUM</th>
-      <th>MSE</th><th>MAE</th><th>CRPS</th><th>CRPS_SUM</th>
       <th>MSE</th><th>MAE</th><th>CRPS</th><th>CRPS_SUM</th>
       <th>MSE</th><th>MAE</th><th>CRPS</th><th>CRPS_SUM</th>
       <th>MSE</th><th>MAE</th><th>CRPS</th><th>CRPS_SUM</th>
@@ -64,45 +56,57 @@
   </thead>
   <tbody>
     <tr>
-      <th>ETTm1</th>
+      <th><strong>R3D-Diff (OURS)</strong></th>
       <td><strong>0.330447 (2)</strong></td><td><strong>0.367873 (2)</strong></td><td><strong>0.286003 (3)</strong></td><td><strong>0.542630 (1)</strong></td>
+      <td><strong>0.197057 (1)†</strong></td><td><strong>0.243054 (1)†</strong></td><td><strong>0.210962 (2)†</strong></td><td><strong>0.268209 (1)†</strong></td>
+      <td><strong>0.147321 (1)</strong></td><td><strong>0.241160 (1)</strong></td><td><strong>0.185989 (1)</strong></td><td><strong>0.122070 (1)</strong></td>
+      <td><strong>0.354895 (1)‡</strong></td><td><strong>0.244972 (1)‡</strong></td><td><strong>0.229090 (2)‡</strong></td><td><strong>0.130240 (1)‡</strong></td>
+    </tr>
+    <tr>
+      <th>D3U</th>
       <td>0.334384 (5)</td><td>0.371021 (5)</td><td>0.278857 (2)</td><td>0.572685 (4)</td>
+      <td>0.199376 (4)</td><td>0.248823 (3)</td><td>0.194928 (1)</td><td>0.283381 (2)</td>
+      <td>0.150567 (2)</td><td>0.246314 (2)</td><td>0.188479 (2)</td><td>0.142378 (3)</td>
+      <td>0.404903 (2)</td><td>0.277472 (2)</td><td>0.212359 (1)</td><td>0.171845 (2)</td>
+    </tr>
+    <tr>
+      <th>No-Retrieval Diffusion</th>
       <td>0.330878 (3)</td><td>0.368405 (3)</td><td>0.304906 (4)</td><td>0.571872 (3)</td>
+      <td>0.198460 (3)†</td><td>0.249421 (4)†</td><td>0.220241 (3)†</td><td>0.291723 (3)†</td>
+      <td>0.154658 (4)†</td><td>0.248241 (4)†</td><td>0.192022 (3)†</td><td>0.127680 (2)†</td>
+      <td>—</td><td>—</td><td>—</td><td>—</td>
+    </tr>
+    <tr>
+      <th>PatchTST</th>
       <td>0.330884 (4)</td><td>0.368625 (4)</td><td>—</td><td>—</td>
+      <td>0.198442 (2)†</td><td>0.243409 (2)†</td><td>—</td><td>—</td>
+      <td>0.153500 (3)</td><td>0.247189 (3)</td><td>—</td><td>—</td>
+      <td>—</td><td>—</td><td>—</td><td>—</td>
+    </tr>
+    <tr>
+      <th>MMPD</th>
       <td>0.312078 (1)</td><td>0.354997 (1)</td><td>0.257839 (1)</td><td>0.546865 (2)</td>
+      <td>0.229 PT</td><td>—</td><td>0.199 PT</td><td>—</td>
+      <td>0.164 PT</td><td>—</td><td>0.191 PT</td><td>—</td>
+      <td>0.409 PT</td><td>—</td><td>0.202 PT</td><td>—</td>
+    </tr>
+    <tr>
+      <th>Naive Retrieval</th>
       <td>0.622349 (6)‡</td><td>—</td><td>—</td><td>—</td>
       <td>—</td><td>—</td><td>—</td><td>—</td>
       <td>—</td><td>—</td><td>—</td><td>—</td>
+      <td>—</td><td>—</td><td>—</td><td>—</td>
     </tr>
     <tr>
-      <th>Weather†</th>
-      <td><strong>0.197057 (1)</strong></td><td><strong>0.243054 (1)</strong></td><td><strong>0.210962 (2)</strong></td><td><strong>0.268209 (1)</strong></td>
-      <td>0.199376 (4)</td><td>0.248823 (3)</td><td>0.194928 (1)</td><td>0.283381 (2)</td>
-      <td>0.198460 (3)</td><td>0.249421 (4)</td><td>0.220241 (3)</td><td>0.291723 (3)</td>
-      <td>0.198442 (2)</td><td>0.243409 (2)</td><td>—</td><td>—</td>
-      <td>0.229 PT</td><td>—</td><td>0.199 PT</td><td>—</td>
+      <th>RATD</th>
       <td>—</td><td>—</td><td>—</td><td>—</td>
       <td>0.281 PT</td><td>0.293 PT</td><td>0.301 PT</td><td>—</td>
-      <td>—</td><td>—</td><td>—</td><td>—</td>
-    </tr>
-    <tr>
-      <th>ECL</th>
-      <td><strong>0.147321 (1)</strong></td><td><strong>0.241160 (1)</strong></td><td><strong>0.185989 (1)</strong></td><td><strong>0.122070 (1)</strong></td>
-      <td>0.150567 (2)</td><td>0.246314 (2)</td><td>0.188479 (2)</td><td>0.142378 (3)</td>
-      <td>0.154658 (4)†</td><td>0.248241 (4)†</td><td>0.192022 (3)†</td><td>0.127680 (2)†</td>
-      <td>0.153500 (3)</td><td>0.247189 (3)</td><td>—</td><td>—</td>
-      <td>0.164 PT</td><td>—</td><td>0.191 PT</td><td>—</td>
-      <td>—</td><td>—</td><td>—</td><td>—</td>
       <td>0.151 PT</td><td>0.246 PT</td><td>0.373 PT</td><td>—</td>
       <td>—</td><td>—</td><td>—</td><td>—</td>
     </tr>
     <tr>
-      <th>Traffic‡</th>
-      <td><strong>0.354895 (1)</strong></td><td><strong>0.244972 (1)</strong></td><td><strong>0.229090 (2)</strong></td><td><strong>0.130240 (1)</strong></td>
-      <td>0.404903 (2)</td><td>0.277472 (2)</td><td>0.212359 (1)</td><td>0.171845 (2)</td>
+      <th>SimDiff</th>
       <td>—</td><td>—</td><td>—</td><td>—</td>
-      <td>—</td><td>—</td><td>—</td><td>—</td>
-      <td>0.409 PT</td><td>—</td><td>0.202 PT</td><td>—</td>
       <td>—</td><td>—</td><td>—</td><td>—</td>
       <td>—</td><td>—</td><td>—</td><td>—</td>
       <td>—</td><td>—</td><td>—</td><td>—</td>
