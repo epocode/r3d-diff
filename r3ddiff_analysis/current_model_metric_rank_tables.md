@@ -34,79 +34,22 @@
 | RATD matched local baseline | 缺失；当前只有 published targets |
 | SimDiff matched local baseline | 缺失 |
 
-## 3. MSE
+## 3. 四指标综合排名表
 
-| Method | ETTm1 | Weather | ECL | Traffic | Average Rank |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| **R3D-Diff (OURS)** | **0.330447 (2)** | **0.197057 (1)†** | **0.147321 (1)** | **0.354895 (1)‡** | **1.25 (4)** |
-| D3U | 0.334384 (5) | 0.199376 (4) | 0.150567 (2) | 0.404903 (2) | 3.25 (4) |
-| No-Retrieval Diffusion | 0.330878 (3) | 0.198460 (3)† | 0.154658 (4)† | — | 3.33 (3) |
-| PatchTST | 0.330884 (4) | 0.198442 (2)† | 0.153500 (3) | — | 3.00 (3) |
-| MMPD | **0.312078 (1)** | — | — | — | 1.00 (1) |
-| Naive Retrieval | 0.622349 (6)‡ | — | — | — | 6.00 (1) |
-| RATD | — | — | — | — | — |
-| SimDiff | — | — | — | — | — |
+每个数据集单元格中的指标顺序固定为 `MSE / MAE / CRPS / CRPS_SUM`。本地结果的括号中为数值排名；`PT` 数值不参与排名。
 
-## 4. MAE
+| Method | ETTm1 | Weather | ECL | Traffic | Average Rank（MSE / MAE / CRPS / CRPS_SUM） |
+| --- | --- | --- | --- | --- | --- |
+| **R3D-Diff (OURS)** | **MSE 0.330447 (2)**<br>**MAE 0.367873 (2)**<br>**CRPS 0.286003 (3)**<br>**CRPS_SUM 0.542630 (1)**<br>`PL` | **MSE 0.197057 (1)†**<br>**MAE 0.243054 (1)†**<br>**CRPS 0.210962 (2)†**<br>**CRPS_SUM 0.268209 (1)†**<br>`FQ` | **MSE 0.147321 (1)**<br>**MAE 0.241160 (1)**<br>**CRPS 0.185989 (1)**<br>**CRPS_SUM 0.122070 (1)**<br>`PL` | **MSE 0.354895 (1)‡**<br>**MAE 0.244972 (1)‡**<br>**CRPS 0.229090 (2)‡**<br>**CRPS_SUM 0.130240 (1)‡**<br>`D：旧 q64/s4` | **1.25 / 1.25 / 2.00 / 1.00**<br>**Overall 1.38；覆盖 4 datasets** |
+| D3U | MSE 0.334384 (5)<br>MAE 0.371021 (5)<br>CRPS 0.278857 (2)<br>CRPS_SUM 0.572685 (4)<br>`PL` | MSE 0.199376 (4)<br>MAE 0.248823 (3)<br>CRPS **0.194928 (1)**<br>CRPS_SUM 0.283381 (2)<br>`PL` | MSE 0.150567 (2)<br>MAE 0.246314 (2)<br>CRPS 0.188479 (2)<br>CRPS_SUM 0.142378 (3)<br>`PL` | MSE 0.404903 (2)<br>MAE 0.277472 (2)<br>CRPS **0.212359 (1)**<br>CRPS_SUM 0.171845 (2)<br>`PL` | 3.25 / 3.00 / 1.50 / 2.75<br>Overall 2.63；覆盖 4 datasets |
+| No-Retrieval Diffusion | MSE 0.330878 (3)<br>MAE 0.368405 (3)<br>CRPS 0.304906 (4)<br>CRPS_SUM 0.571872 (3)<br>`PL` | MSE 0.198460 (3)†<br>MAE 0.249421 (4)†<br>CRPS 0.220241 (3)†<br>CRPS_SUM 0.291723 (3)†<br>`FQ` | MSE 0.154658 (4)†<br>MAE 0.248241 (4)†<br>CRPS 0.192022 (3)†<br>CRPS_SUM 0.127680 (2)†<br>`FQ；CRPS-selected row` | — | 3.33 / 3.67 / 3.33 / 2.67<br>Overall 3.25；覆盖 3 datasets |
+| PatchTST | MSE 0.330884 (4)<br>MAE 0.368625 (4)<br>CRPS —<br>CRPS_SUM —<br>`deterministic` | MSE 0.198442 (2)†<br>MAE 0.243409 (2)†<br>CRPS —<br>CRPS_SUM —<br>`FQ deterministic` | MSE 0.153500 (3)<br>MAE 0.247189 (3)<br>CRPS —<br>CRPS_SUM —<br>`PL deterministic` | — | 3.00 / 3.00 / — / —<br>Overall 3.00；point coverage 3 datasets |
+| MMPD | MSE **0.312078 (1)**<br>MAE **0.354997 (1)**<br>CRPS **0.257839 (1)**<br>CRPS_SUM 0.546865 (2)<br>`PL matched local` | MSE 0.229 `PT`<br>MAE —<br>CRPS 0.199 `PT`<br>CRPS_SUM — | MSE 0.164 `PT`<br>MAE —<br>CRPS 0.191 `PT`<br>CRPS_SUM — | MSE 0.409 `PT`<br>MAE —<br>CRPS 0.202 `PT`<br>CRPS_SUM — | 1.00 / 1.00 / 1.00 / 2.00<br>Overall 1.25；**local coverage 1 dataset** |
+| Naive Retrieval | MSE 0.622349 (6)‡<br>MAE —<br>CRPS —<br>CRPS_SUM —<br>`D` | — | — | — | 6.00 / — / — / —<br>仅 1 个 diagnostic MSE |
+| RATD | — | MSE 0.281 `PT`<br>MAE 0.293 `PT`<br>CRPS 0.301 `PT`<br>CRPS_SUM — | MSE 0.151 `PT`<br>MAE 0.246 `PT`<br>CRPS 0.373 `PT`<br>CRPS_SUM — | — | —；无 matched local result |
+| SimDiff | — | — | — | — | —；无 matched local result |
 
-| Method | ETTm1 | Weather | ECL | Traffic | Average Rank |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| **R3D-Diff (OURS)** | **0.367873 (2)** | **0.243054 (1)†** | **0.241160 (1)** | **0.244972 (1)‡** | **1.25 (4)** |
-| D3U | 0.371021 (5) | 0.248823 (3) | 0.246314 (2) | 0.277472 (2) | 3.00 (4) |
-| No-Retrieval Diffusion | 0.368405 (3) | 0.249421 (4)† | 0.248241 (4)† | — | 3.67 (3) |
-| PatchTST | 0.368625 (4) | 0.243409 (2)† | 0.247189 (3) | — | 3.00 (3) |
-| MMPD | **0.354997 (1)** | — | — | — | 1.00 (1) |
-| Naive Retrieval | — | — | — | — | — |
-| RATD | — | — | — | — | — |
-| SimDiff | — | — | — | — | — |
-
-## 5. Sample CRPS
-
-| Method | ETTm1 | Weather | ECL | Traffic | Average Rank |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| **R3D-Diff (OURS)** | **0.286003 (3)** | **0.210962 (2)†** | **0.185989 (1)** | **0.229090 (2)‡** | **2.00 (4)** |
-| D3U | 0.278857 (2) | **0.194928 (1)** | 0.188479 (2) | **0.212359 (1)** | 1.50 (4) |
-| No-Retrieval Diffusion | 0.304906 (4) | 0.220241 (3)† | 0.192022 (3)† | — | 3.33 (3) |
-| MMPD | **0.257839 (1)** | — | — | — | 1.00 (1) |
-| PatchTST | — | — | — | — | — |
-| Naive Retrieval | — | — | — | — | — |
-| RATD | — | — | — | — | — |
-| SimDiff | — | — | — | — | — |
-
-## 6. CRPS_SUM
-
-| Method | ETTm1 | Weather | ECL | Traffic | Average Rank |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| **R3D-Diff (OURS)** | **0.542630 (1)** | **0.268209 (1)†** | **0.122070 (1)** | **0.130240 (1)‡** | **1.00 (4)** |
-| D3U | 0.572685 (4) | 0.283381 (2) | 0.142378 (3) | 0.171845 (2) | 2.75 (4) |
-| No-Retrieval Diffusion | 0.571872 (3) | 0.291723 (3)† | 0.127680 (2)† | — | 2.67 (3) |
-| MMPD | 0.546865 (2) | — | — | — | 2.00 (1) |
-| PatchTST | — | — | — | — | — |
-| Naive Retrieval | — | — | — | — | — |
-| RATD | — | — | — | — | — |
-| SimDiff | — | — | — | — | — |
-
-## 7. R3D-Diff 排名概览
-
-| Dataset | MSE Rank | MAE Rank | CRPS Rank | CRPS_SUM Rank | 平均排名 | 证据等级 |
-| --- | ---: | ---: | ---: | ---: | ---: | --- |
-| ETTm1 | 2 | 2 | 3 | **1** | 2.00 | PL |
-| Weather | **1** | **1** | 2 | **1** | 1.25 | FQ，方向性 |
-| ECL | **1** | **1** | **1** | **1** | **1.00** | PL |
-| Traffic | **1** | **1** | 2 | **1** | 1.25 | D，旧 q64/s4，方向性 |
-| **Overall numeric average** | **1.25** | **1.25** | **2.00** | **1.00** | **1.38** | 混合证据，不是正式论文总体排名 |
-
-## 8. Published targets（不参与排名）
-
-| Method | Dataset | MSE | MAE | CRPS | CRPS_SUM | 说明 |
-| --- | --- | ---: | ---: | ---: | ---: | --- |
-| RATD | Weather | 0.281 | 0.293 | 0.301 | — | horizons 96/192/336 平均，history length 168 |
-| RATD | ECL | 0.151 | 0.246 | 0.373 | — | horizons 96/192/336 平均，history length 168 |
-| MMPD | Weather | 0.229 | — | 0.199 | — | horizons 96/192/336/720 平均 |
-| MMPD | ECL | 0.164 | — | 0.191 | — | horizons 96/192/336/720 平均 |
-| MMPD | Traffic | 0.409 | — | 0.202 | — | horizons 96/192/336/720 平均 |
-
-## 9. 论文使用边界
+## 4. 论文使用边界
 
 1. 正式 paper-level R3D 排名目前只能使用 ETTm1 与 ECL。
 2. Weather 的 R3D/No-Retrieval 是 q2048 fixed-query；与 D3U full-test 的跨模型名次只能作为方向性参考。
@@ -115,7 +58,7 @@
 5. Published targets、不同 horizon averages 和协议不匹配结果不能参与正式排名。
 6. 当前权威 external probability comparison rate 是 `4/6 = 66.7%`；不得用本文件的混合证据 Average Rank 替代该预定义比较单元统计。
 
-## 10. 主要来源
+## 5. 主要来源
 
 - `r3ddiff_analysis/CURRENT_STATE.md`
 - `r3ddiff_analysis/main_table_336_192.md`
