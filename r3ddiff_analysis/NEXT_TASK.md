@@ -14,6 +14,7 @@ After—and only after—the user sends the exact launch confirmation frozen in 
 - Maximum 50 epochs; minimum 5; patience 5; `min_delta=1e-4`; deterministic complete-validation diffusion loss selects the earlier epoch on ties.
 - Expected exclusive four-card time `6--8 h`; hard planning reserve `14 h`. Expected new output `4.4--4.6 GiB`; approved reserve must be `8 GiB`.
 - Required disclosure remains: one training seed; later tests use 100 probabilistic samples/window; training-seed variance is not estimated.
+- The merged sample-I/O optimization is opt-in and affects only later sample-part persistence. It does not alter or accelerate this Weather cache/training stage and must not change the frozen training protocol.
 
 ## Launch gate
 

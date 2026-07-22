@@ -7,6 +7,7 @@ chunk.
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import math
@@ -93,13 +94,14 @@ def atomic_json(path, value):
         raise
 
 
-def atomic_npz(path, arrays):
+def atomic_npz(path, arrays, *, compressed=True):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(prefix=path.name + ".tmp.", suffix=".npz", dir=str(path.parent))
     os.close(fd)
     try:
-        np.savez_compressed(temporary, **arrays)
+        writer = np.savez_compressed if compressed else np.savez
+        writer(temporary, **arrays)
         with open(temporary, "rb") as handle:
             os.fsync(handle.fileno())
         os.replace(temporary, path)
@@ -110,6 +112,48 @@ def atomic_npz(path, arrays):
         except FileNotFoundError:
             pass
         raise
+
+
+class AtomicPartWriter:
+    """Optionally overlap durable sample-part writes with GPU sampling.
+
+    A single worker preserves commit order and bounds the extra host-memory
+    footprint to one pending part.  Validation runs in the worker after the
+    atomic rename, so a completed future has exactly the same durability and
+    integrity guarantees as the historical synchronous path.
+    """
+
+    def __init__(self, *, asynchronous=False, compressed=True):
+        self.asynchronous = bool(asynchronous)
+        self.compressed = bool(compressed)
+        self.executor = ThreadPoolExecutor(max_workers=1) if self.asynchronous else None
+        self.pending = None
+
+    def _write(self, path, arrays, validator):
+        atomic_npz(path, arrays, compressed=self.compressed)
+        validator()
+        return file_sha256(path)
+
+    def submit(self, path, arrays, validator):
+        completed = self.finish_pending()
+        if self.executor is None:
+            return self._write(path, arrays, validator), completed
+        self.pending = self.executor.submit(self._write, path, arrays, validator)
+        return None, completed
+
+    def finish_pending(self):
+        if self.pending is None:
+            return None
+        digest = self.pending.result()
+        self.pending = None
+        return digest
+
+    def close(self):
+        try:
+            return self.finish_pending()
+        finally:
+            if self.executor is not None:
+                self.executor.shutdown(wait=True)
 
 
 def indexed_seed(base_seed, part_index):
@@ -197,6 +241,8 @@ def parse_args():
     parser.add_argument("--num_samples", type=int, default=100)
     parser.add_argument("--sample_steps", type=int, default=20)
     parser.add_argument("--query_chunk_size", type=int, default=4)
+    parser.add_argument("--async_part_writes", action="store_true")
+    parser.add_argument("--uncompressed_parts", action="store_true")
     parser.add_argument("--max_queries", type=int, default=0)
     parser.add_argument("--seed", type=int, default=2021)
     return parser.parse_args()
@@ -255,6 +301,8 @@ def main():
         "num_samples": args.num_samples,
         "sample_steps": args.sample_steps,
         "query_chunk_size": args.query_chunk_size,
+        "part_write_mode": "async" if args.async_part_writes else "sync",
+        "part_storage": "npz_stored" if args.uncompressed_parts else "npz_deflated",
         "seed": args.seed,
         "rng_seed_mode": SEED_MODE,
         "common_random_numbers_across_power": True,
@@ -284,7 +332,14 @@ def main():
     completed = []
     started = time.monotonic()
     set_deterministic_seed(args.seed)
-    with torch.no_grad():
+    writer = AtomicPartWriter(
+        asynchronous=args.async_part_writes,
+        compressed=not args.uncompressed_parts,
+    )
+    pending_metadata = None
+    previous_grad_state = torch.is_grad_enabled()
+    torch.set_grad_enabled(False)
+    try:
         for part_index, batch in enumerate(loader):
             offset = part_index * args.query_chunk_size
             if offset >= total_queries:
@@ -339,11 +394,27 @@ def main():
                 "sample_manifest_identity": np.array(manifest_value["identity"]),
                 "uncert_noise_power": np.array(args.uncert_noise_power, dtype=np.float64),
             }
-            atomic_npz(part_path, arrays)
-            validate_part(part_path, manifest_value["identity"], part_index, query_indices, shape, args.uncert_noise_power)
-            completed.append({"part_index": part_index, "rows": rows, "sha256": file_sha256(part_path)})
+            validator = lambda path=part_path, index=part_index, indices=query_indices.copy(), expected=shape: validate_part(
+                path, manifest_value["identity"], index, indices, expected, args.uncert_noise_power
+            )
+            digest, prior_digest = writer.submit(part_path, arrays, validator)
+            if prior_digest is not None:
+                if pending_metadata is None:
+                    raise RuntimeError("completed asynchronous part lacks metadata")
+                completed.append({**pending_metadata, "sha256": prior_digest})
+                pending_metadata = None
+            metadata = {"part_index": part_index, "rows": rows}
+            if digest is None:
+                pending_metadata = metadata
+            else:
+                completed.append({**metadata, "sha256": digest})
             elapsed = time.monotonic() - started
             print(json.dumps({"part": part_index + 1, "parts": expected_parts, "rows": offset + rows, "elapsed_seconds": elapsed}), flush=True)
+    finally:
+        torch.set_grad_enabled(previous_grad_state)
+        final_digest = writer.close()
+        if final_digest is not None and pending_metadata is not None:
+            completed.append({**pending_metadata, "sha256": final_digest})
 
     if len(completed) != expected_parts or sum(item["rows"] for item in completed) != total_queries:
         raise RuntimeError("validation part coverage is incomplete")

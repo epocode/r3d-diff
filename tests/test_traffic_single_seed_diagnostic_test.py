@@ -188,6 +188,15 @@ class TrafficDiagnosticTestPreparationTest(unittest.TestCase):
         self.assertIn('PYTHONPATH="${REPO_ROOT}"', source)
         self.assertIn("clocks_throttle_reasons.sw_thermal_slowdown", source)
         self.assertIn("ACK_HISTORICALLY_TEST_EXPOSED", source)
+
+    def test_runner_locks_the_current_sampler_identity(self):
+        source = RUNNER.read_text()
+        expected = next(
+            line.split("=", 1)[1]
+            for line in source.splitlines()
+            if line.startswith("EXPECTED_SAMPLER_SHA256=")
+        )
+        self.assertEqual(expected, file_sha256(REPO_ROOT / "tools/sample_r3ddiff_compact_test.py"))
         self.assertIn("ACK_RESOURCE_BUDGET=24H_240G", source)
         self.assertNotIn("--device cpu", source)
 

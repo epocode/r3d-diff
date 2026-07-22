@@ -4339,3 +4339,20 @@ Estimate and disposition:
 - Technical disposition is **GO**. Operational disposition remains **NO-GO pending the exact new user confirmation** for seed 2021, four cards up to 14 hours, 8 GiB, protocol SHA, no test, no CPU fallback, and no other seed.
 - Report: `r3ddiff_analysis/weather_single_seed_training_feasibility_2026-07-22.md`; metrics: `r3ddiff_analysis/weather_single_seed_training_feasibility_metrics_2026-07-22.json`.
 - The next single task is confirmation-gated Weather Full R3D seed-2021 validation-only training. No full training, validation sampling, calibration, test loading, or test scoring was launched in this stage.
+
+## 2026-07-22: Equivalent durable sample-I/O optimization
+
+Goal: reduce synchronous sample-part compression and write stalls without changing any scientific protocol or launching a long experiment.
+
+- Added opt-in stored-NPZ sample parts and a bounded one-worker asynchronous atomic writer to the compact validation and diagnostic-test samplers.
+- Preserved atomic rename, `fsync`, post-write validation, SHA256 recording, ordered commits, strict manifests, and legacy defaults.
+- Added explicit `PART_IO_MODE=optimized` command rendering to the guarded Traffic runners; existing output roots cannot silently mix modes.
+- A temporary one-query `(1,100,192,862)` Traffic-shape benchmark measured `4.3716 s` and `63,154,293 B` for DEFLATE versus `0.2430 s` and `68,188,642 B` for stored NPZ: `17.99x` isolated write speedup for `7.97%` more bytes. Reloaded arrays were elementwise identical.
+- Nine focused writer/validation safety tests passed. Python compilation, Bash syntax, dry-run rendering, and diff checks passed.
+- No training, GPU sampling, scoring over large caches, or large-artifact mutation occurred. End-to-end impact remains unmeasured and requires a separately authorized bounded preflight.
+- Integrated linked-worktree commit `dbd526e8` after the Weather feasibility stage. Its paths do not overlap the user's pending changes in `exp/exp_long_term_forecasting.py`, `models/FreqBridge.py`, or `run.py`; those changes remain untouched.
+- The optimization changes validation/test sample-part persistence only. It does not touch the compact cache builder, the model trainer, the Weather profile, or the frozen Weather protocol, and therefore does not revise the Weather `6--8 h` expected / `14 h` reserve training estimate.
+- Integration re-ran the 2 new writer tests, 7 validation-safety tests, 5 sampling-resume safety tests, and 9 diagnostic-runner tests (`23/23` total), plus Python and Bash syntax checks. No Weather training, validation sampling, test access, or large-artifact mutation was performed.
+- Integration found and repaired a stale `EXPECTED_SAMPLER_SHA256` in the guarded Traffic diagnostic runner. A new unit test binds that lock to the merged sampler, so full mode remains usable for a separately authorized new output root while historical roots still fail closed on manifest mismatch.
+
+Primary report: `r3ddiff_analysis/equivalent_sample_io_optimization_2026-07-22.md`.
