@@ -1,0 +1,34 @@
+\section{Method}
+\subsection{Residual retrieval without leakage}
+For a multivariate history $\mathbf{x}\in\R^{L\times C}$ and future $\mathbf{y}\in\R^{H\times C}$, a deterministic backbone produces $\boldsymbol\mu=f_\theta(\mathbf{x})$. We model $\mathbf{r}=\mathbf{y}-\boldsymbol\mu$. The memory $\mathcal{M}=\{(\mathbf{x}_i,\mathbf{r}_i)\}$ contains training windows only. History standardization uses training statistics, and a training query cannot retrieve itself.
+
+We select the $K$ histories with largest cosine similarities $s_i$ and set
+\begin{equation}
+w_i=\frac{\exp(s_i/T)}{\sum_{j=1}^{K}\exp(s_j/T)},\qquad
+\bar{\mathbf r}=\sum_{i=1}^{K}w_i\mathbf r_i .
+\label{eq:retrieval}
+\end{equation}
+The weighted absolute deviation
+$\mathbf u=\sum_i w_i\lvert\mathbf r_i-\bar{\mathbf r}\rvert$
+measures element-wise neighbor disagreement. We also measure retrieval concentration by $c=1-\mathcal{H}(\mathbf w)/\log K$.
+
+\subsection{Reliability-constrained prior}
+Directly using $\bar{\mathbf r}$ assumes that similar histories have transferable residuals. Instead, \method forms
+\begin{equation}
+\boldsymbol\rho=\exp(-\mathbf u/\tau)\,(0.25+0.75c),\qquad
+\mathbf p=\alpha\,\boldsymbol\rho\odot\bar{\mathbf r},
+\label{eq:shrink}
+\end{equation}
+where $\alpha$ controls global strength and $\tau$ controls how quickly disagreement suppresses retrieval. A global-shrink special case sets $\boldsymbol\rho=\mathbf 1$. Both are conservative alternatives to unshrunk residual transfer; the choice and scalar hyperparameters are selected on validation data only.
+
+\subsection{Uncertainty-conditioned residual diffusion}
+A cosine-schedule DDPM~\cite{ho2020ddpm} corrupts the standardized residual as
+$\mathbf r_t=\sqrt{\bar a_t}\mathbf r_0+\sqrt{1-\bar a_t}\boldsymbol\epsilon$.
+A Transformer denoiser receives $[\mathbf r_t,\boldsymbol\mu,\mathbf p,\mathbf u]$ and a timestep embedding, and minimizes
+\begin{equation}
+\mathcal{L}_{\mathrm{diff}}=
+\mathbb{E}_{t,\boldsymbol\epsilon}\left\lVert
+\boldsymbol\epsilon-\epsilon_\phi(\mathbf r_t,t,\boldsymbol\mu,\mathbf p,\mathbf u)
+\right\rVert_2^2 .
+\end{equation}
+At inference, samples are initialized around $\mathbf p$ and denoised for 20 steps; $\hat{\mathbf y}^{(s)}=\boldsymbol\mu+\hat{\mathbf r}^{(s)}$. Validation-only calibration decomposes each sample deviation into its channel-common component and its zero-sum channel residual, then scales the two components separately. Raw and calibrated scores are retained.

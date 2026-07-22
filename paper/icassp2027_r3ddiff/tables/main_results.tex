@@ -1,0 +1,22 @@
+\begin{table*}[t]
+\centering
+\caption{Complete-test results for $336\!\rightarrow\!192$ forecasting. All probabilistic rows use 100 samples; lower is better. NR denotes residual diffusion without retrieval. Bold marks the best result within each dataset. Results use one training seed and do not estimate training-seed variance.}
+\label{tab:main}
+\begin{tabular}{llrrrr}
+\toprule
+Dataset & Model & MSE & MAE & CRPS & $\crpssum$ \\
+\midrule
+\multirow{5}{*}{ETTm1}
+ & PatchTST & 0.330884 & 0.368625 & -- & -- \\
+ & NR diffusion & 0.330878 & 0.368405 & 0.304906 & 0.571872 \\
+ & D3U & 0.334384 & 0.371021 & 0.278857 & 0.572685 \\
+ & MMPD & \best{0.312078} & \best{0.354997} & \best{0.257839} & 0.546865 \\
+ & \method{} & 0.330447 & 0.367873 & 0.286003 & \best{0.542630} \\
+\midrule
+\multirow{3}{*}{ECL}
+ & PatchTST & 0.153500 & 0.247189 & -- & -- \\
+ & D3U & 0.150567 & 0.246314 & 0.188479 & 0.142378 \\
+ & \method{} & \best{0.147321} & \best{0.241160} & \best{0.185989} & \best{0.122070} \\
+\bottomrule
+\end{tabular}
+\end{table*}

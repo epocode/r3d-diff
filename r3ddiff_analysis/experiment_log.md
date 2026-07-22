@@ -4368,3 +4368,24 @@ Primary report: `r3ddiff_analysis/equivalent_sample_io_optimization_2026-07-22.m
 - Shared cache identity is `582d5740146afc486cf68df4a25d4ea86ea1b3e00911c2d90207e6f2553e0fcf`. It targets train/validation `36,360/5,079` in `72/10` shards, uses `train.x_only` standardization and train self-exclusion, and records `test_loaded=0`. At `03:07Z`, the first train shard was durable (`1/72`, `512` rows); validation was `0/10`.
 - Initial monitored temperatures were `29--33 C`, used GPU memory at most `3 MiB`, utilization `0%` during CPU cache retrieval, process-tree RSS roughly `4.0--5.5 GiB`, and no CUDA/NVML/thermal/RAM/disk failure or CPU fallback occurred.
 - Training remains running. No second root, validation sampling, calibration, test loading/scoring, No-Retrieval run, or seed 2022/2023 was started. At the user's explicit request, this launch snapshot is committed while the original runner continues with its in-memory frozen manifest. If manual recovery becomes necessary, the primary worktree must first return to launch commit `85f6ef3` with identical code/protocol/archive identities before resuming the same output root.
+
+## 2026-07-22: ICASSP multi-file LaTeX manuscript draft
+
+Scope and template:
+- Created the dedicated manuscript directory `paper/icassp2027_r3ddiff/` in a linked worktree; no ignored experiment artifacts were required or copied.
+- Verified that ICASSP 2027 had published its call for papers and retained the 4 technical pages plus optional fifth-page rule, but had not yet published a new Paper Kit.
+- Used the latest complete official ICASSP 2026 LaTeX kit. Local/remote SHA256 identities match exactly: `spconf.sty` `dc5d632639040cb183f2ab62780f314845aa021be73048c8a9ec9c2072d64a86`; `IEEEbib.bst` `7e6ca0c8b72158d504a12bb091f817c07032a021ba41ca783cca4c2dd80d570b`.
+
+Draft contents and claim boundary:
+- Added `main.tex`, metadata/macros, separate abstract/introduction/related-work/method/experiments/conclusion/compliance sections, main and retrieval-audit tables, BibTeX, README, and an author checklist.
+- Added non-compiled working tables for all-dataset evidence status and complete-test configurations so later authors can reuse current progress without accidentally promoting ineligible evidence.
+- The formal table includes only complete-test ETTm1 and ECL R3D evidence. Weather remains fixed-query development evidence; Traffic remains `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, and `paper_level_eligible=0`.
+- The draft reports the external matched comparison rate as `4/6 = 66.7%`, separates ETTm1 No-Retrieval as an internal ablation, discloses one training seed / 100 forecast samples / no training-seed variance estimate, and retains ECL PICP90 undercoverage as a material limitation.
+- The learned reliability gate is not claimed as a contribution. The paper-facing method centers on train-only residual retrieval, disagreement/concentration-based conservative shrink, uncertainty conditioning, and residual diffusion.
+- Added an explicit AI-assistance acknowledgment and an author-responsibility checklist because current ICASSP/IEEE guidance requires review, verification, and disclosure of AI-generated manuscript content.
+
+Verification and safety:
+- Static LaTeX checks passed: abstract length `144` words, balanced braces, no missing BibTeX citation keys, and exact official-style-file identities.
+- Per user instruction, no LaTeX compilation/rendering and no PDF generation occurred.
+- No training, validation sampling, test loading/scoring, baseline download, GPU job, or large-artifact mutation occurred. The pre-existing user changes in `exp/exp_long_term_forecasting.py`, `run.py`, and `models/FreqBridge.py` were preserved exactly.
+- The manuscript source was content-merged into the primary working tree. Per the user's explicit commit request, `main` now advances beyond Weather launch commit `85f6ef3` while the original runner continues with its frozen in-memory manifest; any manual recovery must first return the primary worktree to that launch commit.
