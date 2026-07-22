@@ -237,6 +237,11 @@ def parse_args():
     parser.add_argument("--expected_cache_identity", required=True)
     parser.add_argument("--expected_cache_manifest_sha256", required=True)
     parser.add_argument("--protocol_sha256", required=True)
+    parser.add_argument("--dataset", choices=["Traffic", "Weather"], default="Traffic")
+    parser.add_argument(
+        "--evidence_class",
+        default="single_seed_diagnostic_validation_only",
+    )
     parser.add_argument("--uncert_noise_power", type=float, required=True, choices=[0.5, 1.0, 2.0])
     parser.add_argument("--num_samples", type=int, default=100)
     parser.add_argument("--sample_steps", type=int, default=20)
@@ -276,6 +281,8 @@ def main():
         args.expected_cache_identity,
         device,
     )
+    if str(getattr(train_args, "dataset", "")) != args.dataset:
+        raise RuntimeError("checkpoint dataset differs from requested validation dataset")
     if Path(train_args.cache_dir).resolve() != cache_path.resolve():
         raise RuntimeError("checkpoint cache root differs")
     residual_mean = torch.tensor(manifest["residual_mean"], dtype=torch.float32)
@@ -285,7 +292,8 @@ def main():
     part_dir = output / "sample_part_cache" / "val_sample_parts"
     manifest_value = {
         "schema": SCHEMA,
-        "evidence_class": "single_seed_diagnostic_validation_only",
+        "dataset": args.dataset,
+        "evidence_class": args.evidence_class,
         "paper_level_eligible": 0,
         "test_access": "forbidden",
         "test_loaded": 0,

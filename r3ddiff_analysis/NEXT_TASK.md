@@ -1,47 +1,48 @@
-# Next Task: Confirmation-Gated Weather Seed-2021 Validation Selection Feasibility
+# Next Task: Confirmation-Gated Weather Seed-2021 Validation Selection Launch
 
 ## Objective
 
-Perform a read-only feasibility and resource audit for Weather-336-192 Full R3D seed-2021 validation-only power selection and calibration using the completed checkpoint. Freeze a same-checkpoint, validation-only, test-free launch package and obtain a new explicit user confirmation before any validation sampling, scoring, or calibration. Do not start execution in this audit stage.
+After receiving the exact confirmation frozen below, launch and monitor Weather-336-192 Full R3D seed-2021 validation-only power selection and calibration. Until that confirmation arrives, do not sample, score, calibrate, create an output root, or start a GPU process.
 
-The completed training authorization did not authorize validation sampling/scoring or calibration. It also does not authorize Weather test access, No-Retrieval training, or another seed.
+Feasibility is technical `GO`; operational state is `NO-GO pending confirmation`. The completed training authorization did not authorize this execution.
 
-## Completed training authority
+## Frozen launch authority
 
 - Canonical output: `r3ddiff_analysis/weather_standard_benchmark/full_candidate_v1/full_r3d/seed_2021/20260722T030325Z/`.
-- Recovery `20260722T075743Z` completed with `exit_code=0`, `reason=full_training_complete`, at `2026-07-22T09:03:19Z`; no process or held lock remains.
 - Cache identity `582d5740146afc486cf68df4a25d4ea86ea1b3e00911c2d90207e6f2553e0fcf` is complete at train `72/72` and validation `10/10`; `test_loaded=0`.
 - Best checkpoint is epoch `1`, validation loss `0.3520563137146356`; serialized `best.pt` SHA256 is `017574d571ddb5ec383819ccdb412e6bd8f3cba18fb010087ff6b31c2c8d6f3f`.
-- Training stopped by validation early stopping after epoch `9`. It did not perform probabilistic validation sampling, power selection, calibration, or any test operation.
+- Model-state SHA256 is `f7d2afa714c4cf1a9553d0e445a6200db988e7ee5091ea17b574f3a9dd99d8c2`; compact manifest SHA256 is `a97e0d2739531a2686ad29c281d481319351a2f188c4245126c56d782cdd8350`.
+- Validation protocol is `5,079` queries, `100` samples, `20` steps, query chunk `4`, powers `{0.5,1.0,2.0}`, common random numbers, `1,270` parts/power, and the frozen `8×7` calibration grid.
+- Use `PART_IO_MODE=optimized`; fail-closed caps are four GPUs for `21,600 s`, output `32 GiB`, at least `64 GiB` host memory and disk free at launch, and maximum `80 C`.
+- The launch Git must equal the clean audit commit reported in the previous stage handoff. The profile also freezes shared-runner/sampler/selector SHA256 identities.
 
 ## Frozen authority
 
 - Protocol: `r3ddiff_analysis/weather_standard_validation_protocol_v1.json`, SHA256 `415996316aedff6c69a509dd7cbdab5adf11f6108a259edf36f36563bbd0bd0e`.
-- Launch Git: `85f6ef33bb1b95880a227419fae6d83c98792cbe`.
+- Training launch Git remains `85f6ef33bb1b95880a227419fae6d83c98792cbe`; validation launch Git must be the clean audit commit reported in the stage handoff.
 - Seed `2021` only; train/validation only; four RTX 2080 Ti; no Weather test and no CPU fallback.
 - Validation selection must use this exact completed best checkpoint and cache identity without overwriting training artifacts.
 - Paper commits after the launch must be preserved. Do not move or delete paper or large experiment artifacts to restore launch identity.
 
-## Audit requirements
+## Confirmation requirement
 
-1. Verify that the frozen protocol's power grid `{0.5,1.0,2.0}` and equal Full R3D/No-Retrieval calibration budgets can be executed with validation targets only and train-only retrieval/statistics.
-2. Bind the launch package to the exact best checkpoint, model-state identity, cache identity, launch Git, protocol SHA256, seed `2021`, `100` samples per validation window, and optimized durable sample-I/O mode where identity-safe.
-3. Estimate four-GPU time, RAM, VRAM, disk, thermal budget, sample-part count, and resumability from Weather/Traffic measured artifacts. Set explicit fail-closed caps.
-4. Ensure no code path opens Weather test targets or uses existing Weather/D3U test results for power, calibration, checkpoint, or grid selection.
-5. Prepare independent UTC output/log/PID/status/monitor/lock commands, but do not launch them. State the exact confirmation text required from the user.
+Require the user to confirm: Weather Full R3D seed `2021`; validation-only sampling/scoring/calibration; four RTX 2080 Ti up to `6 h`; up to `32 GiB`; `100` samples; frozen powers and `8×7` grid; optimized durable I/O; exact checkpoint/cache/protocol/audit-Git identities; no Weather test, checkpoint retraining, No-Retrieval training, CPU fallback, or other seed.
+
+The exact Chinese confirmation template is in `r3ddiff_analysis/weather_single_seed_validation_feasibility_2026-07-22.md`. Substitute the audit commit hash reported with that stage; do not weaken or infer missing clauses.
 
 ## Prohibitions
 
-- No validation sampling, validation scoring, power selection, or calibration during this feasibility audit.
-- No CPU fallback, reduced-GPU protocol change, checkpoint retraining, or cache rebuild.
+- No validation sampling, scoring, power selection, calibration, or output root before exact confirmation.
+- No CPU fallback, reduced-GPU protocol change, checkpoint retraining, cache rebuild, or configuration drift.
 - No overwrite of the completed canonical training root or durable cache.
 - No Weather `test.npz` open, test sampling/scoring, or use of historical test/D3U results for selection.
-- No No-Retrieval training; a later validation ablation may use the same frozen checkpoint only if the protocol and confirmation explicitly authorize it.
+- No No-Retrieval training or false claim that the Full R3D checkpoint is a No-Retrieval model. Equal-budget No-Retrieval evaluation remains a later separately authorized ablation.
 - No seed 2022/2023.
 - No destructive Git reset/checkout, artifact movement, deletion, compression, or symlink workaround.
 
 ## Definition of done
 
-- A validation-only, test-free feasibility report gives a clear GO/NO-GO, exact identities, resource caps, resumable launch commands, and required user confirmation text.
-- No sampling/scoring/calibration or test access occurs during the audit.
+- After exact confirmation, the three power caches complete all `5,079` validation queries with `100` samples and durable coverage, one admissible power is selected by the frozen rule, and all `56` calibration rows plus metric-specific selections are committed atomically.
+- Final artifacts retain `test_access=forbidden`, `test_loaded=0`, exact checkpoint/cache/protocol identities, raw metrics, point-gate results, and separate CRPS/CRPS_SUM calibration selections.
+- Execution completes inside `6 h / 32 GiB` or stops fail-closed without CPU fallback or a replacement root.
 - `CURRENT_STATE.md`, `NEXT_TASK.md`, and `experiment_log.md` are updated; lightweight records are committed and large artifacts remain ignored.

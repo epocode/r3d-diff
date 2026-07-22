@@ -54,6 +54,26 @@ class TrafficSingleSeedValidationTest(unittest.TestCase):
             self.assertIn("test_access=forbidden", result.stdout)
             self.assertFalse(output.exists())
 
+    def test_weather_dry_run_is_non_mutating_and_uses_weather_identity(self):
+        runner = REPO_ROOT / "scripts/r3ddiff/sample_weather_single_seed_validation.sh"
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "validation"
+            result = subprocess.run(
+                ["bash", str(runner)],
+                cwd=REPO_ROOT,
+                env={"PATH": "/usr/bin:/bin", "OUTPUT_ROOT": str(output)},
+                text=True,
+                capture_output=True,
+                check=True,
+            )
+            self.assertIn("Weather single-seed validation runner", result.stdout)
+            self.assertIn("--dataset Weather", result.stdout)
+            self.assertIn("--max_queries 5079", result.stdout)
+            self.assertIn("--async_part_writes", result.stdout)
+            self.assertIn("--uncompressed_parts", result.stdout)
+            self.assertIn("test_access=forbidden", result.stdout)
+            self.assertFalse(output.exists())
+
     def test_protocol_declares_diagnostic_scope(self):
         value = json.loads((REPO_ROOT / "r3ddiff_analysis/traffic_single_seed_diagnostic_validation_protocol_v1.json").read_text())
         self.assertTrue(value["scope"]["single_seed_only"])

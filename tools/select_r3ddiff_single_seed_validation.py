@@ -1,4 +1,4 @@
-"""Select diagnostic Traffic power and calibration from validation parts only."""
+"""Select single-seed power and calibration from validation parts only."""
 
 import argparse
 import hashlib
@@ -98,6 +98,15 @@ def main():
     parser.add_argument("--protocol_sha256", required=True)
     parser.add_argument("--expected_checkpoint_sha256", required=True)
     parser.add_argument("--expected_model_sha256", required=True)
+    parser.add_argument("--dataset", choices=["Traffic", "Weather"], default="Traffic")
+    parser.add_argument(
+        "--selection_schema",
+        default="traffic_single_seed_diagnostic_validation_selection_v1",
+    )
+    parser.add_argument(
+        "--evidence_class",
+        default="single_seed_diagnostic_validation_only",
+    )
     parser.add_argument("--expected_queries", type=int, default=1565)
     parser.add_argument("--chunk_size", type=int, default=1)
     args = parser.parse_args()
@@ -123,6 +132,10 @@ def main():
             raise RuntimeError("checkpoint mismatch")
         if sample_manifest.get("model_sha256") != args.expected_model_sha256:
             raise RuntimeError("model mismatch")
+        if sample_manifest.get("dataset", "Traffic") != args.dataset:
+            raise RuntimeError("dataset mismatch")
+        if sample_manifest.get("evidence_class") != args.evidence_class:
+            raise RuntimeError("evidence class mismatch")
         if completion.get("validation_queries") != args.expected_queries:
             raise RuntimeError("validation coverage mismatch")
         cache = load_cache(str(candidate), "val", force_parts=True)
@@ -170,8 +183,9 @@ def main():
             "validation_value": row[key],
         })
     result = {
-        "schema": "traffic_single_seed_diagnostic_validation_selection_v1",
-        "evidence_class": "single_seed_diagnostic_validation_only",
+        "schema": args.selection_schema,
+        "dataset": args.dataset,
+        "evidence_class": args.evidence_class,
         "paper_level_eligible": 0,
         "test_access": "forbidden",
         "test_loaded": 0,
