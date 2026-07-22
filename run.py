@@ -193,39 +193,6 @@ if __name__ == '__main__':
     parser.add_argument('--iard_sampler', type=str, default='dpm_solver', choices=['dpm_solver', 'ddim'],
                         help='IARD-Lite sampler used at test time')
 
-    # FreqBridge
-    parser.add_argument('--fb_diffusion_steps', type=int, default=100, help='FreqBridge diffusion steps')
-    parser.add_argument('--fb_sample_steps', type=int, default=20, help='FreqBridge reverse sampling steps')
-    parser.add_argument('--fb_d_model', type=int, default=128, help='FreqBridge model dimension')
-    parser.add_argument('--fb_n_heads', type=int, default=8, help='FreqBridge attention heads')
-    parser.add_argument('--fb_enc_layers', type=int, default=2, help='FreqBridge history encoder layers')
-    parser.add_argument('--fb_dec_layers', type=int, default=4, help='FreqBridge denoiser layers')
-    parser.add_argument('--fb_freq_patch_size', type=int, default=4, help='FreqBridge frequency patch size')
-    parser.add_argument('--fb_lambda_time', type=float, default=1.0, help='FreqBridge time domain loss weight')
-    parser.add_argument('--fb_lambda_freq', type=float, default=1.0, help='FreqBridge freq domain loss weight')
-    parser.add_argument('--fb_lambda_det', type=float, default=1.0, help='FreqBridge deterministic loss weight')
-    parser.add_argument('--fb_lambda_diff', type=float, default=0.5, help='FreqBridge diffusion loss weight')
-    parser.add_argument('--fb_no_chan_attn', type=int, default=0, help='FreqBridge: disable channel attention (ablation)')
-    parser.add_argument('--fb_iso_schedule', type=int, default=0, help='FreqBridge: use isotropic schedule (ablation)')
-    parser.add_argument('--fb_no_bridge', type=int, default=0, help='FreqBridge: no bridge, start from pure noise (ablation)')
-    parser.add_argument('--fb_decoupled', type=int, default=1, help='FreqBridge: use pretrained PatchTST backbone (decoupled)')
-    parser.add_argument('--fb_freeze_backbone', type=int, default=1, help='FreqBridge: freeze PatchTST backbone')
-    parser.add_argument('--fb_backbone_checkpoint', type=str, default='', help='FreqBridge: path to PatchTST checkpoint')
-    parser.add_argument('--fb_beta_start', type=float, default=1e-4, help='FreqBridge: diffusion beta start')
-    parser.add_argument('--fb_beta_end', type=float, default=0.1, help='FreqBridge: diffusion beta end')
-    parser.add_argument('--fb_parameterization', type=str, default='noise', choices=['noise', 'x_start'],
-                        help='FreqBridge diffusion target: noise (eps) or x_start residual')
-    parser.add_argument('--fb_sample_mean_correction', type=int, default=0,
-                        help='FreqBridge: force sampled ensemble mean to backbone prediction')
-    parser.add_argument('--fb_x0_clamp', type=float, default=0.0,
-                        help='FreqBridge: clamp sampled x0 residual if > 0')
-    parser.add_argument('--fb_sample_residual_scale', type=float, default=1.0,
-                        help='FreqBridge: scale sampled residuals around the backbone mean')
-    parser.add_argument('--fb_sampler', type=str, default='ddim', choices=['ddim', 'dpm_solver'],
-                        help='FreqBridge sampler: DDIM or DPM-Solver')
-    parser.add_argument('--fb_eval_residual_scales', type=str, default='',
-                        help='Comma-separated residual scales to evaluate from the same sampled ensemble')
-
     # GCN
     parser.add_argument('--node_dim', type=int, default=10, help='each node embbed to dim dimentions')
     parser.add_argument('--gcn_depth', type=int, default=2, help='')
