@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-22T02:52Z`
+Updated: `2026-07-22T03:07Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -15,6 +15,8 @@ Updated: `2026-07-22T02:52Z`
 
 ## Current Stage
 
+Weather-336-192 Full R3D seed-2021 validation-only, test-free training is **running** under the user's exact `14 h` / `8 GiB` authorization. Canonical run ID `20260722T030325Z`, output `r3ddiff_analysis/weather_standard_benchmark/full_candidate_v1/full_r3d/seed_2021/20260722T030325Z/`, runner PID `303331`, launch Git `85f6ef33bb1b95880a227419fae6d83c98792cbe`. The controlled-stop phase is building the shared complete train/validation cache; at `2026-07-22T03:07Z`, the first atomic train shard was durable (`1/72`, `512/36,360` rows), validation remained `0/10`, and cache identity was `582d5740146afc486cf68df4a25d4ea86ea1b3e00911c2d90207e6f2553e0fcf`. Manifest and runner both state `test_loaded=0` / `test_access=forbidden`; no validation sampling, calibration, test operation, CPU fallback, or other seed has started.
+
 An equivalent sample-I/O optimization from linked worktree commit `dbd526e8` has been merged into `main`. The compact validation and diagnostic-test samplers now support explicitly selected bounded asynchronous atomic writes and uncompressed NPZ storage while preserving legacy behavior by default. A one-query Traffic-shape microbenchmark measured `4.3716 s` for DEFLATE versus `0.2430 s` for stored NPZ (`17.99x` isolated write speedup) with elementwise-identical reloads and `7.97%` more bytes. This optimization does not modify the compact cache builder or model trainer, so it does not reduce the pending Weather training/cache estimate; it applies only to later explicitly authorized validation/test sample-part generation. Integration also repaired the guarded Traffic runner's stale sampler identity lock; `23/23` focused tests pass. This is not yet an end-to-end GPU speed claim. No training, formal sampling, test access, or large-artifact mutation was performed during integration. Report: `r3ddiff_analysis/equivalent_sample_io_optimization_2026-07-22.md`.
 
 Traffic Full R3D seed `2021` training, single-seed diagnostic validation selection, launch audit, and complete diagnostic standard test are finished. Complete test coverage is `3,317/3,317` queries, `26/26` compact-cache shards, and `830/830` immutable 100-sample parts. Validation-frozen calibrated test sample CRPS/CRPS_SUM are `0.230028895/0.151042031`; point MSE/MAE improve `0.746%/1.181%` versus the matching backbone and pass the non-regression gate. Calibrated PICP90 is only `0.811061`, so undercoverage remains material.
@@ -23,9 +25,19 @@ The user has changed the current initial-submission compute/reporting policy to 
 
 The historical three-seed protocol remains preserved but is deferred for the initial submission. Existing Traffic artifact labels remain `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, and `paper_level_eligible=0`; they must not be rewritten. Multi-seed confirmatory claims remain **NO-GO**, and no test-driven retuning is allowed.
 
-At `2026-07-22T02:15Z`, the user explicitly superseded the pending lightweight evidence-matrix audit with **Weather-336-192 latest-flow single-seed, test-free training feasibility audit and confirmation-gated launch preparation**. That audit is now complete with a technical **GO** and operational **NO-GO until fresh confirmation**. Weather is frozen to seed `2021`; no additional training seed is planned for the initial submission. The next single task is confirmation-gated Weather seed-2021 validation-only training, not evidence-matrix work, validation sampling, test access, or seed 2022/2023.
+At `2026-07-22T02:15Z`, the user explicitly superseded the pending lightweight evidence-matrix audit with **Weather-336-192 latest-flow single-seed, test-free training feasibility audit and confirmation-gated launch preparation**. The user supplied the complete frozen confirmation on `2026-07-22`, and the authorized run is now active. Weather is frozen to seed `2021`; no additional training seed is planned for the initial submission. The next single task is to monitor and complete this same-root run, not evidence-matrix work, validation sampling, test access, or seed 2022/2023.
 
 ## Completed and Running Job Snapshots
+
+### Running Weather Full R3D seed-2021 validation-only training
+
+- User authorization: exclusive four RTX 2080 Ti for at most `14 h`, at most `8 GiB` new output, seed `2021` only, protocol SHA256 `415996316aedff6c69a509dd7cbdab5adf11f6108a259edf36f36563bbd0bd0e`, Weather test/full-test sampling/scoring and CPU fallback forbidden.
+- Run ID/output: `20260722T030325Z`, `r3ddiff_analysis/weather_standard_benchmark/full_candidate_v1/full_r3d/seed_2021/20260722T030325Z/`; launch Git `85f6ef33bb1b95880a227419fae6d83c98792cbe`; runner/launcher/canonical PID `303331`; active child at the first snapshot `303421`.
+- Launch gates passed: trainer/cache/shared-runner/Weather-profile/protocol identities match the feasibility report; train/validation/setting SHA256 match the frozen archives; four cards were idle at `30--33 C` and `1 MiB`; MemAvailable was `351,533,300 KiB`, disk free `37,212,107,776 KiB`, and the shared lock was available before launch.
+- The runner owns the cross-flow four-GPU lock and its output lock. Canonical log, PID, immutable runner manifest, and five-second fail-closed monitor are live. The final noclobber status file is intentionally written only when the runner exits.
+- Cache identity `582d5740146afc486cf68df4a25d4ea86ea1b3e00911c2d90207e6f2553e0fcf`; exact target coverage `36,360/5,079` in `72/10` shards; at `03:07Z`, progress was train `1/72`, `512/36,360`, validation `0/10`. It records train-only standardization, train self-exclusion, and `test_loaded=0`.
+- Initial monitor range through `03:07Z`: temperatures `29--33 C`, GPU used memory at most `3 MiB`, sampled utilization `0%` during CPU retrieval, process-tree RSS about `4.0--5.5 GiB`, minimum MemAvailable above `330 GiB`, and no fail-closed condition.
+- The output root, cache, checkpoint/log/PID/status/monitor files remain ignored large/runtime artifacts and are not committed. Do not start a second output root; any recovery must use this same canonical root and launch identity.
 
 ### Completed Weather seed-2021 test-free training feasibility and bounded preflight
 

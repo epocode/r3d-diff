@@ -1,8 +1,8 @@
-# Next Task: Confirmation-Gated Weather Seed-2021 Validation-Only Training
+# Next Task: Running Weather Seed-2021 Validation-Only Training
 
 ## Objective
 
-After—and only after—the user sends the exact launch confirmation frozen in `weather_single_seed_training_feasibility_2026-07-22.md`, launch and monitor one complete Weather-336-192 Full R3D seed-2021 train/validation-only run with the compact/resumable four-RTX-2080-Ti path. Complete cache construction, atomic controlled-stop/resume, validation-only early stopping, checkpoint verification, and a lightweight result report. Do not perform validation sampling, calibration, or any test operation in this task.
+Monitor and complete the already-running Weather-336-192 Full R3D seed-2021 train/validation-only run in canonical root `r3ddiff_analysis/weather_standard_benchmark/full_candidate_v1/full_r3d/seed_2021/20260722T030325Z/`. Complete cache construction, atomic controlled-stop/resume, validation-only early stopping, checkpoint verification, and a lightweight result report. Do not create a second output root or perform validation sampling, calibration, or any test operation in this task.
 
 ## Frozen authority
 
@@ -17,6 +17,8 @@ After—and only after—the user sends the exact launch confirmation frozen in 
 - The merged sample-I/O optimization is opt-in and affects only later sample-part persistence. It does not alter or accelerate this Weather cache/training stage and must not change the frozen training protocol.
 
 ## Launch gate
+
+The exact confirmation has been received and the one authorized run launched at `2026-07-22T03:03:25Z` with runner PID `303331` and launch Git `85f6ef33bb1b95880a227419fae6d83c98792cbe`. This gate authorizes no additional run.
 
 Do not launch unless the user sends exactly:
 
