@@ -1,0 +1,161 @@
+{
+  "schema": "weather_standard_validation_protocol_v1",
+  "frozen_at_utc": "2026-07-22",
+  "decision_authority": "user_single_seed_policy_and_validation_only_protocol_transfer",
+  "data": {
+    "dataset": "Weather",
+    "source_csv_sha256": "34ee981d07313e51da2a50bb600072c8ae4a69cb4b0651f4cb93a069d7a2ba63",
+    "seq_len": 336,
+    "pred_len": 192,
+    "features": "M",
+    "channels": 21,
+    "top_k": 5,
+    "split": {
+      "train_raw_rows": "0..36886",
+      "validation_target_rows": "36887..42156",
+      "standard_test_target_rows_future_only": "42157..52695",
+      "train_queries": 36360,
+      "validation_queries": 5079,
+      "standard_test_queries": 10348
+    },
+    "memory": {
+      "root": "r3ddiff_memory/long_term_forecast_weather_336_192_PatchTST_R3DStrongBackbone",
+      "setting_sha256": "3eac3b7d65e7aab91e61077bca81efd9ef8f08408cdd4d998766d016a162b524",
+      "train_sha256": "ce748e7fcde782700d2323ed29e1f0b476a6317e6ffd8e07f941c4e15234a950",
+      "validation_sha256": "2efe3984376ca45a3c187d9bdea9cc38f715396c10dc72066cef5d47d0b152e9",
+      "training_selection_inputs": [
+        "train.npz",
+        "val.npz"
+      ],
+      "test_archive_access": "forbidden"
+    }
+  },
+  "seed_policy": {
+    "training_seeds": [
+      2021
+    ],
+    "cache_seed": 2021,
+    "additional_training_seeds_before_initial_submission": "not_planned",
+    "rebuttal_only_trigger": "reviewer_explicitly_requests_training_seed_variance_or_robustness",
+    "probabilistic_samples_per_test_window": 100,
+    "training_seed_variance_estimated": false
+  },
+  "training": {
+    "architecture_grid": "none_single_recipe",
+    "recipe_origin": "predeclared_transfer_from_latest_Traffic_test_free_flow_without_Weather_test_selection",
+    "batch_size": 64,
+    "hidden": 64,
+    "layers": 2,
+    "heads": 4,
+    "dropout": 0.1,
+    "diffusion_steps": 50,
+    "diffusion_mode": "ddpm",
+    "prior_mode": "similarity",
+    "shrink_alpha": 0.5,
+    "prior_shrink_mode": "element_adaptive",
+    "prior_shrink_tau": 1.0,
+    "softmax_temperature": 0.15,
+    "common_noise_train": 0.25,
+    "joint_uncert_weight": 1.0,
+    "common_head_scale": 0.5,
+    "consistency_weight": 0.0,
+    "x0_loss_weight": 0.0,
+    "low_t_loss_weight": 0.0,
+    "low_t_x0_weight": 0.0,
+    "optimizer": "AdamW_foreach_false_fused_false",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "grad_clip": 1.0,
+    "selection_metric": "deterministic_complete_validation_diffusion_loss",
+    "early_stopping": {
+      "max_epochs": 50,
+      "min_epochs": 5,
+      "patience": 5,
+      "min_delta": 0.0001,
+      "improvement": "new_validation_loss < best_validation_loss - min_delta",
+      "tie_policy": "retain_earlier_epoch"
+    }
+  },
+  "power_selection": {
+    "grid": [
+      0.5,
+      1.0,
+      2.0
+    ],
+    "selection_scope": "one_power_shared_by_all_reported_metrics",
+    "primary_metric": "sample_crps",
+    "raw_scales_only": true,
+    "common_random_numbers_across_power": true,
+    "admissibility_gate": "sample_mean_mse_and_mae_each_degrade_no_more_than_1_percent_vs_matching_validation_backbone",
+    "tie_epsilon": 1e-06,
+    "tie_order": [
+      "validation_d3u_style_crps_sum",
+      "minimum_worst_point_metric_degradation",
+      "minimum_abs_log2_power",
+      "smaller_power"
+    ]
+  },
+  "sampling": {
+    "num_samples": 100,
+    "sample_steps": 20,
+    "start_t": 30,
+    "eta": 0.0,
+    "x0_clip": 3.0,
+    "base_noise_scale": 1.0,
+    "uncert_noise_scale": 1.0,
+    "common_noise_sample": 0.0,
+    "init_mode": "prior",
+    "center_samples": "prior"
+  },
+  "calibration": {
+    "selection_split": "validation_only",
+    "raw_row_retained": {
+      "sum_scale": 1.0,
+      "residual_scale": 1.0
+    },
+    "sum_scale_grid": [
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      2.0,
+      2.5,
+      3.0
+    ],
+    "residual_scale_grid": [
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      2.0
+    ],
+    "metric_specific_selection": true,
+    "full_r3d_and_no_retrieval_equal_budget_required": true
+  },
+  "selection_safety": {
+    "allowed_splits": [
+      "train",
+      "val"
+    ],
+    "retrieval_memory": "train_only",
+    "train_self_retrieval_excluded": true,
+    "retrieval_standardization_source": "train.x_only",
+    "residual_standardization_source": "selected_train_queries_only",
+    "test_access": "forbidden",
+    "test_loaded": 0,
+    "Weather_or_D3U_test_results_may_select_configuration": false,
+    "Traffic_checkpoint_reuse_for_Weather": false
+  },
+  "candidate_evidence": {
+    "evidence_class": "single_seed_standard_benchmark_candidate_validation_only",
+    "historically_test_exposed": 1,
+    "prospective_untouched": 0,
+    "paper_level_eligible": 0,
+    "test_access": "forbidden",
+    "test_loaded": 0,
+    "mandatory_submission_disclosure": "one training seed; 100 probabilistic samples per test window; training-seed variance not estimated"
+  }
+}

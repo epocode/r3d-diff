@@ -27,14 +27,23 @@ MIN_DISK_FREE_GIB=${MIN_DISK_FREE_GIB:-256}
 PREFLIGHT_TIMEOUT_SECONDS=${PREFLIGHT_TIMEOUT_SECONDS:-1800}
 MAX_PREFLIGHT_OUTPUT_KIB=${MAX_PREFLIGHT_OUTPUT_KIB:-2097152}
 
+DATASET_NAME=${DATASET_NAME:-Traffic}
+DATASET_SLUG=${DATASET_SLUG:-traffic}
+CHANNELS=${CHANNELS:-862}
+TRAIN_ROWS=${TRAIN_ROWS:-11753}
+VAL_ROWS=${VAL_ROWS:-1565}
+ALLOWED_TRAIN_SEEDS=${ALLOWED_TRAIN_SEEDS:-2021,2022,2023}
+LONG_CONFIRMATION_VAR=${LONG_CONFIRMATION_VAR:-CONFIRM_LONG_TRAFFIC_TRAIN}
+BENCHMARK_ROOT=${BENCHMARK_ROOT:-r3ddiff_analysis/traffic_standard_benchmark}
+GUARD_SCHEMA=${GUARD_SCHEMA:-traffic_standard_guard_v1}
 MEMORY_ROOT=${MEMORY_ROOT:-r3ddiff_memory/long_term_forecast_traffic_336_192_PatchTST_R3DStrongBackbone}
 TRAINER=tools/train_r3ddiff_standard.py
 CACHE_BUILDER=tools/r3ddiff_compact_cache.py
-PROTOCOL_FILE=r3ddiff_analysis/traffic_standard_validation_protocol_v1.json
-EXPECTED_PROTOCOL_SHA256=7798534b3811b61477e7909fb4ae7c635d1e85f174a9feeb8266d814e456643b
-EXPECTED_SETTING_SHA256=f7de90f2432f5431cb6b3ef5c35fcf0c5da48ca6bf9ee4b8a6fcf0d073dee269
-EXPECTED_TRAIN_SHA256=c7c6ffc7d2cde1cfdd68e8eff88ca98fe81d9b65e6b7b2cdf97b8305f17cc650
-EXPECTED_VAL_SHA256=3a613538c1867ebb2b6a74323a8d80fb2a6b8ea8a84625601092f2609e9452e2
+PROTOCOL_FILE=${PROTOCOL_FILE:-r3ddiff_analysis/traffic_standard_validation_protocol_v1.json}
+EXPECTED_PROTOCOL_SHA256=${EXPECTED_PROTOCOL_SHA256:-7798534b3811b61477e7909fb4ae7c635d1e85f174a9feeb8266d814e456643b}
+EXPECTED_SETTING_SHA256=${EXPECTED_SETTING_SHA256:-f7de90f2432f5431cb6b3ef5c35fcf0c5da48ca6bf9ee4b8a6fcf0d073dee269}
+EXPECTED_TRAIN_SHA256=${EXPECTED_TRAIN_SHA256:-c7c6ffc7d2cde1cfdd68e8eff88ca98fe81d9b65e6b7b2cdf97b8305f17cc650}
+EXPECTED_VAL_SHA256=${EXPECTED_VAL_SHA256:-3a613538c1867ebb2b6a74323a8d80fb2a6b8ea8a84625601092f2609e9452e2}
 
 die() {
   echo "ERROR: $*" >&2
@@ -46,12 +55,12 @@ case "${MODE}" in
   dry-run|preflight)
     RUN_KIND=preflight
     [ "${MODE}" = "dry-run" ] && DRY_RUN=1
-    DEFAULT_OUTPUT_BASE=r3ddiff_analysis/traffic_standard_benchmark/preflight
-    MAX_TRAIN_QUERIES=32
-    MAX_VAL_QUERIES=16
-    CACHE_SHARD_SIZE=16
+    DEFAULT_OUTPUT_BASE=${BENCHMARK_ROOT}/preflight
+    MAX_TRAIN_QUERIES=${PREFLIGHT_TRAIN_QUERIES:-32}
+    MAX_VAL_QUERIES=${PREFLIGHT_VAL_QUERIES:-16}
+    CACHE_SHARD_SIZE=${PREFLIGHT_CACHE_SHARD_SIZE:-16}
     RETRIEVAL_CHUNK_SIZE=256
-    BATCH_SIZE=8
+    BATCH_SIZE=${PREFLIGHT_BATCH_SIZE:-8}
     EPOCHS=2
     MIN_EPOCHS=1
     PATIENCE=2
@@ -62,12 +71,12 @@ case "${MODE}" in
   full-dry-run|full)
     RUN_KIND=full
     [ "${MODE}" = "full-dry-run" ] && DRY_RUN=1
-    DEFAULT_OUTPUT_BASE=r3ddiff_analysis/traffic_standard_benchmark/full_candidate_v1/${VARIANT}/seed_${TRAIN_SEED}
+    DEFAULT_OUTPUT_BASE=${BENCHMARK_ROOT}/full_candidate_v1/${VARIANT}/seed_${TRAIN_SEED}
     MAX_TRAIN_QUERIES=0
     MAX_VAL_QUERIES=0
-    CACHE_SHARD_SIZE=128
+    CACHE_SHARD_SIZE=${FULL_CACHE_SHARD_SIZE:-128}
     RETRIEVAL_CHUNK_SIZE=256
-    BATCH_SIZE=16
+    BATCH_SIZE=${FULL_BATCH_SIZE:-16}
     EPOCHS=50
     MIN_EPOCHS=5
     PATIENCE=5
@@ -82,9 +91,9 @@ esac
 
 DEFAULT_RUN_COMPONENT=${RUN_ID:-RUN_ID_REQUIRED}
 OUTPUT_ROOT=${OUTPUT_ROOT:-${DEFAULT_OUTPUT_BASE}/${DEFAULT_RUN_COMPONENT}}
-GLOBAL_GPU_LOCK=r3ddiff_analysis/traffic_standard_benchmark/.four_gpu.lock
+GLOBAL_GPU_LOCK=${GLOBAL_GPU_LOCK:-r3ddiff_analysis/traffic_standard_benchmark/.four_gpu.lock}
 if [ "${RUN_KIND}" = "full" ]; then
-  CACHE_DIR=${CACHE_DIR:-r3ddiff_analysis/traffic_standard_benchmark/compact_cache_full_v1}
+  CACHE_DIR=${CACHE_DIR:-${BENCHMARK_ROOT}/compact_cache_full_v1}
 else
   CACHE_DIR=${CACHE_DIR:-${OUTPUT_ROOT}/compact_cache}
 fi
@@ -109,6 +118,8 @@ case "${VARIANT}" in
 esac
 
 COMMON_TRAIN_ARGS=(
+  --dataset "${DATASET_NAME}"
+  --seq_len 336
   --memory_dir "${MEMORY_ROOT}"
   --cache_dir "${CACHE_DIR}"
   --output_dir "${TRAIN_OUTPUT_DIR}"
@@ -123,7 +134,9 @@ COMMON_TRAIN_ARGS=(
   --seed "${TRAIN_SEED}"
   --cache_seed "${CACHE_SEED}"
   --pred_len 192
-  --channels 862
+  --channels "${CHANNELS}"
+  --train_rows "${TRAIN_ROWS}"
+  --val_rows "${VAL_ROWS}"
   --hidden 64
   --layers 2
   --heads 4
@@ -159,7 +172,7 @@ print_command() {
 }
 
 if [ "${DRY_RUN}" -eq 1 ]; then
-  echo "Traffic-336-192 standard benchmark train/validation runner"
+  echo "${DATASET_NAME}-336-192 standard benchmark train/validation runner"
   echo "Dry run only. No directory or artifact was created."
   echo "target_mode=${RUN_KIND}"
   echo "allowed_splits=train,val"
@@ -188,7 +201,7 @@ if [ "${MODE}" = "preflight" ]; then
   [ "${CONFIRM_BOUNDED_PREFLIGHT:-0}" = "1" ] || die "preflight requires CONFIRM_BOUNDED_PREFLIGHT=1"
   [ "${ACK_TEST_FREE_SELECTION:-0}" = "1" ] || die "preflight requires ACK_TEST_FREE_SELECTION=1"
 else
-  [ "${CONFIRM_LONG_TRAFFIC_TRAIN:-0}" = "1" ] || die "full training requires CONFIRM_LONG_TRAFFIC_TRAIN=1"
+  [ "${!LONG_CONFIRMATION_VAR:-0}" = "1" ] || die "full training requires ${LONG_CONFIRMATION_VAR}=1"
   [ "${ACK_TEST_FREE_SELECTION:-0}" = "1" ] || die "full training requires ACK_TEST_FREE_SELECTION=1"
   [ "${ACK_FROZEN_PROTOCOL_SHA256:-}" = "${EXPECTED_PROTOCOL_SHA256}" ] || \
     die "full training requires ACK_FROZEN_PROTOCOL_SHA256=${EXPECTED_PROTOCOL_SHA256}"
@@ -215,7 +228,7 @@ PY
 [ "${PHYSICAL_GPUS}" = "0,1,2,3" ] || die "PHYSICAL_GPUS is frozen to 0,1,2,3"
 [ "${LOGICAL_GPUS}" = "0,1,2,3" ] || die "LOGICAL_GPUS is frozen to 0,1,2,3"
 [ "${CACHE_SEED}" = "2021" ] || die "CACHE_SEED is frozen to 2021"
-case "${TRAIN_SEED}" in 2021|2022|2023) ;; *) die "TRAIN_SEED must be 2021, 2022, or 2023" ;; esac
+case ",${ALLOWED_TRAIN_SEEDS}," in *",${TRAIN_SEED},"*) ;; *) die "TRAIN_SEED must be one of ${ALLOWED_TRAIN_SEEDS}" ;; esac
 [ "${MONITOR_INTERVAL}" = "5" ] || die "MONITOR_INTERVAL is frozen to 5 seconds"
 [ "${MAX_START_TEMP_C}" = "45" ] || die "MAX_START_TEMP_C is frozen to 45"
 [ "${MAX_START_UTIL_PCT}" = "5" ] || die "MAX_START_UTIL_PCT is frozen to 5"
@@ -242,9 +255,9 @@ for required_path in \
   [ ! -L "${required_path}" ] || die "required artifact must not be a symbolic link: ${required_path}"
 done
 [ "$(sha256sum "${MEMORY_ROOT}/setting.txt" | awk '{print $1}')" = "${EXPECTED_SETTING_SHA256}" ] || \
-  die "Traffic setting.txt SHA256 differs from the frozen protocol"
+  die "${DATASET_NAME} setting.txt SHA256 differs from the frozen protocol"
 [ "$(sha256sum "${PROTOCOL_FILE}" | awk '{print $1}')" = "${EXPECTED_PROTOCOL_SHA256}" ] || \
-  die "Traffic validation protocol SHA256 differs from the frozen runner"
+  die "${DATASET_NAME} validation protocol SHA256 differs from the frozen runner"
 
 case "${OUTPUT_ROOT}" in
   ""|/|"${REPO_ROOT}") die "unsafe OUTPUT_ROOT: ${OUTPUT_ROOT}" ;;
@@ -253,9 +266,9 @@ esac
 mkdir -p "${OUTPUT_ROOT}"
 mkdir -p "$(dirname "${GLOBAL_GPU_LOCK}")"
 exec 8>>"${GLOBAL_GPU_LOCK}"
-flock -n 8 || die "another Traffic standard runner owns the four-GPU lock"
-exec 9>>"${OUTPUT_ROOT}/.traffic_standard_runner.lock"
-flock -n 9 || die "another Traffic standard runner owns the output lock"
+flock -n 8 || die "another R3D standard runner owns the four-GPU lock"
+exec 9>>"${OUTPUT_ROOT}/.r3ddiff_standard_runner.lock"
+flock -n 9 || die "another R3D standard runner owns the output lock"
 
 LOG_FILE=${OUTPUT_ROOT}/train_${RUN_KIND}_${RUN_ID}.log
 PID_FILE=${OUTPUT_ROOT}/train_${RUN_KIND}_${RUN_ID}.pid
@@ -321,7 +334,7 @@ trap 'on_signal HUP' HUP
 trap 'on_signal INT' INT
 trap 'on_signal TERM' TERM
 
-echo "Traffic standard benchmark guarded runner"
+echo "${DATASET_NAME} standard benchmark guarded runner"
 echo "run_id=${RUN_ID} mode=${RUN_KIND} pid=${RUNNER_PID}"
 echo "allowed_splits=train,val test_access=forbidden"
 echo "output_root=${OUTPUT_ROOT}"
@@ -404,12 +417,14 @@ PY
 
 runner_manifest_value=$(
   printf '%s\n' \
-    "schema=traffic_standard_guard_v1" \
-    "dataset=Traffic" \
+    "schema=${GUARD_SCHEMA}" \
+    "dataset=${DATASET_NAME}" \
     "seq_len=336" \
     "pred_len=192" \
     "features=M" \
-    "channels=862" \
+    "channels=${CHANNELS}" \
+    "train_rows=${TRAIN_ROWS}" \
+    "val_rows=${VAL_ROWS}" \
     "allowed_splits=train,val" \
     "test_access=forbidden" \
     "mode=${RUN_KIND}" \
@@ -673,8 +688,8 @@ if [ "${RUN_KIND}" = "preflight" ]; then
     [ "${max_util}" -gt 0 ] || die "GPU ${gpu_index} had no sampled compute utilization"
   done
   final_reason=preflight_complete
-  echo "Traffic bounded preflight completed within the 30-minute guard."
+  echo "${DATASET_NAME} bounded preflight completed within the 30-minute guard."
 else
   final_reason=full_training_complete
-  echo "Traffic validation-only full training completed."
+  echo "${DATASET_NAME} validation-only full training completed."
 fi

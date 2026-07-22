@@ -450,11 +450,13 @@ def make_run_manifest(cache_manifest, args):
         "test_loaded": 0,
         "evidence_class": "standard_benchmark_candidate_validation_only",
         "protocol": {
-            "dataset": "Traffic",
-            "seq_len": 336,
-            "pred_len": 192,
+            "dataset": args.dataset,
+            "seq_len": int(args.seq_len),
+            "pred_len": int(args.pred_len),
             "features": "M",
-            "channels": 862,
+            "channels": int(args.channels),
+            "train_rows": int(args.train_rows),
+            "val_rows": int(args.val_rows),
             "top_k": int(args.top_k),
         },
         "training": {
@@ -800,6 +802,8 @@ def run_training(train_dataset, val_dataset, residual_mean, residual_std, args, 
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Train R3D-Diff from compact train/validation shards only.")
+    parser.add_argument("--dataset", choices=["Traffic", "Weather"], default="Traffic")
+    parser.add_argument("--seq_len", type=int, default=336)
     parser.add_argument("--memory_dir", required=True)
     parser.add_argument("--cache_dir", required=True)
     parser.add_argument("--output_dir", required=True)
@@ -815,6 +819,8 @@ def parse_args():
     parser.add_argument("--cache_seed", type=int, default=2021)
     parser.add_argument("--pred_len", type=int, default=192)
     parser.add_argument("--channels", type=int, default=862)
+    parser.add_argument("--train_rows", type=int, default=11753)
+    parser.add_argument("--val_rows", type=int, default=1565)
     parser.add_argument("--hidden", type=int, default=64)
     parser.add_argument("--layers", type=int, default=2)
     parser.add_argument("--heads", type=int, default=4)
@@ -871,10 +877,17 @@ def parse_args():
 def main():
     args = parse_args()
     if not args.preflight_only:
-        if os.environ.get("CONFIRM_LONG_TRAFFIC_TRAIN") != "1":
-            raise RuntimeError("long training requires CONFIRM_LONG_TRAFFIC_TRAIN=1")
-    if args.pred_len != 192 or args.channels != 862 or args.top_k != 5:
-        raise RuntimeError("Traffic standard protocol is frozen to pred_len=192, channels=862, top_k=5")
+        confirmation_key = "CONFIRM_LONG_{}_TRAIN".format(args.dataset.upper())
+        if os.environ.get(confirmation_key) != "1":
+            raise RuntimeError("long training requires {}=1".format(confirmation_key))
+    if args.seq_len != 336 or args.pred_len != 192 or args.top_k != 5:
+        raise RuntimeError(
+            "{} standard protocol is frozen to seq_len=336, pred_len=192, top_k=5".format(
+                args.dataset
+            )
+        )
+    if args.channels <= 0 or args.train_rows <= 0 or args.val_rows <= 0:
+        raise RuntimeError("channels and train/validation row counts must be positive")
     device_ids = parse_device_ids(args.device_ids)
     validate_four_cuda_devices(device_ids)
     if os.environ.get("CUBLAS_WORKSPACE_CONFIG") != ":4096:8":
@@ -897,14 +910,14 @@ def main():
     memory_dir = Path(args.memory_dir)
     setting_path = memory_dir / "setting.txt"
     if setting_path.is_symlink() or not setting_path.is_file():
-        raise RuntimeError("Traffic memory setting.txt must be a regular non-symlink file")
+        raise RuntimeError("{} memory setting.txt must be a regular non-symlink file".format(args.dataset))
     actual_setting_sha256 = file_sha256(setting_path)
     if actual_setting_sha256 != args.expected_setting_sha256.lower():
-        raise RuntimeError("Traffic memory setting.txt SHA256 mismatch")
+        raise RuntimeError("{} memory setting.txt SHA256 mismatch".format(args.dataset))
 
     cache_config = {
-        "dataset": "Traffic",
-        "seq_len": 336,
+        "dataset": args.dataset,
+        "seq_len": args.seq_len,
         "pred_len": args.pred_len,
         "features": "M",
         "channels": args.channels,
@@ -934,14 +947,26 @@ def main():
         cache_manifest = build_compact_cache(**cache_kwargs)
     archives = cache_manifest["immutable"]["archives"]
     expected_shapes = {
-        "train": {"x": [11753, 336, 862], "mu": [11753, 192, 862], "residual": [11753, 192, 862]},
-        "val": {"x": [1565, 336, 862], "mu": [1565, 192, 862], "residual": [1565, 192, 862]},
+        "train": {
+            "x": [args.train_rows, args.seq_len, args.channels],
+            "mu": [args.train_rows, args.pred_len, args.channels],
+            "residual": [args.train_rows, args.pred_len, args.channels],
+        },
+        "val": {
+            "x": [args.val_rows, args.seq_len, args.channels],
+            "mu": [args.val_rows, args.pred_len, args.channels],
+            "residual": [args.val_rows, args.pred_len, args.channels],
+        },
     }
     for split, fields in expected_shapes.items():
         schema = archives[split]["schema"]
         for field, expected_shape in fields.items():
             if schema[field]["shape"] != expected_shape or np.dtype(schema[field]["dtype"]) != np.dtype(np.float32):
-                raise RuntimeError("Traffic {} {} archive schema differs from frozen protocol".format(split, field))
+                raise RuntimeError(
+                    "{} {} {} archive schema differs from frozen protocol".format(
+                        args.dataset, split, field
+                    )
+                )
     cache_identity = cache_manifest["identity"]
     train_dataset = CompactShardDataset(
         args.cache_dir, "train", cache_identity, verified_manifest=cache_manifest

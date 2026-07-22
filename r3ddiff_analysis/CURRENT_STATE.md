@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-22T01:51Z`
+Updated: `2026-07-22T02:32Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -19,9 +19,25 @@ Traffic Full R3D seed `2021` training, single-seed diagnostic validation selecti
 
 The user has changed the current initial-submission compute/reporting policy to **one training seed**. Traffic uses seed `2021`; seeds `2022/2023` are deferred and should run only during rebuttal if reviewers explicitly request training-seed variance, subject to a new resource audit and confirmation. The paper may include the result as disclosed single-seed standard-benchmark evidence, but must state that training-seed variance is not estimated and that 100 probabilistic samples do not replace training seeds.
 
-The historical three-seed protocol remains preserved but is deferred for the initial submission. Existing Traffic artifact labels remain `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, and `paper_level_eligible=0`; they must not be rewritten. Multi-seed confirmatory claims remain **NO-GO**, and no test-driven retuning is allowed. The next single stage is a lightweight single-seed submission evidence-matrix audit, not seed-2022 training.
+The historical three-seed protocol remains preserved but is deferred for the initial submission. Existing Traffic artifact labels remain `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, and `paper_level_eligible=0`; they must not be rewritten. Multi-seed confirmatory claims remain **NO-GO**, and no test-driven retuning is allowed.
+
+At `2026-07-22T02:15Z`, the user explicitly superseded the pending lightweight evidence-matrix audit with **Weather-336-192 latest-flow single-seed, test-free training feasibility audit and confirmation-gated launch preparation**. That audit is now complete with a technical **GO** and operational **NO-GO until fresh confirmation**. Weather is frozen to seed `2021`; no additional training seed is planned for the initial submission. The next single task is confirmation-gated Weather seed-2021 validation-only training, not evidence-matrix work, validation sampling, test access, or seed 2022/2023.
 
 ## Completed and Running Job Snapshots
+
+### Completed Weather seed-2021 test-free training feasibility and bounded preflight
+
+- Audit/preflight date and run ID: `2026-07-22`, `20260722T022507Z`; output `r3ddiff_analysis/weather_standard_benchmark/preflight/20260722T022507Z/`; no process remains.
+- Standard Weather source has `52,696` ten-minute rows, `21` channels, train/validation/test query counts `36,360/5,079/10,348`, and uses `336/192/M`. Train/validation archives have exact compatible float32 shapes and SHA256 `ce748e7fcde782700d2323ed29e1f0b476a6317e6ffd8e07f941c4e15234a950` / `2efe3984376ca45a3c187d9bdea9cc38f715396c10dc72066cef5d47d0b152e9`.
+- Existing Weather R3D checkpoints and q512/q2048 caches are historical fixed-query/development evidence and cannot be reused or promoted to full test. Matched D3U is a complete full-test baseline but cannot select the new R3D configuration. Traffic checkpoints are forbidden for Weather.
+- The standard trainer/runner now parameterize dataset, channels, and exact split rows. The Weather profile freezes seed `2021`, batch `64`, four RTX 2080 Ti cards, and protocol `r3ddiff_analysis/weather_standard_validation_protocol_v1.json`, SHA256 `415996316aedff6c69a509dd7cbdab5adf11f6108a259edf36f36563bbd0bd0e`.
+- Retrieval/cache safety is train/validation-only: validation retrieves train memory, train self-retrieval is excluded, history statistics use `train.x` only, residual statistics use selected train residuals only, and test access is physically absent from the compact API. The existing memory provenance remains historically test-exposed, so later evidence must retain `historically_test_exposed=1` and cannot be called prospective untouched.
+- The sole real-data preflight completed in about `127 s`: cache `128/64` rows in `2/1` shards, identity `fac18a6b86d0204f065cebb7b4088fb85816a25b95222b1b72cb58679185b715`; epoch 1 committed atomically with controlled RC `75`, then a fresh process resumed epoch 2. Train loss was `0.997776 -> 0.957479`; validation loss `0.972507 -> 0.912229`; best model SHA256 `5f01972f06e21e5539ff5c418f27ea8f8a4dc9def339358410589b7e51bb2adf`.
+- PID/log/status identities agree; all artifacts state `test_loaded=0`, `test_access=forbidden`, `preflight_only=1`, and `paper_level_eligible=0`. Focused suites pass `26/26` after adding Weather runner gates; no CPU fallback or thermal/resource failure occurred.
+- Peak RSS was `4,089,320 KiB`; minimum MemAvailable/disk free were `347,688,788/37,212,257,280 KiB`. Maximum GPU temperatures, used memory, and sampled utilization were `35/35/38/34 C`, `277/13/3/3 MiB`, and `2/1/1/1%`.
+- Full train+validation compact cache is estimated at `4.36 GiB`; expected new output is `4.4--4.6 GiB`, reserve `8 GiB`. Expected exclusive four-card time is `6--8 h`, conservative reserve `14 h`; expected host RSS `4--6 GiB`, reserve `8 GiB`.
+- Disposition: technical `GO`, operational `NO-GO` until the user explicitly confirms the exact `14 h` / `8 GiB` / seed-2021 / no-test authorization in the feasibility report. No full training, validation sampling, calibration, test loading, or test scoring has started.
+- Report: `r3ddiff_analysis/weather_single_seed_training_feasibility_2026-07-22.md`; lightweight metrics: `r3ddiff_analysis/weather_single_seed_training_feasibility_metrics_2026-07-22.json`.
 
 ### Current single-seed initial-submission policy
 

@@ -1,0 +1,113 @@
+{
+  "schema": "weather_single_seed_training_feasibility_metrics_v1",
+  "audit_date_utc": "2026-07-22",
+  "decision": "GO_confirmation_gated_validation_only_training",
+  "dataset": {
+    "name": "Weather",
+    "source_csv_sha256": "34ee981d07313e51da2a50bb600072c8ae4a69cb4b0651f4cb93a069d7a2ba63",
+    "raw_rows": 52696,
+    "channels": 21,
+    "seq_len": 336,
+    "pred_len": 192,
+    "features": "M",
+    "train_queries": 36360,
+    "validation_queries": 5079,
+    "standard_test_queries_not_loaded": 10348
+  },
+  "memory": {
+    "root": "r3ddiff_memory/long_term_forecast_weather_336_192_PatchTST_R3DStrongBackbone",
+    "setting_sha256": "3eac3b7d65e7aab91e61077bca81efd9ef8f08408cdd4d998766d016a162b524",
+    "train_sha256": "ce748e7fcde782700d2323ed29e1f0b476a6317e6ffd8e07f941c4e15234a950",
+    "validation_sha256": "2efe3984376ca45a3c187d9bdea9cc38f715396c10dc72066cef5d47d0b152e9",
+    "train_bytes": 2208114305,
+    "validation_bytes": 296288134,
+    "training_accessed_splits": [
+      "train",
+      "val"
+    ],
+    "test_loaded": 0
+  },
+  "frozen_protocol": {
+    "path": "r3ddiff_analysis/weather_standard_validation_protocol_v1.json",
+    "sha256": "415996316aedff6c69a509dd7cbdab5adf11f6108a259edf36f36563bbd0bd0e",
+    "training_seed": 2021,
+    "probabilistic_samples_per_later_test_window": 100,
+    "training_seed_variance_estimated": false,
+    "power_grid": [
+      0.5,
+      1.0,
+      2.0
+    ],
+    "calibration_grid_rows_per_method": 56,
+    "test_access": "forbidden"
+  },
+  "preflight": {
+    "run_id": "20260722T022507Z",
+    "output_root": "r3ddiff_analysis/weather_standard_benchmark/preflight/20260722T022507Z",
+    "exit_code": 0,
+    "reason": "preflight_complete",
+    "runner_wall_seconds_approx": 127,
+    "output_bytes": 29304675,
+    "cache_identity": "fac18a6b86d0204f065cebb7b4088fb85816a25b95222b1b72cb58679185b715",
+    "cache_train_rows": 128,
+    "cache_validation_rows": 64,
+    "cache_train_shards": 2,
+    "cache_validation_shards": 1,
+    "controlled_stop_exit_code": 75,
+    "completed_epoch": 2,
+    "best_epoch": 2,
+    "best_validation_loss": 0.9122286438941956,
+    "best_model_sha256": "5f01972f06e21e5539ff5c418f27ea8f8a4dc9def339358410589b7e51bb2adf",
+    "last_checkpoint_sha256": "13c899d1071ba610f455896587c9f8c6324df779d44cb044db9451135115a2cb",
+    "best_checkpoint_sha256": "991e6bb4219866b8d2b3f2ab75dc10854b5c9c77b97c35567bebe49c8ac6636c",
+    "pid_file_and_status_pid": 254484,
+    "test_loaded": 0,
+    "test_access": "forbidden",
+    "preflight_only": 1,
+    "paper_level_eligible": 0
+  },
+  "preflight_resources": {
+    "peak_process_tree_rss_kib": 4089320,
+    "minimum_mem_available_kib": 347688788,
+    "minimum_disk_free_kib": 37212257280,
+    "maximum_gpu_temperature_c": [
+      35,
+      35,
+      38,
+      34
+    ],
+    "maximum_gpu_used_mib": [
+      277,
+      13,
+      3,
+      3
+    ],
+    "maximum_sampled_gpu_utilization_percent": [
+      2,
+      1,
+      1,
+      1
+    ],
+    "thermal_slowdown_observed": false,
+    "cpu_fallback": false
+  },
+  "full_training_estimate": {
+    "exclusive_four_gpu_expected_hours": "6-8",
+    "exclusive_four_gpu_reserve_hours": 14,
+    "compact_cache_expected_gib": 4.36,
+    "new_output_expected_gib": "4.4-4.6",
+    "new_output_reserve_gib": 8,
+    "peak_host_ram_expected_gib": "4-6",
+    "peak_host_ram_reserve_gib": 8,
+    "gpu_memory_expected_mib_per_card": "less_than_512",
+    "expected_temperature_c": "below_55",
+    "fail_closed_temperature_c": 83
+  },
+  "historical_artifact_disposition": {
+    "existing_weather_r3d_checkpoint": "legacy_development_seen_not_reusable",
+    "weather_q512": "fixed_query_diagnostic_not_full_test",
+    "weather_q2048": "fixed_query_diagnostic_not_full_test",
+    "d3u_weather": "complete_protocol_matched_full_test_baseline_not_configuration_selection_evidence",
+    "traffic_checkpoint_reuse": "forbidden"
+  }
+}

@@ -4304,3 +4304,38 @@ Runtime and disposition:
 - Fairness boundaries remain: newly run learned methods should receive the same one-seed budget for protocol-matched claims; Full R3D and No-Retrieval retain equal validation/calibration budgets; published paper averages remain literature targets unless protocol matched.
 - The historical `traffic_standard_validation_protocol_v1.json` is preserved unchanged. Its three-seed requirement is deferred for the initial submission rather than deleted or falsely marked complete.
 - Added authoritative current policy `r3ddiff_analysis/single_seed_submission_policy_v1.json` and reporting rationale `r3ddiff_analysis/single_seed_submission_policy_2026-07-22.md`. The next single task is a lightweight submission evidence-matrix audit; no experiment was launched.
+
+## 2026-07-22: Weather seed-2021 test-free training feasibility and launch preparation
+
+Priority and scope:
+- The user explicitly superseded the pending evidence-matrix audit with one Weather-336-192 stage: latest-flow single-seed test-free training feasibility and confirmation-gated launch preparation.
+- Allowed work was read-only audit, necessary small adaptation, synthetic/unit checks, and at most one `<=30 min` train/validation-only preflight. Full training, Weather test-target loading, full-test sampling/scoring, baseline download, CPU fallback, and seed 2022/2023 remained forbidden.
+- Existing unrelated worktree changes in `exp/exp_long_term_forecasting.py`, `run.py`, and deleted `models/FreqBridge.py` were preserved and not touched.
+
+Data, memory, and artifact audit:
+- Standard source `dataset/weather/weather.csv` has `52,696` ten-minute rows, 21 channels, SHA256 `34ee981d07313e51da2a50bb600072c8ae4a69cb4b0651f4cb93a069d7a2ba63`. The frozen `336/192/M` split produces train/validation/test query counts `36,360/5,079/10,348` and raw train/validation/test target boundaries `0..36886`, `36887..42156`, and `42157..52695`.
+- Existing train/validation residual archives have exact float32 shapes `x=(36360,336,21)/(5079,336,21)` and `mu/residual=(36360,192,21)/(5079,192,21)`. Train/validation SHA256 are `ce748e7fcde782700d2323ed29e1f0b476a6317e6ffd8e07f941c4e15234a950` / `2efe3984376ca45a3c187d9bdea9cc38f715396c10dc72066cef5d47d0b152e9`; setting SHA256 is `3eac3b7d65e7aab91e61077bca81efd9ef8f08408cdd4d998766d016a162b524`.
+- Existing Weather R3D checkpoint/q512/q2048 and internal repair caches are historical fixed-query/development artifacts. They cannot be reused or promoted to complete full test. The incomplete 12.63 GB full-budget val cache also has no complete R3D test row. D3U is a complete matched full-test baseline but cannot select R3D settings. Traffic checkpoints are forbidden for Weather.
+- The memory was historically exported with a separate test archive and therefore is not prospective untouched provenance. The new execution remains `historically_test_exposed=1`, while its operational training access is physically limited to `train.npz` and `val.npz`.
+
+Implementation and frozen protocol:
+- Generalized `tools/train_r3ddiff_standard.py` and the guarded standard runner from hard-coded Traffic channels/row counts to exact audited Traffic/Weather profiles while preserving Traffic defaults and gates.
+- Added `scripts/r3ddiff/train_weather_standard_benchmark.sh`, which freezes Weather, 21 channels, `36,360/5,079` rows, seed 2021 only, batch 64, four cards, archive hashes, and the Weather protocol identity.
+- Added `r3ddiff_analysis/weather_standard_validation_protocol_v1.json`, SHA256 `415996316aedff6c69a509dd7cbdab5adf11f6108a259edf36f36563bbd0bd0e`. It freezes one training recipe, validation-loss early stopping, power grid `{0.5,1.0,2.0}`, equal 56-row Full/No-Retrieval calibration grids, raw-row retention, train-only retrieval/statistics, train self-exclusion, and no Weather/D3U-test configuration selection.
+- Trainer/shared-runner/Weather-profile/cache-builder SHA256 values at preflight were `a3a1f0a660e2403997f570377bc1422f1a3cb7d0c8c81614aa3039e40d752921`, `c3a26b66cf78532439c2a3592950336a2c6163682159a2e94c4faa4a2419abe2`, `16e7ecbb9be3acab5f8e67008f6a2a8698defe0a64e99dea36c5681d7c6252af`, and `7a356bb9da13b4e3e4af62758a51aee109c6820a0abf05080632708a5b8fc2f6`.
+- After preflight, the shared runner's only execution change aligned its global lock with the existing Traffic validation/test lock at `r3ddiff_analysis/traffic_standard_benchmark/.four_gpu.lock`; final shared-runner SHA256 is `c824dd4084d1bd5e68c69114acc05493f5438279e66c920027726fb71881d8da`. Trainer/cache/profile/protocol commands were unchanged, and the final 26-test suite passed.
+
+Bounded preflight:
+- Command: `MODE=preflight RUN_ID=20260722T022507Z OUTPUT_ROOT=r3ddiff_analysis/weather_standard_benchmark/preflight/20260722T022507Z PYTHON=.venv/bin/python PHYSICAL_GPUS=0,1,2,3 LOGICAL_GPUS=0,1,2,3 CONFIRM_BOUNDED_PREFLIGHT=1 ACK_TEST_FREE_SELECTION=1 bash scripts/r3ddiff/train_weather_standard_benchmark.sh`.
+- Final status `exit_code=0`, reason `preflight_complete`, approximately `127 s`. Log/PID/status runner PID all equal `254484`; no process remains.
+- Cache completed `128/64` train/validation queries in `2/1` shards, identity `fac18a6b86d0204f065cebb7b4088fb85816a25b95222b1b72cb58679185b715`. It records train-only normalization, train self-exclusion, `test_loaded=0`, and complete durable coverage.
+- Epoch 1 atomically committed and returned controlled RC `75`; a fresh process resumed epoch 2. Train loss `0.997776 -> 0.957479`, validation loss `0.972507 -> 0.912229`, best model SHA256 `5f01972f06e21e5539ff5c418f27ea8f8a4dc9def339358410589b7e51bb2adf`.
+- Peak process-tree RSS `4,089,320 KiB`; minimum MemAvailable/disk free `347,688,788/37,212,257,280 KiB`; maximum per-GPU temperature `35/35/38/34 C`, memory `277/13/3/3 MiB`, sampled utilization `2/1/1/1%`. No thermal slowdown, CUDA/NVML error, or CPU fallback occurred.
+- Output is `29,304,675 B`, remains `preflight_only=1`, and is ignored/uncommitted.
+
+Estimate and disposition:
+- Full compact cache projects to `4.36 GiB` in `82` shards. Measured preflight shard time and the `0.2345` Weather/Traffic retrieval-work ratio both imply about four hours for cache construction.
+- Extrapolated complete epoch time is about 11.4 minutes. Expected end-to-end exclusive four-card time is `6--8 h`; conservative 50-epoch reserve is `14 h`. Expected new output is `4.4--4.6 GiB`, reserve `8 GiB`; expected host RSS `4--6 GiB`, reserve `8 GiB`.
+- Technical disposition is **GO**. Operational disposition remains **NO-GO pending the exact new user confirmation** for seed 2021, four cards up to 14 hours, 8 GiB, protocol SHA, no test, no CPU fallback, and no other seed.
+- Report: `r3ddiff_analysis/weather_single_seed_training_feasibility_2026-07-22.md`; metrics: `r3ddiff_analysis/weather_single_seed_training_feasibility_metrics_2026-07-22.json`.
+- The next single task is confirmation-gated Weather Full R3D seed-2021 validation-only training. No full training, validation sampling, calibration, test loading, or test scoring was launched in this stage.
