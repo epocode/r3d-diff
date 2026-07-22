@@ -12,6 +12,7 @@ RUN_ID=${RUN_ID:-}
 PYTHON=${PYTHON:-.venv/bin/python}
 PHYSICAL_GPUS=${PHYSICAL_GPUS:-0,1,2,3}
 OUTPUT_ROOT=${OUTPUT_ROOT:-r3ddiff_analysis/traffic_standard_benchmark/single_seed_diagnostic/seed_2021_test_v1/${RUN_ID:-RUN_ID_REQUIRED}}
+PART_IO_MODE=${PART_IO_MODE:-legacy}
 MONITOR_INTERVAL=${MONITOR_INTERVAL:-5}
 MAX_TEMP_C=${MAX_TEMP_C:-83}
 MIN_HOST_AVAILABLE_GIB=${MIN_HOST_AVAILABLE_GIB:-200}
@@ -44,6 +45,12 @@ EXPECTED_SCORER_SHA256=14fb018e19e7e356331a26b57382e4ac44c84c5e014be70941e3cd7d8
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 
+case "${PART_IO_MODE}" in
+  legacy) PART_IO_ARGS=() ;;
+  optimized) PART_IO_ARGS=(--async_part_writes --uncompressed_parts) ;;
+  *) die "PART_IO_MODE must be legacy or optimized" ;;
+esac
+
 sample_command() {
   printf 'env PYTHONPATH=%q CUDA_VISIBLE_DEVICES=%q CUBLAS_WORKSPACE_CONFIG=%q PYTHONHASHSEED=2021 %q -u %q' \
     "${REPO_ROOT}" "${PHYSICAL_GPUS}" ':4096:8' "${PYTHON}" "${SAMPLER}"
@@ -61,7 +68,8 @@ sample_command() {
     --expected_validation_selection_sha256 "${EXPECTED_VALIDATION_SELECTION_SHA256}" \
     --expected_validation_protocol_sha256 "${EXPECTED_VALIDATION_PROTOCOL_SHA256}" \
     --test_protocol_sha256 "${EXPECTED_TEST_PROTOCOL_SHA256}" --expected_test_queries 3317 \
-    --num_samples 100 --sample_steps 20 --query_chunk_size 4 --test_cache_shard_size 128 --seed 2021
+    --num_samples 100 --sample_steps 20 --query_chunk_size 4 --test_cache_shard_size 128 --seed 2021 \
+    "${PART_IO_ARGS[@]}"
   printf '\n'
 }
 
@@ -181,6 +189,7 @@ manifest_value=$(printf '%s\n' \
   "training_cache_identity=${EXPECTED_TRAINING_CACHE_IDENTITY}" \
   "training_cache_manifest_sha256=${EXPECTED_TRAINING_CACHE_MANIFEST_SHA256}" \
   "test_queries=3317" "num_samples=100" "sample_steps=20" "query_chunk_size=4" "expected_parts=830" \
+  "part_io_mode=${PART_IO_MODE}" \
   "uncert_noise_power=2.0" "raw_scales=1.0,1.0" "calibrated_scales=1.5,0.25" \
   "physical_gpus=${PHYSICAL_GPUS}" "max_temp_c=${MAX_TEMP_C}" \
   "minimum_host_available_gib=${MIN_HOST_AVAILABLE_GIB}" "minimum_disk_free_gib=${MIN_DISK_FREE_GIB}" \
@@ -244,7 +253,8 @@ run_guarded "${phase}" env PYTHONPATH="${REPO_ROOT}" CUDA_VISIBLE_DEVICES="${PHY
   --expected_validation_selection_sha256 "${EXPECTED_VALIDATION_SELECTION_SHA256}" \
   --expected_validation_protocol_sha256 "${EXPECTED_VALIDATION_PROTOCOL_SHA256}" \
   --test_protocol_sha256 "${EXPECTED_TEST_PROTOCOL_SHA256}" --expected_test_queries 3317 \
-  --num_samples 100 --sample_steps 20 --query_chunk_size 4 --test_cache_shard_size 128 --seed 2021
+  --num_samples 100 --sample_steps 20 --query_chunk_size 4 --test_cache_shard_size 128 --seed 2021 \
+  "${PART_IO_ARGS[@]}"
 phase=frozen_test_scoring
 run_guarded "${phase}" env PYTHONPATH="${REPO_ROOT}" "${PYTHON}" -u "${SCORER}" --sample_root "${OUTPUT_ROOT}" \
   --validation_selection "${VALIDATION_SELECTION}" \

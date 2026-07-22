@@ -4,6 +4,8 @@
 
 Complete exactly one lightweight audit of the current paper evidence under the user-directed one-training-seed policy. Build a dataset/method/metric matrix showing which protocol-matched results are complete, missing, diagnostic-only, literature-target-only, or blocked; identify the minimum remaining experiments needed for a coherent initial submission without proactively adding training seeds; and freeze reporting labels and caveats. Do not launch experiments in this stage.
 
+The equivalent sample-I/O code optimization is complete. Do not turn its microbenchmark into an end-to-end speed claim; any GPU timing requires a separately authorized bounded preflight and is not part of this audit.
+
 ## Authoritative Policy
 
 - `r3ddiff_analysis/single_seed_submission_policy_v1.json` is the current initial-submission seed policy.

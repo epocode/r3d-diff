@@ -15,6 +15,7 @@ from torch.utils.data import DataLoader
 
 from tools.r3ddiff_compact_test_cache import TestCompactShardDataset, build_test_cache, file_sha256
 from tools.sample_r3ddiff_compact_validation import (
+    AtomicPartWriter,
     SEED_MODE,
     atomic_json,
     atomic_npz,
@@ -124,6 +125,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--num_samples", type=int, default=100)
     parser.add_argument("--sample_steps", type=int, default=20)
     parser.add_argument("--query_chunk_size", type=int, default=4)
+    parser.add_argument("--async_part_writes", action="store_true")
+    parser.add_argument("--uncompressed_parts", action="store_true")
     parser.add_argument("--test_cache_shard_size", type=int, default=128)
     parser.add_argument("--seed", type=int, default=2021)
     return parser.parse_args()
@@ -206,6 +209,8 @@ def main() -> None:
         "num_samples": args.num_samples,
         "sample_steps": args.sample_steps,
         "query_chunk_size": args.query_chunk_size,
+        "part_write_mode": "async" if args.async_part_writes else "sync",
+        "part_storage": "npz_stored" if args.uncompressed_parts else "npz_deflated",
         "seed": args.seed,
         "rng_seed_mode": SEED_MODE,
         "uncert_noise_power": 2.0,
@@ -236,7 +241,14 @@ def main() -> None:
     completed = []
     started = time.monotonic()
     set_deterministic_seed(args.seed)
-    with torch.no_grad():
+    writer = AtomicPartWriter(
+        asynchronous=args.async_part_writes,
+        compressed=not args.uncompressed_parts,
+    )
+    pending_metadata = None
+    previous_grad_state = torch.is_grad_enabled()
+    torch.set_grad_enabled(False)
+    try:
         for part_index, batch in enumerate(loader):
             rows = int(batch["query_mu"].shape[0])
             query_indices = batch["query_index"].cpu().numpy().astype(np.int64, copy=False)
@@ -284,15 +296,31 @@ def main() -> None:
                 "sample_manifest_identity": np.array(sample_manifest["identity"]),
                 "uncert_noise_power": np.array(2.0, dtype=np.float64),
             }
-            atomic_npz(part_path, arrays)
-            validate_part(part_path, sample_manifest["identity"], part_index, query_indices, expected_shape)
-            completed.append({"part_index": part_index, "rows": rows, "sha256": file_sha256(part_path)})
+            validator = lambda path=part_path, index=part_index, indices=query_indices.copy(), shape=expected_shape: validate_part(
+                path, sample_manifest["identity"], index, indices, shape
+            )
+            digest, prior_digest = writer.submit(part_path, arrays, validator)
+            if prior_digest is not None:
+                if pending_metadata is None:
+                    raise RuntimeError("completed asynchronous part lacks metadata")
+                completed.append({**pending_metadata, "sha256": prior_digest})
+                pending_metadata = None
+            metadata = {"part_index": part_index, "rows": rows}
+            if digest is None:
+                pending_metadata = metadata
+            else:
+                completed.append({**metadata, "sha256": digest})
             print(json.dumps({
                 "part": part_index + 1,
                 "parts": expected_parts,
                 "rows": int(query_indices[-1]) + 1,
                 "elapsed_seconds": time.monotonic() - started,
             }), flush=True)
+    finally:
+        torch.set_grad_enabled(previous_grad_state)
+        final_digest = writer.close()
+        if final_digest is not None and pending_metadata is not None:
+            completed.append({**pending_metadata, "sha256": final_digest})
     if len(completed) != expected_parts or sum(x["rows"] for x in completed) != len(dataset):
         raise RuntimeError("test sample coverage is incomplete")
     completion = {

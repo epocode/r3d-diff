@@ -4304,3 +4304,15 @@ Runtime and disposition:
 - Fairness boundaries remain: newly run learned methods should receive the same one-seed budget for protocol-matched claims; Full R3D and No-Retrieval retain equal validation/calibration budgets; published paper averages remain literature targets unless protocol matched.
 - The historical `traffic_standard_validation_protocol_v1.json` is preserved unchanged. Its three-seed requirement is deferred for the initial submission rather than deleted or falsely marked complete.
 - Added authoritative current policy `r3ddiff_analysis/single_seed_submission_policy_v1.json` and reporting rationale `r3ddiff_analysis/single_seed_submission_policy_2026-07-22.md`. The next single task is a lightweight submission evidence-matrix audit; no experiment was launched.
+## 2026-07-22: Equivalent durable sample-I/O optimization
+
+Goal: reduce synchronous sample-part compression and write stalls without changing any scientific protocol or launching a long experiment.
+
+- Added opt-in stored-NPZ sample parts and a bounded one-worker asynchronous atomic writer to the compact validation and diagnostic-test samplers.
+- Preserved atomic rename, `fsync`, post-write validation, SHA256 recording, ordered commits, strict manifests, and legacy defaults.
+- Added explicit `PART_IO_MODE=optimized` command rendering to the guarded Traffic runners; existing output roots cannot silently mix modes.
+- A temporary one-query `(1,100,192,862)` Traffic-shape benchmark measured `4.3716 s` and `63,154,293 B` for DEFLATE versus `0.2430 s` and `68,188,642 B` for stored NPZ: `17.99x` isolated write speedup for `7.97%` more bytes. Reloaded arrays were elementwise identical.
+- Nine focused writer/validation safety tests passed. Python compilation, Bash syntax, dry-run rendering, and diff checks passed.
+- No training, GPU sampling, scoring over large caches, or large-artifact mutation occurred. End-to-end impact remains unmeasured and requires a separately authorized bounded preflight.
+
+Primary report: `r3ddiff_analysis/equivalent_sample_io_optimization_2026-07-22.md`.

@@ -17,6 +17,7 @@ MAX_TEMP_C=${MAX_TEMP_C:-83}
 MIN_HOST_AVAILABLE_GIB=${MIN_HOST_AVAILABLE_GIB:-200}
 MIN_DISK_FREE_GIB=${MIN_DISK_FREE_GIB:-512}
 MAX_OUTPUT_GIB=${MAX_OUTPUT_GIB:-400}
+PART_IO_MODE=${PART_IO_MODE:-legacy}
 
 CHECKPOINT=r3ddiff_analysis/traffic_standard_benchmark/full_candidate_v1/full_r3d/seed_2021/20260718T114028Z/trainer/best.pt
 CACHE_DIR=r3ddiff_analysis/traffic_standard_benchmark/compact_cache_full_v1
@@ -30,6 +31,12 @@ EXPECTED_CACHE_MANIFEST_SHA256=cd69019db291e2c26735c949b51a462717af64e7ea4a08f20
 EXPECTED_PROTOCOL_SHA256=f3deb79329f3c59d58a65140edfe53b6d2187b34cf46105996c04a4820249067
 
 die() { echo "ERROR: $*" >&2; exit 1; }
+
+case "${PART_IO_MODE}" in
+  legacy) PART_IO_ARGS=() ;;
+  optimized) PART_IO_ARGS=(--async_part_writes --uncompressed_parts) ;;
+  *) die "PART_IO_MODE must be legacy or optimized" ;;
+esac
 
 case "${MODE}" in
   dry-run)
@@ -49,7 +56,8 @@ sample_command() {
     --expected_checkpoint_sha256 "${EXPECTED_CHECKPOINT_SHA256}" --expected_model_sha256 "${EXPECTED_MODEL_SHA256}" \
     --expected_cache_identity "${EXPECTED_CACHE_IDENTITY}" --expected_cache_manifest_sha256 "${EXPECTED_CACHE_MANIFEST_SHA256}" \
     --protocol_sha256 "${EXPECTED_PROTOCOL_SHA256}" --uncert_noise_power "${power}" \
-    --num_samples "${NUM_SAMPLES}" --sample_steps 20 --query_chunk_size 4 --max_queries "${MAX_QUERIES}" --seed 2021
+    --num_samples "${NUM_SAMPLES}" --sample_steps 20 --query_chunk_size 4 --max_queries "${MAX_QUERIES}" --seed 2021 \
+    "${PART_IO_ARGS[@]}"
   printf '\n'
 }
 
@@ -140,6 +148,7 @@ manifest_value=$(printf '%s\n' \
   "model_sha256=${EXPECTED_MODEL_SHA256}" "cache_identity=${EXPECTED_CACHE_IDENTITY}" \
   "cache_manifest_sha256=${EXPECTED_CACHE_MANIFEST_SHA256}" "allowed_split=val" "test_access=forbidden" \
   "max_queries=${MAX_QUERIES}" "num_samples=${NUM_SAMPLES}" "powers=0.5,1.0,2.0" \
+  "part_io_mode=${PART_IO_MODE}" \
   "sampler_sha256=$(sha256sum "${SAMPLER}" | awk '{print $1}')" "selector_sha256=$(sha256sum "${SELECTOR}" | awk '{print $1}')")
 if [ -f "${MANIFEST}" ]; then
   [ "$(cat "${MANIFEST}")" = "${manifest_value}" ] || die "immutable runner manifest differs"
@@ -190,7 +199,7 @@ for spec in '0.5 power_0p5' '1.0 power_1p0' '2.0 power_2p0'; do
     --expected_checkpoint_sha256 "${EXPECTED_CHECKPOINT_SHA256}" --expected_model_sha256 "${EXPECTED_MODEL_SHA256}" \
     --expected_cache_identity "${EXPECTED_CACHE_IDENTITY}" --expected_cache_manifest_sha256 "${EXPECTED_CACHE_MANIFEST_SHA256}" \
     --protocol_sha256 "${EXPECTED_PROTOCOL_SHA256}" --uncert_noise_power "${power}" --num_samples "${NUM_SAMPLES}" \
-    --sample_steps 20 --query_chunk_size 4 --max_queries "${MAX_QUERIES}" --seed 2021
+    --sample_steps 20 --query_chunk_size 4 --max_queries "${MAX_QUERIES}" --seed 2021 "${PART_IO_ARGS[@]}"
 done
 phase=validation_selection
 run_guarded "${phase}" "${PYTHON}" -u "${SELECTOR}" --output_root "${OUTPUT_ROOT}" \

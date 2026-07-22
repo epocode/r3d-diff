@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-22T01:51Z`
+Updated: `2026-07-22`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -14,6 +14,8 @@ Updated: `2026-07-22T01:51Z`
 - Linked Codex worktrees do not contain ignored memory/sample/checkpoint artifacts unless explicitly provisioned.
 
 ## Current Stage
+
+An equivalent sample-I/O optimization is complete. The compact validation and diagnostic-test samplers now support explicitly selected bounded asynchronous atomic writes and uncompressed NPZ storage while preserving legacy behavior by default. A one-query Traffic-shape microbenchmark measured `4.3716 s` for DEFLATE versus `0.2430 s` for stored NPZ (`17.99x` isolated write speedup) with elementwise-identical reloads and `7.97%` more bytes. This is not yet an end-to-end GPU speed claim; no training, formal sampling, or large-artifact mutation was performed. Report: `r3ddiff_analysis/equivalent_sample_io_optimization_2026-07-22.md`.
 
 Traffic Full R3D seed `2021` training, single-seed diagnostic validation selection, launch audit, and complete diagnostic standard test are finished. Complete test coverage is `3,317/3,317` queries, `26/26` compact-cache shards, and `830/830` immutable 100-sample parts. Validation-frozen calibrated test sample CRPS/CRPS_SUM are `0.230028895/0.151042031`; point MSE/MAE improve `0.746%/1.181%` versus the matching backbone and pass the non-regression gate. Calibrated PICP90 is only `0.811061`, so undercoverage remains material.
 
