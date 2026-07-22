@@ -110,6 +110,8 @@ Oracle Retrieval / Oracle Reliability 只作分析。
 
 ## 阶段完成与 Git
 
+一个阶段性任务一旦达到其完成定义，必须在该阶段结束前提交，不得把已经完成的修改继续留在未提交状态并与后续任务混合。所有由助手创建的 Git commit message 必须使用中文；模型名、数据集名、文件路径、命令或其他必要技术术语可以保留英文。
+
 每个阶段必须：
 
 1. 更新 `r3ddiff_analysis/CURRENT_STATE.md`；
@@ -122,3 +124,16 @@ Oracle Retrieval / Oracle Reliability 只作分析。
 8. 明确列出未提交的大型产物路径。
 
 禁止提交 sample arrays、memory banks、训练 checkpoint 或 part caches。实验未完成时不得伪装成阶段成果；应保持 `CURRENT_STATE.md` 的 running/blocked 状态准确。
+
+## Worktree 合并与提交
+
+用户要求合并某个 worktree 时，默认前置条件是该 worktree 承载的任务已经完成，合并后不再依赖该 worktree 继续开发。因此必须：
+
+1. 合并前检查源 worktree 的分支、`git status`、提交历史和完整 diff，明确该已完成任务的文件边界；
+2. 源 worktree 中属于该任务的已跟踪、未跟踪和删除修改都必须形成 commit，不得在合并后仍以未提交状态遗留；
+3. 新建的 commit message 必须使用中文；若需要拆分多个逻辑提交，每个提交都必须只表达一个清晰的阶段或修改主题；
+4. 只提交源 worktree 该任务产生的修改，严禁夹带主工作树原有修改、其他 worktree 修改、运行中任务的状态或任何无关文件；
+5. 如果主工作树存在未提交修改或与源 worktree 重叠，必须先按任务边界隔离，使用精确路径暂存或分批提交，并在每次提交前核对 `git diff --cached --name-status`；
+6. 合并完成后检查目标分支历史和工作树状态，确认源 worktree 的任务修改均已进入目标分支且保持独立可追溯，并在汇报中列出相关 commit hash。
+
+合并 worktree 不代表可以自动移动、删除或清理大型产物；大型产物仍受本文件和 `r3ddiff_analysis/WORKSPACE_POLICY.md` 的确认规则约束。
