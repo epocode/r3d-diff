@@ -4356,3 +4356,24 @@ Goal: reduce synchronous sample-part compression and write stalls without changi
 - Integration found and repaired a stale `EXPECTED_SAMPLER_SHA256` in the guarded Traffic diagnostic runner. A new unit test binds that lock to the merged sampler, so full mode remains usable for a separately authorized new output root while historical roots still fail closed on manifest mismatch.
 
 Primary report: `r3ddiff_analysis/equivalent_sample_io_optimization_2026-07-22.md`.
+
+## 2026-07-22: ICASSP multi-file LaTeX manuscript draft
+
+Scope and template:
+- Created the dedicated manuscript directory `paper/icassp2027_r3ddiff/` in a linked worktree; no ignored experiment artifacts were required or copied.
+- Verified that ICASSP 2027 had published its call for papers and retained the 4 technical pages plus optional fifth-page rule, but had not yet published a new Paper Kit.
+- Used the latest complete official ICASSP 2026 LaTeX kit. Local/remote SHA256 identities match exactly: `spconf.sty` `dc5d632639040cb183f2ab62780f314845aa021be73048c8a9ec9c2072d64a86`; `IEEEbib.bst` `7e6ca0c8b72158d504a12bb091f817c07032a021ba41ca783cca4c2dd80d570b`.
+
+Draft contents and claim boundary:
+- Added `main.tex`, metadata/macros, separate abstract/introduction/related-work/method/experiments/conclusion/compliance sections, main and retrieval-audit tables, BibTeX, README, and an author checklist.
+- Added non-compiled working tables for all-dataset evidence status and complete-test configurations so later authors can reuse current progress without accidentally promoting ineligible evidence.
+- The formal table includes only complete-test ETTm1 and ECL R3D evidence. Weather remains fixed-query development evidence; Traffic remains `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, and `paper_level_eligible=0`.
+- The draft reports the external matched comparison rate as `4/6 = 66.7%`, separates ETTm1 No-Retrieval as an internal ablation, discloses one training seed / 100 forecast samples / no training-seed variance estimate, and retains ECL PICP90 undercoverage as a material limitation.
+- The learned reliability gate is not claimed as a contribution. The paper-facing method centers on train-only residual retrieval, disagreement/concentration-based conservative shrink, uncertainty conditioning, and residual diffusion.
+- Added an explicit AI-assistance acknowledgment and an author-responsibility checklist because current ICASSP/IEEE guidance requires review, verification, and disclosure of AI-generated manuscript content.
+
+Verification and safety:
+- Static LaTeX checks passed: abstract length `144` words, balanced braces, no missing BibTeX citation keys, and exact official-style-file identities.
+- Per user instruction, no LaTeX compilation/rendering and no PDF generation occurred.
+- No training, validation sampling, test loading/scoring, baseline download, GPU job, or large-artifact mutation occurred. Unrelated user changes in `exp/exp_long_term_forecasting.py`, `run.py`, and `models/FreqBridge.py` were untouched.
+- The next single execution task remains confirmation-gated Weather seed-2021 validation-only, test-free training and is still operationally NO-GO until the exact frozen confirmation is provided.

@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-22T02:52Z`
+Updated: `2026-07-22T03:13Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -14,6 +14,8 @@ Updated: `2026-07-22T02:52Z`
 - Linked Codex worktrees do not contain ignored memory/sample/checkpoint artifacts unless explicitly provisioned.
 
 ## Current Stage
+
+An ICASSP manuscript-source stage is complete in the linked worktree. `paper/icassp2027_r3ddiff/` contains a multi-file English LaTeX draft, the unmodified latest complete official ICASSP 2026 `spconf.sty` and `IEEEbib.bst`, BibTeX, main/diagnostic tables, non-compiled evidence/configuration working tables, and an author checklist. ICASSP 2027 has published the same 4+1-page call-for-papers limit but not a new Paper Kit as of `2026-07-22`; the draft documents that fallback and requires a 2027 recheck. The paper admits only ETTm1 and ECL complete-test R3D rows to its formal table, labels Weather fixed-query and Traffic historically test-exposed diagnostic evidence as ineligible, reports the one-training-seed limitation, and keeps ECL undercoverage explicit. Static checks passed: the abstract has 144 words, braces and citation keys are consistent, and both official style files match the online SHA256 identities. Per user request, no LaTeX render/PDF was produced. No experiment, test access, or large-artifact mutation occurred. The confirmation-gated Weather task remains operationally NO-GO without the exact frozen user authorization.
 
 An equivalent sample-I/O optimization from linked worktree commit `dbd526e8` has been merged into `main`. The compact validation and diagnostic-test samplers now support explicitly selected bounded asynchronous atomic writes and uncompressed NPZ storage while preserving legacy behavior by default. A one-query Traffic-shape microbenchmark measured `4.3716 s` for DEFLATE versus `0.2430 s` for stored NPZ (`17.99x` isolated write speedup) with elementwise-identical reloads and `7.97%` more bytes. This optimization does not modify the compact cache builder or model trainer, so it does not reduce the pending Weather training/cache estimate; it applies only to later explicitly authorized validation/test sample-part generation. Integration also repaired the guarded Traffic runner's stale sampler identity lock; `23/23` focused tests pass. This is not yet an end-to-end GPU speed claim. No training, formal sampling, test access, or large-artifact mutation was performed during integration. Report: `r3ddiff_analysis/equivalent_sample_io_optimization_2026-07-22.md`.
 

@@ -4,6 +4,8 @@
 
 After—and only after—the user sends the exact launch confirmation frozen in `weather_single_seed_training_feasibility_2026-07-22.md`, launch and monitor one complete Weather-336-192 Full R3D seed-2021 train/validation-only run with the compact/resumable four-RTX-2080-Ti path. Complete cache construction, atomic controlled-stop/resume, validation-only early stopping, checkpoint verification, and a lightweight result report. Do not perform validation sampling, calibration, or any test operation in this task.
 
+The ICASSP manuscript source at `paper/icassp2027_r3ddiff/` is a completed lightweight drafting artifact and does not authorize or replace this training stage. Paper-only revisions may proceed without satisfying the launch gate, but no Weather execution may start from a paper-editing request.
+
 ## Frozen authority
 
 - Protocol: `r3ddiff_analysis/weather_standard_validation_protocol_v1.json`.

@@ -1,0 +1,18 @@
+\section{Experiments}
+\subsection{Protocol}
+We use ETTm1, Weather, Electricity (ECL), and Traffic with $L=336$, $H=192$, and all channels. The current complete-test \method{} evidence is available for ETTm1 and ECL; Weather remains a fixed-query development result and Traffic remains a historically test-exposed diagnostic result, so neither enters the formal table. PatchTST is the point backbone. Matched probabilistic baselines are residual diffusion without retrieval, D3U~\cite{li2025d3u}, and MMPD~\cite{zhang2026mmpd}. All displayed probabilistic rows use 100 samples per test window. Results use one training seed; training-seed variance is not estimated.
+
+We report MSE and MAE of the sample mean. Sample CRPS uses the ensemble form of the proper score~\cite{gneiting2007scoring}. $\crpssum$ first sums channels, then averages normalized pinball loss over quantiles $0.05,0.10,\ldots,0.95$, matching D3U. Lower is better. Calibration parameters are selected on validation data; Full and No-Retrieval receive equal calibration budgets. The sample mean must not degrade the backbone's MSE or MAE by more than 1\%.
+
+\input{tables/main_results}
+
+\subsection{Main results}
+Table~\ref{tab:main} separates internal ablation from external comparison. On ETTm1, retrieval reduces CRPS from $0.304906$ to $0.286003$ (6.2\%) and $\crpssum$ from $0.571872$ to $0.542630$ (5.1\%) over residual diffusion alone, while leaving point error essentially unchanged. MMPD and D3U retain lower marginal CRPS, but \method{} has the best $\crpssum$. On ECL, \method{} improves both probability metrics over D3U and also lowers point error. Across matched external baselines, \method{} wins four of six $(\text{dataset},\text{metric},\text{baseline})$ units, or 66.7\%, above the predeclared 60\% target. Both complete-test rows pass the 1\% point non-regression gate.
+
+\subsection{Why constrain retrieval?}
+\input{tables/retrieval_audit}
+
+The out-of-fold audit in Table~\ref{tab:audit} excludes training self-retrieval and uses only training memory. Validation suggests that history similarity is aligned with residual consistency, but the sign reverses on test. Naive residual transfer is harmful on both splits and increases test MSE by 90.5\%. This is diagnostic evidence on one dataset, not a claim of universal failure; it motivates treating retrieval as uncertain side information.
+
+\subsection{Limitations and open evidence}
+The strongest limitation is calibration: ECL PICP90 is $0.739$ despite favorable CRPS, versus $0.950$ for D3U. Current paper-level \method{} coverage is also limited to two datasets; Weather is fixed-query, Traffic is diagnostic and historically test-exposed, and matched SimDiff results are missing. The learned reliability gate is not stable across splits. These gaps preclude a claim of uniform superiority and make broader full-test confirmation the next priority.

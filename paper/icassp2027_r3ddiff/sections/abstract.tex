@@ -1,0 +1,7 @@
+\begin{abstract}
+Retrieval can guide probabilistic time-series forecasting with observed futures from similar histories, but history similarity need not imply compatible forecast residuals. On ETTm1, we find that the correlation between history similarity and residual consistency changes from positive on validation data to negative on test data; directly adding retrieved residuals nearly doubles test error. We introduce \method, a residual diffusion forecaster that converts retrieved residuals into a conservatively shrunk prior and an explicit disagreement signal. Diffusion models only the uncertainty left by a deterministic backbone and conditions on both quantities. Under a fixed 336-to-192 protocol, 100 forecast samples, and complete ETTm1 and Electricity tests, \method improves CRPS by 6.2\% over residual diffusion without retrieval on ETTm1 and wins four of six matched external probability-metric comparisons. The gains coexist with an important limitation: interval undercoverage on Electricity. These results support reliability-constrained retrieval rather than unconditional retrieval trust.
+\end{abstract}
+
+\begin{keywords}
+probabilistic forecasting, time series, diffusion models, retrieval augmentation, calibration
+\end{keywords}

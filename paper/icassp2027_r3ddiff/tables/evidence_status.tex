@@ -1,0 +1,18 @@
+% Working table, intentionally not included by main.tex.
+% It tracks all four frozen datasets without promoting ineligible evidence.
+\begin{table*}[t]
+\centering
+\caption{Current R3D-Diff evidence status for the frozen $336\!\rightarrow\!192$ protocol. This working table must not be used as a formal result table without preserving the evidence labels.}
+\label{tab:evidence-status}
+\begin{tabular}{lllllll}
+\toprule
+Dataset & Evidence & Test queries & Samples & MSE & CRPS & $\crpssum$ \\
+\midrule
+ETTm1 & complete test, paper-level & 11,329 & 100 & 0.330447 & 0.286003 & 0.542630 \\
+Weather & fixed-query development & 2,048 & 100 & 0.197057 & 0.210962 & 0.268209 \\
+ECL & complete test, paper-level & 5,069 & 100 & 0.147321 & 0.185989 & 0.122070 \\
+Traffic & single-seed diagnostic standard test$^\dagger$ & 3,317 & 100 & 0.405703 & 0.230029 & 0.151042 \\
+\bottomrule
+\multicolumn{7}{l}{\footnotesize $^\dagger$Historically test-exposed, not prospective untouched, and not paper-level eligible.} \\
+\end{tabular}
+\end{table*}

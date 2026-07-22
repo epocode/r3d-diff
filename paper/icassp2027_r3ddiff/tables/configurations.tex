@@ -1,0 +1,22 @@
+% Working table, intentionally not included by main.tex.
+% Values are read from the tracked reports and the two complete-test checkpoints.
+\begin{table}[t]
+\centering
+\caption{Current complete-test R3D-Diff configurations. The final paper should explain that the shrink variant and strength are validation-selected.}
+\label{tab:configs}
+\begin{tabular}{lrr}
+\toprule
+Setting & ETTm1 & ECL \\
+\midrule
+$K$ & 5 & 5 \\
+Similarity temperature & 0.15 & 0.15 \\
+Checkpoint shrink $\alpha$ & 0.08 & 1.0 \\
+Inference shrink $\alpha$ & 0.08 & 1.5 \\
+Shrink mode & global & element-adaptive \\
+Denoiser hidden size & 128 & 128 \\
+Transformer layers/heads & 3/4 & 3/4 \\
+Sampling steps & 20 & 20 \\
+Forecast samples & 100 & 100 \\
+\bottomrule
+\end{tabular}
+\end{table}
