@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-22T01:37Z`
+Updated: `2026-07-22T01:51Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -17,11 +17,20 @@ Updated: `2026-07-22T01:37Z`
 
 Traffic Full R3D seed `2021` training, single-seed diagnostic validation selection, launch audit, and complete diagnostic standard test are finished. Complete test coverage is `3,317/3,317` queries, `26/26` compact-cache shards, and `830/830` immutable 100-sample parts. Validation-frozen calibrated test sample CRPS/CRPS_SUM are `0.230028895/0.151042031`; point MSE/MAE improve `0.746%/1.181%` versus the matching backbone and pass the non-regression gate. Calibrated PICP90 is only `0.811061`, so undercoverage remains material.
 
-The next single stage is a lightweight **Traffic formal three-seed protocol resumption audit**. It must preserve the test-independent frozen configuration, assess the remaining seed-2022/2023 Full R3D and all No-Retrieval work, and prepare at most a confirmation-gated seed-2022 validation-only command. It must not use the diagnostic test outcomes to retune anything or launch a long job.
+The user has changed the current initial-submission compute/reporting policy to **one training seed**. Traffic uses seed `2021`; seeds `2022/2023` are deferred and should run only during rebuttal if reviewers explicitly request training-seed variance, subject to a new resource audit and confirmation. The paper may include the result as disclosed single-seed standard-benchmark evidence, but must state that training-seed variance is not estimated and that 100 probabilistic samples do not replace training seeds.
 
-Formal/paper-level Traffic generation remains **NO-GO**. Any diagnostic result must be labeled `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, and `paper_level_eligible=0`. Seeds `2022/2023`, No-Retrieval training, formal three-seed validation aggregation, and an immutable formal test manifest remain incomplete.
+The historical three-seed protocol remains preserved but is deferred for the initial submission. Existing Traffic artifact labels remain `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, and `paper_level_eligible=0`; they must not be rewritten. Multi-seed confirmatory claims remain **NO-GO**, and no test-driven retuning is allowed. The next single stage is a lightweight single-seed submission evidence-matrix audit, not seed-2022 training.
 
 ## Completed and Running Job Snapshots
+
+### Current single-seed initial-submission policy
+
+- User decision time `2026-07-22`: use one training seed for current expensive learned experiments; Traffic canonical seed is `2021`.
+- Seeds `2022/2023` are `deferred`, not missing work required before initial submission. They become candidates only if rebuttal reviewers explicitly request seed-variance/robustness evidence.
+- Required paper disclosure: one training seed, 100 probabilistic samples per test window, and training-seed variance not estimated. Traffic historical test exposure must also be disclosed.
+- The completed Traffic artifact remains non-confirmatory and is not relabeled. It may be presented as disclosed single-seed standard-benchmark evidence, not as a multi-seed or prospective untouched result.
+- Any rebuttal seeds must reuse the frozen configuration, cannot react to test results, require fresh resource/launch approval, and remain subject to deadline/compute feasibility.
+- Authoritative policy: `r3ddiff_analysis/single_seed_submission_policy_v1.json`; rationale/reporting text: `r3ddiff_analysis/single_seed_submission_policy_2026-07-22.md`.
 
 ### Completed Traffic seed-2021 diagnostic standard test
 

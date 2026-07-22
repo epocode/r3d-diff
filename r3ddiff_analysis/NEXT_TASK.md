@@ -1,34 +1,35 @@
-# Next Task: Traffic Formal Three-Seed Protocol Resumption Audit
+# Next Task: Single-Seed Submission Evidence-Matrix Audit
 
 ## Objective
 
-Complete exactly one lightweight audit that resumes the frozen formal Traffic validation-only protocol after the seed-2021 diagnostic branch. Prove that the diagnostic test outcomes cannot alter the already frozen architecture, training recipe, power grid, calibration grid, tie rules, or evidence labels; inventory the remaining Full R3D seeds `2022/2023` and all No-Retrieval work; refresh resource estimates; and prepare at most one confirmation-gated command for Full R3D seed `2022`. Do not launch it in this stage.
+Complete exactly one lightweight audit of the current paper evidence under the user-directed one-training-seed policy. Build a dataset/method/metric matrix showing which protocol-matched results are complete, missing, diagnostic-only, literature-target-only, or blocked; identify the minimum remaining experiments needed for a coherent initial submission without proactively adding training seeds; and freeze reporting labels and caveats. Do not launch experiments in this stage.
 
-## Authoritative Inputs
+## Authoritative Policy
 
-- Formal validation protocol: `r3ddiff_analysis/traffic_standard_validation_protocol_v1.json`, SHA256 `7798534b3811b61477e7909fb4ae7c635d1e85f174a9feeb8266d814e456643b`.
-- Complete shared train/validation compact cache: identity `6c108575cf1cb2f04b9138357fd66e049e3d939e909a3269eeb379a0ba468f43`, manifest SHA256 `cd69019db291e2c26735c949b51a462717af64e7ea4a08f20815c401ee3f6a73`.
-- Completed Full R3D seed-2021 training report: `r3ddiff_analysis/traffic_standard_full_r3d_seed2021_2026-07-19.md`.
-- Diagnostic validation/test reports: `r3ddiff_analysis/traffic_single_seed_diagnostic_validation_2026-07-20.md` and `r3ddiff_analysis/traffic_single_seed_diagnostic_test_2026-07-22.md`.
+- `r3ddiff_analysis/single_seed_submission_policy_v1.json` is the current initial-submission seed policy.
+- Expensive learned experiments use one training seed; Traffic uses seed `2021`.
+- Seeds `2022/2023` are deferred to rebuttal only if reviewers explicitly request seed variance, subject to fresh audit and confirmation.
+- Paper disclosure must state: one training seed, 100 probabilistic samples per test window, training-seed variance not estimated.
+- Existing artifact evidence labels and historical test-exposure disclosures remain unchanged.
 
 ## Required Audit
 
-1. Verify Git, artifacts, processes, GPUs, RAM, disk, frozen protocol/cache identities, and the absence of an active Traffic job.
-2. Explicitly separate diagnostic evidence from the formal three-seed Full R3D/No-Retrieval protocol. The completed test metrics may be reported but must not justify any configuration change.
-3. Verify whether the existing test-free trainer and guarded runner can execute Full R3D seed `2022` against the immutable cache without accessing test data.
-4. Estimate seed-2022 runtime, checkpoint/output growth, host/GPU needs, thermal envelope, and recovery behavior from the measured seed-2021 run.
-5. Produce an explicit GO/NO-GO and an exact confirmation-gated seed-2022 validation-only command if feasible. Do not execute it.
-6. Record that seed `2023`, all No-Retrieval seeds, formal multi-seed validation generation/aggregation, and any formal test manifest remain separate future stages.
+1. Inventory ETTm1, Weather, ECL, and Traffic at `336 -> 192` for PatchTST, Naive Retrieval, No-Retrieval diffusion, Full R3D, D3U, RATD, MMPD, and SimDiff.
+2. For each available number, classify it as protocol-matched single-seed result, diagnostic/fixed-query result, historically exposed result, or literature target.
+3. Verify raw/calibrated availability, metric-specific calibration labels, query coverage, sample count, and MSE/MAE point gate.
+4. Do not count published averages as protocol-matched comparisons and do not select additional baselines based on favorable test outcomes.
+5. Identify the smallest remaining single-seed experiment set needed to support the paper's main claims and probability-comparison-unit accounting.
+6. Produce a lightweight report and exact next single experiment/audit recommendation. Any long run remains separately confirmation-gated.
 
 ## Prohibitions
 
-- No training, test sampling/scoring, validation sampling, calibration, baseline download, dataset/split change, or large-artifact mutation.
-- No test-driven architecture, power, scale, checkpoint, seed, early-stopping, or tie-rule change.
-- Do not promote the single-seed diagnostic result to formal/paper-level evidence.
-- Do not combine seed `2022` with seed `2023`, No-Retrieval, or later selection work.
+- No training, sampling, scoring over large caches, baseline download, dataset change, or large-artifact mutation.
+- No seed `2022/2023` launch before an explicit rebuttal-driven decision.
+- No test-driven retuning or relabeling of diagnostic artifacts as prospective/multi-seed evidence.
+- Do not claim training-seed variance from the 100 probabilistic forecast samples.
 
 ## Definition Of Done
 
-- A lightweight resumption report gives the remaining formal-work matrix, immutable boundaries, resource estimate, and conditional launch disposition.
-- Any prepared seed-2022 command is recoverable, test-free, independently logged/monitored, and requires fresh user confirmation.
-- `CURRENT_STATE.md`, `NEXT_TASK.md`, and `experiment_log.md` remain accurate; only lightweight files are committed and all ignored large artifacts are listed.
+- A compact evidence matrix and gap report are committed.
+- The report distinguishes deployable baselines, oracle analysis, diagnostic evidence, literature targets, and protocol-matched single-seed comparisons.
+- `CURRENT_STATE.md`, `NEXT_TASK.md`, and `experiment_log.md` remain accurate, and the next task names exactly one bounded goal.

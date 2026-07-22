@@ -4294,3 +4294,13 @@ Runtime and disposition:
 - Maximum monitored GPU temperature/used memory/utilization were `58 C` / `4,217 MiB` / `53%`; minimum MemAvailable/disk free were `293,006,560/37,323,301,888 KiB`. No CUDA/NVML/thermal/resource failure or CPU fallback occurred.
 - Evidence remains `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, `paper_level_eligible=0`. Report: `r3ddiff_analysis/traffic_single_seed_diagnostic_test_2026-07-22.md`; lightweight metrics: `r3ddiff_analysis/traffic_single_seed_diagnostic_test_metrics_2026-07-22.json`.
 - Next single stage is a lightweight formal three-seed protocol resumption audit; no additional long job is authorized.
+
+## 2026-07-22: User-directed single-seed initial-submission policy
+
+- The user decided that the current initial paper submission will use one model-training seed for expensive learned experiments. Traffic uses the completed seed `2021` result; proactive Full R3D seeds `2022/2023` are no longer required before initial submission.
+- Seeds `2022/2023` are deferred to rebuttal and should be run only if reviewers explicitly request training-seed variance or robustness evidence. Any such work remains subject to rebuttal time/compute feasibility, a fresh resource audit, explicit confirmation, and the already frozen configuration; test-driven retuning remains forbidden.
+- Required paper disclosure is: results use one training seed and 100 probabilistic samples per test window; training-seed variance is not estimated. The 100 samples characterize the predictive distribution and Monte Carlo estimate, not independent training variability.
+- The paper may include Traffic as disclosed single-seed standard-benchmark evidence, with historical test exposure explicitly stated. The existing artifact remains `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, `paper_level_eligible=0`; no metadata was rewritten and no multi-seed/prospective claim is allowed.
+- Fairness boundaries remain: newly run learned methods should receive the same one-seed budget for protocol-matched claims; Full R3D and No-Retrieval retain equal validation/calibration budgets; published paper averages remain literature targets unless protocol matched.
+- The historical `traffic_standard_validation_protocol_v1.json` is preserved unchanged. Its three-seed requirement is deferred for the initial submission rather than deleted or falsely marked complete.
+- Added authoritative current policy `r3ddiff_analysis/single_seed_submission_policy_v1.json` and reporting rationale `r3ddiff_analysis/single_seed_submission_policy_2026-07-22.md`. The next single task is a lightweight submission evidence-matrix audit; no experiment was launched.
