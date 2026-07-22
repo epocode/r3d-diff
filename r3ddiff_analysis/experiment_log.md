@@ -4409,3 +4409,19 @@ Static verification:
 - Checked 14 TeX files without compiling: braces balanced; all `8` labels and `5` references resolve; all `16` citation uses have BibTeX keys; `git diff --check` passed.
 - Revised abstract length is `151` words.
 - Only the intentional author/funding/compliance TODOs remain. No new unresolved technical placeholder was added.
+
+## 2026-07-22: TikZ architecture figure and Weather NVML fail-closed discovery
+
+Paper-only figure work:
+- Added `paper/icassp2027_r3ddiff/figures/model_architecture.tex`, an editable full-width TikZ architecture figure included at the start of Method.
+- The solid deployment graph shows history to PatchTST point anchor, train-only standardized cosine top-k retrieval, retrieved residual summary `(bar_r,u,c)`, reliability-constrained prior `p`, residual Transformer denoising, 20-step sampling, point-anchor addition, and validation-only sum/residual spread calibration.
+- A separate dashed OOF/q512 branch is explicitly diagnostic-only, preventing the figure from implying that the cross-fit audit bank is used by deployed inference.
+- Added TikZ dependencies `arrows.meta`, `backgrounds`, `fit`, and `positioning`; updated README and author checklist.
+- Per user instruction, no LaTeX compilation, render, PDF, raster image, or experiment action was performed. Static checks covered 15 TeX files: 9 labels, 7 references, 13 inputs, 16 citation uses, balanced braces, and clean Git whitespace.
+
+Concurrent Weather state discovered during required handoff audit:
+- The authorized Weather runner stopped fail-closed at `2026-07-22T06:02:45Z` while still constructing the compact cache. Final status is `exit_code=1`, `reason=runtime_safety_stop`.
+- The monitor logged `NVML runtime monitoring failed`; an immediate post-stop `nvidia-smi` independently returned `Failed to initialize NVML: Unknown Error`.
+- Former runner/child PIDs `303331/303421` exited. No CPU fallback, epoch, checkpoint, validation sampling, calibration, test access, No-Retrieval run, or other seed occurred.
+- Durable atomic cache coverage is train `61/72` shards and `31,232/36,360` rows, validation `0/10`, identity `582d5740146afc486cf68df4a25d4ea86ea1b3e00911c2d90207e6f2553e0fcf`, `state=building`, `test_loaded=0`.
+- No recovery was attempted. The next task is a read-only GPU/NVML and cache-integrity audit followed by an explicit user decision on same-root recovery and the remaining/new wall-time allowance.
