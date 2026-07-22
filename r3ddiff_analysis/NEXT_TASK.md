@@ -1,10 +1,10 @@
-# Next Task: Confirmation-Gated Weather Seed-2021 Validation Selection Launch
+# Next Task: Monitor Weather Seed-2021 Validation Selection
 
 ## Objective
 
-After receiving the exact confirmation frozen below, launch and monitor Weather-336-192 Full R3D seed-2021 validation-only power selection and calibration. Until that confirmation arrives, do not sample, score, calibrate, create an output root, or start a GPU process.
+Monitor the active Weather-336-192 Full R3D seed-2021 validation-only power selection and calibration through complete durable coverage and frozen selection, or record an exact fail-closed boundary. Do not start a replacement root or broaden the authorized scope.
 
-Feasibility is technical `GO`; operational state is `NO-GO pending confirmation`. The completed training authorization did not authorize this execution.
+The user supplied the complete confirmation. Run ID is `20260722T154003Z`, runner PID `106612`, output is `r3ddiff_analysis/weather_standard_benchmark/single_seed_validation/seed_2021/20260722T154003Z/`, and launch Git is `4e1164149088fffed2ad789f09f3735afe43acb2`.
 
 ## Frozen launch authority
 
@@ -24,15 +24,15 @@ Feasibility is technical `GO`; operational state is `NO-GO pending confirmation`
 - Validation selection must use this exact completed best checkpoint and cache identity without overwriting training artifacts.
 - Paper commits after the launch must be preserved. Do not move or delete paper or large experiment artifacts to restore launch identity.
 
-## Confirmation requirement
+## Monitoring requirements
 
-Require the user to confirm: Weather Full R3D seed `2021`; validation-only sampling/scoring/calibration; four RTX 2080 Ti up to `6 h`; up to `32 GiB`; `100` samples; frozen powers and `8×7` grid; optimized durable I/O; exact checkpoint/cache/protocol/audit-Git identities; no Weather test, checkpoint retraining, No-Retrieval training, CPU fallback, or other seed.
-
-The exact Chinese confirmation template is in `r3ddiff_analysis/weather_single_seed_validation_feasibility_2026-07-22.md`. Substitute the audit commit hash reported with that stage; do not weaken or infer missing clauses.
+1. Track each power's durable part/query coverage, completion manifests, GPU/NVML/thermal/RAM/disk state, wall time, and output size.
+2. Verify one shared power is selected by the frozen raw-validation CRPS rule subject to the 1% MSE/MAE gate and tie order.
+3. Verify all `56` calibration rows and separate CRPS/CRPS_SUM selections, raw row retention, exact identities, `test_access=forbidden`, and `test_loaded=0`.
+4. If the runner or monitor stops nonzero, preserve the last atomic boundary and do not restart or create another root without a new user decision.
 
 ## Prohibitions
 
-- No validation sampling, scoring, power selection, calibration, or output root before exact confirmation.
 - No CPU fallback, reduced-GPU protocol change, checkpoint retraining, cache rebuild, or configuration drift.
 - No overwrite of the completed canonical training root or durable cache.
 - No Weather `test.npz` open, test sampling/scoring, or use of historical test/D3U results for selection.
@@ -42,7 +42,7 @@ The exact Chinese confirmation template is in `r3ddiff_analysis/weather_single_s
 
 ## Definition of done
 
-- After exact confirmation, the three power caches complete all `5,079` validation queries with `100` samples and durable coverage, one admissible power is selected by the frozen rule, and all `56` calibration rows plus metric-specific selections are committed atomically.
+- The three power caches complete all `5,079` validation queries with `100` samples and durable coverage, one admissible power is selected by the frozen rule, and all `56` calibration rows plus metric-specific selections are committed atomically.
 - Final artifacts retain `test_access=forbidden`, `test_loaded=0`, exact checkpoint/cache/protocol identities, raw metrics, point-gate results, and separate CRPS/CRPS_SUM calibration selections.
 - Execution completes inside `6 h / 32 GiB` or stops fail-closed without CPU fallback or a replacement root.
 - `CURRENT_STATE.md`, `NEXT_TASK.md`, and `experiment_log.md` are updated; lightweight records are committed and large artifacts remain ignored.
