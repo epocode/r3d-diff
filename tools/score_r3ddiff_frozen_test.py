@@ -107,9 +107,20 @@ def main() -> None:
     calibration_by_metric = {
         row["metric"]: row for row in selection["metric_specific_calibration"]
     }
-    expected_metrics = {"sample_crps", "d3u_style_crps_sum"}
-    if set(calibration_by_metric) != expected_metrics:
+    expected_rows = {
+        "crps": ("val_crps_sample", 1.5, 0.25),
+        "crps_sum": ("val_crps_sum_quantile_d3u", 1.5, 0.25),
+    }
+    if set(calibration_by_metric) != set(expected_rows):
         raise RuntimeError("validation selection metric-specific rows differ from frozen protocol")
+    for metric, (metric_key, sum_scale, residual_scale) in expected_rows.items():
+        row = calibration_by_metric[metric]
+        if (
+            row.get("metric_key") != metric_key
+            or float(row.get("best_sum_scale")) != sum_scale
+            or float(row.get("best_residual_scale")) != residual_scale
+        ):
+            raise RuntimeError("validation selection calibration differs from frozen protocol")
     mse_change = raw_metrics["sample_mean_mse"] / raw_metrics["base_mse"] - 1.0
     mae_change = raw_metrics["sample_mean_mae"] / raw_metrics["base_mae"] - 1.0
     result = {
@@ -121,6 +132,7 @@ def main() -> None:
         "test_loaded": 1,
         "validation_reselection": 0,
         "binding": binding,
+        "scorer_sha256": file_sha256(Path(__file__)),
         "selected_power": 2.0,
         "raw": raw,
         "metric_specific": [
@@ -128,7 +140,7 @@ def main() -> None:
                 "metric": "sample_crps",
                 "sum_scale": 1.5,
                 "residual_scale": 0.25,
-                "validation_value": calibration_by_metric["sample_crps"]["validation_value"],
+                "validation_value": calibration_by_metric["crps"]["validation_value"],
                 "test_value": calibrated_metrics["crps_sample"],
                 "full_test_metrics": calibrated_metrics,
             },
@@ -136,7 +148,7 @@ def main() -> None:
                 "metric": "d3u_style_crps_sum",
                 "sum_scale": 1.5,
                 "residual_scale": 0.25,
-                "validation_value": calibration_by_metric["d3u_style_crps_sum"]["validation_value"],
+                "validation_value": calibration_by_metric["crps_sum"]["validation_value"],
                 "test_value": calibrated_metrics["crps_sum_quantile_d3u"],
                 "full_test_metrics": calibrated_metrics,
             },

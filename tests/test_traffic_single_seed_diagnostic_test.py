@@ -132,6 +132,10 @@ class TrafficDiagnosticTestPreparationTest(unittest.TestCase):
             [(r["best_sum_scale"], r["best_residual_scale"]) for r in value["metric_specific_calibration"]],
             [(1.5, 0.25), (1.5, 0.25)],
         )
+        self.assertEqual(
+            [(r["metric"], r["metric_key"]) for r in value["metric_specific_calibration"]],
+            [("crps", "val_crps_sample"), ("crps_sum", "val_crps_sum_quantile_d3u")],
+        )
 
     def test_indexed_test_seed_is_split_bound_and_part_stable(self):
         self.assertEqual(indexed_test_seed(2021, 7), indexed_test_seed(2021, 7))

@@ -20,8 +20,8 @@
     "training_cache_manifest_sha256": "cd69019db291e2c26735c949b51a462717af64e7ea4a08f20815c401ee3f6a73",
     "test_cache_builder_sha256": "5f90472177b374049b4ab539d44b7a622aa8f0373ea978fc2990e8e7aed12d1a",
     "sampler_sha256": "6b5956e731ed0ea1dac3d6e7c2b228bc9ce70d5e2353cc55a4abde36bb5f7de0",
-    "scorer_sha256": "2950d62f4ad230e93b54bbcbcceed38f2ac0b8481e7d582132cac59f802e4e10",
-    "runner_sha256": "c4bad2195bbefab4c3f4009dd9d79c7930340911cc4b44dc6c19e6aaf78275db"
+    "scorer_sha256": "14fb018e19e7e356331a26b57382e4ac44c84c5e014be70941e3cd7d836eca97",
+    "runner_sha256": "b2e4549f3b56762c88099b7da770ff1a3b1d80fd638007665eecfd380cb7413d"
   },
   "coverage": {
     "test_queries": 3317,
