@@ -4425,3 +4425,11 @@ Concurrent Weather state discovered during required handoff audit:
 - Former runner/child PIDs `303331/303421` exited. No CPU fallback, epoch, checkpoint, validation sampling, calibration, test access, No-Retrieval run, or other seed occurred.
 - Durable atomic cache coverage is train `61/72` shards and `31,232/36,360` rows, validation `0/10`, identity `582d5740146afc486cf68df4a25d4ea86ea1b3e00911c2d90207e6f2553e0fcf`, `state=building`, `test_loaded=0`.
 - No recovery was attempted. The next task is a read-only GPU/NVML and cache-integrity audit followed by an explicit user decision on same-root recovery and the remaining/new wall-time allowance.
+
+## 2026-07-22: AI-generated architecture figure integration
+
+- Copied the generated publication-style architecture image into `paper/icassp2027_r3ddiff/figures/r3ddiff_architecture_ai.png`; the project copy preserves SHA256 `283c710c171fe6a682b9d77e3e624f541bbb0f079475b26d17403d1624193104`.
+- Added `figures/model_architecture_ai.tex` with the full-width `figure*`, paper caption, and the existing `fig:architecture` label; Method now includes this wrapper.
+- Replaced the active TikZ dependency with `graphicx`. The previous `figures/model_architecture.tex` remains tracked as an editable fallback but is no longer included by the manuscript.
+- The active image presents the deterministic PatchTST anchor, train-memory top-$K$ retrieval, residual prior and disagreement, reliability shrink, conditional residual diffusion, forecast addition, validation-only calibration, and a dashed OOF reliability-audit branch marked diagnostic-only.
+- No LaTeX compilation, PDF generation, experiment action, test access, or large-artifact mutation was performed.

@@ -4,7 +4,7 @@
 
 Audit the fail-closed NVML interruption of Weather-336-192 Full R3D seed-2021 run `20260722T030325Z`, verify the four GPUs and preserved cache, and prepare a confirmation-gated recovery in the same canonical output root. Do not resume automatically. No second output root, CPU fallback, validation sampling, calibration, test access, or other seed is allowed.
 
-The ICASSP TikZ architecture-figure stage is complete and does not authorize experiment recovery.
+The ICASSP AI-generated architecture-figure integration stage is complete and does not authorize experiment recovery.
 
 ## Verified interruption state
 

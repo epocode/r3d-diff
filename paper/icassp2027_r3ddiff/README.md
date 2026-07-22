@@ -5,7 +5,7 @@ This directory is a multi-file LaTeX draft for ICASSP 2027. As of 2026-07-22, IC
 - `spconf.sty` and `IEEEbib.bst` are unmodified files from the official ICASSP 2026 Paper Kit;
 - `main.tex` is the Overleaf root file;
 - `metadata.tex` contains title/authors/affiliations;
-- `sections/`, `tables/`, and `figures/` contain the manuscript body and editable TikZ architecture figure;
+- `sections/`, `tables/`, and `figures/` contain the manuscript body, the active AI-generated architecture figure, and an editable TikZ backup;
 - `tables/configurations.tex` is included in the manuscript, while `tables/evidence_status.tex` remains a non-compiled working table for later revisions;
 - `references.bib` contains the current bibliography;
 - `author_checklist.tex` is not compiled and records unresolved evidence/venue checks.
