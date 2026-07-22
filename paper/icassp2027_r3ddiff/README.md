@@ -6,7 +6,7 @@ This directory is a multi-file LaTeX draft for ICASSP 2027. As of 2026-07-22, IC
 - `main.tex` is the Overleaf root file;
 - `metadata.tex` contains title/authors/affiliations;
 - `sections/` and `tables/` contain the manuscript body;
-- `tables/evidence_status.tex` and `tables/configurations.tex` are non-compiled working tables for later revisions;
+- `tables/configurations.tex` is included in the manuscript, while `tables/evidence_status.tex` remains a non-compiled working table for later revisions;
 - `references.bib` contains the current bibliography;
 - `author_checklist.tex` is not compiled and records unresolved evidence/venue checks.
 

@@ -4389,3 +4389,23 @@ Verification and safety:
 - Per user instruction, no LaTeX compilation/rendering and no PDF generation occurred.
 - No training, validation sampling, test loading/scoring, baseline download, GPU job, or large-artifact mutation occurred. The pre-existing user changes in `exp/exp_long_term_forecasting.py`, `run.py`, and `models/FreqBridge.py` were preserved exactly.
 - The manuscript source was content-merged into the primary working tree. Per the user's explicit commit request, `main` now advances beyond Weather launch commit `85f6ef3` while the original runner continues with its frozen in-memory manifest; any manual recovery must first return the primary worktree to that launch commit.
+
+## 2026-07-22: ICASSP manuscript evidence-boundary and method expansion
+
+Scope:
+- Continued writing only in `paper/icassp2027_r3ddiff/`; no LaTeX compilation, PDF generation, experiment launch, validation sampling, calibration run, test access, or large-artifact mutation was performed.
+- Preserved the running Weather seed-2021 process and frozen experiment files. At the read-only `05:54Z` snapshot, runner/child PIDs `303331/303421` were live and the train cache had durable shards `0--57` (`58/72`, `29,696/36,360` rows); validation was `0/10`, temperatures were `28--31 C`, and `test_loaded=0` remained recorded.
+
+Writing changes:
+- Qualified the ETTm1 OOF mechanism evidence as a fixed 512-query diagnostic in the abstract, introduction, audit caption, and experiment discussion. The diagnostic `0.433 -> -0.125` correlation reversal and `90.5%` naive-retrieval MSE increase are no longer presented as full-test results.
+- Changed the `4/6 = 66.7%` statement to a provisional rate over the six currently completed matched units and enumerated the four wins. Missing SimDiff/RATD and broader matched coverage remain explicit.
+- Expanded the method with train-statistics history standardization, L2/cosine top-k retrieval, train self-exclusion, disagreement/concentration definitions, global/query-adaptive/element-adaptive shrink, per-channel residual normalization, 50-step cosine DDPM training, 20-step deterministic inference, prior recentering, and the sum/residual calibration equation.
+- Corrected the paper-facing configuration distinction: ETTm1 uses global shrink at train/inference; the ECL checkpoint trains with query-adaptive `alpha=1.0` and the frozen full evaluation uses element-adaptive `alpha=1.5`. Added the actual diffusion training-pair and epoch budgets rather than implying a uniform recipe.
+- Expanded the protocol with ETTm1/ECL split counts, one-seed/100-sample disclosure, ensemble CRPS equation, calibration budget statement, and the 1% point non-regression gate.
+- Added PICP90 to the main table. R3D/NR rows are explicitly labeled as validation-only spread calibrated; ECL `0.739` undercoverage remains visible next to D3U `0.950`.
+- Expanded related work around diffusion decoupling, retrieval trust, proper scoring, and calibration; expanded limitations to cover two datasets, one horizon, one seed, heterogeneous training budgets, historical Traffic exposure, and missing baselines.
+
+Static verification:
+- Checked 14 TeX files without compiling: braces balanced; all `8` labels and `5` references resolve; all `16` citation uses have BibTeX keys; `git diff --check` passed.
+- Revised abstract length is `151` words.
+- Only the intentional author/funding/compliance TODOs remain. No new unresolved technical placeholder was added.

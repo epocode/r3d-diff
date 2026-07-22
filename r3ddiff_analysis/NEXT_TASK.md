@@ -4,7 +4,7 @@
 
 Monitor and complete the already-running Weather-336-192 Full R3D seed-2021 train/validation-only run in canonical root `r3ddiff_analysis/weather_standard_benchmark/full_candidate_v1/full_r3d/seed_2021/20260722T030325Z/`. Complete cache construction, atomic controlled-stop/resume, validation-only early stopping, checkpoint verification, and a lightweight result report. Do not create a second output root or perform validation sampling, calibration, or any test operation in this task.
 
-The ICASSP manuscript source at `paper/icassp2027_r3ddiff/` is a completed lightweight drafting artifact and does not authorize or replace this training stage. Paper-only revisions may proceed independently, but no additional Weather execution may start from a paper-editing request.
+The ICASSP manuscript source at `paper/icassp2027_r3ddiff/` has completed its current paper-only expansion and does not authorize or replace this training stage. Further paper-only revisions may proceed independently, but no additional Weather execution may start from a paper-editing request.
 
 ## Frozen authority
 

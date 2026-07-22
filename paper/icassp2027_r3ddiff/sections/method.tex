@@ -1,8 +1,8 @@
 \section{Method}
 \subsection{Residual retrieval without leakage}
-For a multivariate history $\mathbf{x}\in\R^{L\times C}$ and future $\mathbf{y}\in\R^{H\times C}$, a deterministic backbone produces $\boldsymbol\mu=f_\theta(\mathbf{x})$. We model $\mathbf{r}=\mathbf{y}-\boldsymbol\mu$. The memory $\mathcal{M}=\{(\mathbf{x}_i,\mathbf{r}_i)\}$ contains training windows only. History standardization uses training statistics, and a training query cannot retrieve itself.
+For a multivariate history $\mathbf{x}\in\R^{L\times C}$ and future $\mathbf{y}\in\R^{H\times C}$, a deterministic backbone produces $\boldsymbol\mu=f_\theta(\mathbf{x})$. We model the unexplained component $\mathbf{r}=\mathbf{y}-\boldsymbol\mu$. The retrieval memory $\mathcal{M}=\{(\mathbf{x}_i,\mathbf{r}_i)\}$ contains training windows only; validation and test queries never retrieve from their own splits. For training queries, the query index is explicitly excluded.
 
-We select the $K$ histories with largest cosine similarities $s_i$ and set
+We flatten each history, standardize every coordinate with training-set statistics, and normalize the resulting vector to unit length. Let $s_i$ be the cosine similarity between a query and memory item $i$. We select its $K$ largest values and set
 \begin{equation}
 w_i=\frac{\exp(s_i/T)}{\sum_{j=1}^{K}\exp(s_j/T)},\qquad
 \bar{\mathbf r}=\sum_{i=1}^{K}w_i\mathbf r_i .
@@ -10,25 +10,39 @@ w_i=\frac{\exp(s_i/T)}{\sum_{j=1}^{K}\exp(s_j/T)},\qquad
 \end{equation}
 The weighted absolute deviation
 $\mathbf u=\sum_i w_i\lvert\mathbf r_i-\bar{\mathbf r}\rvert$
-measures element-wise neighbor disagreement. We also measure retrieval concentration by $c=1-\mathcal{H}(\mathbf w)/\log K$.
+measures element-wise neighbor disagreement. We also measure retrieval concentration by $c=1-\mathcal{H}(\mathbf w)/\log K\in[0,1]$. High $c$ means that the similarity weights concentrate on a small number of neighbors; it is not, by itself, a guarantee of residual consistency.
 
 \subsection{Reliability-constrained prior}
-Directly using $\bar{\mathbf r}$ assumes that similar histories have transferable residuals. Instead, \method forms
+Directly using $\bar{\mathbf r}$ assumes that similar histories have transferable residuals. \method instead considers three nested reliability maps:
 \begin{equation}
-\boldsymbol\rho=\exp(-\mathbf u/\tau)\,(0.25+0.75c),\qquad
+\boldsymbol\rho_{\rm g}=\mathbf 1,\quad
+\rho_{\rm q}=e^{-\langle\mathbf u\rangle/\tau}(0.25+0.75c),\quad
+\boldsymbol\rho_{\rm e}=e^{-\mathbf u/\tau}(0.25+0.75c),
+\label{eq:reliability}
+\end{equation}
+where $\langle\mathbf u\rangle$ averages horizon and channels. They yield global, query-adaptive, and element-adaptive shrink, respectively. The residual prior is
+\begin{equation}
 \mathbf p=\alpha\,\boldsymbol\rho\odot\bar{\mathbf r},
 \label{eq:shrink}
 \end{equation}
-where $\alpha$ controls global strength and $\tau$ controls how quickly disagreement suppresses retrieval. A global-shrink special case sets $\boldsymbol\rho=\mathbf 1$. Both are conservative alternatives to unshrunk residual transfer; the choice and scalar hyperparameters are selected on validation data only.
+where $\alpha$ controls global strength and $\tau$ controls how quickly disagreement suppresses retrieval. These are conservative alternatives to unshrunk transfer ($\alpha=1$, $\boldsymbol\rho=\mathbf 1$). The reliability variant and scalar parameters are selected on validation data. Our completed ETTm1 result uses global shrink. The ECL checkpoint is trained with query-adaptive shrink and evaluated with a validation-frozen element-adaptive inference prior; Table~\ref{tab:configs} records this distinction.
 
 \subsection{Uncertainty-conditioned residual diffusion}
-A cosine-schedule DDPM~\cite{ho2020ddpm} corrupts the standardized residual as
-$\mathbf r_t=\sqrt{\bar a_t}\mathbf r_0+\sqrt{1-\bar a_t}\boldsymbol\epsilon$.
-A Transformer denoiser receives $[\mathbf r_t,\boldsymbol\mu,\mathbf p,\mathbf u]$ and a timestep embedding, and minimizes
+We standardize residuals, priors, and disagreements per channel using training-residual statistics. A 50-step cosine-schedule DDPM~\cite{ho2020ddpm} corrupts the standardized target residual $\mathbf z_0$ as
+$\mathbf z_t=\sqrt{\bar a_t}\mathbf z_0+\sqrt{1-\bar a_t}\boldsymbol\epsilon$.
+A horizon-wise Transformer denoiser receives $[\mathbf z_t,\boldsymbol\mu,\mathbf p,\mathbf u]$ and a sinusoidal timestep embedding, and minimizes
 \begin{equation}
 \mathcal{L}_{\mathrm{diff}}=
 \mathbb{E}_{t,\boldsymbol\epsilon}\left\lVert
-\boldsymbol\epsilon-\epsilon_\phi(\mathbf r_t,t,\boldsymbol\mu,\mathbf p,\mathbf u)
+\boldsymbol\epsilon-\epsilon_\phi(\mathbf z_t,t,\boldsymbol\mu,\mathbf p,\mathbf u)
 \right\rVert_2^2 .
 \end{equation}
-At inference, samples are initialized around $\mathbf p$ and denoised for 20 steps; $\hat{\mathbf y}^{(s)}=\boldsymbol\mu+\hat{\mathbf r}^{(s)}$. Validation-only calibration decomposes each sample deviation into its channel-common component and its zero-sum channel residual, then scales the two components separately. Raw and calibrated scores are retained.
+The reported complete-test models use hidden size 128, three Transformer layers, four attention heads, and dropout 0.1. An optional scalar output head represents channel-common noise and is broadcast across channels; ECL uses this head, whereas ETTm1 does not. At inference, trajectories start from the prior noised at step 30 and use 20 deterministic DDIM-style updates ($\eta=0$). Their residual ensemble is recentered on $\mathbf p$, and $\hat{\mathbf y}^{(s)}=\boldsymbol\mu+\hat{\mathbf r}^{(s)}$.
+
+\subsection{Validation-only spread calibration}
+Let $\mathbf m$ be the sample mean and $\mathbf d^{(s)}=\hat{\mathbf y}^{(s)}-\mathbf m$. We decompose each deviation into a channel-common term $\mathbf g^{(s)}=C^{-1}\sum_c d_c^{(s)}$ and a zero-sum term $\mathbf v^{(s)}=\mathbf d^{(s)}-\mathbf g^{(s)}$. The calibrated sample is
+\begin{equation}
+\tilde{\mathbf y}^{(s)}=\mathbf m+\gamma_{\rm sum}\mathbf g^{(s)}+\gamma_{\rm res}\mathbf v^{(s)}.
+\label{eq:calibration}
+\end{equation}
+Both scales are selected on validation data only. Calibration preserves the sample mean, so it cannot improve MSE or MAE by shifting the point forecast. Raw samples and calibrated scores are retained separately.

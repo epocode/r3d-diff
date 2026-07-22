@@ -1,22 +1,23 @@
-% Working table, intentionally not included by main.tex.
 % Values are read from the tracked reports and the two complete-test checkpoints.
 \begin{table}[t]
 \centering
-\caption{Current complete-test R3D-Diff configurations. The final paper should explain that the shrink variant and strength are validation-selected.}
+\caption{Completed R3D-Diff configurations. ``A'' and ``EA'' denote query-adaptive and element-adaptive shrink. Train/val are diffusion-training pair budgets, not split sizes.}
 \label{tab:configs}
 \begin{tabular}{lrr}
 \toprule
 Setting & ETTm1 & ECL \\
 \midrule
 $K$ & 5 & 5 \\
-Similarity temperature & 0.15 & 0.15 \\
-Checkpoint shrink $\alpha$ & 0.08 & 1.0 \\
-Inference shrink $\alpha$ & 0.08 & 1.5 \\
-Shrink mode & global & element-adaptive \\
-Denoiser hidden size & 128 & 128 \\
-Transformer layers/heads & 3/4 & 3/4 \\
-Sampling steps & 20 & 20 \\
-Forecast samples & 100 & 100 \\
+$T$ & 0.15 & 0.15 \\
+Train/val pairs & 8192/2048 & 128/64 \\
+Epochs/best epoch & 10/1 & 1/1 \\
+Train shrink & global, $\alpha=.08$ & A, $\alpha=1.0$ \\
+Inference shrink & global, $\alpha=.08$ & EA, $\alpha=1.5$ \\
+Hidden/layers/heads & 128/3/4 & 128/3/4 \\
+DDPM/sample steps & 50/20 & 50/20 \\
+Noise base/uncert./power & 1/3/1 & $.75$/1/2 \\
+Common noise/head/joint-$u$ & 0/0/0 & $.25/.5/1$ \\
+Calibration $(\gamma_{\rm sum},\gamma_{\rm res})$ & $(1.5,.5)$ & $(3.0,.25)$ \\
 \bottomrule
 \end{tabular}
 \end{table}
