@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-21T02:25Z`
+Updated: `2026-07-22T01:37Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -15,21 +15,24 @@ Updated: `2026-07-21T02:25Z`
 
 ## Current Stage
 
-Traffic Full R3D seed `2021` training, its user-directed single-seed diagnostic validation selection, and the frozen-test feasibility/launch-package audit are complete. The audit gives **conditional GO** for one complete diagnostic standard-test only after fresh user acceptance of an exclusive four-GPU window up to `24 h`, up to `240 GiB` new output, and the historically exposed/non-paper label. This audit did not open Traffic test data and did not launch sampling or scoring.
+Traffic Full R3D seed `2021` training, single-seed diagnostic validation selection, launch audit, and complete diagnostic standard test are finished. Complete test coverage is `3,317/3,317` queries, `26/26` compact-cache shards, and `830/830` immutable 100-sample parts. Validation-frozen calibrated test sample CRPS/CRPS_SUM are `0.230028895/0.151042031`; point MSE/MAE improve `0.746%/1.181%` versus the matching backbone and pass the non-regression gate. Calibrated PICP90 is only `0.811061`, so undercoverage remains material.
 
-The current single stage is the **running Traffic seed-2021 single-seed diagnostic standard test**. The user accepted the exclusive four-GPU `24 h` / `240 GiB` reserve and the historically exposed, non-paper-level evidence label. Corrected run `20260721T022436Z` is building the test compact cache before sampling the frozen power `2.0`, raw row `(1,1)`, and two separately labeled validation-selected rows (both `(1.5,0.25)`) over all `3,317` test queries.
+The next single stage is a lightweight **Traffic formal three-seed protocol resumption audit**. It must preserve the test-independent frozen configuration, assess the remaining seed-2022/2023 Full R3D and all No-Retrieval work, and prepare at most a confirmation-gated seed-2022 validation-only command. It must not use the diagnostic test outcomes to retune anything or launch a long job.
 
 Formal/paper-level Traffic generation remains **NO-GO**. Any diagnostic result must be labeled `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, and `paper_level_eligible=0`. Seeds `2022/2023`, No-Retrieval training, formal three-seed validation aggregation, and an immutable formal test manifest remain incomplete.
 
 ## Completed and Running Job Snapshots
 
-### Running Traffic seed-2021 diagnostic standard test
+### Completed Traffic seed-2021 diagnostic standard test
 
 - User authorization: `2026-07-21`; accepted four RTX 2080 Ti GPUs for up to `24 h`, up to `240 GiB` new output, and labels `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, `paper_level_eligible=0`.
-- Canonical corrected run ID/output: `20260721T022436Z`, `r3ddiff_analysis/traffic_standard_benchmark/single_seed_diagnostic/seed_2021_test_v1/20260721T022436Z/`; runner PID `3039080`; sampler/cache PID at launch `3039219`.
-- Launch Git `2a5ce2c`; protocol SHA256 `3e9dc88350d67d6a1385392234edf2c4ca91d9752039d6e46749bc2393a60164`; checkpoint/model and validation selection identities remain frozen.
-- At `2026-07-21T02:25Z`, the run was alive in `test_cache_and_sampling`, with the compact-cache builder lock present and no sample parts yet. GPU temperatures were `31/31/33/30 C`; no CUDA/thermal/resource failure or CPU fallback was observed.
-- Initial run `20260721T022200Z` failed closed before test access because direct script execution lacked repository-root `PYTHONPATH`. It ended `exit_code=1`, produced only `52 KiB`, and created no cache/sample/metric. The corrected runner supplies a fixed root to both sampler and scorer; the failed root remains audit evidence.
+- Canonical run ID/output: `20260721T022436Z`, `r3ddiff_analysis/traffic_standard_benchmark/single_seed_diagnostic/seed_2021_test_v1/20260721T022436Z/`; no process remains. Launch Git `2a5ce2c`; final aggregation repair Git `678d425`.
+- Complete coverage: test cache `26/26` shards and `3,317/3,317` rows; samples `830/830` parts, `3,317/3,317` rows, `100` samples/query; validation reselection `0`.
+- Raw test: backbone MSE/MAE `0.408751869/0.276137619`; sample-mean MSE/MAE `0.405703105/0.272876174`; sample CRPS `0.331732555`; CRPS_SUM `0.155666291`; PICP90 `0.963228`.
+- Validation-frozen `(sum=1.5,residual=0.25)` test: sample CRPS `0.230028895`, CRPS_SUM `0.151042031`, PICP90 observation `0.811061`. MSE/MAE improve `0.746%/1.181%`, so the point gate passes; calibrated undercoverage remains material.
+- Active wall time was about `15 h 9 m`; apparent output `222,927,778,885 B` (`208 GiB`). Maximum GPU temperature/used memory/utilization were `58 C` / `4217 MiB` / `53%`; minimum MemAvailable/disk free were `293,006,560/37,323,301,888 KiB`; no CUDA/NVML/thermal/resource failure or CPU fallback occurred.
+- Initial run `20260721T022200Z` failed before test access due missing repository-root `PYTHONPATH`. The corrected run finished cache, samples, and both fixed scores, then its original wrapper ended failed-closed on a final metric-name aggregation mismatch. Repair `678d425` reused the immutable raw/calibrated scores without recomputation and wrote final metrics plus completion marker at `2026-07-22T01:36:31Z`.
+- Test archive/cache/sample/completion/final-metrics SHA256 identities are recorded in `r3ddiff_analysis/traffic_single_seed_diagnostic_test_metrics_2026-07-22.json`. Report: `r3ddiff_analysis/traffic_single_seed_diagnostic_test_2026-07-22.md`.
 
 ### Completed Traffic seed-2021 diagnostic frozen-test feasibility and launch package
 

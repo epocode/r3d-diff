@@ -4270,3 +4270,27 @@ Lightweight validation:
 - The runner now supplies the canonical repository root as an explicit `PYTHONPATH` to both sampler and scorer. A focused assertion prevents removing that execution binding. The failed root is retained as immutable audit evidence; the corrected launch must use a new UTC output root.
 - Repair commit `2a5ce2c` passed sampler/scorer entrypoint help, `8/8` focused tests, Bash/JSON/dry-run checks, and launched clean corrected run `20260721T022436Z` at `2026-07-21T02:24:36Z`.
 - Corrected runner PID `3039080` and sampler/cache PID `3039219` were alive after launch. The builder lock was present; sample coverage was still zero because archive identity/cache construction precedes GPU sampling. GPUs remained idle at `31/31/33/30 C` with no failure signal.
+
+## 2026-07-22: Traffic seed-2021 diagnostic standard test completed
+
+Coverage and immutable evidence:
+- Canonical output `r3ddiff_analysis/traffic_standard_benchmark/single_seed_diagnostic/seed_2021_test_v1/20260721T022436Z/` completed test cache `26/26` shards and `3,317/3,317` rows, then `830/830` immutable sample parts and `3,317/3,317` rows at `100` samples/query. Validation reselection remained `0`.
+- Test archive SHA256 is `f4ffa96f7079a16938d3ddb875f595ebdfd377ae9b684e0968494f4eb73a53e3`; cache identity/manifest SHA256 `69e16a0d14a36c20aeda17e9068b663f5646d4036c3c1ab7530760de35760c11` / `19ab289343a23f108fc26fd70db1bc627bab81a79d9447ca655be30c197b2df6`.
+- Sample manifest/completion SHA256 are `c1a2936322248ce8b260e1e2fd129e4c9041174b1a4ed0902efcf27319b0d44b` / `f7840b8333d4b0ae9e3927bf054d53d65131c31630c30d0c56ba4289cea55446`. Raw/calibrated score SHA256 are `d22fb22c77133320e333083117dc7c2e535c324acff693c3f74d6ebd416a9448` / `89d604138821ad8a4910c654404206bde0a9c7d5f04e5bcb28c6c9b0ea3d7e79`.
+
+Metrics:
+- Raw `(1.0,1.0)`: backbone MSE/MAE `0.408751869/0.276137619`; sample-mean MSE/MAE `0.405703105/0.272876174`; sample CRPS `0.331732555`; D3U-style CRPS_SUM `0.155666291`; PICP90 `0.963228`.
+- Validation-frozen `(sum=1.5,residual=0.25)`: sample CRPS `0.230028895`; CRPS_SUM `0.151042031`; PICP90 observation `0.811061`.
+- Point MSE/MAE improve about `0.746%/1.181%`, so the frozen non-regression gate passes. Calibration improves CRPS/CRPS_SUM about `30.66%/2.97%` versus raw, but PICP90 shows material undercoverage.
+- Test calibrated CRPS/CRPS_SUM are about `16.5%/41.4%` worse than validation; this disclosed generalization gap cannot trigger test-driven retuning.
+
+Aggregation incident and recovery:
+- The corrected runner completed cache, samples, raw scoring, and calibrated scoring, then failed closed at `2026-07-21T17:33:15Z` before final JSON because the selector records metrics as `crps`/`crps_sum` while the aggregator expected report labels `sample_crps`/`d3u_style_crps_sum`.
+- Both fixed score files were already complete, immutable, and bound to identity `036c78c8ba60d6f0a0aba55c2af2ef5fc46340f70e1e2e88992501fd20486f96`. Commit `678d425` fixed only the field mapping, added exact metric-key and scale checks, and passed `8/8` focused tests.
+- Recovery reused both fixed score files without recomputation, wrote final metrics SHA256 `db9b353a572d4b7bd763ac6c5eb9be21af5b34b8db73773b452332aa2c189730`, and wrote the completion marker at `2026-07-22T01:36:31Z`. The original failed status remains preserved beside an independent successful finalization status.
+
+Runtime and disposition:
+- Active wall time was about `15 h 9 m`; sampling took about `6 h 32 m`, and the two fixed scoring passes about two hours each. Apparent output is `222,927,778,885 B` (`208 GiB`).
+- Maximum monitored GPU temperature/used memory/utilization were `58 C` / `4,217 MiB` / `53%`; minimum MemAvailable/disk free were `293,006,560/37,323,301,888 KiB`. No CUDA/NVML/thermal/resource failure or CPU fallback occurred.
+- Evidence remains `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, `paper_level_eligible=0`. Report: `r3ddiff_analysis/traffic_single_seed_diagnostic_test_2026-07-22.md`; lightweight metrics: `r3ddiff_analysis/traffic_single_seed_diagnostic_test_metrics_2026-07-22.json`.
+- Next single stage is a lightweight formal three-seed protocol resumption audit; no additional long job is authorized.

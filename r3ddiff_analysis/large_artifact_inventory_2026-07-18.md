@@ -4,10 +4,11 @@ Audit time: `2026-07-18`; updated `2026-07-20` after the Traffic single-seed val
 
 Scope: Git-ignored/uncommitted experiment artifacts at least 100 MiB, grouped at a meaningful directory boundary. Sizes are read-only `du` results and are rounded. All entries are pre-existing except the explicitly marked bounded Traffic preflight.
 
-## `r3ddiff_analysis/` (at least about 1.2 TiB total)
+## `r3ddiff_analysis/` (at least about 1.4 TiB total)
 
 - `r3ddiff_analysis/frozen_eval_192_q2048/` -- 471 GiB
 - `r3ddiff_analysis/formal_eval_192_full/` -- 229 GiB
+- `r3ddiff_analysis/traffic_standard_benchmark/single_seed_diagnostic/seed_2021_test_v1/20260721T022436Z/` -- 208 GiB (complete single-seed diagnostic standard-test cache/samples; not paper eligible)
 - `r3ddiff_analysis/traffic_standard_benchmark/single_seed_diagnostic/seed_2021_validation_v1/20260719T103244Z/` -- 274 GiB (complete validation samples; `test_loaded=0`)
 - `r3ddiff_analysis/ECL_internal_eval_q512/` -- 67 GiB
 - `r3ddiff_analysis/frozen_eval_192_q512/` -- 59 GiB
