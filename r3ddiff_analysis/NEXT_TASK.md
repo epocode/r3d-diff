@@ -25,6 +25,7 @@ The runner must continue automatically through train-only test-cache constructio
 4. On normal completion, verify `10,348/10,348` queries, `2,587/2,587` sample parts, `100` samples/query, immutable identities, final metrics, status, and completion marker.
 5. If interrupted, audit the exact cause and preserved boundary. Resume only in this same root with a new `ATTEMPT_ID`, verified immutable manifest, and remaining cumulative `8 h / 32 GiB` limits.
 6. Stop rather than recover automatically on identity mismatch, leakage/fairness risk, NVML/CUDA failure requiring environment changes, or any requested configuration change. Never fall back to CPU.
+7. Keep the independent read-only health daemon attached to the exact runner identity. Its local state is under `/root/.local/state/r3ddiff-training-monitor/weather-seed2021-standard-test-20260723T061914Z/`; configure and test QQ/webhook delivery only after the user supplies the external endpoint/token/target. Do not confuse local event logging with a delivered remote alert.
 
 ## Prohibitions
 

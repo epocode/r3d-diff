@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-23T06:20Z`
+Updated: `2026-07-23T07:05Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -44,6 +44,7 @@ At `2026-07-22T02:15Z`, the user explicitly superseded the pending lightweight e
 - Launch Git is `89a8f2c163e977d489ec58f25ab17c73ad194876`; protocol SHA256 is `92753245badb20052a25baf3f1f2b9d712f3e6a960d82b8d910c0be4d4658835`. All exact checkpoint/model/cache/validation-selection/code gates and the workspace artifact check passed before Weather test access.
 - At launch, four cards were idle at `27--30 C`, `1 MiB`, and `0%`, with no thermal slowdown. MemAvailable was `352,828,332 KiB` and disk free was `37,126,192,128 KiB`; no competing R3D/GPU process existed.
 - The runner and five-second fail-closed monitor are live in phase `test_cache_and_sampling`. Initial monitor rows show `27--30 C`, `3 MiB`, `0%`, no thermal slowdown, and output `36 KiB`.
+- An independent read-only health daemon was attached at `2026-07-23T07:04Z` and restarted cleanly onto the final tested code at `07:08Z` as PID `312540`. It polls the exact runner PID identity and four-card NVML every `30 s`, alerts after two consecutive failures, treats the runner monitor as stalled after `180 s`, and distinguishes the immutable completion/status files from an unexplained process exit. State is under `/root/.local/state/r3ddiff-training-monitor/weather-seed2021-standard-test-20260723T061914Z/`. No QQ/webhook credential has been supplied yet, so `configured_channels=[]` and only local events are active. The container has neither working systemd nor cron; external heartbeat is required to cover whole-Pod/node/network loss.
 - The runner will proceed directly to frozen test scoring after full cache/sample coverage. No validation reselection, checkpoint retraining, No-Retrieval training, CPU fallback, or other seed is allowed. Evidence remains `historically_test_exposed=1`, `prospective_untouched=0`, `paper_level_eligible=0`, and training-seed variance is not estimated.
 
 ### Completed Weather seed-2021 standard-test launch audit
