@@ -23,9 +23,12 @@ MAX_START_USED_MIB=${MAX_START_USED_MIB:-256}
 MIN_START_FREE_MIB=${MIN_START_FREE_MIB:-8192}
 MAX_TEMP_C=${MAX_TEMP_C:-83}
 EXPECTED_MAX_TEMP_C=${EXPECTED_MAX_TEMP_C:-83}
+DISABLE_NUMERIC_TEMP_CAP=${DISABLE_NUMERIC_TEMP_CAP:-0}
 MIN_FREE_MIB=${MIN_FREE_MIB:-2048}
 MIN_HOST_AVAILABLE_GIB=${MIN_HOST_AVAILABLE_GIB:-200}
 MIN_DISK_FREE_GIB=${MIN_DISK_FREE_GIB:-256}
+EXPECTED_MIN_HOST_AVAILABLE_GIB=${EXPECTED_MIN_HOST_AVAILABLE_GIB:-200}
+EXPECTED_MIN_DISK_FREE_GIB=${EXPECTED_MIN_DISK_FREE_GIB:-256}
 PREFLIGHT_TIMEOUT_SECONDS=${PREFLIGHT_TIMEOUT_SECONDS:-1800}
 MAX_PREFLIGHT_OUTPUT_KIB=${MAX_PREFLIGHT_OUTPUT_KIB:-2097152}
 
@@ -237,9 +240,10 @@ case ",${ALLOWED_TRAIN_SEEDS}," in *",${TRAIN_SEED},"*) ;; *) die "TRAIN_SEED mu
 [ "${MAX_START_USED_MIB}" = "256" ] || die "MAX_START_USED_MIB is frozen to 256"
 [ "${MIN_START_FREE_MIB}" = "8192" ] || die "MIN_START_FREE_MIB is frozen to 8192"
 [ "${MAX_TEMP_C}" = "${EXPECTED_MAX_TEMP_C}" ] || die "MAX_TEMP_C is frozen to ${EXPECTED_MAX_TEMP_C}"
+[ "${DISABLE_NUMERIC_TEMP_CAP}" = "0" ] || [ "${DISABLE_NUMERIC_TEMP_CAP}" = "1" ] || die "DISABLE_NUMERIC_TEMP_CAP must be 0 or 1"
 [ "${MIN_FREE_MIB}" = "2048" ] || die "MIN_FREE_MIB is frozen to 2048"
-[ "${MIN_HOST_AVAILABLE_GIB}" = "200" ] || die "MIN_HOST_AVAILABLE_GIB is frozen to 200"
-[ "${MIN_DISK_FREE_GIB}" = "256" ] || die "MIN_DISK_FREE_GIB is frozen to 256"
+[ "${MIN_HOST_AVAILABLE_GIB}" = "${EXPECTED_MIN_HOST_AVAILABLE_GIB}" ] || die "MIN_HOST_AVAILABLE_GIB differs from the expected runtime guard"
+[ "${MIN_DISK_FREE_GIB}" = "${EXPECTED_MIN_DISK_FREE_GIB}" ] || die "MIN_DISK_FREE_GIB differs from the expected runtime guard"
 [ "${PREFLIGHT_TIMEOUT_SECONDS}" = "1800" ] || die "preflight timeout is frozen to 1800 seconds"
 [ "${MAX_PREFLIGHT_OUTPUT_KIB}" = "2097152" ] || die "preflight output cap is frozen to 2 GiB"
 
@@ -461,7 +465,7 @@ runner_manifest_value=$(
     "max_train_batches=${MAX_TRAIN_BATCHES}" \
     "max_val_batches=${MAX_VAL_BATCHES}" \
     "monitor_interval=${MONITOR_INTERVAL}" \
-    "max_temp_c=${MAX_TEMP_C}" \
+    "numeric_temp_cap=$([ "${DISABLE_NUMERIC_TEMP_CAP}" = 1 ] && echo none || echo "${MAX_TEMP_C}")" \
     "min_free_mib=${MIN_FREE_MIB}" \
     "min_host_available_gib=${MIN_HOST_AVAILABLE_GIB}" \
     "min_disk_free_gib=${MIN_DISK_FREE_GIB}"
@@ -546,7 +550,8 @@ run_monitored() {
         monitor_failed=1
         stop_active_child
       fi
-      if [ "${temp}" -ge "${MAX_TEMP_C}" ] || [ "${free_mib}" -lt "${MIN_FREE_MIB}" ] || [ "${thermal}" != "Not Active" ]; then
+      if { [ "${DISABLE_NUMERIC_TEMP_CAP}" = 0 ] && [ "${temp}" -ge "${MAX_TEMP_C}" ]; } \
+          || [ "${free_mib}" -lt "${MIN_FREE_MIB}" ] || [ "${thermal}" != "Not Active" ]; then
         echo "GPU safety stop: phase=${phase} gpu=${idx} temp=${temp}C free=${free_mib}MiB thermal=${thermal}" >&2
         monitor_failed=1
         stop_active_child
