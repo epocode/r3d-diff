@@ -4541,3 +4541,44 @@ Concurrent Weather state discovered during required handoff audit:
 - Run/attempt ID `20260723T061914Z` launched with `nohup setsid` in `r3ddiff_analysis/weather_standard_benchmark/single_seed_standard_test/seed_2021/20260723T061914Z/`. Runner PID is `239337`; sampler/cache child at verification is `239482`; bootstrap log is `/tmp/weather_seed2021_standard_test_20260723T061914Z.bootstrap.log`.
 - Initial phase is `test_cache_and_sampling`. The five-second monitor is live; initial readings are `27--30 C`, `3 MiB`, `0%`, no thermal slowdown, `352,124,004 KiB` or more MemAvailable, and output `36 KiB`.
 - The execution permanently records `historically_test_exposed=1`, `prospective_untouched=0`, `paper_level_eligible=0`, and training-seed variance not estimated. Validation reselection, retraining, No-Retrieval training, CPU fallback, and other seeds remain prohibited.
+
+## 2026-07-23: Weather seed-2021 standard-test completion and QQ notification
+
+- Run `20260723T061914Z` ended normally at `2026-07-23T07:52:35Z` with
+  `exit_code=0`, `reason=standard_test_complete`. Former runner PID `239337`
+  and all children exited; runner/cache locks are free.
+- Exact durable coverage is train-only test cache `81/81` shards and
+  `10,348/10,348` rows, plus `2,587/2,587` immutable sample parts,
+  `10,348/10,348` queries, and `100` samples/query. `completion.json` is
+  `state=complete`; its sample part indices are contiguous `0..2586`, each with
+  `4` rows. `COMPLETE` binds the actual metrics SHA256
+  `1713d942a99e2bfa07ecb94178e6bf58527d2b6e7be3599ffa357e4f0851160c`.
+- Raw sample CRPS/CRPS_SUM/PICP90 are
+  `0.2030117570/0.2723558310/0.7678835`. The validation-frozen CRPS-specific
+  configuration `(sum=3.0,residual=0.5)` gives test sample CRPS
+  `0.1985570374` and PICP90 `0.7738612`. Separately, the CRPS_SUM-specific
+  configuration `(sum=1.5,residual=0.75)` gives D3U-style CRPS_SUM
+  `0.2631095840` and PICP90 `0.7176214`; these configurations cannot be
+  conflated.
+- Sample-mean MSE/MAE are `0.1937339907/0.2415351763` versus backbone
+  `0.1953742229/0.2418370368`, relative changes `-0.8395%/-0.1248%`; the 1%
+  point gate passes. Undercoverage remains material.
+- Conservative launch-to-end time was about `1 h 33 m 21 s`; final root size
+  is `18,368,427,278 B` (about `17.11 GiB`), within `8 h / 32 GiB`. GPU maxima
+  were `70/56/58/56 C`, used memory `591/485/485/485 MiB`, utilization
+  `40/38/37/35%`, with no recorded thermal slowdown.
+- No validation reselection, test-driven retuning, checkpoint retraining,
+  No-Retrieval training, CPU fallback, or other seed occurred. Labels remain
+  `historically_test_exposed=1`, `prospective_untouched=0`,
+  `paper_level_eligible=0`; training-seed variance is not estimated.
+- A verified completion message was delivered through the bound official QQ
+  robot. An external-to-repository daemon now runs in tmux session
+  `training-completion-monitor`, polling registered exact task identities every
+  `30 s`, retrying failed QQ delivery every `300 s`, and deduplicating terminal
+  notifications. Current state is under
+  `/root/.local/state/qqbot-training-monitor/`; future tasks require exact
+  registration at launch.
+- Report:
+  `r3ddiff_analysis/weather_single_seed_standard_test_result_2026-07-23.md`.
+- Large ignored root left uncommitted:
+  `r3ddiff_analysis/weather_standard_benchmark/single_seed_standard_test/seed_2021/20260723T061914Z/`.

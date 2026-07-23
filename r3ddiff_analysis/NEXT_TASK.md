@@ -1,35 +1,43 @@
-# Next Task: Monitor Weather Seed-2021 Standard Test to Completion
+# Next Task: Integrate Weather Standard-Test Evidence
 
 ## Objective
 
-Monitor the confirmed continuous Weather-336-192 Full R3D seed-2021 standard test in:
+Audit the completed Weather-336-192 Full R3D seed-2021 standard-test result
+against the protocol-matched comparison matrix, then update the lightweight
+evidence summary and manuscript tables/text without changing any frozen
+configuration or launching another experiment.
 
-`r3ddiff_analysis/weather_standard_benchmark/single_seed_standard_test/seed_2021/20260723T061914Z/`
+Authoritative result:
 
-The runner must continue automatically through train-only test-cache construction, `10,348 × 100` sample generation, and frozen scoring. Do not stop at internal phase boundaries or request another confirmation.
+`r3ddiff_analysis/weather_standard_benchmark/single_seed_standard_test/seed_2021/20260723T061914Z/test_metrics.json`
 
-## Frozen execution
+Stage report:
 
-- Runner PID at launch: `239337`.
-- Launch Git: `89a8f2c163e977d489ec58f25ab17c73ad194876`.
-- Test protocol SHA256: `92753245badb20052a25baf3f1f2b9d712f3e6a960d82b8d910c0be4d4658835`.
-- Seed `2021`; power `0.5`; raw scales `1.0/1.0`; CRPS scales `3.0/0.5`; CRPS_SUM scales `1.5/0.75`.
-- Maximum cumulative wall time `8 h`; maximum output `32 GiB`; four RTX 2080 Ti; maximum `80 C`; five-second monitor.
-- Retrieval memory and all normalization/residual statistics remain train-only.
+`r3ddiff_analysis/weather_single_seed_standard_test_result_2026-07-23.md`
 
-## Monitoring behavior
+## Required work
 
-1. Use PID/status/log/monitor/manifests and actual process state as authority.
-2. Report cache shards, sample parts/rows, current phase, elapsed time, output size, GPU temperatures/utilization/memory, host memory, and disk in plain language.
-3. Let the runner cross from cache to sampling to scoring without another prompt.
-4. On normal completion, verify `10,348/10,348` queries, `2,587/2,587` sample parts, `100` samples/query, immutable identities, final metrics, status, and completion marker.
-5. If interrupted, audit the exact cause and preserved boundary. Resume only in this same root with a new `ATTEMPT_ID`, verified immutable manifest, and remaining cumulative `8 h / 32 GiB` limits.
-6. Stop rather than recover automatically on identity mismatch, leakage/fairness risk, NVML/CUDA failure requiring environment changes, or any requested configuration change. Never fall back to CPU.
+1. Verify which Weather comparison units have protocol-matched baseline results
+   and distinguish them from literature-only targets.
+2. Recompute the current probability-comparison win count using only eligible
+   matched units; do not infer missing baselines.
+3. Update the evidence matrix and manuscript table/text with the completed
+   Weather result and its exact labels.
+4. Keep the two metric-specific calibration configurations separate:
+   CRPS uses `(sum=3.0,residual=0.5)`, while CRPS_SUM uses
+   `(sum=1.5,residual=0.75)`.
+5. Disclose single-seed training, `historically_test_exposed=1`,
+   `prospective_untouched=0`, `paper_level_eligible=0`, and material PICP90
+   undercoverage.
+6. Run static manuscript/evidence checks only. Do not render a PDF unless the
+   user newly requests it.
 
 ## Prohibitions
 
-- No validation reselection, test-driven retuning, checkpoint retraining, or No-Retrieval training.
-- No other training seed.
-- No CPU fallback or reduced-GPU protocol change.
-- No replacement output root or overwrite of completed training/validation artifacts.
-- No promotion to prospective untouched or paper-level evidence.
+- No test-driven retuning, validation reselection, checkpoint retraining, or
+  new calibration sweep.
+- No No-Retrieval training, additional training seed, new baseline download,
+  test sampling, or full-test execution.
+- Do not combine the CRPS and CRPS_SUM optima into one reported configuration.
+- Do not promote the result to prospective untouched or paper-level evidence.
+- Do not count paper-average targets as protocol-matched comparison units.
