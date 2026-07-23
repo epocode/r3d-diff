@@ -4941,3 +4941,28 @@ Concurrent Weather state discovered during required handoff audit:
   3,317-query test, both at 100 samples/query. No numeric temperature ceiling
   is set; telemetry remains active and hardware thermal slowdown fails closed.
   Execution remains confirmation-gated and has not started.
+
+## 2026-07-23: Traffic latest-flow No-Retrieval continuous run started
+
+- The user explicitly confirmed protocol SHA256
+  `532d858855c7769a902247dd6e0659353e55171b56f45b83a5bd45b3691c950d`,
+  four RTX 2080 Ti cards, `48 h / 400 GiB` hard limits, the frozen test-access
+  boundary, same-root recovery, and all fail-closed conditions.
+- Added the Traffic-specific continuous runner and No-Retrieval validation
+  wrapper. The generic Traffic trainer gained a protocol-controlled option to
+  omit the numeric runtime temperature comparison while retaining telemetry,
+  phase-start idle checks, NVML failure detection, free-memory checks, and
+  hardware thermal-slowdown fail-closed behavior.
+- Shell syntax, Git whitespace, dry-run/non-mutation, identity, validation
+  schema, freeze-before-test, temperature-policy, and existing Traffic runner
+  regression checks passed (`14/14`). Implementation commit is `891961b`.
+- Start preflight passed exact protocol and reusable compact-cache identities
+  (`6c108575…68f43`, manifest `cd69019d…6a73`), clean Git, workspace artifacts,
+  four idle RTX 2080 Ti cards at `27--30 C`, approximately `333 GiB`
+  MemAvailable, and approximately `35 TiB` disk free.
+- Canonical run `20260723T231750Z` is running at
+  `r3ddiff_analysis/traffic_standard_benchmark/no_retrieval_end_to_end/seed_2021/20260723T231750Z/`
+  under outer PID `1617953`. It is in the controlled first training epoch;
+  test access remains forbidden and no validation/test sample artifact exists.
+  Completion-monitor job `traffic-no-retrieval-20260723T231750Z` is bound to
+  the exact PID, command, status file, and `COMPLETE` marker.

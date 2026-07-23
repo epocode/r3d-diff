@@ -2,12 +2,10 @@
 
 ## Objective
 
-After explicit user confirmation, implement, validate, and run one continuous
-Traffic-336-192 No-Retrieval seed-2021 workflow covering training,
-validation-only selection/calibration, and one frozen complete standard test.
-
-Do not start any part of the long workflow before the user confirms the exact
-scope below.
+Monitor the already authorized and running Traffic-336-192 No-Retrieval
+seed-2021 workflow through training, validation-only selection/calibration,
+immutable freeze, and one complete standard test. On normal phase transitions,
+continue without another confirmation.
 
 ## Frozen authority
 
@@ -36,22 +34,19 @@ scope below.
 - no CPU fallback, test-driven retuning, other seed, baseline download, or
   large-artifact movement/deletion/compression/overwrite.
 
-## Execution order after confirmation
+## Execution order
 
-1. Implement `scripts/r3ddiff/run_traffic_no_retrieval_end_to_end.sh` by
-   combining the verified Weather end-to-end orchestration with the verified
-   Traffic standard trainer/test identities.
-2. Run shell syntax, focused unit tests, synthetic/dry-run phase transition,
-   identity, test-boundary, recovery, and resource-gate checks.
-3. Recheck canonical workspace, clean task scope, processes, GPU/NVML, memory,
-   disk, reusable compact-cache identity, and protocol SHA256.
-4. Launch one canonical root and continuously execute training → validation
-   sampling/selection/calibration → frozen complete test.
-5. Stop only on the protocol's fail-closed conditions; normal phase
+1. Monitor canonical run `20260723T231750Z` and its bound status/monitor files.
+2. Continue training → validation sampling/selection/calibration → frozen
+   complete test in the same root.
+3. Stop only on the protocol's fail-closed conditions; normal phase
    transitions require no second confirmation.
-6. Verify completion, update reports/state/log, and commit lightweight files.
+4. Verify completion, update reports/state/log, and commit lightweight files.
 
 ## Current state
 
-`confirmation_gated_not_started`. No Traffic No-Retrieval training,
-validation sampling, test access, or scoring has started.
+`running_training`. Implementation commit `891961b`; canonical root
+`r3ddiff_analysis/traffic_standard_benchmark/no_retrieval_end_to_end/seed_2021/20260723T231750Z/`;
+outer PID `1617953`; completion-monitor job
+`traffic-no-retrieval-20260723T231750Z`. Test access remains forbidden until
+the validation selection is atomically frozen.
