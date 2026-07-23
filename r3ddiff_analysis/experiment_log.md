@@ -4745,3 +4745,28 @@ Concurrent Weather state discovered during required handoff audit:
   passed. The user explicitly requested the fix and continuation; the next
   attempt will reuse the canonical root and continue from validation without
   retraining or changing the frozen protocol.
+
+## 2026-07-23: Weather No-Retrieval validation continuation
+
+- Transition fix commit is `9786545` with Chinese message
+  `修复 Weather 连续流程阶段冷却恢复`.
+- Same-root attempt `20260723T101738Z` launched under outer PID `862904` with
+  the already confirmed full end-to-end acknowledgements and
+  `SKIP_COMPLETED_TRAINING=1`. It retains canonical run ID
+  `20260723T090404Z`, protocol SHA256
+  `2d9820ec37da85af2e472035a513cd45aec11bdb9ec2f543c1818796959a9df5`,
+  seed `2021`, four GPUs, `100` samples/query, and the original cumulative
+  `12 h / 40 GiB` limits.
+- The recovery verifier accepted exactly one successful training status and
+  confirmed the frozen manifest, metrics, model arguments, internal model
+  identity, and checkpoint SHA256
+  `c7658d6390fc3c9c8ee2290996075d675f1573a472d9856ac18a9ecbce2177d4`.
+  Training was skipped rather than rerun.
+- All four cards passed the unchanged phase-start gate at `28/28/30/28 C`,
+  `0%` utilization, `1 MiB` used, and no thermal slowdown. Validation runner
+  `863384` and sampler `863597` entered the complete `5,079 × 100` validation
+  stage; no test access had occurred at this launch snapshot.
+- Completion monitor registration
+  `weather-no-retrieval-20260723T090404Z` was replaced to bind outer PID
+  `862904`, status `end_to_end_20260723T101738Z.status`, and the canonical
+  `COMPLETE` marker.

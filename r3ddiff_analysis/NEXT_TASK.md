@@ -29,9 +29,10 @@ run `20260723T090404Z` completed training through same-root recovery attempt
 not wait for GPUs to cool below the unchanged independent-launch `45 C` idle
 gate. The completed checkpoint is
 `c7658d6390fc3c9c8ee2290996075d675f1573a472d9856ac18a9ecbce2177d4`.
-Resume in the same canonical root only after strict completed-training identity
-verification; do not retrain. Wait within the original cumulative budget, then
-continue validation-only choice and frozen testing without another prompt.
+Same-root attempt `20260723T101738Z` is active under outer PID `862904`. It
+passed strict completed-training identity verification, skipped retraining, and
+entered complete validation sampling under runner PID `863384`. Monitor it
+through validation-only choice and frozen testing without another prompt.
 Stop only for a listed fail-closed condition; otherwise finish metrics,
 evidence integration, state updates, and the stage commit.
 
