@@ -1,10 +1,10 @@
-# Next Task: Audit and Gate Weather Validation Same-Root Recovery
+# Next Task: Monitor Weather Validation Same-Root Recovery
 
 ## Objective
 
-Perform a read-only NVML/Kubernetes environment and preserved-cache integrity audit for the stopped Weather-336-192 Full R3D seed-2021 validation-only selection, then prepare a confirmation-gated same-root recovery. Do not recover, create a replacement root, or broaden the authorized scope without a new explicit user decision.
+Monitor the confirmed Weather-336-192 Full R3D seed-2021 validation-only same-root recovery through missing power `2.0`, frozen power selection, and calibration completion, or record its next exact fail-closed boundary. Do not create a replacement root or broaden the authorized scope.
 
-Run `20260722T154003Z` stopped fail-closed at `2026-07-22T15:54:19Z` with `exit_code=70` after power `0.5` and `1.0` completed. Former runner PID `106612` has exited. Output remains `r3ddiff_analysis/weather_standard_benchmark/single_seed_validation/seed_2021/20260722T154003Z/`, launch Git is `4e1164149088fffed2ad789f09f3735afe43acb2`, and current `nvidia-smi` fails with `Failed to initialize NVML: Unknown Error`.
+Recovery ID is `20260723T014935Z`, runner PID `15329`, current cumulative-budget watchdog PID `80213`, and output remains `r3ddiff_analysis/weather_standard_benchmark/single_seed_validation/seed_2021/20260722T154003Z/`. Launch Git remains `4e1164149088fffed2ad789f09f3735afe43acb2`. Complete power `0.5` and `1.0` caches were read-validated and skipped; power `2.0` is actively sampling.
 
 ## Frozen launch authority
 
@@ -24,13 +24,12 @@ Run `20260722T154003Z` stopped fail-closed at `2026-07-22T15:54:19Z` with `exit_
 - Validation selection must use this exact completed best checkpoint and cache identity without overwriting training artifacts.
 - Paper commits after the launch must be preserved. Do not move or delete paper or large experiment artifacts to restore launch identity.
 
-## Required audit and recovery preparation
+## Monitoring requirements
 
-1. Require healthy `nvidia-smi`/NVML and bounded CUDA compute on all four RTX 2080 Ti cards; inspect the Kubernetes/container device state and available host logs without changing cluster state.
-2. Independently verify every part, manifest, completion identity, query range, row count, NPZ integrity, and test-free metadata for power `0.5` and `1.0`; preserve both complete caches in place.
-3. Confirm power `2.0`, selection, and calibration are absent, and recompute the exact remaining cumulative wall/output allowance from the original `6 h / 32 GiB` authorization.
-4. Prepare an exact same-root recovery command with a distinct recovery UTC ID/log/PID/status/five-second monitor, healthy-NVML fail-closed behavior, locks, resumable cache validation, launch-code identity preservation, and no CPU fallback.
-5. Stop at a new confirmation gate. If confirmed later, resume only missing power `2.0`, then perform the frozen power selection and all `56` calibration rows; do not recompute the two complete power caches.
+1. Track power `2.0` durable part/query coverage, completion manifest, GPU/NVML/thermal/RAM/disk state, cumulative wall time, watchdog state, and total output size.
+2. Verify one shared power is selected by the frozen raw-validation CRPS rule subject to the 1% MSE/MAE gate and tie order.
+3. Verify all `56` calibration rows, separate CRPS/CRPS_SUM selections, raw row retention, exact identities, `test_access=forbidden`, and `test_loaded=0`.
+4. If runner, monitor, or cumulative-budget watchdog stops nonzero, preserve the last atomic boundary and do not restart without another user decision.
 
 ## Prohibitions
 
@@ -43,7 +42,7 @@ Run `20260722T154003Z` stopped fail-closed at `2026-07-22T15:54:19Z` with `exit_
 
 ## Definition of done
 
-- The NVML/device failure boundary and preserved power-cache integrity are documented with exact evidence.
-- Remaining cumulative wall/output allowances and an exact same-root recovery package are frozen without launching it.
-- A clear technical GO/NO-GO and the exact required user confirmation text are produced.
+- All three power caches reach `5,079` validation queries and `100` samples/query, one admissible power is selected, and all `56` calibration rows plus metric-specific selections are committed atomically.
+- Final artifacts retain `test_access=forbidden`, `test_loaded=0`, exact checkpoint/cache/protocol identities, raw metrics, point-gate results, and separate CRPS/CRPS_SUM calibration selections.
+- Execution remains within the original cumulative `6 h / 32 GiB` authorization or stops fail-closed without CPU fallback or a replacement root.
 - `CURRENT_STATE.md`, `NEXT_TASK.md`, and `experiment_log.md` are updated; lightweight records are committed and all large artifacts remain ignored.
