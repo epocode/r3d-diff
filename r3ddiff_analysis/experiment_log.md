@@ -4714,3 +4714,34 @@ Concurrent Weather state discovered during required handoff audit:
   canonical `COMPLETE` marker as
   `weather-no-retrieval-20260723T090404Z`; its first classification is
   `running`.
+
+## 2026-07-23: Weather No-Retrieval training completion and transition fix
+
+- Same-root recovery training `20260723T090826Z` ended normally at
+  `2026-07-23T09:29:33Z` with `exit_code=0` and
+  `reason=full_training_complete`. Validation early stopping ended at epoch
+  `36`; best epoch is `31` with validation loss `0.06129900941621203`.
+  Coverage is `20,448` train batches and `2,880` validation batches.
+- The completed training remained test-free: the run manifest and metrics keep
+  `test_access=forbidden` and `test_loaded=0`. Best checkpoint SHA256 is
+  `c7658d6390fc3c9c8ee2290996075d675f1573a472d9856ac18a9ecbce2177d4`;
+  it binds seed `2021` and
+  `(prior_mode=zero, shrink_alpha=0, joint_uncert_weight=0)`.
+- The outer recovery stopped fail-closed at `2026-07-23T09:29:45Z`, phase
+  `validation`, before validation artifacts or test access. The validation
+  wrapper's correct independent-launch gate requires idle GPUs below `45 C`;
+  the continuous outer runner called it immediately after training while cards
+  were about `47--50 C` and provided no cooldown/retry. Thus the warning was a
+  phase-transition orchestration bug, not abnormal training.
+- The outer runner now waits up to `900 s` for the unchanged `<45 C`, low-use,
+  no-process, no-thermal-slowdown gate before both validation and frozen test.
+  Waiting remains fail-closed, never falls back to CPU, and counts against the
+  original experiment's manifest-based cumulative `12 h / 40 GiB` budget.
+- Recovery may skip training only after checking exactly one successful
+  `full_training_complete` status, train/validation-only split identity, full
+  batch counts, early-stop metrics, seed and No-Retrieval arguments, model
+  identity, and the exact checkpoint SHA256. Shell syntax, six focused tests,
+  non-mutating dry-run, `git diff --check`, and artifact-aware workspace check
+  passed. The user explicitly requested the fix and continuation; the next
+  attempt will reuse the canonical root and continue from validation without
+  retraining or changing the frozen protocol.

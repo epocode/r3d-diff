@@ -25,6 +25,11 @@ MAX_TEMP_C=80
 MIN_HOST_AVAILABLE_GIB=64
 MIN_DISK_FREE_GIB=64
 MONITOR_INTERVAL=5
+SKIP_COMPLETED_TRAINING=${SKIP_COMPLETED_TRAINING:-0}
+MAX_PHASE_COOLDOWN_SECONDS=${MAX_PHASE_COOLDOWN_SECONDS:-900}
+MAX_PHASE_START_TEMP_C=45
+MAX_PHASE_START_UTIL_PCT=5
+MAX_PHASE_START_USED_MIB=256
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 
@@ -34,6 +39,7 @@ if [ "${MODE}" = dry-run ]; then
   echo "phases=training -> validation_5079x100_and_56_scale_rows -> frozen_test_10348x100 -> metrics"
   echo "variant=prior_mode_zero,shrink_alpha_0,joint_uncert_weight_0 seed=2021"
   echo "resources=4xRTX2080Ti,12h_total,40GiB_total,max_temp_80C,no_CPU_fallback"
+  echo "recovery=verified_completed_training_may_be_skipped; phase transitions wait up to 900s for the frozen <45C idle gate"
   echo "protocol_sha256=${EXPECTED_PROTOCOL_SHA256}"
   echo "full launch requires all five explicit acknowledgements from the frozen feasibility report."
   exit 0
@@ -46,6 +52,8 @@ fi
 [ "${ACK_RESOURCE_BUDGET:-}" = 12H_40G ] || die "full mode requires ACK_RESOURCE_BUDGET=12H_40G"
 [ "${ACK_PROTOCOL_SHA256:-}" = "${EXPECTED_PROTOCOL_SHA256}" ] || die "end-to-end protocol acknowledgement differs"
 [ "${PHYSICAL_GPUS}" = 0,1,2,3 ] || die "physical GPUs are frozen to 0,1,2,3"
+[ "${SKIP_COMPLETED_TRAINING}" = 0 ] || [ "${SKIP_COMPLETED_TRAINING}" = 1 ] || die "SKIP_COMPLETED_TRAINING must be 0 or 1"
+[ "${MAX_PHASE_COOLDOWN_SECONDS}" -ge 0 ] 2>/dev/null || die "MAX_PHASE_COOLDOWN_SECONDS must be a non-negative integer"
 [ -x "${PYTHON}" ] || die "Python executable is missing"
 [ "$(sha256sum "${PROTOCOL}" | awk '{print $1}')" = "${EXPECTED_PROTOCOL_SHA256}" ] || die "end-to-end protocol SHA256 differs"
 [ -z "$(git status --porcelain)" ] || die "worktree must be clean"
@@ -120,7 +128,9 @@ fi
 ( set -o noclobber; printf '%s\n' "${RUNNER_PID}" >"${PID_FILE}" )
 printf 'timestamp\tphase\tchild_pid\tindex\ttemp_c\tutil_pct\tused_mib\tfree_mib\tthermal_slowdown\tmem_available_kib\tdisk_free_kib\toutput_kib\telapsed_seconds\n' >"${MONITOR}"
 
-started_epoch=$(date -u +%s)
+# Recovery attempts remain inside the original experiment's frozen 12-hour
+# budget.  The immutable manifest predates every attempt-specific artifact.
+started_epoch=$(stat -c %Y "${MANIFEST}")
 active_child=
 phase=initializing
 finalized=0
@@ -141,6 +151,136 @@ trap write_failure EXIT
 
 exec > >(tee -a "${LOG}") 2>&1
 echo "Weather No-Retrieval end-to-end run_id=${RUN_ID} attempt_id=${ATTEMPT_ID} pid=${RUNNER_PID}"
+
+check_cumulative_budget() {
+  local mem disk output elapsed
+  mem=$(awk '/MemAvailable:/ {print $2}' /proc/meminfo)
+  disk=$(df -Pk "${OUTPUT_ROOT}" | awk 'NR==2 {print $4}')
+  output=$(du -sk "${OUTPUT_ROOT}" | awk '{print $1}')
+  elapsed=$(( $(date -u +%s) - started_epoch ))
+  [[ "${mem}:${disk}:${output}:${elapsed}" =~ ^[0-9]+:[0-9]+:[0-9]+:[0-9]+$ ]] || return 1
+  [ "${mem}" -ge $((MIN_HOST_AVAILABLE_GIB*1024*1024)) ] || return 1
+  [ "${disk}" -ge $((MIN_DISK_FREE_GIB*1024*1024)) ] || return 1
+  [ "${output}" -le $((MAX_OUTPUT_GIB*1024*1024)) ] || return 1
+  [ "${elapsed}" -lt "${MAX_WALL_SECONDS}" ] || return 1
+}
+
+wait_for_idle_gpus() {
+  local next_phase=$1
+  local wait_started now gpu_output gpu_count compute_pids ready
+  wait_started=$(date -u +%s)
+  phase="cooldown_before_${next_phase}"
+  while true; do
+    check_cumulative_budget || die "cumulative resource budget exhausted while waiting before ${next_phase}"
+    ready=1
+    compute_pids=$(nvidia-smi --query-compute-apps=pid --format=csv,noheader,nounits 2>/dev/null) || ready=0
+    [ -z "${compute_pids//[[:space:]]/}" ] || ready=0
+    gpu_output=$(nvidia-smi \
+      --query-gpu=index,temperature.gpu,utilization.gpu,memory.used,clocks_throttle_reasons.sw_thermal_slowdown \
+      --format=csv,noheader,nounits 2>/dev/null) || ready=0
+    gpu_count=0
+    while IFS=',' read -r index temp util used slow; do
+      [ -n "${index}" ] || continue
+      gpu_count=$((gpu_count + 1))
+      index=$(echo "${index}" | xargs); temp=$(echo "${temp}" | xargs)
+      util=$(echo "${util}" | xargs); used=$(echo "${used}" | xargs)
+      slow=$(echo "${slow}" | xargs)
+      [[ "${index}:${temp}:${util}:${used}" =~ ^[0-9]+:[0-9]+:[0-9]+:[0-9]+$ ]] || ready=0
+      [ "${temp}" -lt "${MAX_PHASE_START_TEMP_C}" ] || ready=0
+      [ "${util}" -le "${MAX_PHASE_START_UTIL_PCT}" ] || ready=0
+      [ "${used}" -le "${MAX_PHASE_START_USED_MIB}" ] || ready=0
+      [ "${slow}" = "Not Active" ] || ready=0
+    done <<<"${gpu_output}"
+    [ "${gpu_count}" -eq 4 ] || ready=0
+    if [ "${ready}" -eq 1 ]; then
+      echo "GPU cooldown/idle gate passed before ${next_phase}."
+      return 0
+    fi
+    now=$(date -u +%s)
+    [ $((now - wait_started)) -lt "${MAX_PHASE_COOLDOWN_SECONDS}" ] \
+      || die "GPU cooldown/idle gate did not pass within ${MAX_PHASE_COOLDOWN_SECONDS}s before ${next_phase}"
+    echo "Waiting for the frozen GPU idle gate before ${next_phase}; no CPU fallback."
+    sleep "${MONITOR_INTERVAL}"
+  done
+}
+
+verify_completed_training() {
+  "${PYTHON}" - "${TRAIN_ROOT}" "${MANIFEST_GIT_HEAD}" <<'PY'
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+import torch
+
+root = Path(sys.argv[1])
+expected_git = sys.argv[2]
+statuses = []
+for path in sorted(root.glob("train_full_*.status")):
+    fields = dict(
+        line.split("=", 1) for line in path.read_text(encoding="utf-8").splitlines()
+        if "=" in line
+    )
+    if fields.get("exit_code") == "0" and fields.get("reason") == "full_training_complete":
+        statuses.append(path)
+if len(statuses) != 1:
+    raise SystemExit(f"expected exactly one successful full training status, found {len(statuses)}")
+
+manifest = json.loads((root / "trainer/run_manifest.json").read_text(encoding="utf-8"))
+metrics = json.loads((root / "trainer/training_metrics.json").read_text(encoding="utf-8"))
+checkpoint_path = root / "trainer/best.pt"
+checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+args = checkpoint["args"]
+
+if (
+    manifest.get("git_head") != expected_git
+    or manifest.get("allowed_splits") != ["train", "val"]
+    or manifest.get("test_access") != "forbidden"
+    or manifest.get("test_loaded") != 0
+    or manifest.get("protocol") != {
+        "channels": 21,
+        "dataset": "Weather",
+        "features": "M",
+        "pred_len": 192,
+        "seq_len": 336,
+        "top_k": 5,
+        "train_rows": 36360,
+        "val_rows": 5079,
+    }
+    or manifest.get("training", {}).get("prior_mode") != "zero"
+    or float(manifest["training"].get("shrink_alpha", -1)) != 0.0
+    or float(manifest["training"].get("joint_uncert_weight", -1)) != 0.0
+    or manifest["training"].get("seed") != 2021
+    or manifest["training"].get("cache_seed") != 2021
+    or manifest["training"].get("max_train_batches") != 0
+    or manifest["training"].get("max_val_batches") != 0
+    or manifest["training"].get("preflight_only") is not False
+):
+    raise SystemExit("completed training manifest does not match the frozen full No-Retrieval protocol")
+if (
+    metrics.get("completed_epoch") != 36
+    or metrics.get("best_epoch") != 31
+    or metrics.get("best_val_loss") != 0.06129900941621203
+    or metrics.get("stop_reason") != "validation_early_stop"
+    or sum(row["train_batches"] for row in metrics.get("history", [])) != 20448
+    or sum(row["val_batches"] for row in metrics.get("history", [])) != 2880
+):
+    raise SystemExit("completed training metrics do not match the verified successful run")
+if (
+    args.get("prior_mode") != "zero"
+    or float(args.get("shrink_alpha", -1)) != 0.0
+    or float(args.get("joint_uncert_weight", -1)) != 0.0
+    or args.get("seed") != 2021
+):
+    raise SystemExit("best checkpoint is not the frozen No-Retrieval seed-2021 checkpoint")
+digest = hashlib.sha256(checkpoint_path.read_bytes()).hexdigest()
+if digest != "c7658d6390fc3c9c8ee2290996075d675f1573a472d9856ac18a9ecbce2177d4":
+    raise SystemExit("best checkpoint SHA256 differs from the verified completed training")
+if checkpoint.get("model_sha256") != metrics.get("best_model_sha256"):
+    raise SystemExit("best checkpoint model identity differs from training metrics")
+print(f"Verified completed training via {statuses[0]}; checkpoint_sha256={digest}")
+PY
+}
 
 run_phase() {
   phase=$1
@@ -192,13 +332,19 @@ run_phase() {
   return "${rc}"
 }
 
-run_phase training env \
-  MODE=full RUN_ID="${ATTEMPT_ID}" OUTPUT_ROOT="${TRAIN_ROOT}" VARIANT=no_retrieval \
-  MANIFEST_GIT_HEAD="${MANIFEST_GIT_HEAD}" \
-  TRAIN_SEED=2021 CACHE_SEED=2021 PHYSICAL_GPUS="${PHYSICAL_GPUS}" \
-  CONFIRM_LONG_WEATHER_TRAIN=1 ACK_TEST_FREE_SELECTION=1 \
-  ACK_FROZEN_PROTOCOL_SHA256="${BASE_VALIDATION_PROTOCOL_SHA256}" \
-  PYTHON="${PYTHON}" bash scripts/r3ddiff/train_weather_standard_benchmark.sh
+if [ "${SKIP_COMPLETED_TRAINING}" = 1 ]; then
+  phase=verify_completed_training
+  verify_completed_training
+  echo "Completed training is identity-verified and will not be rerun."
+else
+  run_phase training env \
+    MODE=full RUN_ID="${ATTEMPT_ID}" OUTPUT_ROOT="${TRAIN_ROOT}" VARIANT=no_retrieval \
+    MANIFEST_GIT_HEAD="${MANIFEST_GIT_HEAD}" \
+    TRAIN_SEED=2021 CACHE_SEED=2021 PHYSICAL_GPUS="${PHYSICAL_GPUS}" \
+    CONFIRM_LONG_WEATHER_TRAIN=1 ACK_TEST_FREE_SELECTION=1 \
+    ACK_FROZEN_PROTOCOL_SHA256="${BASE_VALIDATION_PROTOCOL_SHA256}" \
+    PYTHON="${PYTHON}" bash scripts/r3ddiff/train_weather_standard_benchmark.sh
+fi
 
 CHECKPOINT=${TRAIN_ROOT}/trainer/best.pt
 [ -f "${CHECKPOINT}" ] || die "completed training lacks best.pt"
@@ -220,6 +366,7 @@ PY
 EXPECTED_CHECKPOINT_SHA256=${checkpoint_identity[0]}
 EXPECTED_MODEL_SHA256=${checkpoint_identity[1]}
 
+wait_for_idle_gpus validation
 run_phase validation env \
   MODE=full RUN_ID="${ATTEMPT_ID}" OUTPUT_ROOT="${VALIDATION_ROOT}" \
   MANIFEST_GIT_HEAD="${MANIFEST_GIT_HEAD}" \
@@ -297,6 +444,7 @@ else:
     os.replace(temporary, path)
 PY
 
+wait_for_idle_gpus frozen_test
 run_phase frozen_test env \
   MODE=full RUN_ID="${RUN_ID}" ATTEMPT_ID="${ATTEMPT_ID}" OUTPUT_ROOT="${TEST_ROOT}" \
   MANIFEST_GIT_HEAD="${MANIFEST_GIT_HEAD}" \

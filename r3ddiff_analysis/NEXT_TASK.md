@@ -24,9 +24,14 @@ Feasibility and exact confirmation text:
 
 The user explicitly confirmed the complete `12 h / 40 GiB / four RTX 2080 Ti /
 seed 2021 / 100 samples / full validation and test access` scope. Continuous
-run `20260723T090404Z` is active through same-root recovery attempt
-`20260723T090826Z` under outer PID `723289`. Monitor it through training,
-validation-only choice, and frozen testing without another prompt.
+run `20260723T090404Z` completed training through same-root recovery attempt
+`20260723T090826Z`, then stopped before validation because the outer runner did
+not wait for GPUs to cool below the unchanged independent-launch `45 C` idle
+gate. The completed checkpoint is
+`c7658d6390fc3c9c8ee2290996075d675f1573a472d9856ac18a9ecbce2177d4`.
+Resume in the same canonical root only after strict completed-training identity
+verification; do not retrain. Wait within the original cumulative budget, then
+continue validation-only choice and frozen testing without another prompt.
 Stop only for a listed fail-closed condition; otherwise finish metrics,
 evidence integration, state updates, and the stage commit.
 
@@ -49,6 +54,8 @@ evidence integration, state updates, and the stage commit.
    `paper_level_eligible=0`, and training-seed variance not estimated.
 9. Update the evidence/baseline matrices and comparison-unit audit without
    changing any Full R3D or baseline result.
+10. Preserve the cold-start gate below `45 C`; use a bounded cooldown wait
+    rather than treating normal post-training heat as a training failure.
 
 ## Stop conditions
 

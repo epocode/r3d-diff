@@ -42,7 +42,29 @@ class WeatherNoRetrievalEndToEndTest(unittest.TestCase):
             self.assertIn("training -> validation_5079x100", result.stdout)
             self.assertIn("frozen_test_10348x100", result.stdout)
             self.assertIn("12h_total,40GiB_total", result.stdout)
+            self.assertIn("verified_completed_training_may_be_skipped", result.stdout)
+            self.assertIn("wait up to 900s", result.stdout)
             self.assertFalse(output.exists())
+
+    def test_recovery_and_phase_transition_guards_are_present(self):
+        source = RUNNER.read_text()
+        self.assertIn('started_epoch=$(stat -c %Y "${MANIFEST}")', source)
+        self.assertIn("verify_completed_training()", source)
+        self.assertIn('statuses.append(path)', source)
+        self.assertIn(
+            "c7658d6390fc3c9c8ee2290996075d675f1573a472d9856ac18a9ecbce2177d4",
+            source,
+        )
+        self.assertIn("wait_for_idle_gpus validation", source)
+        self.assertIn("wait_for_idle_gpus frozen_test", source)
+        self.assertLess(
+            source.index("wait_for_idle_gpus validation"),
+            source.index("run_phase validation"),
+        )
+        self.assertLess(
+            source.index("wait_for_idle_gpus frozen_test"),
+            source.index("run_phase frozen_test"),
+        )
 
     def test_confirmation_failure_precedes_output_creation(self):
         with tempfile.TemporaryDirectory() as tmp:
