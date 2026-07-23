@@ -4770,3 +4770,34 @@ Concurrent Weather state discovered during required handoff audit:
   `weather-no-retrieval-20260723T090404Z` was replaced to bind outer PID
   `862904`, status `end_to_end_20260723T101738Z.status`, and the canonical
   `COMPLETE` marker.
+
+## 2026-07-23: Weather No-Retrieval outer-monitor root-cause fix
+
+- Continuation attempt `20260723T101738Z` stopped at
+  `2026-07-23T10:22:25Z` after durably preserving `779/1,270` validation
+  parts and covering `3,116/5,079` queries. Test remained unopened.
+- The exact terminal line was `du: cannot access ...part_00778.npz.tmp...`.
+  This is an expected race between directory traversal and the sampler's
+  durable `temporary write → fsync → atomic rename` sequence. GPU temperature
+  reached at most `71 C` against an `80 C` cap, no thermal slowdown occurred,
+  output was about `4.9 GiB` against `40 GiB`, and no model/CUDA/data/resource
+  identity failed.
+- The previously repaired inner validation monitor already retries `du`.
+  Audit found two independent raw `du` calls in the newer outer end-to-end
+  runner. Under `set -euo pipefail`, one transient nonzero pipeline status
+  exited the outer shell before its intended `bad`-health handling. This
+  explains why the prior inner fix did not protect the nested outer layer.
+- The outer runner now centralizes output measurement, excludes uncommitted
+  `*.tmp.*` paths, retries five times, and retains fail-closed behavior for
+  persistent failures. Both cooldown/resource checks and active phase
+  monitoring use the same helper. Outer TERM/INT/HUP now exits with status
+  `143` instead of potentially recording success.
+- A regression test continuously writes and atomically renames synthetic part
+  files while repeatedly measuring the directory. It also asserts that no
+  direct outer `output=$(du ...)` call remains. Shell syntax, all `22` focused
+  Weather No-Retrieval, shared validation, and Weather standard-test tests,
+  `git diff --check`, and the artifact-aware workspace check passed.
+- The frozen shared validation runner was not changed: its exact hash is bound
+  by the Weather wrapper and changing it would create protocol drift. Its
+  historical `exit_code=0/reason=failed_closed` display under external SIGTERM
+  is diagnostic-only; the authoritative outer status remains nonzero.

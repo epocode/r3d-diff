@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-23T10:18Z`
+Updated: `2026-07-23T12:37Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -41,7 +41,9 @@ The next single experiment selected by the audit is Weather latest-flow No-Retri
 
 The recovery outer attempt then fail-closed at `2026-07-23T09:29:45Z` in phase `validation`, before creating a validation root or opening test. The cause was a phase-transition wrapper bug: the validation child applies a strict independent-launch idle gate below `45 C`, while the outer runner invoked it immediately after training at about `47--50 C` without a bounded cooldown wait. This was not a model, CUDA, data, checkpoint, or training failure. The fix preserves the `<45 C` threshold and CPU-fallback prohibition, adds a bounded cooldown/idle wait before validation and test, keeps recovery inside the original manifest-based cumulative `12 h` budget, and permits skipping training only after exact successful-status, manifest, metrics, checkpoint-variant, seed, split, and SHA256 verification.
 
-Same-root continuation attempt `20260723T101738Z` is now **running** under outer PID `862904`. It exactly verified the sole successful training status, full train/validation batch counts, frozen No-Retrieval seed-2021 identity, and checkpoint SHA256, skipped retraining, and passed the unchanged GPU idle/cool gate at `28/28/30/28 C`. Validation runner PID `863384` and sampler PID `863597` are active in the canonical validation root. Test remains unopened. Completion notification registration `weather-no-retrieval-20260723T090404Z` now targets this attempt's PID, status, and canonical `COMPLETE` marker.
+Same-root continuation attempt `20260723T101738Z` strictly verified and skipped completed training, then produced `779/1,270` durable validation parts covering `3,116/5,079` queries before stopping at `2026-07-23T10:22:25Z`. The stop was another outer-orchestration defect, not a model, CUDA, data, thermal, time, memory, disk-cap, or checkpoint failure: the inner validation runner already had bounded retry for `du` racing atomic part renames, but the newly added outer end-to-end runner still contained two unguarded recursive `du` calls under `set -euo pipefail`. One call observed a normal `*.tmp.*` file immediately before its atomic rename and terminated the outer shell. Peak observed temperature was `71 C` below the `80 C` cap, output was about `4.9 GiB` below `40 GiB`, and test remains unopened.
+
+The outer runner fix now has one shared output measurement function used by both cooldown/budget and active-phase monitoring. It excludes uncommitted `*.tmp.*` files, retries five times, and still fails closed on persistent measurement failure; signal termination is also recorded as nonzero at the outer level. A real concurrent atomic-rename stress test was added. Shell syntax, `22/22` focused Weather/Traffic validation and Weather-test tests, Git whitespace, and artifact-aware workspace validation pass. The frozen inner runner was deliberately not changed because its exact SHA256 is protocol-bound; its historical contradictory child status display does not control outer recovery. Existing 779 parts remain immutable and resumable.
 
 ## Completed and Running Job Snapshots
 

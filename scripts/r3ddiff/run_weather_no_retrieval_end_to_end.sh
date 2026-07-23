@@ -147,16 +147,35 @@ write_failure() {
     mv "${tmp}" "${STATUS}" 2>/dev/null || true
   fi
 }
+trap 'exit 143' TERM INT HUP
 trap write_failure EXIT
 
 exec > >(tee -a "${LOG}") 2>&1
 echo "Weather No-Retrieval end-to-end run_id=${RUN_ID} attempt_id=${ATTEMPT_ID} pid=${RUNNER_PID}"
 
+measure_output_kib() {
+  local _attempt value
+  for _attempt in 1 2 3 4 5; do
+    # Atomic sample writers deliberately rename short-lived *.tmp.* files.
+    # Excluding those uncommitted files prevents a harmless rename from making
+    # du fail; retries retain fail-closed behavior for a persistent error.
+    value=$(du -sk --exclude='*.tmp.*' "${OUTPUT_ROOT}" 2>/dev/null | awk '{print $1}' || true)
+    if [[ "${value}" =~ ^[0-9]+$ ]]; then
+      printf '%s\n' "${value}"
+      return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
+
 check_cumulative_budget() {
   local mem disk output elapsed
   mem=$(awk '/MemAvailable:/ {print $2}' /proc/meminfo)
   disk=$(df -Pk "${OUTPUT_ROOT}" | awk 'NR==2 {print $4}')
-  output=$(du -sk "${OUTPUT_ROOT}" | awk '{print $1}')
+  if ! output=$(measure_output_kib); then
+    return 1
+  fi
   elapsed=$(( $(date -u +%s) - started_epoch ))
   [[ "${mem}:${disk}:${output}:${elapsed}" =~ ^[0-9]+:[0-9]+:[0-9]+:[0-9]+$ ]] || return 1
   [ "${mem}" -ge $((MIN_HOST_AVAILABLE_GIB*1024*1024)) ] || return 1
@@ -293,9 +312,12 @@ run_phase() {
     now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     mem=$(awk '/MemAvailable:/ {print $2}' /proc/meminfo)
     disk=$(df -Pk "${OUTPUT_ROOT}" | awk 'NR==2 {print $4}')
-    output=$(du -sk "${OUTPUT_ROOT}" | awk '{print $1}')
     elapsed=$(( $(date -u +%s) - started_epoch ))
     bad=0
+    if ! output=$(measure_output_kib); then
+      output=-1
+      bad=1
+    fi
     [[ "${mem}:${disk}:${output}:${elapsed}" =~ ^[0-9]+:[0-9]+:[0-9]+:[0-9]+$ ]] || bad=1
     [ "${mem}" -ge $((MIN_HOST_AVAILABLE_GIB*1024*1024)) ] || bad=1
     [ "${disk}" -ge $((MIN_DISK_FREE_GIB*1024*1024)) ] || bad=1

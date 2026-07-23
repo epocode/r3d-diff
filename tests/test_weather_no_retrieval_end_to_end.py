@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -65,6 +66,51 @@ class WeatherNoRetrievalEndToEndTest(unittest.TestCase):
             source.index("wait_for_idle_gpus frozen_test"),
             source.index("run_phase frozen_test"),
         )
+
+    def test_outer_monitor_handles_atomic_part_renames(self):
+        source = RUNNER.read_text()
+        self.assertIn("measure_output_kib()", source)
+        self.assertIn("du -sk --exclude='*.tmp.*'", source)
+        self.assertEqual(source.count("du -sk --exclude='*.tmp.*'"), 1)
+        self.assertNotIn('output=$(du -sk "${OUTPUT_ROOT}"', source)
+        self.assertGreaterEqual(source.count("output=$(measure_output_kib)"), 2)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            stopped = threading.Event()
+
+            def atomic_writer():
+                index = 0
+                while not stopped.is_set():
+                    temporary = root / f"part_{index:05d}.npz.tmp.concurrent.npz"
+                    final = root / f"part_{index:05d}.npz"
+                    temporary.write_bytes(b"x" * 4096)
+                    os.replace(temporary, final)
+                    index = (index + 1) % 32
+
+            writer = threading.Thread(target=atomic_writer)
+            writer.start()
+            try:
+                for _ in range(30):
+                    result = subprocess.run(
+                        [
+                            "du",
+                            "-sk",
+                            "--exclude=*.tmp.*",
+                            str(root),
+                        ],
+                        text=True,
+                        capture_output=True,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertRegex(result.stdout.split()[0], r"^\d+$")
+            finally:
+                stopped.set()
+                writer.join()
+
+    def test_outer_signal_exit_status_is_not_reported_as_success(self):
+        outer_source = RUNNER.read_text()
+        self.assertIn("trap 'exit 143' TERM INT HUP", outer_source)
 
     def test_confirmation_failure_precedes_output_creation(self):
         with tempfile.TemporaryDirectory() as tmp:
