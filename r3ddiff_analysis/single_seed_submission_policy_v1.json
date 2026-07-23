@@ -13,10 +13,12 @@
   "paper_reporting": {
     "single_seed_results_may_appear_in_paper": true,
     "mandatory_disclosure": "one training seed; 100 probabilistic samples per test window; training-seed variance not estimated",
-    "claim_scope": "single_seed_standard_benchmark_evidence",
+    "claim_scope": "single_seed_protocol_matched_standard_test_evidence",
     "confirmatory_multi_seed_claims_forbidden": true,
     "existing_artifact_labels_must_not_be_rewritten": true,
-    "traffic_historically_test_exposed_disclosure_required": true
+    "standard_test_reporting_policy": "r3ddiff_analysis/standard_test_reporting_policy_v1.json",
+    "prior_project_awareness_of_test_metrics_alone_disqualifies_result": false,
+    "legacy_exposure_flags_control_current_paper_eligibility": false
   },
   "fairness": {
     "newly_run_learned_methods_should_use_same_single_seed_budget": true,
@@ -34,6 +36,6 @@
   "supersession": {
     "traffic_standard_validation_protocol_v1_preserved_as_historical_frozen_protocol": true,
     "its_three_seed_requirement_is_deferred_for_current_initial_submission": true,
-    "diagnostic_test_artifact_paper_level_eligible_remains": 0
+    "diagnostic_or_fixed_query_limits_are_evaluated_separately_from_standard_test_reporting": true
   }
 }

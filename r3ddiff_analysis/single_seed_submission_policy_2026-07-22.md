@@ -6,7 +6,14 @@ Decision date: `2026-07-22`
 
 For the current initial paper submission, expensive learned experiments use one training seed. Traffic uses the completed seed `2021` model. Seeds `2022/2023` are not planned before initial submission and are deferred to rebuttal only if reviewers explicitly request training-seed variance or robustness evidence.
 
-This is a user-directed reporting and compute-budget decision. It does not retroactively change frozen experiment artifacts or erase the historical three-seed protocol. In particular, the completed Traffic result retains `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, and `paper_level_eligible=0` in its artifact metadata.
+This is a user-directed reporting and compute-budget decision. It does not
+retroactively change frozen experiment artifacts or erase the historical
+three-seed protocol. Paper eligibility now follows
+`standard_test_reporting_policy_v1.json`: train/test isolation,
+validation-only selection/calibration, a frozen configuration, complete test
+coverage, and protocol matching determine whether a standard test result can
+be reported. Older restrictive artifact flags remain immutable audit metadata
+but do not control current paper eligibility.
 
 ## Required Paper Disclosure
 
@@ -14,7 +21,11 @@ Use an explicit statement equivalent to:
 
 > Results use one training seed and 100 probabilistic samples per test window; training-seed variance is not estimated.
 
-The paper may include the result as disclosed single-seed standard-benchmark evidence. It must not describe it as a multi-seed stability result, a prospective untouched confirmation, or evidence that estimates training-seed variance. Traffic additionally requires disclosure that the standard test split was historically exposed in earlier project development.
+The paper may include a qualifying result as disclosed single-seed,
+protocol-matched standard-test evidence. It must not describe it as a
+multi-seed stability result or evidence that estimates training-seed
+variance. Prior project awareness of benchmark metrics is not, by itself, a
+disqualifier and is not a required exposure disclosure.
 
 The `100` forecast samples per query quantify the predictive distribution and Monte Carlo estimate; they do not replace independent model-training seeds.
 
@@ -30,3 +41,7 @@ The `100` forecast samples per query quantify the predictive distribution and Mo
 ## Protocol Relationship
 
 `traffic_standard_validation_protocol_v1.json` remains an immutable historical three-seed protocol. Its multi-seed completion requirement is deferred, not silently satisfied or deleted. For the initial submission, `single_seed_submission_policy_v1.json` is the authoritative current reporting policy.
+
+The standard-test interpretation is governed by
+`standard_test_reporting_policy_v1.json` and
+`standard_test_reporting_policy_2026-07-23.md`.

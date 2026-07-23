@@ -1,76 +1,86 @@
-# Next Task: Weather Latest-Flow No-Retrieval End-to-End Control
+# Next Task: Refresh the Four-Dataset Evidence Matrix
 
 ## Objective
 
-After explicit user confirmation, implement, validate, and run one continuous
-Weather-336-192 Residual Diffusion without Retrieval control:
+Perform one lightweight, read-only evidence refresh after completion of the
+Weather-336-192 latest-flow No-Retrieval experiment and adoption of the current
+standard-test reporting policy.
 
-training → complete validation-only 56-row spread calibration → frozen complete
-standard test → lightweight metrics and evidence integration.
+Do not start training, sampling, full-test scoring, baseline downloads, or
+additional seeds in this task.
 
-Frozen planning protocol:
+## Authoritative reporting rule
 
-`r3ddiff_analysis/weather_no_retrieval_end_to_end_protocol_v1.json`
+Use:
 
-SHA256:
+- `r3ddiff_analysis/standard_test_reporting_policy_v1.json`
+- `r3ddiff_analysis/standard_test_reporting_policy_2026-07-23.md`
 
-`2d9820ec37da85af2e472035a513cd45aec11bdb9ec2f543c1818796959a9df5`
+A complete result is valid standard time-series forecasting evidence when
+training, checkpoint/hyperparameter choice, retrieval choice, and probability
+calibration use train/validation data only; the configuration is frozen before
+the complete test; and test outcomes do not drive retuning. Prior project
+awareness of benchmark metrics alone is not a disqualifier.
 
-Feasibility and exact confirmation text:
+Keep separate limitations separate:
 
-`r3ddiff_analysis/weather_no_retrieval_end_to_end_feasibility_2026-07-23.md`
+- fixed-query is not a complete full test;
+- diagnostic execution requires an explicit protocol audit;
+- incomplete coverage is not complete evidence;
+- published paper averages are targets, not local protocol-matched units;
+- one training seed does not estimate training-seed variance.
 
-## Launch boundary
+## Newly completed Weather control
 
-The user explicitly confirmed the complete `12 h / 40 GiB / four RTX 2080 Ti /
-seed 2021 / 100 samples / full validation and test access` scope. Continuous
-run `20260723T090404Z` completed training through same-root recovery attempt
-`20260723T090826Z`, then stopped before validation because the outer runner did
-not wait for GPUs to cool below the unchanged independent-launch `45 C` idle
-gate. The completed checkpoint is
-`c7658d6390fc3c9c8ee2290996075d675f1573a472d9856ac18a9ecbce2177d4`.
-Same-root attempt `20260723T101738Z` stopped after preserving `779/1,270`
-validation parts (`3,116/5,079` queries) because an unguarded outer `du` raced
-an expected atomic temporary-file rename. The outer-only monitoring fix is
-validated without changing the frozen inner runner or protocol. Fixed attempt
-`20260723T123751Z` verified and skipped all 779 prior durable parts, completed
-`1,270/1,270` parts and `5,079/5,079` validation queries, and entered
-validation-only selection. It was intentionally stopped with outer exit `143`
-after the user removed the software numeric GPU temperature ceiling. Resume
-under the additive temperature-policy amendment, reuse the complete validation
-cache, and monitor through the frozen 56-row sweep and final testing without
-another prompt. Amended attempt `20260723T131040Z` is active under outer PID
-`1074796` with no numeric runtime GPU temperature cap.
-Stop only for a listed fail-closed condition; otherwise finish metrics,
-evidence integration, state updates, and the stage commit.
+Canonical root:
 
-## Required execution
+`r3ddiff_analysis/weather_standard_benchmark/no_retrieval_end_to_end/seed_2021/20260723T090404Z/`
 
-1. Implement one guarded end-to-end entry point with a dry-run mode.
-2. Reuse the existing train/validation compact cache without moving, copying,
-   linking, or rebuilding it.
-3. Train `VARIANT=no_retrieval` with the same architecture, optimizer, and
-   validation early-stopping budget as latest-flow Full R3D.
-4. Bind the completed checkpoint/model hashes into the validation stage.
-5. Generate one complete `5,079 × 100` No-Retrieval validation sample set;
-   retrieval-uncertainty power selection is not applicable.
-6. Run the same `8×7=56` validation-only calibration grid as Full R3D, retaining
-   raw and separately selected CRPS/CRPS_SUM rows.
-7. Only after validation selection is immutable, open all `10,348` test
-   queries and produce `100` samples/query plus final metrics.
-8. Preserve
-   `historically_test_exposed=1`, `prospective_untouched=0`,
-   `paper_level_eligible=0`, and training-seed variance not estimated.
-9. Update the evidence/baseline matrices and comparison-unit audit without
-   changing any Full R3D or baseline result.
-10. Preserve the cold-start gate below `45 C`; use a bounded cooldown wait
-    rather than treating normal post-training heat as a training failure.
+Final attempt `20260723T162945Z` ended at `2026-07-23T18:00:48Z` with
+`exit_code=0` and `reason=end_to_end_complete`.
 
-## Stop conditions
+Verified facts:
 
-Stop and report on CUDA/NVML failure, CPU fallback attempt, leakage or identity
-mismatch, protocol drift, test access before validation freeze, thermal/resource
-limit, or any need to change the frozen configuration.
+- checkpoint SHA256:
+  `c7658d6390fc3c9c8ee2290996075d675f1573a472d9856ac18a9ecbce2177d4`;
+- validation selection SHA256:
+  `2ad255718389a294a93ff3a2ce64cef00ac2f7701fdb7d4994a450a074583fbc`;
+- validation coverage: `5,079/5,079` queries, `1,270/1,270` parts,
+  `100` samples/query, test access forbidden;
+- test coverage: `10,348/10,348` queries, `2,587/2,587` parts,
+  `100` samples/query;
+- selected power: `1.0` (not applicable without retrieval);
+- CRPS and CRPS_SUM validation scales: `sum=3.0`, `residual=2.0`;
+- MSE `0.1953742227`, MAE `0.2418370366`;
+- sample CRPS `0.1882700491`;
+- D3U-style CRPS_SUM `0.2600227709`;
+- no retraining after test access, validation reselection, CPU fallback,
+  additional seed, or resource overrun.
 
-Do not run seeds `2022/2023`, download a baseline, or mutate large artifact
-layout.
+## Required work
+
+1. Verify the completed Weather Full R3D and No-Retrieval identities,
+   validation-only choices, full coverage, metrics, and equal selection/
+   calibration budgets.
+2. Refresh the ETTm1, Weather, ECL, and Traffic evidence matrix under the
+   current standard-test rule.
+3. Recompute all legal protocol-matched CRPS and CRPS_SUM comparison units and
+   win rates; do not reuse the superseded eligibility denominator.
+4. Refresh the PatchTST, Naive Retrieval, No-Retrieval, D3U, RATD, MMPD,
+   SimDiff baseline coverage matrix.
+5. Decide whether Traffic's completed diagnostic standard test satisfies the
+   intended main-table protocol on its own merits.
+6. Identify the next single highest-value missing experiment. Traffic
+   latest-flow No-Retrieval is a candidate, not a preselected conclusion.
+7. Update lightweight reports, `CURRENT_STATE.md`, `NEXT_TASK.md`, and
+   `experiment_log.md`; run lightweight validation and commit only relevant
+   small files with a Chinese commit message.
+
+## Boundaries
+
+- No seed `2022/2023`.
+- No new long training, sampling, full-test scoring, or baseline download.
+- No test-driven retuning.
+- No movement, deletion, compression, copying, or bulk linking of large
+  artifacts.
+- Do not commit samples, caches, memory banks, or checkpoints.

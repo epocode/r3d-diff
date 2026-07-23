@@ -4856,3 +4856,34 @@ Concurrent Weather state discovered during required handoff audit:
   `7663aeb322ddfe00d94f5806ced22333d26d67a2a58a46687432e5ab4aa481cf`.
   It is read-verifying the complete validation cache before resuming selection;
   test remains unopened.
+
+## 2026-07-23: Standard-test reporting policy clarification
+
+- The user clarified that R3D-Diff should follow the conventional
+  time-series-forecasting reporting rule. A result is valid standard-test
+  evidence when model fitting, checkpoint/hyperparameter choice, retrieval
+  selection, and probability calibration use train/validation only; the
+  configuration is frozen before complete testing; and test outcomes do not
+  drive retuning.
+- Prior project awareness of benchmark-level metrics alone no longer
+  disqualifies a result or controls paper eligibility. Reports must not
+  characterize an otherwise isolated, protocol-matched standard evaluation
+  using the superseded exposure terminology.
+- Existing large artifacts and embedded metadata were not rewritten. Older
+  restrictive fields remain only as immutable audit history. Fixed-query,
+  diagnostic, incomplete, protocol-mismatched, and published-average results
+  retain their separate limitations.
+- Added authoritative policy
+  `r3ddiff_analysis/standard_test_reporting_policy_v1.json` and explanatory
+  text `r3ddiff_analysis/standard_test_reporting_policy_2026-07-23.md`.
+  Updated the single-seed submission policy, `CURRENT_STATE.md`, and
+  `NEXT_TASK.md` accordingly.
+- The same-root Weather No-Retrieval attempt `20260723T162945Z` is recorded as
+  complete: `10,348/10,348` test queries, `2,587/2,587` parts, `100`
+  samples/query, MSE/MAE `0.1953742227/0.2418370366`, sample CRPS
+  `0.1882700491`, and D3U-style CRPS_SUM `0.2600227709`. It used
+  validation-frozen scales `(sum=3.0,residual=2.0)` and ended with
+  `exit_code=0`, `reason=end_to_end_complete`.
+- The old evidence-matrix denominator is superseded. The next task is a
+  lightweight, no-GPU refresh of the four-dataset and baseline matrices under
+  the current reporting rule.

@@ -1,0 +1,34 @@
+{
+  "schema": "r3ddiff_standard_test_reporting_policy_v1",
+  "decided_at_utc": "2026-07-23T22:39:18Z",
+  "decision_authority": "user",
+  "scope": "r3ddiff_paper_reporting_and_evidence_audit",
+  "standard_practice": {
+    "description": "A benchmark test result is a valid standard time-series forecasting evaluation when model fitting, checkpoint choice, hyperparameter choice, retrieval choice, and calibration use only train and validation data, and the frozen configuration is then evaluated on the complete test split.",
+    "prior_project_awareness_of_benchmark_metrics_alone_disqualifies_result": false,
+    "separate_blind_holdout_claim_required": false,
+    "test_driven_retuning_forbidden": true
+  },
+  "paper_eligibility_criteria": {
+    "train_test_isolation_verified": true,
+    "validation_only_selection_and_calibration_verified": true,
+    "configuration_frozen_before_final_test": true,
+    "complete_test_coverage_required": true,
+    "samples_per_query": 100,
+    "identity_and_protocol_binding_required": true,
+    "protocol_matched_comparison_required": true,
+    "fixed_query_or_diagnostic_results_cannot_be_promoted_without_separate_protocol_justification": true
+  },
+  "legacy_metadata": {
+    "existing_artifact_files_are_immutable": true,
+    "legacy_exposure_flags_do_not_control_current_paper_eligibility": true,
+    "reporting_name": "single_seed_protocol_matched_standard_test_evidence",
+    "do_not_describe_standard_evaluation_as_historical_exposure": true
+  },
+  "required_disclosures": {
+    "training_seed_count": 1,
+    "training_seed_variance_estimated": false,
+    "probabilistic_samples_per_test_window": 100,
+    "metric_specific_calibration_must_be_explicit": true
+  }
+}

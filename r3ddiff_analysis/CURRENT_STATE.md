@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-23T12:37Z`
+Updated: `2026-07-23T22:39Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -14,6 +14,19 @@ Updated: `2026-07-23T12:37Z`
 - Linked Codex worktrees do not contain ignored memory/sample/checkpoint artifacts unless explicitly provisioned.
 
 ## Current Stage
+
+The user clarified the paper-reporting standard at
+`2026-07-23T22:39:18Z`. R3D-Diff now uses the conventional time-series
+forecasting criterion: a complete standard-test result is valid when training,
+checkpoint and hyperparameter choice, retrieval selection, and probability
+calibration use train/validation only; the configuration is frozen before the
+complete test; and no test-driven retuning occurs. Prior project awareness of
+benchmark metrics alone is not a disqualifier and must not be described as
+“historical exposure.” Older restrictive fields embedded in immutable
+artifacts remain legacy audit metadata only and no longer decide paper
+eligibility. Fixed-query, diagnostic, incomplete, or protocol-mismatched
+results remain limited for those separate reasons. Authoritative policy:
+`r3ddiff_analysis/standard_test_reporting_policy_v1.json`.
 
 Weather-336-192 Full R3D seed-2021 validation-only, test-free training is **complete**. The confirmed same-root recovery `20260722T075743Z` finished normally at `2026-07-22T09:03:19Z` with `exit_code=0`, `reason=full_training_complete`, after completing compact cache train `72/72` (`36,360` rows) and validation `10/10` (`5,079` rows). Training stopped by validation early stopping after epoch `9`; best epoch is `1`, best validation loss `0.3520563137146356`, with `5,112` train and `720` validation batches. Exact launch Git `85f6ef33bb1b95880a227419fae6d83c98792cbe`, protocol SHA256 `415996316aedff6c69a509dd7cbdab5adf11f6108a259edf36f36563bbd0bd0e`, cache identity `582d5740146afc486cf68df4a25d4ea86ea1b3e00911c2d90207e6f2553e0fcf`, `test_access=forbidden`, and `test_loaded=0` are preserved. Runner, child, monitor, and budget watchdog have exited; all three locks are free.
 
@@ -31,11 +44,37 @@ The user has changed the current initial-submission compute/reporting policy to 
 
 The user also set a durable execution preference: future experiments should package training, validation selection/calibration, and final testing into one end-to-end authorization with cumulative resource and test-access limits. Once that complete scope is confirmed, normal phase transitions continue without another prompt. Fail-closed errors, GPU/NVML failure, leakage/fairness risk, identity mismatch, resource-limit risk, or any step outside the confirmed scope still requires a stop. This does not retroactively authorize Weather test access because the completed Weather validation authorization explicitly forbade it.
 
-The historical three-seed protocol remains preserved but is deferred for the initial submission. Existing Traffic artifact labels remain `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, and `paper_level_eligible=0`; they must not be rewritten. Multi-seed confirmatory claims remain **NO-GO**, and no test-driven retuning is allowed.
+The historical three-seed protocol remains preserved but is deferred for the
+initial submission. Existing artifact metadata is immutable, but older
+project-specific exposure flags no longer control paper eligibility or
+reporting language. Traffic's diagnostic designation must still be evaluated
+on its actual protocol and completeness. Multi-seed stability claims remain
+**NO-GO**, and no test-driven retuning is allowed.
 
-At `2026-07-22T02:15Z`, the user explicitly superseded the pending lightweight evidence-matrix audit with **Weather-336-192 latest-flow single-seed work**. Seed-2021 Full R3D training, validation-only power/calibration selection, and the continuously authorized standard test are now **complete**. Run `20260723T061914Z` ended normally at `2026-07-23T07:52:35Z` with `exit_code=0`, `reason=standard_test_complete`. It completed the train-only test cache at `81/81` shards and `10,348/10,348` rows, all `2,587/2,587` immutable sample parts and `10,348 × 100` samples, then raw and both validation-frozen metric-specific scoring configurations. No validation reselection, retraining, No-Retrieval training, CPU fallback, or other seed occurred. The result remains `historically_test_exposed=1`, `prospective_untouched=0`, `paper_level_eligible=0`, with training-seed variance not estimated.
+At `2026-07-22T02:15Z`, the user explicitly superseded the pending lightweight
+evidence-matrix audit with **Weather-336-192 latest-flow single-seed work**.
+Seed-2021 Full R3D training, validation-only power/calibration selection, and
+the continuously authorized standard test are now **complete**. Run
+`20260723T061914Z` ended normally at `2026-07-23T07:52:35Z` with `exit_code=0`,
+`reason=standard_test_complete`. It completed the train-only test cache at
+`81/81` shards and `10,348/10,348` rows, all `2,587/2,587` immutable sample
+parts and `10,348 × 100` samples, then raw and both validation-frozen
+metric-specific scoring configurations. No validation reselection, retraining,
+CPU fallback, or other seed occurred. Under the current standard-test
+reporting rule this is valid single-seed, protocol-matched standard-test
+evidence; training-seed variance remains unestimated.
 
-The subsequent four-dataset evidence audit is **complete**. All four datasets now have a complete Full R3D test measurement with `100` samples/query, but only the legacy ETTm1 and ECL artifacts retain `paper_level` eligibility. Weather and Traffic remain complete but explicitly non-paper-level, historically test-exposed single-seed evidence. The strict paper-level matched rate is `6/8 = 75.0%` after including the ETTm1 full-test No-Retrieval ablation; the external-only rate remains `4/6 = 66.7%`. Adding complete but non-paper-level Weather/Traffic D3U observations gives `8/12 = 66.7%` and must not change the formal denominator. Main-baseline coverage is still **NO-GO**: PatchTST and D3U cover all four datasets, but current-flow No-Retrieval is missing for Weather and Traffic, ECL No-Retrieval is only q2048, Naive Retrieval is only an ETTm1 diagnostic, MMPD is locally matched only on ETTm1, RATD values are protocol-mismatched paper averages, and SimDiff is absent.
+The earlier four-dataset evidence audit is **superseded and requires a
+lightweight refresh** under the current reporting rule. All four datasets have
+a complete Full R3D test measurement with `100` samples/query. Weather can no
+longer be excluded merely by an older exposure flag; Traffic must be judged
+separately on whether its diagnostic execution satisfies the intended standard
+protocol. The old `6/8` formal rate is therefore not authoritative until the
+matrix is recomputed. Baseline coverage remains incomplete: PatchTST and D3U
+cover all four datasets, Weather latest-flow No-Retrieval is now complete, ECL
+No-Retrieval is only q2048, Traffic latest-flow No-Retrieval is missing, Naive
+Retrieval is only an ETTm1 diagnostic, MMPD is locally matched only on ETTm1,
+RATD values are protocol-mismatched paper averages, and SimDiff is absent.
 
 The next single experiment selected by the audit is Weather latest-flow No-Retrieval, and its training is **complete while the continuous outer flow is stopped before validation** under the user's complete authorization. Canonical run `20260723T090404Z` uses root `r3ddiff_analysis/weather_standard_benchmark/no_retrieval_end_to_end/seed_2021/20260723T090404Z/`, preparation Git `8c7e809242ecc11c9afaf1c7e54cc2da7b92b4ae`, and immutable protocol SHA256 `2d9820ec37da85af2e472035a513cd45aec11bdb9ec2f543c1818796959a9df5`. Same-root recovery training ended normally at `2026-07-23T09:29:33Z` with `exit_code=0`, `reason=full_training_complete`, epoch `36`, validation early stopping, best epoch `31`, and best validation loss `0.06129900941621203`. It completed `20,448` train and `2,880` validation batches with `test_access=forbidden` and `test_loaded=0`; best checkpoint SHA256 is `c7658d6390fc3c9c8ee2290996075d675f1573a472d9856ac18a9ecbce2177d4`.
 
@@ -49,7 +88,20 @@ Fixed same-root attempt `20260723T123751Z` reverified the completed training che
 
 Because a running shell cannot adopt a changed resource policy, attempt `20260723T123751Z` was intentionally terminated at `2026-07-23T13:05:40Z`; authoritative outer status is `exit_code=143`, `reason=failed_closed`, phase `validation`. All `1,270` validation parts and completion metadata remain intact, and test is unopened. Additive policy amendment `weather_no_retrieval_temperature_policy_amendment_2026-07-23.json` supersedes only the runtime numeric ceiling: temperature remains recorded, the `<45 C` phase-start idle/exclusivity gate remains, and hardware thermal slowdown remains fail-closed. Seed, model, samples, test boundary, CPU prohibition, `12 h`, and `40 GiB` are unchanged. The original immutable protocol/runner manifest is retained; an additive run-root amendment binds the new effective test-runner hash.
 
-Amended same-root attempt `20260723T131040Z` is now running under outer PID `1074796` and validation runner `1074949`. It verified completed training, skipped retraining, passed the unchanged phase-start idle gate, accepted the immutable additive amendment with `numeric_gpu_temperature_cap_c=none`, and is read-verifying the complete validation cache before restarting selection. Completion notification is rebound to this attempt.
+Amended attempt `20260723T131040Z` completed validation-only selection but
+failed closed before test because branch switching temporarily left
+NFS placeholders visible to the clean-worktree gate. Final same-root attempt
+`20260723T162945Z` reused the verified checkpoint and complete validation
+cache, completed normally at `2026-07-23T18:00:48Z` with `exit_code=0` and
+`reason=end_to_end_complete`, and left no related process. Validation remained
+test-free at `5,079/5,079` queries, `1,270/1,270` parts, and `100`
+samples/query. The selector retained power `1.0` (retrieval power is not
+applicable) and selected `(sum=3.0,residual=2.0)` for both probability metrics.
+The complete standard test covers `10,348/10,348` queries and `2,587/2,587`
+parts with `100` samples/query. Final MSE/MAE are
+`0.1953742227/0.2418370366`, sample CRPS is `0.1882700491`, and D3U-style
+CRPS_SUM is `0.2600227709`. No training rerun, validation reselection after
+test access, CPU fallback, other seed, or resource overrun occurred.
 
 ## Completed and Running Job Snapshots
 
@@ -73,7 +125,11 @@ Amended same-root attempt `20260723T131040Z` is now running under outer PID `107
 - The compact test cache uses train memory only, recomputes and verifies history statistics from `train.x`, and residual statistics from train residuals. Test future cannot participate in retrieval or selection.
 - The prior Traffic-only sampler/scorer were generalized without changing their defaults. A Weather-only runner now enforces exact identities, a clean Git tree, four idle RTX 2080 Ti cards, independent UTC output/log/PID/status/five-second monitor, global/output locks, atomic resumable shards/parts, and fail-closed time/output/memory/disk/thermal gates.
 - Expected time is `3--5 h`, with a hard `8 h` limit. Expected new output is `18--22 GiB`, with a hard `32 GiB` limit. Current audit resources were four idle cards at `27--30 C`, `352,832,168 KiB` MemAvailable, and `37,126,296,576 KiB` disk free.
-- Evidence must remain `historically_test_exposed=1`, `prospective_untouched=0`, `paper_level_eligible=0`, and disclose that training-seed variance is not estimated.
+- This launch audit used an older restrictive eligibility convention. Under
+  the current policy, the verified train/test separation, validation-frozen
+  configuration, complete coverage, and absence of test-driven retuning make
+  the completed run valid standard-test evidence. Training-seed variance is
+  still not estimated.
 - Report: `r3ddiff_analysis/weather_single_seed_standard_test_feasibility_2026-07-23.md`; metrics: `r3ddiff_analysis/weather_single_seed_standard_test_feasibility_metrics_2026-07-23.json`.
 
 ### Completed Weather validation-only same-root recovery
@@ -122,7 +178,11 @@ Amended same-root attempt `20260723T131040Z` is now running under outer PID `107
 - Standard Weather source has `52,696` ten-minute rows, `21` channels, train/validation/test query counts `36,360/5,079/10,348`, and uses `336/192/M`. Train/validation archives have exact compatible float32 shapes and SHA256 `ce748e7fcde782700d2323ed29e1f0b476a6317e6ffd8e07f941c4e15234a950` / `2efe3984376ca45a3c187d9bdea9cc38f715396c10dc72066cef5d47d0b152e9`.
 - Existing Weather R3D checkpoints and q512/q2048 caches are historical fixed-query/development evidence and cannot be reused or promoted to full test. Matched D3U is a complete full-test baseline but cannot select the new R3D configuration. Traffic checkpoints are forbidden for Weather.
 - The standard trainer/runner now parameterize dataset, channels, and exact split rows. The Weather profile freezes seed `2021`, batch `64`, four RTX 2080 Ti cards, and protocol `r3ddiff_analysis/weather_standard_validation_protocol_v1.json`, SHA256 `415996316aedff6c69a509dd7cbdab5adf11f6108a259edf36f36563bbd0bd0e`.
-- Retrieval/cache safety is train/validation-only: validation retrieves train memory, train self-retrieval is excluded, history statistics use `train.x` only, residual statistics use selected train residuals only, and test access is physically absent from the compact API. The existing memory provenance remains historically test-exposed, so later evidence must retain `historically_test_exposed=1` and cannot be called prospective untouched.
+- Retrieval/cache safety is train/validation-only: validation retrieves train
+  memory, train self-retrieval is excluded, history statistics use `train.x`
+  only, residual statistics use selected train residuals only, and test access
+  is physically absent from the compact API. This is the required isolation
+  for a standard time-series benchmark evaluation.
 - The sole real-data preflight completed in about `127 s`: cache `128/64` rows in `2/1` shards, identity `fac18a6b86d0204f065cebb7b4088fb85816a25b95222b1b72cb58679185b715`; epoch 1 committed atomically with controlled RC `75`, then a fresh process resumed epoch 2. Train loss was `0.997776 -> 0.957479`; validation loss `0.972507 -> 0.912229`; best model SHA256 `5f01972f06e21e5539ff5c418f27ea8f8a4dc9def339358410589b7e51bb2adf`.
 - PID/log/status identities agree; all artifacts state `test_loaded=0`, `test_access=forbidden`, `preflight_only=1`, and `paper_level_eligible=0`. Focused suites pass `26/26` after adding Weather runner gates; no CPU fallback or thermal/resource failure occurred.
 - Peak RSS was `4,089,320 KiB`; minimum MemAvailable/disk free were `347,688,788/37,212,257,280 KiB`. Maximum GPU temperatures, used memory, and sampled utilization were `35/35/38/34 C`, `277/13/3/3 MiB`, and `2/1/1/1%`.
@@ -134,14 +194,19 @@ Amended same-root attempt `20260723T131040Z` is now running under outer PID `107
 
 - User decision time `2026-07-22`: use one training seed for current expensive learned experiments; Traffic canonical seed is `2021`.
 - Seeds `2022/2023` are `deferred`, not missing work required before initial submission. They become candidates only if rebuttal reviewers explicitly request seed-variance/robustness evidence.
-- Required paper disclosure: one training seed, 100 probabilistic samples per test window, and training-seed variance not estimated. Traffic historical test exposure must also be disclosed.
-- The completed Traffic artifact remains non-confirmatory and is not relabeled. It may be presented as disclosed single-seed standard-benchmark evidence, not as a multi-seed or prospective untouched result.
+- Required paper disclosure: one training seed, 100 probabilistic samples per
+  test window, and training-seed variance not estimated.
+- Traffic remains subject to a separate diagnostic-versus-standard protocol
+  audit. Prior awareness of benchmark metrics is not itself a disqualifier.
 - Any rebuttal seeds must reuse the frozen configuration, cannot react to test results, require fresh resource/launch approval, and remain subject to deadline/compute feasibility.
 - Authoritative policy: `r3ddiff_analysis/single_seed_submission_policy_v1.json`; rationale/reporting text: `r3ddiff_analysis/single_seed_submission_policy_2026-07-22.md`.
 
 ### Completed Traffic seed-2021 diagnostic standard test
 
-- User authorization: `2026-07-21`; accepted four RTX 2080 Ti GPUs for up to `24 h`, up to `240 GiB` new output, and labels `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, `paper_level_eligible=0`.
+- User authorization: `2026-07-21`; accepted four RTX 2080 Ti GPUs for up to
+  `24 h` and up to `240 GiB` new output. The artifact's older restrictive
+  metadata remains immutable, while current reporting eligibility is governed
+  by the standard-test policy.
 - Canonical run ID/output: `20260721T022436Z`, `r3ddiff_analysis/traffic_standard_benchmark/single_seed_diagnostic/seed_2021_test_v1/20260721T022436Z/`; no process remains. Launch Git `2a5ce2c`; final aggregation repair Git `678d425`.
 - Complete coverage: test cache `26/26` shards and `3,317/3,317` rows; samples `830/830` parts, `3,317/3,317` rows, `100` samples/query; validation reselection `0`.
 - Raw test: backbone MSE/MAE `0.408751869/0.276137619`; sample-mean MSE/MAE `0.405703105/0.272876174`; sample CRPS `0.331732555`; CRPS_SUM `0.155666291`; PICP90 `0.963228`.
@@ -168,7 +233,11 @@ Amended same-root attempt `20260723T131040Z` is now running under outer PID `107
 - Matching backbone MSE/MAE are `0.336849318/0.237173028`. Selected raw power `2.0` has sample-mean MSE/MAE `0.334788359/0.234277951`, raw sample CRPS `0.303094774`, raw CRPS_SUM `0.109213142`, and raw PICP90 `0.973054`; point MSE/MAE improve about `0.612%/1.221%`.
 - Both metric-specific selections happen to choose `sum_scale=1.5`, `residual_scale=0.25`: validation sample CRPS `0.197436859` and CRPS_SUM `0.106798407`. They remain separately selected results; calibrated PICP90 was not computed.
 - Runtime was about `22 h 21 m`; output about `274 GiB`; maximum GPU temperature/used memory/sampled utilization were `54 C` / `4217 MiB` / `53%`; no thermal slowdown, CUDA/NVML error, OOM, or CPU fallback occurred.
-- Evidence is `single_seed_diagnostic_validation_only`, `historically_test_exposed=1`, `paper_level_eligible=0`. Report: `r3ddiff_analysis/traffic_single_seed_diagnostic_validation_2026-07-20.md`; metrics: `r3ddiff_analysis/traffic_single_seed_diagnostic_validation_metrics_2026-07-20.json`.
+- Evidence is `single_seed_diagnostic_validation_only`; it is validation-only
+  and therefore not itself a final paper test row. Report:
+  `r3ddiff_analysis/traffic_single_seed_diagnostic_validation_2026-07-20.md`;
+  metrics:
+  `r3ddiff_analysis/traffic_single_seed_diagnostic_validation_metrics_2026-07-20.json`.
 
 ### Completed Traffic Full R3D seed-2021 validation-only training
 
@@ -199,7 +268,10 @@ Amended same-root attempt `20260723T131040Z` is now running under outer PID `107
 - The frozen source and boundary remain SHA256 `cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16`, train/validation/test raw rows `12280/1756/3508`, and query windows `11753/1565/3317` at `336/192/M`.
 - Existing Traffic R3D artifacts are `legacy_development_seen`, `paper_level_eligible=0`; the historical `formal_config_selection_traffic_192.md` is explicitly superseded for future selection.
 - A corrected candidate must be trained from scratch without opening test; candidate grid, budgets, tie-break, checkpoint selection, noise, power, scale/calibration grids, and multi-seed aggregation must be frozen from theory/non-Traffic evidence and Traffic validation only.
-- A post-freeze complete standard test may support a disclosed literature-aligned comparison, labeled `standard_benchmark_frozen_retrain`, `historically_test_exposed=1`, and `prospective_untouched=0`. It is separate from the predeclared confirmatory gate.
+- A post-freeze complete standard test may support a disclosed,
+  literature-aligned comparison when train/test isolation,
+  validation-only selection, complete coverage, and protocol matching are
+  verified. It remains separate from any multi-seed stability claim.
 - Independent protocol review issued a conditional `GO`; independent trainer review confirmed that the present entry point cannot safely implement it without hardening.
 - Four RTX 2080 Ti GPUs were idle at `29--32 C` with `11010 MiB` free each; about 337 GiB host memory and 36 TiB disk were free, no experiment process was active, and no large artifact was created or changed.
 
@@ -210,7 +282,10 @@ Amended same-root attempt `20260723T131040Z` is now running under outer PID `107
 - Direct CSV: `dataset/traffic/traffic.csv`, `136478119 B`, SHA256 `cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16`.
 - It has 17,544 rows, 863 columns (`date` plus `0..860, OT`), exact hourly continuity, no malformed/empty/nonnumeric value cells, and coverage only through `2018-07-02 01:00`; unit metadata is absent.
 - `dataset/all_datasets.zip` is `1262459422 B`, SHA256 `3730ee9f111b7761c465d373cfe004756c365b28245c1c7942a590bd54a2bf7c`; its sole Traffic CSV member has the same size and SHA256 as the direct CSV.
-- All 30 disk CSV headers and 30 archived CSV members were checked; no hidden/alternate Traffic extension was found. PEMS-SF is an incompatible 963-dimensional, ten-minute classification dataset. The local path is standard-benchmark-data `GO` and prospective-untouched-data `NO-GO`.
+- All 30 disk CSV headers and 30 archived CSV members were checked; no
+  hidden/alternate Traffic extension was found. PEMS-SF is an incompatible
+  963-dimensional, ten-minute classification dataset. The local Traffic path
+  is the valid standard benchmark data source.
 - Four GPUs remained idle at `29--32 C` with about `11010 MiB` free; no training, sampling, download, extraction, CUDA workload, or large-artifact mutation occurred.
 
 ### Completed Traffic untouched-holdout, fairness, and training-safety audit
@@ -450,19 +525,33 @@ The frozen query backbone has MSE `0.154789` and MAE `0.247953`; both point metr
 ### Current 336/192 readiness
 
 - ETTm1: legacy paper-level Full and No-Retrieval full tests exist. Full wins both internal probability units; against matched local MMPD and D3U it loses CRPS and wins CRPS_SUM.
-- Weather: latest compact/test-free Full R3D standard test is complete. It loses CRPS and wins CRPS_SUM against matched D3U, but remains `paper_level_eligible=0`; current-flow No-Retrieval is missing.
+- Weather: latest-flow Full R3D and No-Retrieval complete standard tests are
+  both available with validation-only selection/calibration, complete
+  coverage, and `100` samples/query. They qualify for protocol-matched
+  single-seed paper reporting under the current policy. Full R3D loses CRPS
+  and wins CRPS_SUM against matched D3U; its comparison against No-Retrieval
+  must be added to the refreshed matrix.
 - ECL: legacy paper-level R3D and matched D3U full tests are independently verified; R3D wins CRPS and CRPS_SUM, but has low PICP90. No-Retrieval is only q2048 fixed-query.
-- Traffic: latest compact/test-free diagnostic standard test is complete. It loses CRPS and wins CRPS_SUM against D3U, but remains `paper_level_eligible=0`; current-flow No-Retrieval is missing.
-- Strict paper-level rate over all legal matched baselines is `6/8 = 75.0%`; external-only is `4/6 = 66.7%`. Complete matched observations including Weather/Traffic are `8/12 = 66.7%` but are not the formal paper denominator.
+- Traffic: latest compact/test-free diagnostic standard test is complete. It
+  loses CRPS and wins CRPS_SUM against D3U. Its diagnostic protocol status,
+  not prior metric awareness, must be audited before main-table inclusion;
+  current-flow No-Retrieval is missing.
+- The previous `6/8` formal rate used the superseded eligibility convention.
+  Recompute all legal probability comparison units before quoting a current
+  paper-level rate.
 - Matched D3U is complete for all four datasets; matched SimDiff remains missing.
 
 Primary report: `main_table_336_192.md`.
 
 ## Current Risks
 
-1. q512/q2048 are fixed-query subsets and have been observed during development; they cannot be presented as untouched paper-level test results or replace missing current-flow No-Retrieval controls.
+1. q512/q2048 are fixed-query subsets; they cannot replace complete full-test
+   results or missing current-flow No-Retrieval controls.
 2. ECL PICP90 is `0.739346`, so favorable CRPS must not be presented as nominal 90% interval calibration.
-3. Weather and Traffic now have complete standard-test rows, but both immutable artifacts remain historically test-exposed and `paper_level_eligible=0`; complete coverage does not authorize promotion.
+3. Weather now has complete latest-flow Full R3D and No-Retrieval rows that
+   satisfy the current standard-test reporting criteria. Traffic requires a
+   separate diagnostic-protocol audit and still lacks current-flow
+   No-Retrieval.
 4. MMPD Electricity `0.191` is a paper-average target, not a fully protocol-matched local baseline.
 5. ETTm1/ECL use older heterogeneous execution flows. Their existing labels are preserved, but the weaker status/completion/protocol bindings and incomplete current-style No-Retrieval coverage create fairness and reproduction risk.
 6. Large ignored artifacts exist only in the canonical artifact workspace by default.
@@ -473,6 +562,9 @@ Primary report: `main_table_336_192.md`.
 - Matched D3U ETTm1, Weather, and ECL completed without leakage, coverage, or manifest failure.
 - ECL Full R3D beats matched No-Retrieval at q2048 under equal validation-only calibration budgets and beats matched D3U on the independently verified full test.
 - Matched D3U full-test baselines are complete for ETTm1, Weather, ECL, and Traffic. The completed Traffic latest-flow standard test remains diagnostic and protocol-ineligible; its immutable label is not changed by complete coverage.
-- The strict all-baseline paper-level rate is `6/8 = 75.0%`; the external-only rate is `4/6 = 66.7%`. The 60% decision gate passes, but overall paper experiment completeness remains **NO-GO** because only two datasets are paper-level and the primary baseline matrix is incomplete.
+- The old `6/8` rate is superseded and must be recalculated under the current
+  standard-test reporting policy. Overall experiment completeness remains
+  **NO-GO** until that lightweight audit is refreshed and the primary baseline
+  matrix gaps are stated accurately.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.
