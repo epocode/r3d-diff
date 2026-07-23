@@ -4582,3 +4582,47 @@ Concurrent Weather state discovered during required handoff audit:
   `r3ddiff_analysis/weather_single_seed_standard_test_result_2026-07-23.md`.
 - Large ignored root left uncommitted:
   `r3ddiff_analysis/weather_standard_benchmark/single_seed_standard_test/seed_2021/20260723T061914Z/`.
+
+## 2026-07-23: Weather closure and four-dataset evidence-matrix audit
+
+- Re-verified the Weather standard-test root directly. Status is
+  `exit_code=0`, `reason=standard_test_complete`, ended
+  `2026-07-23T07:52:35Z`; `COMPLETE`, completion, manifest, metrics, checkpoint,
+  validation-selection, and test-protocol identities all agree.
+- Coverage is `81/81` compact test-cache shards, `10,348/10,348` queries,
+  `2,587/2,587` sample parts, and `100` samples/query. Checkpoint, protocol, and
+  validation-selection SHA256 values are `017574d...f3f`,
+  `927532...8835`, and `51d884...b3`.
+- Final Weather values are MSE `0.1937339907`, MAE `0.2415351763`, sample CRPS
+  `0.1985570374`, and D3U-style CRPS_SUM `0.2631095840`. CRPS uses validation
+  scales `3.0/0.5`; CRPS_SUM separately uses `1.5/0.75`.
+- All related PIDs are exited, relevant locks are free, and no temporary sample
+  part remains. No validation reselection, test-driven retuning, checkpoint
+  retraining, CPU fallback, other seed, or resource overrun was found.
+- Generated lightweight Weather metrics
+  `weather_single_seed_standard_test_metrics_2026-07-23.json`, four-dataset
+  evidence matrix `r3ddiff_evidence_matrix_336_192_2026-07-23.md`, and main
+  baseline matrix `baseline_coverage_matrix_336_192_2026-07-23.md`.
+- All four datasets have a complete 100-sample Full R3D test measurement, but
+  only ETTm1/ECL retain paper-level eligibility. Weather/Traffic remain complete
+  historically test-exposed non-paper-level evidence.
+- ETTm1 has the only complete matched No-Retrieval full test. ECL No-Retrieval
+  is q2048 only; current-flow Weather and Traffic No-Retrieval checkpoints and
+  results are absent. ETTm1/ECL older flows remain usable under their existing
+  labels but carry status/completion/protocol-binding and reproduction risk.
+- Recomputed strict paper-level matched units: Full R3D wins `6/8=75.0%` when
+  the ETTm1 internal No-Retrieval control is included. The external-only rate is
+  unchanged at `4/6=66.7%`. Complete protocol-matched observations including
+  non-paper-level Weather/Traffic are `8/12=66.7%` and do not alter the formal
+  denominator.
+- PatchTST and D3U cover all four datasets. Naive Retrieval, No-Retrieval,
+  RATD, MMPD, and SimDiff do not provide full four-dataset matched probability
+  coverage; published averages remain targets only. Overall paper experiment
+  completeness is therefore NO-GO despite the probability win-rate gate passing.
+- Selected the latest-flow Weather No-Retrieval control as the next single
+  experiment. Frozen end-to-end protocol SHA256 is
+  `2d9820ec37da85af2e472035a513cd45aec11bdb9ec2f543c1818796959a9df5`.
+  Proposed cumulative budget is four RTX 2080 Ti cards, `12 h`, `40 GiB`, seed
+  `2021`, full validation and test, and `100` samples/query. Execution remains
+  confirmation-gated; no training, sampling, test access, baseline download, or
+  additional seed was started during this audit.

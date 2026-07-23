@@ -6,6 +6,8 @@
       "pred_len": 192,
       "run": "ettm1_full_eval/current_full_r3d",
       "evidence_class": "paper_level",
+      "paper_level_eligible": true,
+      "complete_test": true,
       "mse": 0.33044734597206116,
       "mae": 0.3678736090660095,
       "backbone_mse": 0.3308837413787842,
@@ -17,21 +19,27 @@
     {
       "dataset": "Weather",
       "pred_len": 192,
-      "run": "weather_internal_eval_q2048/full_r3d_common_scale_repair_sum0.5",
-      "evidence_class": "fixed_query",
-      "mse": 0.19705678425019696,
-      "mae": 0.24305428239324736,
-      "backbone_mse": 0.19844218590370719,
-      "backbone_mae": 0.2434093270687357,
-      "crps": 0.21096186339382142,
-      "crps_sum": 0.2682090937942238,
-      "source": "r3ddiff_analysis/weather_internal_eval_q2048/full_r3d_common_scale_repair_sum0.5/calibration_metrics.txt"
+      "run": "weather_standard_benchmark/single_seed_standard_test/seed_2021/20260723T061914Z",
+      "evidence_class": "single_seed_standard_benchmark_test",
+      "paper_level_eligible": false,
+      "complete_test": true,
+      "historically_test_exposed": 1,
+      "prospective_untouched": 0,
+      "mse": 0.19373399070478045,
+      "mae": 0.24153517628471485,
+      "backbone_mse": 0.19537422291970558,
+      "backbone_mae": 0.2418370368436343,
+      "crps": 0.19855703736551691,
+      "crps_sum": 0.2631095840291812,
+      "source": "r3ddiff_analysis/weather_standard_benchmark/single_seed_standard_test/seed_2021/20260723T061914Z/test_metrics.json"
     },
     {
       "dataset": "Electricity",
       "pred_len": 192,
       "run": "formal_eval_192_full/ECL_336_192_best_full/sum_decomp_crps",
       "evidence_class": "paper_level",
+      "paper_level_eligible": true,
+      "complete_test": true,
       "mse": 0.14732053051434787,
       "mae": 0.24116042200952534,
       "backbone_mse": 0.15349970926811124,
@@ -43,20 +51,35 @@
     {
       "dataset": "Traffic",
       "pred_len": 192,
-      "run": "traffic_336_192_element_adaptive_power2_tiny_calibrated/sum_decomp_crps",
-      "evidence_class": "diagnostic",
-      "mse": 0.35489487648010254,
-      "mae": 0.24497222900390625,
-      "backbone_mse": 0.3630085587501526,
-      "backbone_mae": 0.2529228925704956,
-      "crps": 0.22909048199653625,
-      "crps_sum": 0.13024041516080082,
-      "source": "r3ddiff_analysis/traffic_336_192_element_adaptive_power2_tiny_calibrated/sum_decomp_crps/calibration_metrics.txt"
+      "run": "traffic_standard_benchmark/single_seed_diagnostic/seed_2021_test_v1/20260721T022436Z",
+      "evidence_class": "single_seed_diagnostic_standard_test",
+      "paper_level_eligible": false,
+      "complete_test": true,
+      "historically_test_exposed": 1,
+      "prospective_untouched": 0,
+      "mse": 0.4057031047031484,
+      "mae": 0.272876173508448,
+      "backbone_mse": 0.40875186882111375,
+      "backbone_mae": 0.2761376192129682,
+      "crps": 0.23002889544635519,
+      "crps_sum": 0.15104203107311906,
+      "source": "r3ddiff_analysis/traffic_standard_benchmark/single_seed_diagnostic/seed_2021_test_v1/20260721T022436Z/test_metrics.json"
     }
   ],
   "baselines": [
     {
+      "baseline": "Residual-Diffusion-No-Retrieval-local",
+      "baseline_scope": "internal_ablation",
+      "dataset": "ETTm1",
+      "pred_len": 192,
+      "comparison_class": "formal_matched",
+      "crps": 0.30490434169769287,
+      "crps_sum": 0.571872061431382,
+      "source": "r3ddiff_analysis/ettm1_full_eval/no_retrieval_diffusion/calibration_metrics.json"
+    },
+    {
       "baseline": "MMPD-local",
+      "baseline_scope": "external",
       "dataset": "ETTm1",
       "pred_len": 192,
       "comparison_class": "formal_matched",
@@ -66,6 +89,7 @@
     },
     {
       "baseline": "D3U-local",
+      "baseline_scope": "external",
       "dataset": "ETTm1",
       "pred_len": 192,
       "comparison_class": "formal_matched",
@@ -75,6 +99,7 @@
     },
     {
       "baseline": "MMPD-paper-average",
+      "baseline_scope": "external",
       "dataset": "Weather",
       "pred_len": null,
       "comparison_class": "paper_target_track",
@@ -84,6 +109,7 @@
     },
     {
       "baseline": "D3U-local",
+      "baseline_scope": "external",
       "dataset": "Weather",
       "pred_len": 192,
       "comparison_class": "formal_matched",
@@ -93,6 +119,7 @@
     },
     {
       "baseline": "MMPD-paper-average",
+      "baseline_scope": "external",
       "dataset": "Electricity",
       "pred_len": null,
       "comparison_class": "paper_target_track",
@@ -102,6 +129,7 @@
     },
     {
       "baseline": "D3U-local",
+      "baseline_scope": "external",
       "dataset": "Electricity",
       "pred_len": 192,
       "comparison_class": "formal_matched",
@@ -111,6 +139,7 @@
     },
     {
       "baseline": "MMPD-paper-average",
+      "baseline_scope": "external",
       "dataset": "Traffic",
       "pred_len": null,
       "comparison_class": "paper_target_track",
@@ -120,6 +149,7 @@
     },
     {
       "baseline": "D3U-local",
+      "baseline_scope": "external",
       "dataset": "Traffic",
       "pred_len": 192,
       "comparison_class": "formal_matched",
@@ -129,6 +159,7 @@
     },
     {
       "baseline": "RATD-paper-average",
+      "baseline_scope": "external",
       "dataset": "Weather",
       "pred_len": null,
       "comparison_class": "protocol_mismatch",
@@ -138,6 +169,7 @@
     },
     {
       "baseline": "RATD-paper-average",
+      "baseline_scope": "external",
       "dataset": "Electricity",
       "pred_len": null,
       "comparison_class": "protocol_mismatch",

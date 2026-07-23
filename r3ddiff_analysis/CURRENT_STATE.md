@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-23T08:00Z`
+Updated: `2026-07-23T09:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -34,6 +34,10 @@ The user also set a durable execution preference: future experiments should pack
 The historical three-seed protocol remains preserved but is deferred for the initial submission. Existing Traffic artifact labels remain `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, and `paper_level_eligible=0`; they must not be rewritten. Multi-seed confirmatory claims remain **NO-GO**, and no test-driven retuning is allowed.
 
 At `2026-07-22T02:15Z`, the user explicitly superseded the pending lightweight evidence-matrix audit with **Weather-336-192 latest-flow single-seed work**. Seed-2021 Full R3D training, validation-only power/calibration selection, and the continuously authorized standard test are now **complete**. Run `20260723T061914Z` ended normally at `2026-07-23T07:52:35Z` with `exit_code=0`, `reason=standard_test_complete`. It completed the train-only test cache at `81/81` shards and `10,348/10,348` rows, all `2,587/2,587` immutable sample parts and `10,348 × 100` samples, then raw and both validation-frozen metric-specific scoring configurations. No validation reselection, retraining, No-Retrieval training, CPU fallback, or other seed occurred. The result remains `historically_test_exposed=1`, `prospective_untouched=0`, `paper_level_eligible=0`, with training-seed variance not estimated.
+
+The subsequent four-dataset evidence audit is **complete**. All four datasets now have a complete Full R3D test measurement with `100` samples/query, but only the legacy ETTm1 and ECL artifacts retain `paper_level` eligibility. Weather and Traffic remain complete but explicitly non-paper-level, historically test-exposed single-seed evidence. The strict paper-level matched rate is `6/8 = 75.0%` after including the ETTm1 full-test No-Retrieval ablation; the external-only rate remains `4/6 = 66.7%`. Adding complete but non-paper-level Weather/Traffic D3U observations gives `8/12 = 66.7%` and must not change the formal denominator. Main-baseline coverage is still **NO-GO**: PatchTST and D3U cover all four datasets, but current-flow No-Retrieval is missing for Weather and Traffic, ECL No-Retrieval is only q2048, Naive Retrieval is only an ETTm1 diagnostic, MMPD is locally matched only on ETTm1, RATD values are protocol-mismatched paper averages, and SimDiff is absent.
+
+The next single experiment selected by the audit is Weather latest-flow No-Retrieval. It is not started. Frozen end-to-end planning protocol `r3ddiff_analysis/weather_no_retrieval_end_to_end_protocol_v1.json` has SHA256 `2d9820ec37da85af2e472035a513cd45aec11bdb9ec2f543c1818796959a9df5`; the proposed authorization covers training, full validation-only 56-row calibration, and one frozen complete test under cumulative `12 h / 40 GiB`, four RTX 2080 Ti cards, seed `2021`, and `100` samples/query. Execution remains confirmation-gated.
 
 ## Completed and Running Job Snapshots
 
@@ -433,30 +437,30 @@ The frozen query backbone has MSE `0.154789` and MAE `0.247953`; both point metr
 
 ### Current 336/192 readiness
 
-- ETTm1: paper-level R3D row exists; CRPS loses to matched local MMPD, CRPS_SUM wins.
-- Weather: D3U has a complete matched local full-test baseline; R3D remains q2048 fixed-query and cannot yet form a formal unit. Directionally, D3U wins CRPS while R3D wins CRPS_SUM.
-- ECL: paper-level R3D and matched D3U full tests are independently verified; R3D wins CRPS and CRPS_SUM, but has low PICP90.
-- Traffic: existing R3D evidence remains diagnostic; a corrected standard-benchmark retrain is conditionally permitted but has not started.
-- Formal matched probability comparison rate is `4/6 = 66.7%`, passing the predeclared 60% gate.
-- ETTm1 versus D3U adds one loss on CRPS and one win on CRPS_SUM.
+- ETTm1: legacy paper-level Full and No-Retrieval full tests exist. Full wins both internal probability units; against matched local MMPD and D3U it loses CRPS and wins CRPS_SUM.
+- Weather: latest compact/test-free Full R3D standard test is complete. It loses CRPS and wins CRPS_SUM against matched D3U, but remains `paper_level_eligible=0`; current-flow No-Retrieval is missing.
+- ECL: legacy paper-level R3D and matched D3U full tests are independently verified; R3D wins CRPS and CRPS_SUM, but has low PICP90. No-Retrieval is only q2048 fixed-query.
+- Traffic: latest compact/test-free diagnostic standard test is complete. It loses CRPS and wins CRPS_SUM against D3U, but remains `paper_level_eligible=0`; current-flow No-Retrieval is missing.
+- Strict paper-level rate over all legal matched baselines is `6/8 = 75.0%`; external-only is `4/6 = 66.7%`. Complete matched observations including Weather/Traffic are `8/12 = 66.7%` but are not the formal paper denominator.
 - Matched D3U is complete for all four datasets; matched SimDiff remains missing.
 
 Primary report: `main_table_336_192.md`.
 
 ## Current Risks
 
-1. q512/q2048 are fixed-query subsets and have been observed during development; they cannot be presented as untouched paper-level test results.
+1. q512/q2048 are fixed-query subsets and have been observed during development; they cannot be presented as untouched paper-level test results or replace missing current-flow No-Retrieval controls.
 2. ECL PICP90 is `0.739346`, so favorable CRPS must not be presented as nominal 90% interval calibration.
-3. Weather remains fixed-query. Traffic's current power-2/checkpoint recipe is explicitly NO-GO for promotion; only a new test-free, validation-selected retrain may produce a disclosed standard-benchmark row, and it cannot count as prospective confirmation.
+3. Weather and Traffic now have complete standard-test rows, but both immutable artifacts remain historically test-exposed and `paper_level_eligible=0`; complete coverage does not authorize promotion.
 4. MMPD Electricity `0.191` is a paper-average target, not a fully protocol-matched local baseline.
-5. Large ignored artifacts exist only in the canonical artifact workspace by default.
+5. ETTm1/ECL use older heterogeneous execution flows. Their existing labels are preserved, but the weaker status/completion/protocol bindings and incomplete current-style No-Retrieval coverage create fairness and reproduction risk.
+6. Large ignored artifacts exist only in the canonical artifact workspace by default.
 
 ## Decision Gate
 
 - Frozen q2048 Full R3D CRPS is `0.186631 < 0.191`; Stage A is a stability pass.
 - Matched D3U ETTm1, Weather, and ECL completed without leakage, coverage, or manifest failure.
 - ECL Full R3D beats matched No-Retrieval at q2048 under equal validation-only calibration budgets and beats matched D3U on the independently verified full test.
-- Matched D3U full-test baselines are complete for ETTm1, Weather, ECL, and Traffic. The current Traffic R3D candidate remains diagnostic and protocol-ineligible; a future corrected standard-benchmark retrain will be reported separately and will not alter this frozen gate.
-- The ECL full-test adds two formal wins, bringing the rate to `4/6 = 66.7%`; the 60% decision gate passes.
+- Matched D3U full-test baselines are complete for ETTm1, Weather, ECL, and Traffic. The completed Traffic latest-flow standard test remains diagnostic and protocol-ineligible; its immutable label is not changed by complete coverage.
+- The strict all-baseline paper-level rate is `6/8 = 75.0%`; the external-only rate is `4/6 = 66.7%`. The 60% decision gate passes, but overall paper experiment completeness remains **NO-GO** because only two datasets are paper-level and the primary baseline matrix is incomplete.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.

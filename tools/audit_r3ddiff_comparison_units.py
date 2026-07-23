@@ -40,8 +40,15 @@ def make_units(data):
                 if r3d_value is None or baseline_value is None:
                     continue
                 comparison_class = baseline["comparison_class"]
-                formal_eligible = comparison_class == "formal_matched" and result["evidence_class"] == "paper_level"
-                target_eligible = comparison_class == "paper_target_track" and result["evidence_class"] == "paper_level"
+                paper_level_eligible = result.get(
+                    "paper_level_eligible", result["evidence_class"] == "paper_level"
+                )
+                complete_test = result.get(
+                    "complete_test", result["evidence_class"] == "paper_level"
+                )
+                baseline_scope = baseline.get("baseline_scope", "external")
+                formal_eligible = comparison_class == "formal_matched" and paper_level_eligible
+                complete_matched = comparison_class == "formal_matched" and complete_test
                 units.append(
                     {
                         "dataset": result["dataset"],
@@ -54,8 +61,13 @@ def make_units(data):
                         "win": r3d_value < baseline_value,
                         "evidence_class": result["evidence_class"],
                         "comparison_class": comparison_class,
+                        "baseline_scope": baseline_scope,
+                        "paper_level_eligible": paper_level_eligible,
+                        "complete_test": complete_test,
                         "formal_eligible": formal_eligible,
-                        "target_eligible": target_eligible,
+                        "complete_matched": complete_matched,
+                        "target_eligible": comparison_class == "paper_target_track"
+                        and paper_level_eligible,
                         "point_non_regression": non_regression(result),
                         "r3d_source": result["source"],
                         "baseline_source": baseline["source"],
@@ -85,7 +97,7 @@ def markdown(report):
         "",
         "Primary unit: `(dataset, pred_len, metric in {CRPS, CRPS_SUM}, baseline)`.",
         "",
-        "Only full-test, protocol-matched units count toward the formal 60% rule. Paper-average targets and pilot evidence are reported separately.",
+        "Only full-test, protocol-matched units with `paper_level_eligible=1` count toward the strict paper-level rate. The report also shows external-only and complete-test observational rates so non-paper-level Weather/Traffic evidence is never silently promoted.",
         "",
         "## Summary",
         "",
@@ -93,7 +105,9 @@ def markdown(report):
         "| --- | ---: | ---: | ---: | --- |",
     ]
     for key, label in (
-        ("formal_matched", "Formal matched"),
+        ("formal_matched", "Strict paper-level matched (all baselines)"),
+        ("formal_external", "Strict paper-level matched (external only)"),
+        ("complete_protocol_matched", "Complete protocol-matched observations"),
         ("paper_target_track", "Paper target track (paper-level R3D only)"),
         ("all_observed", "All observed evidence (not a formal rate)"),
     ):
@@ -105,8 +119,8 @@ def markdown(report):
         "",
         "## Units",
         "",
-        "| Dataset | H | Metric | Baseline | R3D | Target | Gap | Win | Evidence | Comparison | Formal | Point <= 1% |",
-        "| --- | ---: | --- | --- | ---: | ---: | ---: | --- | --- | --- | --- | --- |",
+        "| Dataset | H | Metric | Baseline | R3D | Target | Gap | Win | Evidence | Scope | Comparison | Complete matched | Formal | Point <= 1% |",
+        "| --- | ---: | --- | --- | ---: | ---: | ---: | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for unit in report["units"]:
         display = dict(unit)
@@ -114,6 +128,7 @@ def markdown(report):
             {
                 "win": "yes" if unit["win"] else "no",
                 "formal": "yes" if unit["formal_eligible"] else "no",
+                "complete": "yes" if unit["complete_matched"] else "no",
                 "point": ""
                 if unit["point_non_regression"] is None
                 else ("yes" if unit["point_non_regression"] else "no"),
@@ -123,7 +138,7 @@ def markdown(report):
             }
         )
         lines.append(
-            "| {dataset} | {pred_len} | {metric} | {baseline} | {r3d_value} | {baseline_value} | {gap} | {win} | {evidence_class} | {comparison_class} | {formal} | {point} |".format(
+            "| {dataset} | {pred_len} | {metric} | {baseline} | {r3d_value} | {baseline_value} | {gap} | {win} | {evidence_class} | {baseline_scope} | {comparison_class} | {complete} | {formal} | {point} |".format(
                 **display
             )
         )
@@ -136,6 +151,7 @@ def markdown(report):
         "## Interpretation",
         "",
         "- A fixed-query or diagnostic win cannot satisfy the formal 60% rule.",
+        "- A complete Weather/Traffic standard-test observation remains excluded from the strict paper-level rate when its immutable artifact says `paper_level_eligible=0`.",
         "- A paper-average target can guide optimization but is not a horizon-matched paper-level comparison.",
         "- {} matched baseline values remain missing evidence; they are not counted as wins or losses.".format(
             unavailable_text
@@ -151,16 +167,22 @@ def main_table(data, report):
         for baseline in data["baselines"]
         if baseline["baseline"] == "D3U-local" and baseline.get("crps") is not None
     )
-    paper_level_datasets = [result["dataset"] for result in data["r3d_results"] if result["evidence_class"] == "paper_level"]
+    paper_level_datasets = [
+        result["dataset"]
+        for result in data["r3d_results"]
+        if result.get("paper_level_eligible", result["evidence_class"] == "paper_level")
+    ]
     pending_rows = [
         "{} ({})".format(result["dataset"], result["evidence_class"])
         for result in data["r3d_results"]
-        if result["evidence_class"] != "paper_level"
+        if not result.get("paper_level_eligible", result["evidence_class"] == "paper_level")
     ]
     preferred = {}
     priority = {"formal_matched": 0, "paper_target_track": 1, "protocol_mismatch": 2}
     for baseline in data["baselines"]:
         if baseline.get("crps") is None:
+            continue
+        if baseline.get("baseline_scope", "external") != "external":
             continue
         key = baseline["dataset"]
         if key not in preferred or priority[baseline["comparison_class"]] < priority[preferred[key]["comparison_class"]]:
@@ -169,7 +191,7 @@ def main_table(data, report):
     lines = [
         "# R3D-Diff 336/192 Main-Table Readiness",
         "",
-        "This table includes every primary dataset but preserves evidence class. Only `paper_level` rows are eligible for the final paper main table.",
+        "This table includes every primary dataset but preserves immutable evidence labels. Only rows with `paper_level_eligible=1` are eligible for the final paper main table.",
         "",
         "| Dataset | Evidence | MSE | MAE | CRPS | CRPS_SUM | Point <= 1% | Primary reference | Ref CRPS | CRPS gap | CRPS win | Main-table eligible |",
         "| --- | --- | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: | --- | --- |",
@@ -178,7 +200,7 @@ def main_table(data, report):
         baseline = preferred.get(result["dataset"])
         baseline_crps = baseline.get("crps") if baseline else None
         gap = result["crps"] - baseline_crps if baseline_crps is not None else None
-        eligible = result["evidence_class"] == "paper_level"
+        eligible = result.get("paper_level_eligible", result["evidence_class"] == "paper_level")
         lines.append(
             "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
                 result["dataset"],
@@ -197,6 +219,8 @@ def main_table(data, report):
         )
 
     formal = report["summary"]["formal_matched"]
+    external = report["summary"]["formal_external"]
+    complete = report["summary"]["complete_protocol_matched"]
     lines += [
         "",
         "## Readiness Decision",
@@ -204,12 +228,20 @@ def main_table(data, report):
         "- Formal matched probability units: `{}/{}` wins (`{:.1%}`).".format(
             formal["wins"], formal["units"], formal["win_rate"] or 0.0
         ),
+        "- External-only strict units: `{}/{}` wins (`{:.1%}`); complete protocol-matched observations including non-paper-level Weather/Traffic: `{}/{}` (`{:.1%}`).".format(
+            external["wins"],
+            external["units"],
+            external["win_rate"] or 0.0,
+            complete["wins"],
+            complete["units"],
+            complete["win_rate"] or 0.0,
+        ),
         "- The predeclared 60% gate is `{}`.".format("passed" if formal["passes_60pct"] else "not passed"),
         "- Paper-level R3D rows: {}; rows still ineligible: {}.".format(
             ", ".join(paper_level_datasets) if paper_level_datasets else "none",
             ", ".join(pending_rows) if pending_rows else "none",
         ),
-        "- Weather is not promoted because repaired q2048 CRPS remains above its MMPD paper-average target.",
+        "- Weather is not promoted even though its complete-test CRPS is narrowly below the MMPD paper-average target: that published average is not protocol matched, and the Weather artifact remains `paper_level_eligible=0`.",
         "- Matched D3U is registered for {}; remaining unavailable matched baselines: {}.".format(
             ", ".join(d3u_datasets) if d3u_datasets else "no dataset",
             ", ".join(unavailable_names) if unavailable_names else "none",
@@ -239,6 +271,14 @@ def main():
         "threshold": threshold,
         "summary": {
             "formal_matched": summarize(units, lambda unit: unit["formal_eligible"], threshold),
+            "formal_external": summarize(
+                units,
+                lambda unit: unit["formal_eligible"] and unit["baseline_scope"] == "external",
+                threshold,
+            ),
+            "complete_protocol_matched": summarize(
+                units, lambda unit: unit["complete_matched"], threshold
+            ),
             "paper_target_track": summarize(units, lambda unit: unit["target_eligible"], threshold),
             "all_observed": summarize(units, lambda unit: True, threshold),
         },

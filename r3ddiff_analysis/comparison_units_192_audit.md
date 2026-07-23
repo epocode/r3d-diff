@@ -2,35 +2,39 @@
 
 Primary unit: `(dataset, pred_len, metric in {CRPS, CRPS_SUM}, baseline)`.
 
-Only full-test, protocol-matched units count toward the formal 60% rule. Paper-average targets and pilot evidence are reported separately.
+Only full-test, protocol-matched units with `paper_level_eligible=1` count toward the strict paper-level rate. The report also shows external-only and complete-test observational rates so non-paper-level Weather/Traffic evidence is never silently promoted.
 
 ## Summary
 
 | Scope | Wins | Units | Win rate | Pass 60% |
 | --- | ---: | ---: | ---: | --- |
-| Formal matched | 4 | 6 | 66.7% | yes |
+| Strict paper-level matched (all baselines) | 6 | 8 | 75.0% | yes |
+| Strict paper-level matched (external only) | 4 | 6 | 66.7% | yes |
+| Complete protocol-matched observations | 8 | 12 | 66.7% | yes |
 | Paper target track (paper-level R3D only) | 1 | 1 | 100.0% | yes |
-| All observed evidence (not a formal rate) | 9 | 15 | 60.0% | yes |
+| All observed evidence (not a formal rate) | 12 | 17 | 70.6% | yes |
 
 ## Units
 
-| Dataset | H | Metric | Baseline | R3D | Target | Gap | Win | Evidence | Comparison | Formal | Point <= 1% |
-| --- | ---: | --- | --- | ---: | ---: | ---: | --- | --- | --- | --- | --- |
-| ETTm1 | 192 | crps | MMPD-local | 0.286004 | 0.257839 | 0.028166 | no | paper_level | formal_matched | yes | yes |
-| ETTm1 | 192 | crps_sum | MMPD-local | 0.542630 | 0.546865 | -0.004235 | yes | paper_level | formal_matched | yes | yes |
-| ETTm1 | 192 | crps | D3U-local | 0.286004 | 0.278857 | 0.007147 | no | paper_level | formal_matched | yes | yes |
-| ETTm1 | 192 | crps_sum | D3U-local | 0.542630 | 0.572685 | -0.030055 | yes | paper_level | formal_matched | yes | yes |
-| Weather | 192 | crps | MMPD-paper-average | 0.210962 | 0.199000 | 0.011962 | no | fixed_query | paper_target_track | no | yes |
-| Weather | 192 | crps | D3U-local | 0.210962 | 0.194928 | 0.016034 | no | fixed_query | formal_matched | no | yes |
-| Weather | 192 | crps_sum | D3U-local | 0.268209 | 0.283381 | -0.015172 | yes | fixed_query | formal_matched | no | yes |
-| Weather | 192 | crps | RATD-paper-average | 0.210962 | 0.301000 | -0.090038 | yes | fixed_query | protocol_mismatch | no | yes |
-| Electricity | 192 | crps | MMPD-paper-average | 0.185989 | 0.191000 | -0.005011 | yes | paper_level | paper_target_track | no | yes |
-| Electricity | 192 | crps | D3U-local | 0.185989 | 0.188479 | -0.002490 | yes | paper_level | formal_matched | yes | yes |
-| Electricity | 192 | crps_sum | D3U-local | 0.122070 | 0.142378 | -0.020308 | yes | paper_level | formal_matched | yes | yes |
-| Electricity | 192 | crps | RATD-paper-average | 0.185989 | 0.373000 | -0.187011 | yes | paper_level | protocol_mismatch | no | yes |
-| Traffic | 192 | crps | MMPD-paper-average | 0.229090 | 0.202000 | 0.027090 | no | diagnostic | paper_target_track | no | yes |
-| Traffic | 192 | crps | D3U-local | 0.229090 | 0.212359 | 0.016732 | no | diagnostic | formal_matched | no | yes |
-| Traffic | 192 | crps_sum | D3U-local | 0.130240 | 0.171845 | -0.041604 | yes | diagnostic | formal_matched | no | yes |
+| Dataset | H | Metric | Baseline | R3D | Target | Gap | Win | Evidence | Scope | Comparison | Complete matched | Formal | Point <= 1% |
+| --- | ---: | --- | --- | ---: | ---: | ---: | --- | --- | --- | --- | --- | --- | --- |
+| ETTm1 | 192 | crps | Residual-Diffusion-No-Retrieval-local | 0.286004 | 0.304904 | -0.018900 | yes | paper_level | internal_ablation | formal_matched | yes | yes | yes |
+| ETTm1 | 192 | crps_sum | Residual-Diffusion-No-Retrieval-local | 0.542630 | 0.571872 | -0.029242 | yes | paper_level | internal_ablation | formal_matched | yes | yes | yes |
+| ETTm1 | 192 | crps | MMPD-local | 0.286004 | 0.257839 | 0.028166 | no | paper_level | external | formal_matched | yes | yes | yes |
+| ETTm1 | 192 | crps_sum | MMPD-local | 0.542630 | 0.546865 | -0.004235 | yes | paper_level | external | formal_matched | yes | yes | yes |
+| ETTm1 | 192 | crps | D3U-local | 0.286004 | 0.278857 | 0.007147 | no | paper_level | external | formal_matched | yes | yes | yes |
+| ETTm1 | 192 | crps_sum | D3U-local | 0.542630 | 0.572685 | -0.030055 | yes | paper_level | external | formal_matched | yes | yes | yes |
+| Weather | 192 | crps | MMPD-paper-average | 0.198557 | 0.199000 | -0.000443 | yes | single_seed_standard_benchmark_test | external | paper_target_track | no | no | yes |
+| Weather | 192 | crps | D3U-local | 0.198557 | 0.194928 | 0.003630 | no | single_seed_standard_benchmark_test | external | formal_matched | yes | no | yes |
+| Weather | 192 | crps_sum | D3U-local | 0.263110 | 0.283381 | -0.020272 | yes | single_seed_standard_benchmark_test | external | formal_matched | yes | no | yes |
+| Weather | 192 | crps | RATD-paper-average | 0.198557 | 0.301000 | -0.102443 | yes | single_seed_standard_benchmark_test | external | protocol_mismatch | no | no | yes |
+| Electricity | 192 | crps | MMPD-paper-average | 0.185989 | 0.191000 | -0.005011 | yes | paper_level | external | paper_target_track | no | no | yes |
+| Electricity | 192 | crps | D3U-local | 0.185989 | 0.188479 | -0.002490 | yes | paper_level | external | formal_matched | yes | yes | yes |
+| Electricity | 192 | crps_sum | D3U-local | 0.122070 | 0.142378 | -0.020308 | yes | paper_level | external | formal_matched | yes | yes | yes |
+| Electricity | 192 | crps | RATD-paper-average | 0.185989 | 0.373000 | -0.187011 | yes | paper_level | external | protocol_mismatch | no | no | yes |
+| Traffic | 192 | crps | MMPD-paper-average | 0.230029 | 0.202000 | 0.028029 | no | single_seed_diagnostic_standard_test | external | paper_target_track | no | no | yes |
+| Traffic | 192 | crps | D3U-local | 0.230029 | 0.212359 | 0.017670 | no | single_seed_diagnostic_standard_test | external | formal_matched | yes | no | yes |
+| Traffic | 192 | crps_sum | D3U-local | 0.151042 | 0.171845 | -0.020803 | yes | single_seed_diagnostic_standard_test | external | formal_matched | yes | no | yes |
 
 ## Unavailable Matched Baselines
 
@@ -39,5 +43,6 @@ Only full-test, protocol-matched units count toward the formal 60% rule. Paper-a
 ## Interpretation
 
 - A fixed-query or diagnostic win cannot satisfy the formal 60% rule.
+- A complete Weather/Traffic standard-test observation remains excluded from the strict paper-level rate when its immutable artifact says `paper_level_eligible=0`.
 - A paper-average target can guide optimization but is not a horizon-matched paper-level comparison.
 - SimDiff matched baseline values remain missing evidence; they are not counted as wins or losses.

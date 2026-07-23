@@ -2,6 +2,9 @@
 
 日期：`2026-07-23`
 
+轻量、可提交的核验指标：
+`r3ddiff_analysis/weather_single_seed_standard_test_metrics_2026-07-23.json`。
+
 ## 结论
 
 Weather-336-192 Full R3D seed `2021` 的连续标准测试正常完成。运行

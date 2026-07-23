@@ -1,43 +1,60 @@
-# Next Task: Integrate Weather Standard-Test Evidence
+# Next Task: Weather Latest-Flow No-Retrieval End-to-End Control
 
 ## Objective
 
-Audit the completed Weather-336-192 Full R3D seed-2021 standard-test result
-against the protocol-matched comparison matrix, then update the lightweight
-evidence summary and manuscript tables/text without changing any frozen
-configuration or launching another experiment.
+After explicit user confirmation, implement, validate, and run one continuous
+Weather-336-192 Residual Diffusion without Retrieval control:
 
-Authoritative result:
+training → complete validation-only 56-row spread calibration → frozen complete
+standard test → lightweight metrics and evidence integration.
 
-`r3ddiff_analysis/weather_standard_benchmark/single_seed_standard_test/seed_2021/20260723T061914Z/test_metrics.json`
+Frozen planning protocol:
 
-Stage report:
+`r3ddiff_analysis/weather_no_retrieval_end_to_end_protocol_v1.json`
 
-`r3ddiff_analysis/weather_single_seed_standard_test_result_2026-07-23.md`
+SHA256:
 
-## Required work
+`2d9820ec37da85af2e472035a513cd45aec11bdb9ec2f543c1818796959a9df5`
 
-1. Verify which Weather comparison units have protocol-matched baseline results
-   and distinguish them from literature-only targets.
-2. Recompute the current probability-comparison win count using only eligible
-   matched units; do not infer missing baselines.
-3. Update the evidence matrix and manuscript table/text with the completed
-   Weather result and its exact labels.
-4. Keep the two metric-specific calibration configurations separate:
-   CRPS uses `(sum=3.0,residual=0.5)`, while CRPS_SUM uses
-   `(sum=1.5,residual=0.75)`.
-5. Disclose single-seed training, `historically_test_exposed=1`,
-   `prospective_untouched=0`, `paper_level_eligible=0`, and material PICP90
-   undercoverage.
-6. Run static manuscript/evidence checks only. Do not render a PDF unless the
-   user newly requests it.
+Feasibility and exact confirmation text:
 
-## Prohibitions
+`r3ddiff_analysis/weather_no_retrieval_end_to_end_feasibility_2026-07-23.md`
 
-- No test-driven retuning, validation reselection, checkpoint retraining, or
-  new calibration sweep.
-- No No-Retrieval training, additional training seed, new baseline download,
-  test sampling, or full-test execution.
-- Do not combine the CRPS and CRPS_SUM optima into one reported configuration.
-- Do not promote the result to prospective untouched or paper-level evidence.
-- Do not count paper-average targets as protocol-matched comparison units.
+## Launch boundary
+
+Execution is currently **NO-GO pending explicit confirmation**. Do not start
+training, validation sampling, or test access merely because this file names the
+next experiment.
+
+Once the user confirms the complete `12 h / 40 GiB / four RTX 2080 Ti / seed
+2021 / 100 samples / full validation and test access` scope, normal transitions
+between the three phases do not require another prompt.
+
+## Required work after confirmation
+
+1. Implement one guarded end-to-end entry point with a dry-run mode.
+2. Reuse the existing train/validation compact cache without moving, copying,
+   linking, or rebuilding it.
+3. Train `VARIANT=no_retrieval` with the same architecture, optimizer, and
+   validation early-stopping budget as latest-flow Full R3D.
+4. Bind the completed checkpoint/model hashes into the validation stage.
+5. Generate one complete `5,079 × 100` No-Retrieval validation sample set;
+   retrieval-uncertainty power selection is not applicable.
+6. Run the same `8×7=56` validation-only calibration grid as Full R3D, retaining
+   raw and separately selected CRPS/CRPS_SUM rows.
+7. Only after validation selection is immutable, open all `10,348` test
+   queries and produce `100` samples/query plus final metrics.
+8. Preserve
+   `historically_test_exposed=1`, `prospective_untouched=0`,
+   `paper_level_eligible=0`, and training-seed variance not estimated.
+9. Update the evidence/baseline matrices and comparison-unit audit without
+   changing any Full R3D or baseline result.
+
+## Stop conditions
+
+Stop and report on CUDA/NVML failure, CPU fallback attempt, leakage or identity
+mismatch, protocol drift, test access before validation freeze, thermal/resource
+limit, or any need to change the frozen configuration.
+
+Do not run seeds `2022/2023`, download a baseline, or mutate large artifact
+layout.

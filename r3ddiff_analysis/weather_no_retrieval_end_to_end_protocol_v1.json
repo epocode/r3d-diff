@@ -1,0 +1,90 @@
+{
+  "schema": "weather_no_retrieval_end_to_end_protocol_v1",
+  "frozen_at_utc": "2026-07-23",
+  "execution_status": "confirmation_gated_not_started",
+  "objective": "Weather-336-192 current-flow Residual Diffusion without Retrieval, continuously covering training, validation-only spread choice, and one frozen full standard test",
+  "data": {
+    "dataset": "Weather",
+    "seq_len": 336,
+    "pred_len": 192,
+    "features": "M",
+    "channels": 21,
+    "train_queries": 36360,
+    "validation_queries": 5079,
+    "test_queries": 10348,
+    "memory_root": "r3ddiff_memory/long_term_forecast_weather_336_192_PatchTST_R3DStrongBackbone",
+    "base_validation_protocol_sha256": "415996316aedff6c69a509dd7cbdab5adf11f6108a259edf36f36563bbd0bd0e"
+  },
+  "model": {
+    "variant": "no_retrieval",
+    "training_seed": 2021,
+    "cache_seed": 2021,
+    "prior_mode": "zero",
+    "shrink_alpha": 0.0,
+    "joint_uncert_weight": 0.0,
+    "same_architecture_optimizer_early_stopping_budget_as_full_r3d": true,
+    "training_seed_variance_estimated": false
+  },
+  "validation": {
+    "selection_split": "validation_only",
+    "test_access": "forbidden_until_selection_complete",
+    "num_samples": 100,
+    "sample_steps": 20,
+    "power_selection": "not_applicable_zero_retrieval_uncertainty",
+    "raw_scales": [1.0, 1.0],
+    "sum_scale_grid": [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0],
+    "residual_scale_grid": [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0],
+    "calibration_rows": 56,
+    "metric_specific_selection": true,
+    "same_calibration_budget_as_full_r3d": true
+  },
+  "test": {
+    "access_authorized_only_after_validation_freeze": true,
+    "queries": 10348,
+    "samples_per_query": 100,
+    "sample_steps": 20,
+    "scales": "use_the_two_validation_frozen_metric_specific_rows_without_reselection",
+    "raw_and_calibrated_results_retained": true,
+    "test_driven_retuning_forbidden": true
+  },
+  "resources": {
+    "gpus": "four exclusive NVIDIA GeForce RTX 2080 Ti",
+    "expected_wall_time": "3-5 hours",
+    "hard_wall_time_hours": 12,
+    "expected_new_output_gib": "27-33",
+    "hard_new_output_gib": 40,
+    "minimum_mem_available_gib": 64,
+    "minimum_disk_free_gib": 64,
+    "maximum_gpu_temperature_c": 80,
+    "cpu_fallback": false
+  },
+  "recovery": {
+    "one_canonical_root": true,
+    "atomic_cache_shards_parts_checkpoints_and_status": true,
+    "resume_same_root_only": true,
+    "phase_identities_bound_by_sha256": true,
+    "normal_phase_transitions_require_no_new_confirmation": true
+  },
+  "stop_conditions": [
+    "CUDA_or_NVML_failure",
+    "CPU_fallback_attempt",
+    "data_leakage_or_train_test_identity_mismatch",
+    "validation_or_test_protocol_drift",
+    "resource_limit_or_thermal_gate",
+    "need_to_change_frozen_configuration",
+    "test_access_before_validation_selection_is_immutable"
+  ],
+  "evidence": {
+    "evidence_class": "single_seed_standard_benchmark_no_retrieval",
+    "historically_test_exposed": 1,
+    "prospective_untouched": 0,
+    "paper_level_eligible": 0,
+    "mandatory_disclosure": "one training seed; 100 probabilistic samples per test window; training-seed variance not estimated"
+  },
+  "prohibitions": {
+    "training_seeds_2022_2023": true,
+    "new_baseline_download": true,
+    "test_driven_model_or_calibration_change": true,
+    "large_artifact_move_delete_compress_or_bulk_link": true
+  }
+}

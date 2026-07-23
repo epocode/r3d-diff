@@ -9,10 +9,10 @@
 Dataset & Evidence & Test queries & Samples & MSE & CRPS & $\crpssum$ \\
 \midrule
 ETTm1 & complete test, paper-level & 11,329 & 100 & 0.330447 & 0.286003 & 0.542630 \\
-Weather & fixed-query development & 2,048 & 100 & 0.197057 & 0.210962 & 0.268209 \\
+Weather & single-seed standard test$^\dagger$ & 10,348 & 100 & 0.193734 & 0.198557 & 0.263110 \\
 ECL & complete test, paper-level & 5,069 & 100 & 0.147321 & 0.185989 & 0.122070 \\
 Traffic & single-seed diagnostic standard test$^\dagger$ & 3,317 & 100 & 0.405703 & 0.230029 & 0.151042 \\
 \bottomrule
-\multicolumn{7}{l}{\footnotesize $^\dagger$Historically test-exposed, not prospective untouched, and not paper-level eligible.} \\
+\multicolumn{7}{l}{\footnotesize $^\dagger$Historically test-exposed, not prospective untouched, not paper-level eligible, and training-seed variance is not estimated.} \\
 \end{tabular}
 \end{table*}
