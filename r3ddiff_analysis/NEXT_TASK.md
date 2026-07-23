@@ -31,7 +31,7 @@ Full R3D training and validation selection are complete. The frozen validation r
 3. Prove test queries retrieve train memory only and all standardization remains train-statistics-only.
 4. Audit the full-test sampler/scorer for Weather shapes, optimized durable resume, atomic manifests, five-second monitoring, locks, and strict no-CPU-fallback behavior.
 5. Estimate four-card time, RAM/VRAM, temperature, and added disk from the completed validation measurements.
-6. Produce a technical GO/NO-GO, exact output/log/PID/status/monitor layout, and required user confirmation text.
+6. Produce a technical GO/NO-GO, exact output/log/PID/status/monitor layout, and one plain-language confirmation text that covers the complete remaining test workflow so normal internal phases can continue without another prompt.
 
 ## Prohibitions
 

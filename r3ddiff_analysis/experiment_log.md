@@ -4515,3 +4515,10 @@ Concurrent Weather state discovered during required handoff audit:
 - Conservative cumulative active time was about `3,822 s` (`1 h 03 m 42 s`); final root usage was `24,779,002 KiB` (about `23.63 GiB`). Successful-recovery max temperature/utilization/GPU memory were `43 C/1%/159 MiB`; minimum MemAvailable/disk free were `352,121,640/37,139,424,256 KiB`; no thermal slowdown occurred.
 - Every final artifact records `test_access=forbidden`, `test_loaded=0`, seed `2021`, and `paper_level_eligible=0`. No Weather test, retraining, No-Retrieval training, CPU fallback, or other seed occurred.
 - Report: `r3ddiff_analysis/weather_single_seed_validation_result_2026-07-23.md`; metrics: `r3ddiff_analysis/weather_single_seed_validation_result_metrics_2026-07-23.json`.
+
+## 2026-07-23: End-to-end experiment execution preference
+
+- The user requested that future training, validation selection/calibration, and final testing be treated as one continuous experiment rather than separate confirmation stops.
+- Future launch audits must therefore present one plain-language end-to-end authorization covering cumulative time, disk, GPU, test access, samples, seed, recovery, and stop conditions. After the user confirms that complete scope, normal phase transitions continue automatically.
+- This preference does not broaden an earlier restricted authorization. A pipeline still stops on fail-closed errors, CUDA/NVML failure, leakage/fairness risk, identity mismatch, resource-limit risk, configuration change, or an operation outside the confirmed scope.
+- The completed Weather validation authorization explicitly prohibited Weather test access, so it cannot be retroactively extended. The next audit will prepare one confirmation covering the complete remaining Weather test workflow.
