@@ -9,7 +9,7 @@ Scope: Git-ignored/uncommitted experiment artifacts at least 100 MiB, grouped at
 - `r3ddiff_analysis/traffic_standard_benchmark/` -- about 539 GiB total; includes the 274 GiB validation cache, 208 GiB complete diagnostic test, 58 GiB compact train/validation cache, training checkpoint/log roots, and bounded preflights listed below
 - `r3ddiff_analysis/frozen_eval_192_q2048/` -- 471 GiB
 - `r3ddiff_analysis/formal_eval_192_full/` -- 229 GiB
-- `r3ddiff_analysis/traffic_standard_benchmark/single_seed_diagnostic/seed_2021_test_v1/20260721T022436Z/` -- 208 GiB (complete single-seed diagnostic standard-test cache/samples; not paper eligible)
+- `r3ddiff_analysis/traffic_standard_benchmark/single_seed_diagnostic/seed_2021_test_v1/20260721T022436Z/` -- 208 GiB (complete single-seed standard-test cache/samples; old diagnostic name retained, current-policy main-table GO)
 - `r3ddiff_analysis/traffic_standard_benchmark/single_seed_diagnostic/seed_2021_validation_v1/20260719T103244Z/` -- 274 GiB (complete validation samples; `test_loaded=0`)
 - `r3ddiff_analysis/ECL_internal_eval_q512/` -- 67 GiB
 - `r3ddiff_analysis/frozen_eval_192_q512/` -- 59 GiB
@@ -20,6 +20,7 @@ Scope: Git-ignored/uncommitted experiment artifacts at least 100 MiB, grouped at
   - `r3ddiff_analysis/weather_standard_benchmark/full_candidate_v1/full_r3d/seed_2021/20260722T030325Z/` -- checkpoint, status, logs, and recovery telemetry
   - `r3ddiff_analysis/weather_standard_benchmark/single_seed_validation/seed_2021/20260722T154003Z/` -- about 23.6 GiB, complete three-power validation samples and calibration
   - `r3ddiff_analysis/weather_standard_benchmark/single_seed_standard_test/seed_2021/20260723T061914Z/` -- about 17.1 GiB, complete test cache, 2,587 sample parts, scores, status, and completion
+  - `r3ddiff_analysis/weather_standard_benchmark/no_retrieval_end_to_end/seed_2021/20260723T090404Z/` -- about 25 GiB apparent, complete training/validation/test chain; much of the data is hard-linked/reused, so it is not additive to the parent directory's allocated-size total
 - `r3ddiff_analysis/weather_internal_eval_q2048/` -- 18 GiB
 - `r3ddiff_analysis/ettm1_internal_eval_q2048/` -- 13 GiB
 - `r3ddiff_analysis/full_budget_eval_192/` -- 12 GiB
@@ -68,4 +69,8 @@ Scope: Git-ignored/uncommitted experiment artifacts at least 100 MiB, grouped at
 - `third_party/test_results/False_ts100_PatchDN_ETTm1_96_192_SVQ_ETTm1_ftM_sl96_ll48_pl192_dm512_nh8_el2_dl1_df512_fc3_ebtimeF_dtTrue_Exp_0/` -- 831 MiB
 - `checkpoints/` -- 247 MiB total; no direct checkpoint subdirectory reaches 100 MiB.
 
-No directory in this inventory was moved, deleted, compressed, overwritten, copied, or symlinked by the `2026-07-23` evidence audit. The audit created only lightweight tracked reports, metrics, protocol, test, and manuscript updates. All listed experiment roots remain ignored/uncommitted.
+No directory in this inventory was moved, deleted, compressed, overwritten,
+copied, or symlinked by the `2026-07-23` evidence refresh. The refresh created
+only lightweight tracked reports, metrics, policy/state files, and one future
+Traffic No-Retrieval protocol. All listed experiment roots remain
+ignored/uncommitted.

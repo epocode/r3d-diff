@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-23T22:39Z`
+Updated: `2026-07-23T23:58Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -27,6 +27,25 @@ artifacts remain legacy audit metadata only and no longer decide paper
 eligibility. Fixed-query, diagnostic, incomplete, or protocol-mismatched
 results remain limited for those separate reasons. Authoritative policy:
 `r3ddiff_analysis/standard_test_reporting_policy_v1.json`.
+
+The four-dataset lightweight evidence refresh is **complete**. Weather Full
+R3D and No-Retrieval identities, validation-only selection, complete coverage,
+100-sample shapes, completion records, and four metrics were independently
+rechecked. Traffic's completed run passes the current standard-test policy:
+its old `diagnostic` name is legacy metadata, while the actual execution used
+test-free retraining, validation-only power/calibration choice, a frozen
+configuration, train-only retrieval memory, complete test coverage, and no
+test-driven retuning. ETTm1, Weather, ECL, and Traffic Full R3D rows may all
+enter the main table with the one-seed disclosure.
+
+The current legal probability comparison rate is `8/14 = 57.1%`, not the
+superseded `6/8`. External-only matched units are `6/10 = 60.0%`. Weather Full
+R3D loses both probability units to the complete latest-flow No-Retrieval
+control, although it wins MSE and MAE. Overall baseline/ablation completeness
+therefore remains **NO-GO**. The next single experiment is Traffic-336-192
+latest-flow No-Retrieval; its frozen plan is
+`r3ddiff_analysis/traffic_no_retrieval_end_to_end_protocol_v1.json`, and no
+execution has started.
 
 Weather-336-192 Full R3D seed-2021 validation-only, test-free training is **complete**. The confirmed same-root recovery `20260722T075743Z` finished normally at `2026-07-22T09:03:19Z` with `exit_code=0`, `reason=full_training_complete`, after completing compact cache train `72/72` (`36,360` rows) and validation `10/10` (`5,079` rows). Training stopped by validation early stopping after epoch `9`; best epoch is `1`, best validation loss `0.3520563137146356`, with `5,112` train and `720` validation batches. Exact launch Git `85f6ef33bb1b95880a227419fae6d83c98792cbe`, protocol SHA256 `415996316aedff6c69a509dd7cbdab5adf11f6108a259edf36f36563bbd0bd0e`, cache identity `582d5740146afc486cf68df4a25d4ea86ea1b3e00911c2d90207e6f2553e0fcf`, `test_access=forbidden`, and `test_loaded=0` are preserved. Runner, child, monitor, and budget watchdog have exited; all three locks are free.
 
@@ -64,17 +83,14 @@ CPU fallback, or other seed occurred. Under the current standard-test
 reporting rule this is valid single-seed, protocol-matched standard-test
 evidence; training-seed variance remains unestimated.
 
-The earlier four-dataset evidence audit is **superseded and requires a
-lightweight refresh** under the current reporting rule. All four datasets have
-a complete Full R3D test measurement with `100` samples/query. Weather can no
-longer be excluded merely by an older exposure flag; Traffic must be judged
-separately on whether its diagnostic execution satisfies the intended standard
-protocol. The old `6/8` formal rate is therefore not authoritative until the
-matrix is recomputed. Baseline coverage remains incomplete: PatchTST and D3U
-cover all four datasets, Weather latest-flow No-Retrieval is now complete, ECL
-No-Retrieval is only q2048, Traffic latest-flow No-Retrieval is missing, Naive
-Retrieval is only an ETTm1 diagnostic, MMPD is locally matched only on ETTm1,
-RATD values are protocol-mismatched paper averages, and SimDiff is absent.
+The earlier four-dataset evidence audit has now been refreshed under the
+current reporting rule. All four datasets have a complete Full R3D test
+measurement with `100` samples/query and may enter the main table. Baseline
+coverage remains incomplete: PatchTST and D3U cover all four datasets, Weather
+latest-flow No-Retrieval is complete, ECL No-Retrieval is only q2048, Traffic
+latest-flow No-Retrieval is missing, Naive Retrieval is only an ETTm1
+diagnostic, MMPD is locally matched only on ETTm1, RATD values are
+protocol-mismatched paper averages, and SimDiff is absent.
 
 The next single experiment selected by the audit is Weather latest-flow No-Retrieval, and its training is **complete while the continuous outer flow is stopped before validation** under the user's complete authorization. Canonical run `20260723T090404Z` uses root `r3ddiff_analysis/weather_standard_benchmark/no_retrieval_end_to_end/seed_2021/20260723T090404Z/`, preparation Git `8c7e809242ecc11c9afaf1c7e54cc2da7b92b4ae`, and immutable protocol SHA256 `2d9820ec37da85af2e472035a513cd45aec11bdb9ec2f543c1818796959a9df5`. Same-root recovery training ended normally at `2026-07-23T09:29:33Z` with `exit_code=0`, `reason=full_training_complete`, epoch `36`, validation early stopping, best epoch `31`, and best validation loss `0.06129900941621203`. It completed `20,448` train and `2,880` validation batches with `test_access=forbidden` and `test_loaded=0`; best checkpoint SHA256 is `c7658d6390fc3c9c8ee2290996075d675f1573a472d9856ac18a9ecbce2177d4`.
 
@@ -529,16 +545,15 @@ The frozen query backbone has MSE `0.154789` and MAE `0.247953`; both point metr
   both available with validation-only selection/calibration, complete
   coverage, and `100` samples/query. They qualify for protocol-matched
   single-seed paper reporting under the current policy. Full R3D loses CRPS
-  and wins CRPS_SUM against matched D3U; its comparison against No-Retrieval
-  must be added to the refreshed matrix.
+  and wins CRPS_SUM against matched D3U; against No-Retrieval it loses both
+  probability metrics but wins MSE and MAE.
 - ECL: legacy paper-level R3D and matched D3U full tests are independently verified; R3D wins CRPS and CRPS_SUM, but has low PICP90. No-Retrieval is only q2048 fixed-query.
-- Traffic: latest compact/test-free diagnostic standard test is complete. It
-  loses CRPS and wins CRPS_SUM against D3U. Its diagnostic protocol status,
-  not prior metric awareness, must be audited before main-table inclusion;
-  current-flow No-Retrieval is missing.
-- The previous `6/8` formal rate used the superseded eligibility convention.
-  Recompute all legal probability comparison units before quoting a current
-  paper-level rate.
+- Traffic: latest compact/test-free standard test is complete and passes the
+  current main-table protocol audit. The old diagnostic name is metadata only.
+  It loses CRPS and wins CRPS_SUM against D3U; latest-flow No-Retrieval is
+  missing.
+- The legal all-baseline probability rate is `8/14=57.1%`; external-only is
+  `6/10=60.0%`.
 - Matched D3U is complete for all four datasets; matched SimDiff remains missing.
 
 Primary report: `main_table_336_192.md`.
@@ -548,10 +563,8 @@ Primary report: `main_table_336_192.md`.
 1. q512/q2048 are fixed-query subsets; they cannot replace complete full-test
    results or missing current-flow No-Retrieval controls.
 2. ECL PICP90 is `0.739346`, so favorable CRPS must not be presented as nominal 90% interval calibration.
-3. Weather now has complete latest-flow Full R3D and No-Retrieval rows that
-   satisfy the current standard-test reporting criteria. Traffic requires a
-   separate diagnostic-protocol audit and still lacks current-flow
-   No-Retrieval.
+3. Weather and Traffic satisfy the current standard-test reporting criteria,
+   but Traffic still lacks latest-flow No-Retrieval.
 4. MMPD Electricity `0.191` is a paper-average target, not a fully protocol-matched local baseline.
 5. ETTm1/ECL use older heterogeneous execution flows. Their existing labels are preserved, but the weaker status/completion/protocol bindings and incomplete current-style No-Retrieval coverage create fairness and reproduction risk.
 6. Large ignored artifacts exist only in the canonical artifact workspace by default.
@@ -561,10 +574,10 @@ Primary report: `main_table_336_192.md`.
 - Frozen q2048 Full R3D CRPS is `0.186631 < 0.191`; Stage A is a stability pass.
 - Matched D3U ETTm1, Weather, and ECL completed without leakage, coverage, or manifest failure.
 - ECL Full R3D beats matched No-Retrieval at q2048 under equal validation-only calibration budgets and beats matched D3U on the independently verified full test.
-- Matched D3U full-test baselines are complete for ETTm1, Weather, ECL, and Traffic. The completed Traffic latest-flow standard test remains diagnostic and protocol-ineligible; its immutable label is not changed by complete coverage.
-- The old `6/8` rate is superseded and must be recalculated under the current
-  standard-test reporting policy. Overall experiment completeness remains
-  **NO-GO** until that lightweight audit is refreshed and the primary baseline
-  matrix gaps are stated accurately.
+- Matched D3U full-test baselines are complete for ETTm1, Weather, ECL, and
+  Traffic. Traffic Full R3D is main-table eligible under the current policy.
+- The refreshed rate is `8/14=57.1%`, below the 60% target. Overall experiment
+  completeness remains **NO-GO** until the missing primary controls/baselines
+  improve coverage; the next single gap is Traffic latest-flow No-Retrieval.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.

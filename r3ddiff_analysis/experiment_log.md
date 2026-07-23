@@ -4887,3 +4887,57 @@ Concurrent Weather state discovered during required handoff audit:
 - The old evidence-matrix denominator is superseded. The next task is a
   lightweight, no-GPU refresh of the four-dataset and baseline matrices under
   the current reporting rule.
+
+## 2026-07-23: Four-dataset evidence refresh and Traffic protocol audit
+
+- No training, validation sampling, full-test sampling/scoring, baseline
+  download, additional seed, CUDA workload, or large-artifact mutation was
+  performed.
+- Bootstrap checks passed in the canonical primary worktree: clean `main`
+  worktree at the start, required artifacts visible, no experiment process,
+  four idle RTX 2080 Ti cards, about 333 GiB MemAvailable, and about 35 TiB
+  disk free.
+- Weather Full R3D was reverified at
+  `weather_standard_benchmark/single_seed_standard_test/seed_2021/20260723T061914Z`:
+  checkpoint `017574…f3f`, validation selection `51d884…84b3`,
+  `2,587/2,587` parts, `10,348/10,348` rows, shape
+  `(B,100,192,21)`, `validation_reselection=0`, and metrics
+  MSE/MAE/CRPS/CRPS_SUM
+  `0.193733991/0.241535176/0.198557037/0.263109584`.
+- Weather No-Retrieval was reverified at
+  `weather_standard_benchmark/no_retrieval_end_to_end/seed_2021/20260723T090404Z`:
+  final attempt `20260723T162945Z`, `exit_code=0`,
+  `reason=end_to_end_complete`, checkpoint `c7658d…17d4`, validation
+  selection `2ad255…3fbc`, complete `5,079`-query validation and
+  `10,348`-query test, 100 samples/query, and metrics
+  `0.195374223/0.241837037/0.188270049/0.260022771`.
+- Full and No-Retrieval both completed the same applicable 56-row calibration
+  grid over all 5,079 validation queries. Full additionally selected among
+  three retrieval powers; this dimension is not applicable when retrieval
+  uncertainty is identically zero.
+- Weather Full wins MSE and MAE, while No-Retrieval wins sample CRPS and
+  D3U-style CRPS_SUM. The two latest-flow internal probability units are both
+  R3D losses.
+- Traffic Full R3D was audited from checkpoint through final metrics. It has
+  `3,317/3,317` test queries, `830/830` parts, 100 samples/query,
+  test-free retraining, validation-only power and 56-row calibration choice,
+  `validation_reselection=0`, train-only retrieval memory, no CPU fallback,
+  and no protocol drift. The post-score aggregation repair reused immutable
+  scores and did not resample, reselect, or retune. The old diagnostic name is
+  metadata only; current-policy main-table disposition is GO.
+- Refreshed legal probability units are `8/14=57.1%`; external-only matched
+  units are `6/10=60.0%`. Published averages, fixed-query rows, and
+  protocol-mismatched values remain outside the formal denominator.
+- Main-table Full R3D rows are now GO for ETTm1, Weather, ECL, and Traffic,
+  with one-seed and undercoverage disclosures. Overall baseline/ablation
+  completeness remains NO-GO because the all-unit 60% target is missed and
+  primary baseline coverage is incomplete.
+- The next unique experiment is Traffic latest-flow No-Retrieval. Frozen
+  protocol SHA256 is
+  `532d858855c7769a902247dd6e0659353e55171b56f45b83a5bd45b3691c950d`.
+  The prepared end-to-end budget is four RTX 2080 Ti cards, seed 2021,
+  32--40 h expected / 48 h hard, 300--325 GiB expected / 400 GiB hard,
+  full 1,565-query validation with 56-row calibration, then frozen
+  3,317-query test, both at 100 samples/query. No numeric temperature ceiling
+  is set; telemetry remains active and hardware thermal slowdown fails closed.
+  Execution remains confirmation-gated and has not started.

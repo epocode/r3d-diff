@@ -20,8 +20,8 @@
       "dataset": "Weather",
       "pred_len": 192,
       "run": "weather_standard_benchmark/single_seed_standard_test/seed_2021/20260723T061914Z",
-      "evidence_class": "single_seed_standard_benchmark_test",
-      "paper_level_eligible": false,
+      "evidence_class": "single_seed_protocol_matched_standard_test_evidence",
+      "paper_level_eligible": true,
       "complete_test": true,
       "historically_test_exposed": 1,
       "prospective_untouched": 0,
@@ -52,8 +52,8 @@
       "dataset": "Traffic",
       "pred_len": 192,
       "run": "traffic_standard_benchmark/single_seed_diagnostic/seed_2021_test_v1/20260721T022436Z",
-      "evidence_class": "single_seed_diagnostic_standard_test",
-      "paper_level_eligible": false,
+      "evidence_class": "single_seed_protocol_matched_standard_test_evidence",
+      "paper_level_eligible": true,
       "complete_test": true,
       "historically_test_exposed": 1,
       "prospective_untouched": 0,
@@ -96,6 +96,16 @@
       "crps": 0.2788572501506827,
       "crps_sum": 0.5726849314497441,
       "source": "r3ddiff_analysis/d3u_ettm1_336_192_metrics.json"
+    },
+    {
+      "baseline": "Residual-Diffusion-No-Retrieval-local",
+      "baseline_scope": "internal_ablation",
+      "dataset": "Weather",
+      "pred_len": 192,
+      "comparison_class": "formal_matched",
+      "crps": 0.1882700491365235,
+      "crps_sum": 0.2600227709346703,
+      "source": "r3ddiff_analysis/weather_standard_benchmark/no_retrieval_end_to_end/seed_2021/20260723T090404Z/test/test_metrics.json"
     },
     {
       "baseline": "MMPD-paper-average",

@@ -1,51 +1,61 @@
 # R3D-Diff 四数据集证据矩阵（336→192）
 
-审计时间：`2026-07-23`。本表以当前文件、Git、完成标记、指标和实际产物为准。
+审计时间：`2026-07-23`。判定依据是当前可验证的 checkpoint、协议、validation
+选择、完成标记、manifest、metrics 和实际 part，而不是旧产物中的限制性字段。
 
-## Full R3D 结果
+## Full R3D 主结果
 
-| 数据集 | 当前代表流程 | checkpoint | 只用验证集做选择 | 完整测试 | 100 samples/query | MSE / MAE | sample CRPS / CRPS_SUM | 主表资格 | 关键风险 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ETTm1 | 旧版 full-test 流程 | 已验证，SHA256 `27180c…0a49` | 有 validation 指标，但缺少最新 compact/test-free 强身份链 | `11,329/11,329` | 是 | `0.330447 / 0.367874` | `0.286004 / 0.542630` | 是，沿用既有 `paper_level` 标签 | 旧流程、单一固定校准行、缺少当前式 status/completion/协议绑定，复现与公平性风险中高 |
-| Weather | 最新 compact/test-free 单种子流程 | 已验证，SHA256 `017574…f3f` | 是；完整 `5,079` 验证查询、3 个 power、56 个校准组合 | `10,348/10,348`，`2,587/2,587` parts | 是 | `0.193734 / 0.241535` | `0.198557 / 0.263110` | 否，`paper_level_eligible=0` | 历史 test 暴露、单训练 seed、明显 undercoverage、缺同流程 No-Retrieval |
-| ECL | 旧版 Stage-A/Stage-B 流程 | 已验证，SHA256 `21af4b…00c0` | q2048 validation-only 56 组合；之后扩为完整测试 | `5,069/5,069`，`317/317` parts | 是 | `0.147321 / 0.241160` | `0.185989 / 0.122070` | 是，沿用既有 `paper_level` 标签 | 训练/选择不是最新 compact 流程；q2048 test 曾作预声明稳定性检查；Full 的完整 No-Retrieval 未完成 |
-| Traffic | 最新 compact/test-free 单种子诊断流程 | 已验证，SHA256 `752cf0…520` | 是；完整 `1,565` 验证查询、3 个 power、56 个校准组合 | `3,317/3,317`，`830/830` parts | 是 | `0.405703 / 0.272876` | `0.230029 / 0.151042` | 否，`paper_level_eligible=0` | 历史 test 暴露、诊断标签、单训练 seed、undercoverage、缺同流程 No-Retrieval |
+| 数据集 | checkpoint 可验证 | train/val/test 隔离 | 仅 validation 选择/校准 | full-test | fixed-query | diagnostic | 流程 | 100 samples/query | 四项指标 | 当前主表资格 | training-seed variance |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ETTm1 | 是，`27180c…0a49` | 是；val/test 只检索 train memory | 是；best epoch 看 val loss，最终尺度由 val 固定；旧流程绑定较弱 | 是，`11,329/11,329` | 否（另有 q512/q2048 诊断） | 否 | 旧版 full-test | 是 | 是 | **GO**，保留旧流程复现风险说明 | 未估计 |
+| Weather | 是，`017574…f3f` | 是；训练与 validation 均 `test_loaded=0`，test cache 只用 train memory | 是；3 个 power，56/56 校准行，test 前冻结 | 是，`10,348/10,348`、`2,587/2,587` parts | 否 | 否 | 最新 compact/test-free | 是 | 是 | **GO** | 未估计 |
+| ECL | 是，`21af4b…00c0` | 是；完整 test 查询只使用 train retrieval memory | 是；冻结 checkpoint，q2048 validation 56/56 行选择尺度；先前 test gate 未改变配置 | 是，`5,069/5,069`、`317/317` parts | 否（q2048 是先行稳定性检查） | 否 | 旧版 Stage A/B | 是 | 是 | **GO**，披露旧流程与 undercoverage | 未估计 |
+| Traffic | 是，`752cf0…520` | 是；重新训练和完整 validation 均禁止 test，test 检索 train-only | 是；3 个 power、56/56 行，test 前冻结，`validation_reselection=0` | 是，`3,317/3,317`、`830/830` parts | 否 | **名称是旧命名，实际协议无缺陷** | 最新 compact/test-free | 是 | 是 | **GO** | 未估计 |
 
-两套 Weather 最优扩散范围必须分开：sample CRPS 用
-`sum_scale=3.0,residual_scale=0.5`；CRPS_SUM 用
-`sum_scale=1.5,residual_scale=0.75`。它们不是一个联合最优配置。
+四个主结果的 MSE、MAE、sample CRPS、D3U-style CRPS_SUM 分别为：
 
-## No-Retrieval 公平性
+| 数据集 | MSE | MAE | sample CRPS | CRPS_SUM |
+| --- | ---: | ---: | ---: | ---: |
+| ETTm1 | 0.330447 | 0.367874 | 0.286004 | 0.542630 |
+| Weather | 0.193734 | 0.241535 | 0.198557 | 0.263110 |
+| ECL | 0.147321 | 0.241160 | 0.185989 | 0.122070 |
+| Traffic | 0.405703 | 0.272876 | 0.230029 | 0.151042 |
 
-| 数据集 | 当前状态 | 与 Full 的验证/校准预算是否相等 | 能否形成完整测试概率比较单元 |
-| --- | --- | --- | --- |
-| ETTm1 | 旧流程完整测试，`11,329` 查询、100 samples | 是；两者使用相同的单一固定验证校准行，但不是最新 56 组合流程 | 是；Full 在 CRPS 和 CRPS_SUM 均胜 |
-| Weather | 只有旧 checkpoint 与 q2048 fixed-query 结果；最新流程没有 checkpoint/result | 否；旧结果不能代替最新流程的同预算对照 | 否 |
-| ECL | q2048 fixed-query No-Retrieval 已完成 56 组合，与 Full q2048 等预算 | q2048 层面是；完整测试层面不是 | 否；No-Retrieval 未扩到全部 `5,069` 查询 |
-| Traffic | 最新流程没有 No-Retrieval checkpoint、验证选择或测试结果 | 否 | 否 |
+四行都满足相对 PatchTST backbone 的 1% 点预测不退化门槛。每行必须披露：
+一个 training seed、每个 test window 100 个概率样本、training-seed variance
+未估计。
 
-## 证据类别结论
+## Weather Full R3D 与 No-Retrieval 复核
 
-- 四个数据集都已有完整测试数值，但并非四个都完成了可进论文主表的公平证据链。
-- 最新 compact/test-free 流程：Weather、Traffic；二者身份链最强，但标签均明确为非 paper-level。
-- 旧流程：ETTm1、ECL；二者保留 paper-level 行，但与最新流程在训练预算、manifest 和恢复证据上不一致。
-- fixed-query：Weather/ECL/ETTm1 的 q512/q2048 结果只能支持机制和稳定性，不能替代完整测试。
-- diagnostic：Traffic 完整测试仍是 diagnostic；完整覆盖不等于 paper-level。
-- training-seed variance 四个数据集均未估计；不得把每查询 100 个概率样本解释成多个训练 seed。
+| 项目 | Full R3D | No-Retrieval |
+| --- | --- | --- |
+| checkpoint SHA256 | `017574d571ddb5ec383819ccdb412e6bd8f3cba18fb010087ff6b31c2c8d6f3f` | `c7658d6390fc3c9c8ee2290996075d675f1573a472d9856ac18a9ecbce2177d4` |
+| validation selection SHA256 | `51d884784caac3e7ab3932ff7a45fa1fc1e30b3ab2e46cac4df0966cbefb84b3` | `2ad255718389a294a93ff3a2ce64cef00ac2f7701fdb7d4994a450a074583fbc` |
+| validation 覆盖 | 每个 power `5,079` queries、`1,270` parts | `5,079` queries、`1,270` parts |
+| 选择预算 | power `{0.5,1,2}`；No-Retrieval 不适用的选择 | power 不适用 |
+| 校准预算 | 同一 `8×7=56` 网格 | 同一 `8×7=56` 网格 |
+| test 覆盖 | `10,348` queries、`2,587` parts | `10,348` queries、`2,587` parts |
+| samples | 100/query | 100/query |
+| MSE / MAE | `0.193734 / 0.241535` | `0.195374 / 0.241837` |
+| CRPS / CRPS_SUM | `0.198557 / 0.263110` | `0.188270 / 0.260023` |
 
-## GO / NO-GO
+两者获得相同的适用 calibration 预算。Full R3D 额外比较三个 retrieval power，
+而 No-Retrieval 下 power 数学上不参与模型，省略该无意义维度不构成预算劣化。
+Full R3D 赢 MSE、MAE；No-Retrieval 赢 sample CRPS、CRPS_SUM。Weather 因而不支持
+“检索在所有概率指标上优于纯残差扩散”的结论。
 
-- 预定义概率胜率门槛：严格论文级全部合法单元为 `6/8=75.0%`；只看外部 baseline 为 `4/6=66.7%`。门槛本身为 **GO**。
-- 完整同协议观察值（额外纳入不可进主表的 Weather/Traffic）为 `8/12=66.7%`，只作透明补充。
-- 论文实验整体完整度为 **NO-GO**：只有 2/4 个数据集有 paper-level R3D 行，七类主 baseline 覆盖严重不全，且最新流程没有最关键的 No-Retrieval 对照。
+## 核心消融缺口
 
-## 下一项唯一实验
+| 数据集 | Full vs No-Retrieval 状态 | 结论 |
+| --- | --- | --- |
+| ETTm1 | 两边完整 full-test、100 samples | Full 赢四项指标；两个概率单元合法 |
+| Weather | 两边最新流程完整 full-test、100 samples、同校准预算 | Full 赢点指标，No-Retrieval 赢两个概率指标；两个概率单元合法 |
+| ECL | No-Retrieval 仅 q2048 fixed-query | Full 在 q2048 赢四项，但不能形成 full-test 正式单元 |
+| Traffic | latest-flow No-Retrieval 缺失 | 当前最关键缺口 |
 
-选择 **Weather 最新流程的 No-Retrieval 连续对照**。理由：
+## 结论
 
-1. 它直接检验“检索是否真的比只做残差扩散有价值”，比新增外部 baseline 更贴近核心贡献；
-2. Weather 最新 Full R3D 已完整冻结，能给 No-Retrieval 同样的训练 seed、完整验证集和 56 组合校准预算；
-3. Weather 只有 21 个通道，预计远低于 Traffic 的约 208 GiB 测试产物和 15 小时诊断流程；
-4. Traffic 的相同缺口保留为后续任务，本阶段不启动。
-
-冻结方案见 `weather_no_retrieval_end_to_end_feasibility_2026-07-23.md`。本审计没有启动训练、采样、测试或额外 seed。
+- R3D-Diff 主结果行覆盖是 **4/4 GO**；Traffic 不需要与 Full R3D 成对重跑。
+- 完整实验覆盖仍是 **NO-GO**：正式概率胜率为 `8/14=57.1%`，低于 60% 门槛，
+  且七类主 baseline 尚未完整覆盖。
+- 下一项唯一实验是 Traffic-336-192 latest-flow No-Retrieval。

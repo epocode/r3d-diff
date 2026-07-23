@@ -97,7 +97,7 @@ def markdown(report):
         "",
         "Primary unit: `(dataset, pred_len, metric in {CRPS, CRPS_SUM}, baseline)`.",
         "",
-        "Only full-test, protocol-matched units with `paper_level_eligible=1` count toward the strict paper-level rate. The report also shows external-only and complete-test observational rates so non-paper-level Weather/Traffic evidence is never silently promoted.",
+        "Only complete, protocol-matched units that pass the current standard-test reporting policy count toward the formal rate. Legacy eligibility fields are retained in immutable artifacts but the audited registry records the current policy decision.",
         "",
         "## Summary",
         "",
@@ -151,7 +151,7 @@ def markdown(report):
         "## Interpretation",
         "",
         "- A fixed-query or diagnostic win cannot satisfy the formal 60% rule.",
-        "- A complete Weather/Traffic standard-test observation remains excluded from the strict paper-level rate when its immutable artifact says `paper_level_eligible=0`.",
+        "- A legacy `paper_level_eligible=0` field does not override a verified current-policy decision; Weather and Traffic are included only after separate protocol audits.",
         "- A paper-average target can guide optimization but is not a horizon-matched paper-level comparison.",
         "- {} matched baseline values remain missing evidence; they are not counted as wins or losses.".format(
             unavailable_text
@@ -191,7 +191,7 @@ def main_table(data, report):
     lines = [
         "# R3D-Diff 336/192 Main-Table Readiness",
         "",
-        "This table includes every primary dataset but preserves immutable evidence labels. Only rows with `paper_level_eligible=1` are eligible for the final paper main table.",
+        "This table includes every primary dataset. Main-table eligibility follows the current standard-test reporting policy; legacy artifact labels remain audit metadata only.",
         "",
         "| Dataset | Evidence | MSE | MAE | CRPS | CRPS_SUM | Point <= 1% | Primary reference | Ref CRPS | CRPS gap | CRPS win | Main-table eligible |",
         "| --- | --- | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: | --- | --- |",
@@ -228,7 +228,7 @@ def main_table(data, report):
         "- Formal matched probability units: `{}/{}` wins (`{:.1%}`).".format(
             formal["wins"], formal["units"], formal["win_rate"] or 0.0
         ),
-        "- External-only strict units: `{}/{}` wins (`{:.1%}`); complete protocol-matched observations including non-paper-level Weather/Traffic: `{}/{}` (`{:.1%}`).".format(
+        "- External-only strict units: `{}/{}` wins (`{:.1%}`); all complete protocol-matched units: `{}/{}` (`{:.1%}`).".format(
             external["wins"],
             external["units"],
             external["win_rate"] or 0.0,
@@ -241,7 +241,7 @@ def main_table(data, report):
             ", ".join(paper_level_datasets) if paper_level_datasets else "none",
             ", ".join(pending_rows) if pending_rows else "none",
         ),
-        "- Weather is not promoted even though its complete-test CRPS is narrowly below the MMPD paper-average target: that published average is not protocol matched, and the Weather artifact remains `paper_level_eligible=0`.",
+        "- Published paper averages remain targets only and never enter the formal matched denominator.",
         "- Matched D3U is registered for {}; remaining unavailable matched baselines: {}.".format(
             ", ".join(d3u_datasets) if d3u_datasets else "no dataset",
             ", ".join(unavailable_names) if unavailable_names else "none",
