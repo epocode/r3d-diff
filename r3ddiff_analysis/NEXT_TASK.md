@@ -22,12 +22,12 @@ Feasibility and exact confirmation text:
 
 ## Launch boundary
 
-The user has explicitly confirmed the complete `12 h / 40 GiB / four RTX 2080
-Ti / seed 2021 / 100 samples / full validation and test access` scope. The
-guarded implementation and non-mutating checks are prepared. Launch the
-continuous runner after committing this exact code and passing the final clean
-worktree/resource/identity preflight. Normal transitions between training,
-validation-only choice, and frozen testing require no further prompt.
+The user explicitly confirmed the complete `12 h / 40 GiB / four RTX 2080 Ti /
+seed 2021 / 100 samples / full validation and test access` scope. Continuous
+run `20260723T090404Z` is active under outer PID `710326`. Monitor it through
+training, validation-only choice, and frozen testing without another prompt.
+Stop only for a listed fail-closed condition; otherwise finish metrics,
+evidence integration, state updates, and the stage commit.
 
 ## Required execution
 

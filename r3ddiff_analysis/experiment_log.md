@@ -4662,3 +4662,28 @@ Concurrent Weather state discovered during required handoff audit:
   `28/28/31/28 C`, `1 MiB` used and `11,010 MiB` free per card, about `334 GiB`
   MemAvailable, and about `35 TiB` disk free. No relevant experiment process was
   active. Training/test access had not yet started at this preparation boundary.
+
+## 2026-07-23: Weather No-Retrieval continuous launch
+
+- Preparation code was committed as `8c7e809242ecc11c9afaf1c7e54cc2da7b92b4ae`
+  with Chinese message `准备 Weather 无检索连续对照实验`.
+- Run/attempt ID `20260723T090404Z` launched with `nohup setsid`; canonical root
+  is
+  `r3ddiff_analysis/weather_standard_benchmark/no_retrieval_end_to_end/seed_2021/20260723T090404Z/`,
+  outer PID is `710326`, and bootstrap log is
+  `/tmp/weather_no_retrieval_end_to_end_20260723T090404Z.bootstrap.log`.
+- Exact launch command supplied all five frozen acknowledgements:
+  `MODE=full`, complete train/validation/test authorization, historical test
+  exposure acknowledgement, `12H_40G`, protocol SHA256
+  `2d9820ec37da85af2e472035a513cd45aec11bdb9ec2f543c1818796959a9df5`,
+  and physical GPUs `0,1,2,3`.
+- Outer manifest binds the preparation Git and exact train/validation/test
+  runner, sampler, selector, and scorer hashes. The nested training manifest
+  confirms `variant=no_retrieval`, batch `64`, test access forbidden, and the
+  existing complete compact cache root.
+- At launch verification, outer runner `710326`, training runner `710377`, and
+  trainer `710565` were alive. The trainer command explicitly contained
+  `--prior_mode zero --shrink_alpha 0.0 --joint_uncert_weight 0.0`.
+  Four-card CUDA preflight passed; sampled utilization was `10/6/7/6%`, memory
+  `493/481/481/481 MiB`, temperature `34/34/37/33 C`, with no thermal
+  slowdown. Test remains unopened during the active training phase.
