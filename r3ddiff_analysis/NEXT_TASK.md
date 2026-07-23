@@ -1,10 +1,10 @@
-# Next Task: Monitor Weather Seed-2021 Validation Selection
+# Next Task: Audit and Gate Weather Validation Same-Root Recovery
 
 ## Objective
 
-Monitor the active Weather-336-192 Full R3D seed-2021 validation-only power selection and calibration through complete durable coverage and frozen selection, or record an exact fail-closed boundary. Do not start a replacement root or broaden the authorized scope.
+Perform a read-only NVML/Kubernetes environment and preserved-cache integrity audit for the stopped Weather-336-192 Full R3D seed-2021 validation-only selection, then prepare a confirmation-gated same-root recovery. Do not recover, create a replacement root, or broaden the authorized scope without a new explicit user decision.
 
-The user supplied the complete confirmation. Run ID is `20260722T154003Z`, runner PID `106612`, output is `r3ddiff_analysis/weather_standard_benchmark/single_seed_validation/seed_2021/20260722T154003Z/`, and launch Git is `4e1164149088fffed2ad789f09f3735afe43acb2`.
+Run `20260722T154003Z` stopped fail-closed at `2026-07-22T15:54:19Z` with `exit_code=70` after power `0.5` and `1.0` completed. Former runner PID `106612` has exited. Output remains `r3ddiff_analysis/weather_standard_benchmark/single_seed_validation/seed_2021/20260722T154003Z/`, launch Git is `4e1164149088fffed2ad789f09f3735afe43acb2`, and current `nvidia-smi` fails with `Failed to initialize NVML: Unknown Error`.
 
 ## Frozen launch authority
 
@@ -24,12 +24,13 @@ The user supplied the complete confirmation. Run ID is `20260722T154003Z`, runne
 - Validation selection must use this exact completed best checkpoint and cache identity without overwriting training artifacts.
 - Paper commits after the launch must be preserved. Do not move or delete paper or large experiment artifacts to restore launch identity.
 
-## Monitoring requirements
+## Required audit and recovery preparation
 
-1. Track each power's durable part/query coverage, completion manifests, GPU/NVML/thermal/RAM/disk state, wall time, and output size.
-2. Verify one shared power is selected by the frozen raw-validation CRPS rule subject to the 1% MSE/MAE gate and tie order.
-3. Verify all `56` calibration rows and separate CRPS/CRPS_SUM selections, raw row retention, exact identities, `test_access=forbidden`, and `test_loaded=0`.
-4. If the runner or monitor stops nonzero, preserve the last atomic boundary and do not restart or create another root without a new user decision.
+1. Require healthy `nvidia-smi`/NVML and bounded CUDA compute on all four RTX 2080 Ti cards; inspect the Kubernetes/container device state and available host logs without changing cluster state.
+2. Independently verify every part, manifest, completion identity, query range, row count, NPZ integrity, and test-free metadata for power `0.5` and `1.0`; preserve both complete caches in place.
+3. Confirm power `2.0`, selection, and calibration are absent, and recompute the exact remaining cumulative wall/output allowance from the original `6 h / 32 GiB` authorization.
+4. Prepare an exact same-root recovery command with a distinct recovery UTC ID/log/PID/status/five-second monitor, healthy-NVML fail-closed behavior, locks, resumable cache validation, launch-code identity preservation, and no CPU fallback.
+5. Stop at a new confirmation gate. If confirmed later, resume only missing power `2.0`, then perform the frozen power selection and all `56` calibration rows; do not recompute the two complete power caches.
 
 ## Prohibitions
 
@@ -42,7 +43,7 @@ The user supplied the complete confirmation. Run ID is `20260722T154003Z`, runne
 
 ## Definition of done
 
-- The three power caches complete all `5,079` validation queries with `100` samples and durable coverage, one admissible power is selected by the frozen rule, and all `56` calibration rows plus metric-specific selections are committed atomically.
-- Final artifacts retain `test_access=forbidden`, `test_loaded=0`, exact checkpoint/cache/protocol identities, raw metrics, point-gate results, and separate CRPS/CRPS_SUM calibration selections.
-- Execution completes inside `6 h / 32 GiB` or stops fail-closed without CPU fallback or a replacement root.
-- `CURRENT_STATE.md`, `NEXT_TASK.md`, and `experiment_log.md` are updated; lightweight records are committed and large artifacts remain ignored.
+- The NVML/device failure boundary and preserved power-cache integrity are documented with exact evidence.
+- Remaining cumulative wall/output allowances and an exact same-root recovery package are frozen without launching it.
+- A clear technical GO/NO-GO and the exact required user confirmation text are produced.
+- `CURRENT_STATE.md`, `NEXT_TASK.md`, and `experiment_log.md` are updated; lightweight records are committed and all large artifacts remain ignored.
