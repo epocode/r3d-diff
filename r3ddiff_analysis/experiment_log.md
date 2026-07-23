@@ -4801,3 +4801,19 @@ Concurrent Weather state discovered during required handoff audit:
   by the Weather wrapper and changing it would create protocol drift. Its
   historical `exit_code=0/reason=failed_closed` display under external SIGTERM
   is diagnostic-only; the authoritative outer status remains nonzero.
+
+## 2026-07-23: Weather No-Retrieval atomic-monitor recovery
+
+- Fix commit `7ad2447` launched same-root attempt `20260723T123751Z` under
+  outer PID `951607`, validation runner `951844`, and sampler `952288`.
+- It reverified checkpoint
+  `c7658d6390fc3c9c8ee2290996075d675f1573a472d9856ac18a9ecbce2177d4`,
+  skipped completed training, and passed the unchanged four-GPU cool/idle
+  gate. No protocol, model, seed, resource cap, or test-access boundary changed.
+- The sampler read-verified and skipped all `779` prior durable parts, resumed
+  new writes, and reached at least `840/1,270` parts (`3,360/5,079` validation
+  queries). This crosses the prior `du` race point under real asynchronous
+  atomic writes; the corrected outer monitor remained active.
+- Completion registration `weather-no-retrieval-20260723T090404Z` now binds
+  PID `951607`, status `end_to_end_20260723T123751Z.status`, and the canonical
+  `COMPLETE` marker.

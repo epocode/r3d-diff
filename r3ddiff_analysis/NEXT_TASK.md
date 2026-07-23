@@ -32,9 +32,10 @@ gate. The completed checkpoint is
 Same-root attempt `20260723T101738Z` stopped after preserving `779/1,270`
 validation parts (`3,116/5,079` queries) because an unguarded outer `du` raced
 an expected atomic temporary-file rename. The outer-only monitoring fix is
-validated without changing the frozen inner runner or protocol. Resume from
-the same canonical root, verify and skip the 779 durable parts, and monitor
-through validation-only choice and frozen testing without another prompt.
+validated without changing the frozen inner runner or protocol. Fixed attempt
+`20260723T123751Z` is active under outer PID `951607`; it verified and skipped
+all 779 durable parts and has crossed the former failure point. Monitor through
+validation-only choice and frozen testing without another prompt.
 Stop only for a listed fail-closed condition; otherwise finish metrics,
 evidence integration, state updates, and the stage commit.
 
