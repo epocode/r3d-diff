@@ -11,6 +11,7 @@ MODE=${MODE:-dry-run}
 RUN_ID=${RUN_ID:-}
 PYTHON=${PYTHON:-.venv/bin/python}
 PHYSICAL_GPUS=${PHYSICAL_GPUS:-0,1,2,3}
+MANIFEST_GIT_HEAD=${MANIFEST_GIT_HEAD:-$(git rev-parse HEAD)}
 OUTPUT_ROOT=${OUTPUT_ROOT:-r3ddiff_analysis/traffic_standard_benchmark/single_seed_diagnostic/seed_2021_validation_v1/${RUN_ID:-RUN_ID_REQUIRED}}
 PROFILE_NAME=${PROFILE_NAME:-Traffic}
 FULL_QUERIES=${FULL_QUERIES:-1565}
@@ -23,6 +24,12 @@ MIN_DISK_FREE_GIB=${MIN_DISK_FREE_GIB:-512}
 MAX_OUTPUT_GIB=${MAX_OUTPUT_GIB:-400}
 MAX_WALL_SECONDS=${MAX_WALL_SECONDS:-0}
 PART_IO_MODE=${PART_IO_MODE:-legacy}
+POWER_SPECS=${POWER_SPECS:-"0.5 power_0p5;1.0 power_1p0;2.0 power_2p0"}
+SELECTOR_POWERS=${SELECTOR_POWERS:-"0.5,1.0,2.0"}
+POWER_SELECTION_MODE=${POWER_SELECTION_MODE:-validation_selected}
+EXPECTED_PRIOR_MODE=${EXPECTED_PRIOR_MODE:-similarity}
+EXPECTED_SHRINK_ALPHA=${EXPECTED_SHRINK_ALPHA:-0.5}
+EXPECTED_JOINT_UNCERT_WEIGHT=${EXPECTED_JOINT_UNCERT_WEIGHT:-1.0}
 
 CHECKPOINT=${CHECKPOINT:-r3ddiff_analysis/traffic_standard_benchmark/full_candidate_v1/full_r3d/seed_2021/20260718T114028Z/trainer/best.pt}
 CACHE_DIR=${CACHE_DIR:-r3ddiff_analysis/traffic_standard_benchmark/compact_cache_full_v1}
@@ -60,6 +67,8 @@ sample_command() {
     --checkpoint "${CHECKPOINT}" --cache_dir "${CACHE_DIR}" --output_dir "${OUTPUT_ROOT}/${name}" \
     --expected_checkpoint_sha256 "${EXPECTED_CHECKPOINT_SHA256}" --expected_model_sha256 "${EXPECTED_MODEL_SHA256}" \
     --expected_cache_identity "${EXPECTED_CACHE_IDENTITY}" --expected_cache_manifest_sha256 "${EXPECTED_CACHE_MANIFEST_SHA256}" \
+    --expected_prior_mode "${EXPECTED_PRIOR_MODE}" --expected_shrink_alpha "${EXPECTED_SHRINK_ALPHA}" \
+    --expected_joint_uncert_weight "${EXPECTED_JOINT_UNCERT_WEIGHT}" \
     --protocol_sha256 "${EXPECTED_PROTOCOL_SHA256}" --uncert_noise_power "${power}" \
     --num_samples "${NUM_SAMPLES}" --sample_steps 20 --query_chunk_size 4 --max_queries "${MAX_QUERIES}" --seed 2021 \
     --dataset "${PROFILE_NAME}" --evidence_class "${EVIDENCE_CLASS}" \
@@ -70,15 +79,18 @@ sample_command() {
 if [ "${DRY_RUN}" -eq 1 ]; then
   echo "${PROFILE_NAME} single-seed validation runner"
   echo "Dry run only. No file or directory was created."
-  echo "allowed_split=val test_access=forbidden powers=0.5,1.0,2.0 samples=100"
-  sample_command 0.5 power_0p5
-  sample_command 1.0 power_1p0
-  sample_command 2.0 power_2p0
+  echo "allowed_split=val test_access=forbidden powers=${SELECTOR_POWERS} samples=100"
+  IFS=';' read -ra power_specs <<<"${POWER_SPECS}"
+  for spec in "${power_specs[@]}"; do
+    read -r power name <<<"${spec}"
+    sample_command "${power}" "${name}"
+  done
   printf '%q -u %q' "${PYTHON}" "${SELECTOR}"
   printf ' %q' --output_root "${OUTPUT_ROOT}" --protocol_sha256 "${EXPECTED_PROTOCOL_SHA256}" \
     --expected_checkpoint_sha256 "${EXPECTED_CHECKPOINT_SHA256}" --expected_model_sha256 "${EXPECTED_MODEL_SHA256}" \
     --expected_queries "${FULL_QUERIES}" --chunk_size 1 --dataset "${PROFILE_NAME}" \
-    --selection_schema "${SELECTION_SCHEMA}" --evidence_class "${EVIDENCE_CLASS}"
+    --selection_schema "${SELECTION_SCHEMA}" --evidence_class "${EVIDENCE_CLASS}" \
+    --powers "${SELECTOR_POWERS}" --power_selection_mode "${POWER_SELECTION_MODE}"
   printf '\n'
   exit 0
 fi
@@ -151,11 +163,14 @@ finalize_failure() {
 trap finalize_failure EXIT
 manifest_value=$(printf '%s\n' \
   "schema=standard_single_seed_validation_runner_v1" "mode=${MODE}" "dataset=${PROFILE_NAME}" \
-  "git_head=$(git rev-parse HEAD)" "output_root=$(realpath "${OUTPUT_ROOT}")" \
+  "git_head=${MANIFEST_GIT_HEAD}" "output_root=$(realpath "${OUTPUT_ROOT}")" \
   "protocol_sha256=${EXPECTED_PROTOCOL_SHA256}" "checkpoint_sha256=${EXPECTED_CHECKPOINT_SHA256}" \
   "model_sha256=${EXPECTED_MODEL_SHA256}" "cache_identity=${EXPECTED_CACHE_IDENTITY}" \
   "cache_manifest_sha256=${EXPECTED_CACHE_MANIFEST_SHA256}" "allowed_split=val" "test_access=forbidden" \
-  "max_queries=${MAX_QUERIES}" "num_samples=${NUM_SAMPLES}" "powers=0.5,1.0,2.0" \
+  "max_queries=${MAX_QUERIES}" "num_samples=${NUM_SAMPLES}" "powers=${SELECTOR_POWERS}" \
+  "power_selection_mode=${POWER_SELECTION_MODE}" \
+  "expected_prior_mode=${EXPECTED_PRIOR_MODE}" "expected_shrink_alpha=${EXPECTED_SHRINK_ALPHA}" \
+  "expected_joint_uncert_weight=${EXPECTED_JOINT_UNCERT_WEIGHT}" \
   "evidence_class=${EVIDENCE_CLASS}" "selection_schema=${SELECTION_SCHEMA}" "max_wall_seconds=${MAX_WALL_SECONDS}" \
   "part_io_mode=${PART_IO_MODE}" \
   "sampler_sha256=$(sha256sum "${SAMPLER}" | awk '{print $1}')" "selector_sha256=$(sha256sum "${SELECTOR}" | awk '{print $1}')")
@@ -218,13 +233,16 @@ run_guarded() {
 
 exec > >(tee -a "${LOG}") 2>&1
 echo "${PROFILE_NAME} single-seed validation runner run_id=${RUN_ID} mode=${MODE} pid=${RUNNER_PID}"
-for spec in '0.5 power_0p5' '1.0 power_1p0' '2.0 power_2p0'; do
+IFS=';' read -ra power_specs <<<"${POWER_SPECS}"
+for spec in "${power_specs[@]}"; do
   read -r power name <<<"${spec}"
   phase="sample_${name}"
   run_guarded "${phase}" env CUDA_VISIBLE_DEVICES="${PHYSICAL_GPUS}" CUBLAS_WORKSPACE_CONFIG=:4096:8 PYTHONHASHSEED=2021 \
     "${PYTHON}" -u "${SAMPLER}" --checkpoint "${CHECKPOINT}" --cache_dir "${CACHE_DIR}" --output_dir "${OUTPUT_ROOT}/${name}" \
     --expected_checkpoint_sha256 "${EXPECTED_CHECKPOINT_SHA256}" --expected_model_sha256 "${EXPECTED_MODEL_SHA256}" \
     --expected_cache_identity "${EXPECTED_CACHE_IDENTITY}" --expected_cache_manifest_sha256 "${EXPECTED_CACHE_MANIFEST_SHA256}" \
+    --expected_prior_mode "${EXPECTED_PRIOR_MODE}" --expected_shrink_alpha "${EXPECTED_SHRINK_ALPHA}" \
+    --expected_joint_uncert_weight "${EXPECTED_JOINT_UNCERT_WEIGHT}" \
     --protocol_sha256 "${EXPECTED_PROTOCOL_SHA256}" --uncert_noise_power "${power}" --num_samples "${NUM_SAMPLES}" \
     --sample_steps 20 --query_chunk_size 4 --max_queries "${MAX_QUERIES}" --seed 2021 \
     --dataset "${PROFILE_NAME}" --evidence_class "${EVIDENCE_CLASS}" "${PART_IO_ARGS[@]}"
@@ -233,7 +251,8 @@ phase=validation_selection
 run_guarded "${phase}" "${PYTHON}" -u "${SELECTOR}" --output_root "${OUTPUT_ROOT}" \
   --protocol_sha256 "${EXPECTED_PROTOCOL_SHA256}" --expected_checkpoint_sha256 "${EXPECTED_CHECKPOINT_SHA256}" \
   --expected_model_sha256 "${EXPECTED_MODEL_SHA256}" --expected_queries "${MAX_QUERIES}" --chunk_size 1 \
-  --dataset "${PROFILE_NAME}" --selection_schema "${SELECTION_SCHEMA}" --evidence_class "${EVIDENCE_CLASS}"
+  --dataset "${PROFILE_NAME}" --selection_schema "${SELECTION_SCHEMA}" --evidence_class "${EVIDENCE_CLASS}" \
+  --powers "${SELECTOR_POWERS}" --power_selection_mode "${POWER_SELECTION_MODE}"
 
 reason=$([ "${MODE}" = full ] && echo validation_selection_complete || echo preflight_complete)
 tmp_status=${STATUS}.tmp.${RUNNER_PID}

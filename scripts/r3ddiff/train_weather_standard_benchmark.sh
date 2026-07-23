@@ -29,5 +29,7 @@ export PREFLIGHT_CACHE_SHARD_SIZE=64
 export PREFLIGHT_BATCH_SIZE=64
 export FULL_CACHE_SHARD_SIZE=512
 export FULL_BATCH_SIZE=64
+export MAX_TEMP_C=80
+export EXPECTED_MAX_TEMP_C=80
 
 exec bash scripts/r3ddiff/train_traffic_standard_benchmark.sh "$@"

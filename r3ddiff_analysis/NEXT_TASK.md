@@ -22,15 +22,14 @@ Feasibility and exact confirmation text:
 
 ## Launch boundary
 
-Execution is currently **NO-GO pending explicit confirmation**. Do not start
-training, validation sampling, or test access merely because this file names the
-next experiment.
+The user has explicitly confirmed the complete `12 h / 40 GiB / four RTX 2080
+Ti / seed 2021 / 100 samples / full validation and test access` scope. The
+guarded implementation and non-mutating checks are prepared. Launch the
+continuous runner after committing this exact code and passing the final clean
+worktree/resource/identity preflight. Normal transitions between training,
+validation-only choice, and frozen testing require no further prompt.
 
-Once the user confirms the complete `12 h / 40 GiB / four RTX 2080 Ti / seed
-2021 / 100 samples / full validation and test access` scope, normal transitions
-between the three phases do not require another prompt.
-
-## Required work after confirmation
+## Required execution
 
 1. Implement one guarded end-to-end entry point with a dry-run mode.
 2. Reuse the existing train/validation compact cache without moving, copying,

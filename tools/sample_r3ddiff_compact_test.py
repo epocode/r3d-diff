@@ -124,6 +124,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--validation_selection", required=True)
     parser.add_argument("--expected_checkpoint_sha256", required=True)
     parser.add_argument("--expected_model_sha256", required=True)
+    parser.add_argument("--expected_prior_mode", choices=["similarity", "zero"], default="similarity")
+    parser.add_argument("--expected_shrink_alpha", type=float, default=0.5)
+    parser.add_argument("--expected_joint_uncert_weight", type=float, default=1.0)
     parser.add_argument("--expected_training_cache_identity", required=True)
     parser.add_argument("--expected_training_cache_manifest_sha256", required=True)
     parser.add_argument("--expected_train_sha256", required=True)
@@ -215,6 +218,9 @@ def main() -> None:
         args.expected_model_sha256,
         args.expected_training_cache_identity,
         device,
+        expected_prior_mode=args.expected_prior_mode,
+        expected_shrink_alpha=args.expected_shrink_alpha,
+        expected_joint_uncert_weight=args.expected_joint_uncert_weight,
     )
     if Path(train_args.memory_dir).resolve() != Path(args.memory_dir).resolve():
         raise RuntimeError("checkpoint memory root differs")
@@ -232,6 +238,11 @@ def main() -> None:
         "test_loaded": 1,
         "checkpoint_sha256": args.expected_checkpoint_sha256,
         "model_sha256": args.expected_model_sha256,
+        "model_variant": {
+            "prior_mode": args.expected_prior_mode,
+            "shrink_alpha": args.expected_shrink_alpha,
+            "joint_uncert_weight": args.expected_joint_uncert_weight,
+        },
         "training_manifest_identity": checkpoint["manifest_identity"],
         "training_cache_identity": args.expected_training_cache_identity,
         "training_cache_manifest_sha256": args.expected_training_cache_manifest_sha256,

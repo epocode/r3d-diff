@@ -109,15 +109,30 @@ def main():
     )
     parser.add_argument("--expected_queries", type=int, default=1565)
     parser.add_argument("--chunk_size", type=int, default=1)
+    parser.add_argument(
+        "--powers",
+        default="0.5,1.0,2.0",
+        help="Comma-separated sampled power candidates. No-Retrieval uses the single placeholder 1.0.",
+    )
+    parser.add_argument(
+        "--power_selection_mode",
+        choices=["validation_selected", "not_applicable"],
+        default="validation_selected",
+    )
     args = parser.parse_args()
     if "test" in args.output_root.lower():
         raise ValueError("output root contains forbidden test token")
     root = Path(args.output_root)
+    powers = tuple(float(value) for value in args.powers.split(",") if value)
+    if not powers or len(set(powers)) != len(powers) or any(power not in POWERS for power in powers):
+        raise ValueError("powers must be a unique non-empty subset of 0.5,1.0,2.0")
+    if args.power_selection_mode == "not_applicable" and powers != (1.0,):
+        raise ValueError("not_applicable power selection requires the single placeholder power 1.0")
     power_rows = []
     caches = {}
     completion_hashes = {}
     observed_num_samples = None
-    for power in POWERS:
+    for power in powers:
         candidate = root / power_name(power)
         sample_manifest = json.loads((candidate / "sample_manifest.json").read_text())
         completion_path = candidate / "completion.json"
@@ -195,10 +210,14 @@ def main():
         "model_sha256": args.expected_model_sha256,
         "validation_queries": args.expected_queries,
         "num_samples": observed_num_samples,
-        "power_grid": list(POWERS),
+        "power_grid": list(powers),
         "power_rows_raw": power_rows,
         "selected_power": selected_power,
-        "power_selection_metric": "sample_crps",
+        "power_selection_metric": (
+            "sample_crps"
+            if args.power_selection_mode == "validation_selected"
+            else "not_applicable_zero_retrieval_uncertainty"
+        ),
         "point_gate": "mse_and_mae_each_no_more_than_1_percent_vs_validation_backbone",
         "calibration_grid": {
             "sum_scales": list(SUM_SCALES),

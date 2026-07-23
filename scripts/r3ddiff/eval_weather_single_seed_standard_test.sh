@@ -12,6 +12,7 @@ RUN_ID=${RUN_ID:-}
 ATTEMPT_ID=${ATTEMPT_ID:-${RUN_ID}}
 PYTHON=${PYTHON:-.venv/bin/python}
 PHYSICAL_GPUS=${PHYSICAL_GPUS:-0,1,2,3}
+MANIFEST_GIT_HEAD=${MANIFEST_GIT_HEAD:-$(git rev-parse HEAD)}
 OUTPUT_ROOT=${OUTPUT_ROOT:-r3ddiff_analysis/weather_standard_benchmark/single_seed_standard_test/seed_2021/${RUN_ID:-RUN_ID_REQUIRED}}
 PART_IO_MODE=${PART_IO_MODE:-optimized}
 MONITOR_INTERVAL=${MONITOR_INTERVAL:-5}
@@ -21,17 +22,17 @@ MIN_DISK_FREE_GIB=${MIN_DISK_FREE_GIB:-64}
 MAX_OUTPUT_GIB=${MAX_OUTPUT_GIB:-32}
 MAX_WALL_SECONDS=${MAX_WALL_SECONDS:-28800}
 
-CHECKPOINT=r3ddiff_analysis/weather_standard_benchmark/full_candidate_v1/full_r3d/seed_2021/20260722T030325Z/trainer/best.pt
-TRAINING_CACHE_DIR=r3ddiff_analysis/weather_standard_benchmark/compact_cache_full_v1
-MEMORY_DIR=r3ddiff_memory/long_term_forecast_weather_336_192_PatchTST_R3DStrongBackbone
-VALIDATION_SELECTION=r3ddiff_analysis/weather_standard_benchmark/single_seed_validation/seed_2021/20260722T154003Z/validation_selection.json
-VALIDATION_PROTOCOL=r3ddiff_analysis/weather_standard_validation_protocol_v1.json
-TEST_PROTOCOL=r3ddiff_analysis/weather_single_seed_standard_test_protocol_v1.json
+CHECKPOINT=${CHECKPOINT:-r3ddiff_analysis/weather_standard_benchmark/full_candidate_v1/full_r3d/seed_2021/20260722T030325Z/trainer/best.pt}
+TRAINING_CACHE_DIR=${TRAINING_CACHE_DIR:-r3ddiff_analysis/weather_standard_benchmark/compact_cache_full_v1}
+MEMORY_DIR=${MEMORY_DIR:-r3ddiff_memory/long_term_forecast_weather_336_192_PatchTST_R3DStrongBackbone}
+VALIDATION_SELECTION=${VALIDATION_SELECTION:-r3ddiff_analysis/weather_standard_benchmark/single_seed_validation/seed_2021/20260722T154003Z/validation_selection.json}
+VALIDATION_PROTOCOL=${VALIDATION_PROTOCOL:-r3ddiff_analysis/weather_standard_validation_protocol_v1.json}
+TEST_PROTOCOL=${TEST_PROTOCOL:-r3ddiff_analysis/weather_single_seed_standard_test_protocol_v1.json}
 SAMPLER=tools/sample_r3ddiff_compact_test.py
 SCORER=tools/score_r3ddiff_frozen_test.py
 
-EXPECTED_CHECKPOINT_SHA256=017574d571ddb5ec383819ccdb412e6bd8f3cba18fb010087ff6b31c2c8d6f3f
-EXPECTED_MODEL_SHA256=f7d2afa714c4cf1a9553d0e445a6200db988e7ee5091ea17b574f3a9dd99d8c2
+EXPECTED_CHECKPOINT_SHA256=${EXPECTED_CHECKPOINT_SHA256:-017574d571ddb5ec383819ccdb412e6bd8f3cba18fb010087ff6b31c2c8d6f3f}
+EXPECTED_MODEL_SHA256=${EXPECTED_MODEL_SHA256:-f7d2afa714c4cf1a9553d0e445a6200db988e7ee5091ea17b574f3a9dd99d8c2}
 EXPECTED_TRAINING_CACHE_IDENTITY=582d5740146afc486cf68df4a25d4ea86ea1b3e00911c2d90207e6f2553e0fcf
 EXPECTED_TRAINING_CACHE_MANIFEST_SHA256=a97e0d2739531a2686ad29c281d481319351a2f188c4245126c56d782cdd8350
 EXPECTED_TRAIN_SHA256=ce748e7fcde782700d2323ed29e1f0b476a6317e6ffd8e07f941c4e15234a950
@@ -39,24 +40,33 @@ EXPECTED_TRAIN_SIZE=2208114305
 EXPECTED_TEST_SIZE=307007589
 EXPECTED_TRAIN_ZIP_IDENTITY=32bdc0fda04cbf5a38dc4aadc2cda422b1f0af551bd63b927ac64fcdcd27c304
 EXPECTED_TEST_ZIP_IDENTITY=3e7e9c8c67675050e3ecf4eb87c2a3df60615c35affb19749df429fe41cedc8b
-EXPECTED_VALIDATION_SELECTION_SHA256=51d884784caac3e7ab3932ff7a45fa1fc1e30b3ab2e46cac4df0966cbefb84b3
-EXPECTED_VALIDATION_PROTOCOL_SHA256=415996316aedff6c69a509dd7cbdab5adf11f6108a259edf36f36563bbd0bd0e
-EXPECTED_TEST_PROTOCOL_SHA256=92753245badb20052a25baf3f1f2b9d712f3e6a960d82b8d910c0be4d4658835
+EXPECTED_VALIDATION_SELECTION_SHA256=${EXPECTED_VALIDATION_SELECTION_SHA256:-51d884784caac3e7ab3932ff7a45fa1fc1e30b3ab2e46cac4df0966cbefb84b3}
+EXPECTED_VALIDATION_PROTOCOL_SHA256=${EXPECTED_VALIDATION_PROTOCOL_SHA256:-415996316aedff6c69a509dd7cbdab5adf11f6108a259edf36f36563bbd0bd0e}
+EXPECTED_TEST_PROTOCOL_SHA256=${EXPECTED_TEST_PROTOCOL_SHA256:-92753245badb20052a25baf3f1f2b9d712f3e6a960d82b8d910c0be4d4658835}
 EXPECTED_TEST_CACHE_BUILDER_SHA256=5f90472177b374049b4ab539d44b7a622aa8f0373ea978fc2990e8e7aed12d1a
-EXPECTED_SAMPLER_SHA256=2e867568f6728231a354c3f0abf935eefa81b6b5988c5b534708baf59e171deb
+EXPECTED_SAMPLER_SHA256=a229c2a5aa0423918dde67f65e93488e532cd84c7c1f08de4bc5e450b34169c7
 EXPECTED_SCORER_SHA256=79bf34b8ace69405e8b85e81b61bc79211c3b7db67d5ea6505dc1aabb27f501f
+[ -z "${EXPECTED_SAMPLER_SHA256_OVERRIDE:-}" ] || EXPECTED_SAMPLER_SHA256=${EXPECTED_SAMPLER_SHA256_OVERRIDE}
 
 EXPECTED_TEST_QUERIES=10348
 EXPECTED_PARTS=2587
-SELECTED_POWER=0.5
-CRPS_SUM_SCALE=3.0
-CRPS_RESIDUAL_SCALE=0.5
-CRPS_SUM_METRIC_SUM_SCALE=1.5
-CRPS_SUM_METRIC_RESIDUAL_SCALE=0.75
-SAMPLE_SCHEMA=r3ddiff_compact_standard_test_samples_v1
-RESULT_SCHEMA=weather_single_seed_standard_test_metrics_v1
-SELECTION_SCHEMA=weather_single_seed_validation_selection_v1
-EVIDENCE_CLASS=single_seed_standard_benchmark_test
+SELECTED_POWER=${SELECTED_POWER:-0.5}
+CRPS_SUM_SCALE=${CRPS_SUM_SCALE:-3.0}
+CRPS_RESIDUAL_SCALE=${CRPS_RESIDUAL_SCALE:-0.5}
+CRPS_SUM_METRIC_SUM_SCALE=${CRPS_SUM_METRIC_SUM_SCALE:-1.5}
+CRPS_SUM_METRIC_RESIDUAL_SCALE=${CRPS_SUM_METRIC_RESIDUAL_SCALE:-0.75}
+SAMPLE_SCHEMA=${SAMPLE_SCHEMA:-r3ddiff_compact_standard_test_samples_v1}
+RESULT_SCHEMA=${RESULT_SCHEMA:-weather_single_seed_standard_test_metrics_v1}
+SELECTION_SCHEMA=${SELECTION_SCHEMA:-weather_single_seed_validation_selection_v1}
+EVIDENCE_CLASS=${EVIDENCE_CLASS:-single_seed_standard_benchmark_test}
+COMPLETE_SCHEMA=${COMPLETE_SCHEMA:-weather_single_seed_standard_test_complete_v1}
+EXPECTED_PRIOR_MODE=${EXPECTED_PRIOR_MODE:-similarity}
+EXPECTED_SHRINK_ALPHA=${EXPECTED_SHRINK_ALPHA:-0.5}
+EXPECTED_JOINT_UNCERT_WEIGHT=${EXPECTED_JOINT_UNCERT_WEIGHT:-1.0}
+RESOURCE_BUDGET_ACK=${RESOURCE_BUDGET_ACK:-8H_32G}
+EXPECTED_MAX_OUTPUT_GIB=${EXPECTED_MAX_OUTPUT_GIB:-32}
+EXPECTED_MAX_WALL_SECONDS=${EXPECTED_MAX_WALL_SECONDS:-28800}
+MODEL_LABEL=${MODEL_LABEL:-Full R3D}
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 
@@ -79,6 +89,11 @@ common_profile_args=(
   --prospective_untouched 0
   --paper_level_eligible 0
 )
+sampler_variant_args=(
+  --expected_prior_mode "${EXPECTED_PRIOR_MODE}"
+  --expected_shrink_alpha "${EXPECTED_SHRINK_ALPHA}"
+  --expected_joint_uncert_weight "${EXPECTED_JOINT_UNCERT_WEIGHT}"
+)
 
 sample_command() {
   printf 'env PYTHONPATH=%q CUDA_VISIBLE_DEVICES=%q CUBLAS_WORKSPACE_CONFIG=%q PYTHONHASHSEED=2021 %q -u %q' \
@@ -99,7 +114,7 @@ sample_command() {
     --test_protocol_sha256 "${EXPECTED_TEST_PROTOCOL_SHA256}" \
     --expected_test_queries "${EXPECTED_TEST_QUERIES}" --num_samples 100 --sample_steps 20 \
     --query_chunk_size 4 --test_cache_shard_size 128 --seed 2021 \
-    "${common_profile_args[@]}" "${PART_IO_ARGS[@]}"
+    "${common_profile_args[@]}" "${sampler_variant_args[@]}" "${PART_IO_ARGS[@]}"
   printf '\n'
 }
 
@@ -119,7 +134,7 @@ score_command() {
 
 case "${MODE}" in
   dry-run)
-    echo "Weather seed-2021 Full R3D standard-test runner"
+    echo "Weather seed-2021 ${MODEL_LABEL} standard-test runner"
     echo "Dry run only. Weather test archive was not opened and no output was created."
     echo "frozen power=0.5 samples=100 parts=2587"
     echo "CRPS scales=(3.0,0.5); CRPS_SUM scales=(1.5,0.75); validation reselection forbidden"
@@ -150,12 +165,12 @@ PY
 [ "${CONFIRM_LONG_WEATHER_TEST:-0}" = 1 ] || die "full mode requires CONFIRM_LONG_WEATHER_TEST=1"
 [ "${ACK_SINGLE_SEED_STANDARD_TEST:-0}" = 1 ] || die "full mode requires ACK_SINGLE_SEED_STANDARD_TEST=1"
 [ "${ACK_HISTORICALLY_TEST_EXPOSED:-0}" = 1 ] || die "full mode requires ACK_HISTORICALLY_TEST_EXPOSED=1"
-[ "${ACK_RESOURCE_BUDGET:-}" = 8H_32G ] || die "full mode requires ACK_RESOURCE_BUDGET=8H_32G"
+[ "${ACK_RESOURCE_BUDGET:-}" = "${RESOURCE_BUDGET_ACK}" ] || die "full mode requires ACK_RESOURCE_BUDGET=${RESOURCE_BUDGET_ACK}"
 [ "${ACK_PROTOCOL_SHA256:-}" = "${EXPECTED_TEST_PROTOCOL_SHA256}" ] || die "test protocol acknowledgement differs"
 [ "${PHYSICAL_GPUS}" = 0,1,2,3 ] || die "physical GPUs are frozen to 0,1,2,3"
 [ "${MAX_TEMP_C}" = 80 ] && [ "${MIN_HOST_AVAILABLE_GIB}" = 64 ] || die "resource gates are frozen"
-[ "${MIN_DISK_FREE_GIB}" = 64 ] && [ "${MAX_OUTPUT_GIB}" = 32 ] || die "disk/output gates are frozen"
-[ "${MAX_WALL_SECONDS}" = 28800 ] && [ "${MONITOR_INTERVAL}" = 5 ] || die "wall/monitor gates are frozen"
+[ "${MIN_DISK_FREE_GIB}" = 64 ] && [ "${MAX_OUTPUT_GIB}" = "${EXPECTED_MAX_OUTPUT_GIB}" ] || die "disk/output gates are frozen"
+[ "${MAX_WALL_SECONDS}" = "${EXPECTED_MAX_WALL_SECONDS}" ] && [ "${MONITOR_INTERVAL}" = 5 ] || die "wall/monitor gates are frozen"
 [ -x "${PYTHON}" ] || die "Python executable is missing"
 for path in "${CHECKPOINT}" "${TRAINING_CACHE_DIR}/manifest.json" "${MEMORY_DIR}/train.npz" \
   "${MEMORY_DIR}/test.npz" "${MEMORY_DIR}/setting.txt" "${VALIDATION_SELECTION}" \
@@ -221,12 +236,14 @@ finalize_failure() {
 }
 trap finalize_failure EXIT
 manifest_value=$(printf '%s\n' \
-  "schema=weather_single_seed_standard_test_runner_v1" "git_head=$(git rev-parse HEAD)" \
+  "schema=weather_single_seed_standard_test_runner_v1" "git_head=${MANIFEST_GIT_HEAD}" \
   "output_root=$(realpath "${OUTPUT_ROOT}")" "evidence_class=${EVIDENCE_CLASS}" \
   "historically_test_exposed=1" "prospective_untouched=0" "paper_level_eligible=0" \
   "test_protocol_sha256=${EXPECTED_TEST_PROTOCOL_SHA256}" \
   "validation_selection_sha256=${EXPECTED_VALIDATION_SELECTION_SHA256}" \
   "checkpoint_sha256=${EXPECTED_CHECKPOINT_SHA256}" "model_sha256=${EXPECTED_MODEL_SHA256}" \
+  "expected_prior_mode=${EXPECTED_PRIOR_MODE}" "expected_shrink_alpha=${EXPECTED_SHRINK_ALPHA}" \
+  "expected_joint_uncert_weight=${EXPECTED_JOINT_UNCERT_WEIGHT}" \
   "training_cache_identity=${EXPECTED_TRAINING_CACHE_IDENTITY}" \
   "training_cache_manifest_sha256=${EXPECTED_TRAINING_CACHE_MANIFEST_SHA256}" \
   "test_queries=${EXPECTED_TEST_QUERIES}" "num_samples=100" "sample_steps=20" \
@@ -322,7 +339,7 @@ run_guarded "${phase}" env PYTHONPATH="${REPO_ROOT}" CUDA_VISIBLE_DEVICES="${PHY
   --test_protocol_sha256 "${EXPECTED_TEST_PROTOCOL_SHA256}" \
   --expected_test_queries "${EXPECTED_TEST_QUERIES}" --num_samples 100 --sample_steps 20 \
   --query_chunk_size 4 --test_cache_shard_size 128 --seed 2021 \
-  "${common_profile_args[@]}" "${PART_IO_ARGS[@]}"
+  "${common_profile_args[@]}" "${sampler_variant_args[@]}" "${PART_IO_ARGS[@]}"
 phase=frozen_test_scoring
 run_guarded "${phase}" env PYTHONPATH="${REPO_ROOT}" "${PYTHON}" -u "${SCORER}" \
   --sample_root "${OUTPUT_ROOT}" --validation_selection "${VALIDATION_SELECTION}" \
@@ -336,7 +353,7 @@ run_guarded "${phase}" env PYTHONPATH="${REPO_ROOT}" "${PYTHON}" -u "${SCORER}" 
 
 [ -f "${OUTPUT_ROOT}/test_metrics.json" ] || die "final test metrics are absent"
 metrics_sha=$(sha256sum "${OUTPUT_ROOT}/test_metrics.json" | awk '{print $1}')
-complete_value=$(printf 'schema=weather_single_seed_standard_test_complete_v1\nmetrics_sha256=%s\nevidence_class=%s\npaper_level_eligible=0' "${metrics_sha}" "${EVIDENCE_CLASS}")
+complete_value=$(printf 'schema=%s\nmetrics_sha256=%s\nevidence_class=%s\npaper_level_eligible=0' "${COMPLETE_SCHEMA}" "${metrics_sha}" "${EVIDENCE_CLASS}")
 if [ -f "${COMPLETE}" ]; then
   [ "$(cat "${COMPLETE}")" = "${complete_value}" ] || die "immutable completion marker differs"
 else

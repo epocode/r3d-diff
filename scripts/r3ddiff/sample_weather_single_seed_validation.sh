@@ -5,13 +5,13 @@ set -euo pipefail
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "${REPO_ROOT}"
 
-[ "$(sha256sum scripts/r3ddiff/sample_traffic_single_seed_validation.sh | awk '{print $1}')" = d0cbf5c8138b1a007b9f999ad4a8f2f6d456b96cc35ea67f2b8cb010b028acd2 ] || {
+[ "$(sha256sum scripts/r3ddiff/sample_traffic_single_seed_validation.sh | awk '{print $1}')" = 2305af98adfcaca3800496bcb2fe3d8f041622dd0c15aeb3a4e3cad131a43623 ] || {
   echo "ERROR: shared validation runner SHA256 differs" >&2; exit 1;
 }
-[ "$(sha256sum tools/sample_r3ddiff_compact_validation.py | awk '{print $1}')" = dc15b5f82dbdf13b421d5d6e9114003059c27892d6db7509ca38f3fe9dc6b242 ] || {
+[ "$(sha256sum tools/sample_r3ddiff_compact_validation.py | awk '{print $1}')" = 4c3a174afbee6a0153379754f277f3a22788823cc87d8981ad3c23b2a24c5e92 ] || {
   echo "ERROR: validation sampler SHA256 differs" >&2; exit 1;
 }
-[ "$(sha256sum tools/select_r3ddiff_single_seed_validation.py | awk '{print $1}')" = 4be464d1bb3ddaa880b7223a43a4bf3437099095e31de37a6678ea8c6564aeea ] || {
+[ "$(sha256sum tools/select_r3ddiff_single_seed_validation.py | awk '{print $1}')" = 612839e1dd5ad709bafef88b1844c210cc18f9cbf53894e677180ef4e2620ebb ] || {
   echo "ERROR: validation selector SHA256 differs" >&2; exit 1;
 }
 

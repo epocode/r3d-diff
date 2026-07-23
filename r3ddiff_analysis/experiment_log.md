@@ -4626,3 +4626,39 @@ Concurrent Weather state discovered during required handoff audit:
   `2021`, full validation and test, and `100` samples/query. Execution remains
   confirmation-gated; no training, sampling, test access, baseline download, or
   additional seed was started during this audit.
+
+## 2026-07-23: Weather No-Retrieval end-to-end authorization and launch preparation
+
+- The user explicitly authorized the previously frozen continuous scope:
+  Weather `336→192`, No-Retrieval, seed `2021`, four RTX 2080 Ti cards,
+  training → all `5,079` validation queries with `100` samples and the full
+  `8×7=56` calibration grid → immutable validation freeze → all `10,348` test
+  queries with `100` samples, under cumulative `12 h / 40 GiB`.
+- The protocol remains byte-immutable at SHA256
+  `2d9820ec37da85af2e472035a513cd45aec11bdb9ec2f543c1818796959a9df5`.
+  No CPU fallback, test-driven retuning, seed `2022/2023`, baseline download, or
+  large-artifact relocation is authorized.
+- Added guarded entry point
+  `scripts/r3ddiff/run_weather_no_retrieval_end_to_end.sh`. It binds the exact
+  code and protocol, reuses the complete test-free compact cache, propagates
+  checkpoint/model hashes across phases, writes an immutable validation freeze
+  before test access, enforces cumulative wall/output/temperature/memory/disk
+  limits, and resumes only in the same canonical root.
+- Generalized the existing validation and test samplers conservatively. Their
+  defaults retain the historical Full R3D behavior; the new wrapper explicitly
+  requires checkpoint identity `(prior_mode=zero, shrink_alpha=0,
+  joint_uncert_weight=0)`. No-Retrieval uses one placeholder power `1.0` and
+  labels power selection not applicable, while retaining the same 56-row
+  validation calibration budget.
+- Shell syntax, Python syntax, non-mutating dry-runs, protocol identity checks,
+  frozen-selection synthetic checks, and the existing Weather/Traffic runner
+  regression tests passed. One initial test exposed a legacy literal-hash
+  interface expectation; the runner was adjusted to preserve it and the rerun
+  passed. The directly relevant suite passed `64/64`. Repository-wide discovery
+  also reached two pre-existing D3U import errors (`utils.durable_metrics`
+  absent and `adapt_state_dict_for_model` unavailable); these are outside this
+  Weather control and were not modified.
+- Preparation-time resources were four idle RTX 2080 Ti cards at
+  `28/28/31/28 C`, `1 MiB` used and `11,010 MiB` free per card, about `334 GiB`
+  MemAvailable, and about `35 TiB` disk free. No relevant experiment process was
+  active. Training/test access had not yet started at this preparation boundary.

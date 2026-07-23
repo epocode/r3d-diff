@@ -162,7 +162,17 @@ def indexed_seed(base_seed, part_index):
     return int.from_bytes(hashlib.sha256(payload).digest()[:8], "little") & ((1 << 63) - 1)
 
 
-def load_checkpoint(path, expected_sha256, expected_model_sha256, cache_identity, device):
+def load_checkpoint(
+    path,
+    expected_sha256,
+    expected_model_sha256,
+    cache_identity,
+    device,
+    *,
+    expected_prior_mode="similarity",
+    expected_shrink_alpha=0.5,
+    expected_joint_uncert_weight=1.0,
+):
     if file_sha256(path) != expected_sha256:
         raise RuntimeError("checkpoint SHA256 mismatch")
     checkpoint = torch.load(path, map_location="cpu", weights_only=False)
@@ -176,8 +186,22 @@ def load_checkpoint(path, expected_sha256, expected_model_sha256, cache_identity
     args = Namespace(**checkpoint["args"])
     if int(args.seed) != 2021 or int(args.cache_seed) != 2021:
         raise RuntimeError("checkpoint seed identity differs from 2021/2021")
-    if str(args.prior_mode) != "similarity":
-        raise RuntimeError("checkpoint is not Full R3D")
+    observed_variant = (
+        str(args.prior_mode),
+        float(args.shrink_alpha),
+        float(args.joint_uncert_weight),
+    )
+    expected_variant = (
+        str(expected_prior_mode),
+        float(expected_shrink_alpha),
+        float(expected_joint_uncert_weight),
+    )
+    if observed_variant != expected_variant:
+        raise RuntimeError(
+            "checkpoint model variant differs: observed={} expected={}".format(
+                observed_variant, expected_variant
+            )
+        )
     model = build_model(args, int(args.pred_len), int(args.channels))
     model.load_state_dict(checkpoint["model"])
     if state_dict_sha256(canonical_model_state(model)) != expected_model_sha256:
@@ -237,6 +261,9 @@ def parse_args():
     parser.add_argument("--expected_cache_identity", required=True)
     parser.add_argument("--expected_cache_manifest_sha256", required=True)
     parser.add_argument("--protocol_sha256", required=True)
+    parser.add_argument("--expected_prior_mode", choices=["similarity", "zero"], default="similarity")
+    parser.add_argument("--expected_shrink_alpha", type=float, default=0.5)
+    parser.add_argument("--expected_joint_uncert_weight", type=float, default=1.0)
     parser.add_argument("--dataset", choices=["Traffic", "Weather"], default="Traffic")
     parser.add_argument(
         "--evidence_class",
@@ -280,6 +307,9 @@ def main():
         args.expected_model_sha256,
         args.expected_cache_identity,
         device,
+        expected_prior_mode=args.expected_prior_mode,
+        expected_shrink_alpha=args.expected_shrink_alpha,
+        expected_joint_uncert_weight=args.expected_joint_uncert_weight,
     )
     if str(getattr(train_args, "dataset", "")) != args.dataset:
         raise RuntimeError("checkpoint dataset differs from requested validation dataset")
@@ -303,6 +333,11 @@ def main():
         "cache_identity": args.expected_cache_identity,
         "cache_manifest_sha256": args.expected_cache_manifest_sha256,
         "protocol_sha256": args.protocol_sha256,
+        "model_variant": {
+            "prior_mode": args.expected_prior_mode,
+            "shrink_alpha": args.expected_shrink_alpha,
+            "joint_uncert_weight": args.expected_joint_uncert_weight,
+        },
         "split": "val",
         "validation_queries": total_queries,
         "expected_parts": expected_parts,
