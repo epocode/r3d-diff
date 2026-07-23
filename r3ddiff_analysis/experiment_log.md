@@ -4533,3 +4533,11 @@ Concurrent Weather state discovered during required handoff audit:
 - Exact sample payload is about `15.54 GiB`; expected total new output is `18--22 GiB`, capped at `32 GiB`. Expected four-card time is `3--5 h`, capped at `8 h`. Audit resources were four idle cards at `27--30 C`, `352,832,168 KiB` MemAvailable, and `37,126,296,576 KiB` free disk.
 - Evidence remains `historically_test_exposed=1`, `prospective_untouched=0`, `paper_level_eligible=0`; training-seed variance is not estimated. The next single task is confirmation-gated execution of the complete standard test, without an intermediate phase stop.
 - Report: `r3ddiff_analysis/weather_single_seed_standard_test_feasibility_2026-07-23.md`; metrics: `r3ddiff_analysis/weather_single_seed_standard_test_feasibility_metrics_2026-07-23.json`.
+
+## 2026-07-23: Weather seed-2021 continuous standard-test launch
+
+- The user supplied the exact full authorization for the continuous Weather-336-192 Full R3D seed-2021 standard test: all `10,348` test windows, `100` samples/query, four RTX 2080 Ti for at most `8 h`, at most `32 GiB` new output, frozen power `0.5`, CRPS scales `3.0/0.5`, CRPS_SUM scales `1.5/0.75`, and no intermediate confirmation between test-cache, sampling, and scoring.
+- Launch gates passed on clean Git `89a8f2c163e977d489ec58f25ab17c73ad194876`: exact protocol/checkpoint/model/cache/selection/code identities, workspace artifacts, four idle cards, no competing process, host memory, disk, and temperature.
+- Run/attempt ID `20260723T061914Z` launched with `nohup setsid` in `r3ddiff_analysis/weather_standard_benchmark/single_seed_standard_test/seed_2021/20260723T061914Z/`. Runner PID is `239337`; sampler/cache child at verification is `239482`; bootstrap log is `/tmp/weather_seed2021_standard_test_20260723T061914Z.bootstrap.log`.
+- Initial phase is `test_cache_and_sampling`. The five-second monitor is live; initial readings are `27--30 C`, `3 MiB`, `0%`, no thermal slowdown, `352,124,004 KiB` or more MemAvailable, and output `36 KiB`.
+- The execution permanently records `historically_test_exposed=1`, `prospective_untouched=0`, `paper_level_eligible=0`, and training-seed variance not estimated. Validation reselection, retraining, No-Retrieval training, CPU fallback, and other seeds remain prohibited.

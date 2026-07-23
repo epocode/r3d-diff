@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-23T03:40Z`
+Updated: `2026-07-23T06:20Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -33,9 +33,18 @@ The user also set a durable execution preference: future experiments should pack
 
 The historical three-seed protocol remains preserved but is deferred for the initial submission. Existing Traffic artifact labels remain `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, and `paper_level_eligible=0`; they must not be rewritten. Multi-seed confirmatory claims remain **NO-GO**, and no test-driven retuning is allowed.
 
-At `2026-07-22T02:15Z`, the user explicitly superseded the pending lightweight evidence-matrix audit with **Weather-336-192 latest-flow single-seed work**. Seed-2021 Full R3D training and validation-only power/calibration selection are complete. The standard-test feasibility/leakage/resource audit is also complete with technical `GO` and operational `NO-GO pending exact confirmation`. The audit did not open Weather test arrays or create a test output. No additional training seed is planned for the initial submission. The next single task is the confirmation-gated, continuous Weather Full R3D seed-2021 standard test: build the train-only test cache, generate all `10,348 × 100` samples, and score raw plus the two validation-frozen metric-specific calibration configurations without an intermediate prompt.
+At `2026-07-22T02:15Z`, the user explicitly superseded the pending lightweight evidence-matrix audit with **Weather-336-192 latest-flow single-seed work**. Seed-2021 Full R3D training and validation-only power/calibration selection are complete. The standard-test feasibility/leakage/resource audit completed with technical `GO`, and the user supplied the exact end-to-end test confirmation. The continuous Weather Full R3D seed-2021 standard test is now **running**: it will build the train-only test cache, generate all `10,348 × 100` samples, and score raw plus the two validation-frozen metric-specific calibration configurations without an intermediate prompt. No additional training seed is planned for the initial submission.
 
 ## Completed and Running Job Snapshots
+
+### Running Weather seed-2021 standard test
+
+- The user confirmed the exact complete test scope: four RTX 2080 Ti cards for at most `8 h`, at most `32 GiB` new output, all `10,348` Weather test windows, `100` samples/query, power `0.5`, CRPS scales `3.0/0.5`, CRPS_SUM scales `1.5/0.75`, and continuous train-only test-cache, sampling, and scoring execution.
+- Run/attempt ID is `20260723T061914Z`; output root is `r3ddiff_analysis/weather_standard_benchmark/single_seed_standard_test/seed_2021/20260723T061914Z/`; runner PID is `239337`; sampler/cache child at launch verification is `239482`; bootstrap log is `/tmp/weather_seed2021_standard_test_20260723T061914Z.bootstrap.log`.
+- Launch Git is `89a8f2c163e977d489ec58f25ab17c73ad194876`; protocol SHA256 is `92753245badb20052a25baf3f1f2b9d712f3e6a960d82b8d910c0be4d4658835`. All exact checkpoint/model/cache/validation-selection/code gates and the workspace artifact check passed before Weather test access.
+- At launch, four cards were idle at `27--30 C`, `1 MiB`, and `0%`, with no thermal slowdown. MemAvailable was `352,828,332 KiB` and disk free was `37,126,192,128 KiB`; no competing R3D/GPU process existed.
+- The runner and five-second fail-closed monitor are live in phase `test_cache_and_sampling`. Initial monitor rows show `27--30 C`, `3 MiB`, `0%`, no thermal slowdown, and output `36 KiB`.
+- The runner will proceed directly to frozen test scoring after full cache/sample coverage. No validation reselection, checkpoint retraining, No-Retrieval training, CPU fallback, or other seed is allowed. Evidence remains `historically_test_exposed=1`, `prospective_untouched=0`, `paper_level_eligible=0`, and training-seed variance is not estimated.
 
 ### Completed Weather seed-2021 standard-test launch audit
 
