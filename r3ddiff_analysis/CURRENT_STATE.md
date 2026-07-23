@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-23T02:42Z`
+Updated: `2026-07-23T03:40Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -33,9 +33,20 @@ The user also set a durable execution preference: future experiments should pack
 
 The historical three-seed protocol remains preserved but is deferred for the initial submission. Existing Traffic artifact labels remain `single_seed_diagnostic_standard_test`, `historically_test_exposed=1`, `prospective_untouched=0`, and `paper_level_eligible=0`; they must not be rewritten. Multi-seed confirmatory claims remain **NO-GO**, and no test-driven retuning is allowed.
 
-At `2026-07-22T02:15Z`, the user explicitly superseded the pending lightweight evidence-matrix audit with **Weather-336-192 latest-flow single-seed, test-free training feasibility audit and confirmation-gated launch preparation**. Seed-2021 Full R3D training and validation-only power/calibration selection are complete. No additional training seed is planned for the initial submission. The next single task is a read-only feasibility, leakage, resource, and launch audit for the validation-frozen Weather Full R3D seed-2021 standard test, ending at a new explicit confirmation gate; Weather test targets must remain unopened during the audit.
+At `2026-07-22T02:15Z`, the user explicitly superseded the pending lightweight evidence-matrix audit with **Weather-336-192 latest-flow single-seed work**. Seed-2021 Full R3D training and validation-only power/calibration selection are complete. The standard-test feasibility/leakage/resource audit is also complete with technical `GO` and operational `NO-GO pending exact confirmation`. The audit did not open Weather test arrays or create a test output. No additional training seed is planned for the initial submission. The next single task is the confirmation-gated, continuous Weather Full R3D seed-2021 standard test: build the train-only test cache, generate all `10,348 × 100` samples, and score raw plus the two validation-frozen metric-specific calibration configurations without an intermediate prompt.
 
 ## Completed and Running Job Snapshots
+
+### Completed Weather seed-2021 standard-test launch audit
+
+- Technical disposition is `GO`; execution remains `NO-GO pending exact confirmation`. The audit did not load Weather test arrays/targets, create a standard-test output root, sample, or score.
+- Frozen identities are checkpoint `017574d571ddb5ec383819ccdb412e6bd8f3cba18fb010087ff6b31c2c8d6f3f`, model state `f7d2afa714c4cf1a9553d0e445a6200db988e7ee5091ea17b574f3a9dd99d8c2`, training cache `582d5740146afc486cf68df4a25d4ea86ea1b3e00911c2d90207e6f2553e0fcf`, validation selection `51d884784caac3e7ab3932ff7a45fa1fc1e30b3ab2e46cac4df0966cbefb84b3`, and test protocol `92753245badb20052a25baf3f1f2b9d712f3e6a960d82b8d910c0be4d4658835`.
+- The test is frozen to `10,348` queries, `100` samples/query, power `0.5`, raw scales `1.0/1.0`, CRPS scales `3.0/0.5`, and CRPS_SUM scales `1.5/0.75`. Validation reselection, retraining, No-Retrieval training, CPU fallback, and other seeds are prohibited.
+- The compact test cache uses train memory only, recomputes and verifies history statistics from `train.x`, and residual statistics from train residuals. Test future cannot participate in retrieval or selection.
+- The prior Traffic-only sampler/scorer were generalized without changing their defaults. A Weather-only runner now enforces exact identities, a clean Git tree, four idle RTX 2080 Ti cards, independent UTC output/log/PID/status/five-second monitor, global/output locks, atomic resumable shards/parts, and fail-closed time/output/memory/disk/thermal gates.
+- Expected time is `3--5 h`, with a hard `8 h` limit. Expected new output is `18--22 GiB`, with a hard `32 GiB` limit. Current audit resources were four idle cards at `27--30 C`, `352,832,168 KiB` MemAvailable, and `37,126,296,576 KiB` disk free.
+- Evidence must remain `historically_test_exposed=1`, `prospective_untouched=0`, `paper_level_eligible=0`, and disclose that training-seed variance is not estimated.
+- Report: `r3ddiff_analysis/weather_single_seed_standard_test_feasibility_2026-07-23.md`; metrics: `r3ddiff_analysis/weather_single_seed_standard_test_feasibility_metrics_2026-07-23.json`.
 
 ### Completed Weather validation-only same-root recovery
 

@@ -1,50 +1,50 @@
-# Next Task: Audit Weather Full R3D Standard-Test Launch
+# Next Task: Confirmation-Gated Weather Seed-2021 Standard Test
 
 ## Objective
 
-Perform a read-only feasibility, leakage, resource, and launch audit for the validation-frozen Weather-336-192 Full R3D seed-2021 standard test. Prepare an exact confirmation-gated command, but do not open Weather test targets, sample, score, or launch the test.
+After receiving the exact confirmation below, launch one continuous Weather-336-192 Full R3D seed-2021 standard-test run. It must build/verify the train-only test cache, generate `100` samples for all `10,348` test windows, and score raw plus both validation-frozen metric-specific calibration configurations. Do not pause between these internal phases.
 
-Full R3D training and validation selection are complete. The frozen validation result selected power `0.5`; metric-specific scales are `(sum=3.0,residual=0.5)` for CRPS and `(sum=1.5,residual=0.75)` for CRPS_SUM. Selection SHA256 is `51d884784caac3e7ab3932ff7a45fa1fc1e30b3ab2e46cac4df0966cbefb84b3`.
-
-## Frozen launch authority
-
-- Canonical output: `r3ddiff_analysis/weather_standard_benchmark/full_candidate_v1/full_r3d/seed_2021/20260722T030325Z/`.
-- Cache identity `582d5740146afc486cf68df4a25d4ea86ea1b3e00911c2d90207e6f2553e0fcf` is complete at train `72/72` and validation `10/10`; `test_loaded=0`.
-- Best checkpoint is epoch `1`, validation loss `0.3520563137146356`; serialized `best.pt` SHA256 is `017574d571ddb5ec383819ccdb412e6bd8f3cba18fb010087ff6b31c2c8d6f3f`.
-- Model-state SHA256 is `f7d2afa714c4cf1a9553d0e445a6200db988e7ee5091ea17b574f3a9dd99d8c2`; compact manifest SHA256 is `a97e0d2739531a2686ad29c281d481319351a2f188c4245126c56d782cdd8350`.
-- Validation protocol is `5,079` queries, `100` samples, `20` steps, query chunk `4`, powers `{0.5,1.0,2.0}`, common random numbers, `1,270` parts/power, and the frozen `8×7` calibration grid.
-- Use `PART_IO_MODE=optimized`; fail-closed caps are four GPUs for `21,600 s`, output `32 GiB`, at least `64 GiB` host memory and disk free at launch, and maximum `80 C`.
-- The launch Git must equal the clean audit commit reported in the previous stage handoff. The profile also freezes shared-runner/sampler/selector SHA256 identities.
+Until that confirmation is received, do not open Weather test arrays/targets, create the test output root, sample, score, or start a test process.
 
 ## Frozen authority
 
-- Protocol: `r3ddiff_analysis/weather_standard_validation_protocol_v1.json`, SHA256 `415996316aedff6c69a509dd7cbdab5adf11f6108a259edf36f36563bbd0bd0e`.
-- Training launch Git remains `85f6ef33bb1b95880a227419fae6d83c98792cbe`; validation launch Git must be the clean audit commit reported in the stage handoff.
-- Seed `2021` only; train/validation only; four RTX 2080 Ti; no Weather test and no CPU fallback.
-- Validation selection must use this exact completed best checkpoint and cache identity without overwriting training artifacts.
-- Paper commits after the launch must be preserved. Do not move or delete paper or large experiment artifacts to restore launch identity.
+- Test protocol: `r3ddiff_analysis/weather_single_seed_standard_test_protocol_v1.json`.
+- Test protocol SHA256: `92753245badb20052a25baf3f1f2b9d712f3e6a960d82b8d910c0be4d4658835`.
+- Runner: `scripts/r3ddiff/eval_weather_single_seed_standard_test.sh`.
+- Checkpoint SHA256: `017574d571ddb5ec383819ccdb412e6bd8f3cba18fb010087ff6b31c2c8d6f3f`.
+- Model-state SHA256: `f7d2afa714c4cf1a9553d0e445a6200db988e7ee5091ea17b574f3a9dd99d8c2`.
+- Training-cache identity: `582d5740146afc486cf68df4a25d4ea86ea1b3e00911c2d90207e6f2553e0fcf`.
+- Validation selection SHA256: `51d884784caac3e7ab3932ff7a45fa1fc1e30b3ab2e46cac4df0966cbefb84b3`.
+- Seed `2021`, power `0.5`, `100` samples, `20` steps, query chunk `4`, `2,587` expected parts.
+- Raw scales `1.0/1.0`; sample CRPS scales `3.0/0.5`; D3U-style CRPS_SUM scales `1.5/0.75`.
+- Retrieval memory is train only; history statistics come from `train.x`; residual statistics come from train residuals.
 
-## Required audit
+## Resource and evidence limits
 
-1. Verify the standard Weather test boundary and query count from metadata/code without loading target arrays.
-2. Freeze power `0.5`, both separately labeled metric-specific calibration configurations, `100` samples/query, seed `2021`, exact checkpoint/cache/protocol/selection identities, and no validation reselection.
-3. Prove test queries retrieve train memory only and all standardization remains train-statistics-only.
-4. Audit the full-test sampler/scorer for Weather shapes, optimized durable resume, atomic manifests, five-second monitoring, locks, and strict no-CPU-fallback behavior.
-5. Estimate four-card time, RAM/VRAM, temperature, and added disk from the completed validation measurements.
-6. Produce a technical GO/NO-GO, exact output/log/PID/status/monitor layout, and one plain-language confirmation text that covers the complete remaining test workflow so normal internal phases can continue without another prompt.
+- Four RTX 2080 Ti cards, maximum `8 h`, maximum new output `32 GiB`.
+- At least `64 GiB` host available memory and `64 GiB` disk free; maximum `80 C`; five-second monitoring.
+- Unique UTC output root under `r3ddiff_analysis/weather_standard_benchmark/single_seed_standard_test/seed_2021/`.
+- Evidence labels are permanently `historically_test_exposed=1`, `prospective_untouched=0`, `paper_level_eligible=0`.
+- Training-seed variance is not estimated.
+
+## Exact confirmation required
+
+> 我确认启动 Weather-336-192 Full R3D seed 2021 的最终标准测试；允许独占四张 RTX 2080 Ti 最多 8 小时并新增最多 32 GiB；使用全部 10,348 个测试窗口、每窗口 100 samples、冻结 power 0.5，CRPS 使用 scales 3.0/0.5，CRPS_SUM 使用 scales 1.5/0.75；允许一次性读取 Weather test，并连续完成 train-only test cache、sampling 和 scoring，中间无需再次确认；禁止 validation 重新选参、checkpoint retraining、No-Retrieval 训练、CPU fallback 和其他 seed；承认结果 historically_test_exposed=1、prospective_untouched=0、paper_level_eligible=0，且 training-seed variance 未估计；使用协议 SHA256 92753245badb20052a25baf3f1f2b9d712f3e6a960d82b8d910c0be4d4658835。
+
+## Execution behavior after confirmation
+
+1. Recheck clean Git, exact identities, no competing R3D/GPU process, four-card NVML/CUDA readiness, locks, memory, disk, and temperature.
+2. Create one new UTC output root and launch with `nohup setsid`.
+3. Continue test-cache construction, sampling, and scoring without another confirmation.
+4. If interrupted, recover only in the same root after verifying its immutable manifest and remaining cumulative caps.
+5. Stop on NVML/CUDA failure, identity mismatch, leakage/fairness risk, output/time/resource cap, or any requested configuration change. Never fall back to CPU.
+6. On completion, verify full coverage and metrics, update state/log, and commit lightweight reports/metrics only.
 
 ## Prohibitions
 
-- No CPU fallback, reduced-GPU protocol change, checkpoint retraining, cache rebuild, or configuration drift.
-- No overwrite of the completed training or validation roots/caches.
-- No Weather `test.npz` target open, test sampling/scoring, or use of historical test/D3U results for configuration changes.
-- No No-Retrieval training or false claim that the Full R3D checkpoint is a No-Retrieval model. Equal-budget No-Retrieval evaluation remains a later separately authorized ablation.
-- No seed 2022/2023.
-- No destructive Git reset/checkout, artifact movement, deletion, compression, or symlink workaround.
-
-## Definition of done
-
-- A report and lightweight metrics freeze the validation-selected test protocol and resource estimate without opening test targets.
-- The launch package fails closed on identity, coverage, GPU/NVML, memory, disk, thermal, wall-time, and output-cap violations.
-- A clear technical GO/NO-GO and exact new confirmation text are produced; no test process is started.
-- `CURRENT_STATE.md`, `NEXT_TASK.md`, and `experiment_log.md` are updated; lightweight records are committed and all large artifacts remain ignored.
+- No test-driven reselection or retuning.
+- No checkpoint retraining, No-Retrieval training, or seed `2022/2023`.
+- No CPU fallback or reduced-GPU protocol change.
+- No overwrite of training/validation roots.
+- No promotion to prospective untouched or paper-level evidence.
+- No destructive artifact movement, deletion, compression, or symlink workaround.

@@ -1,4 +1,4 @@
-"""Generate immutable full-test samples for the frozen Traffic diagnostic run."""
+"""Generate immutable full-test samples from an exactly frozen validation selection."""
 
 from __future__ import annotations
 
@@ -36,21 +36,32 @@ def indexed_test_seed(base_seed: int, part_index: int) -> int:
     return int.from_bytes(hashlib.sha256(payload).digest()[:8], "little") & ((1 << 63) - 1)
 
 
-def _selection(path: Path, expected_sha256: str, expected_protocol_sha256: str) -> dict:
+def _selection(
+    path: Path,
+    expected_sha256: str,
+    expected_protocol_sha256: str,
+    *,
+    expected_schema: str = "traffic_single_seed_diagnostic_validation_selection_v1",
+    expected_selected_power: float = 2.0,
+    expected_crps_scales: tuple[float, float] = (1.5, 0.25),
+    expected_crps_sum_scales: tuple[float, float] = (1.5, 0.25),
+    expected_dataset: str | None = None,
+) -> dict:
     if file_sha256(path) != expected_sha256:
         raise RuntimeError("validation selection SHA256 mismatch")
     value = json.loads(path.read_text())
     expected_rows = {
-        "crps": (1.5, 0.25, "val_crps_sample"),
-        "crps_sum": (1.5, 0.25, "val_crps_sum_quantile_d3u"),
+        "crps": (*expected_crps_scales, "val_crps_sample"),
+        "crps_sum": (*expected_crps_sum_scales, "val_crps_sum_quantile_d3u"),
     }
     if (
-        value.get("schema") != "traffic_single_seed_diagnostic_validation_selection_v1"
+        value.get("schema") != expected_schema
         or value.get("test_loaded") != 0
-        or value.get("selected_power") != 2.0
+        or float(value.get("selected_power", float("nan"))) != float(expected_selected_power)
         or value.get("num_samples") != 100
         or value.get("protocol_sha256") != expected_protocol_sha256
         or value.get("raw_row_retained") != {"sum_scale": 1.0, "residual_scale": 1.0}
+        or (expected_dataset is not None and value.get("dataset") != expected_dataset)
     ):
         raise RuntimeError("validation selection content differs from frozen test plan")
     rows = {row["metric"]: row for row in value.get("metric_specific_calibration", [])}
@@ -71,6 +82,8 @@ def validate_part(
     part_index: int,
     expected_query_indices: np.ndarray,
     expected_shape: tuple,
+    expected_power: float = 2.0,
+    seed: int = 2021,
 ) -> None:
     with np.load(path, allow_pickle=False) as loaded:
         required = {
@@ -91,11 +104,11 @@ def validate_part(
         scalar = lambda key: loaded[key].item()
         if scalar("split_name") != "test" or int(scalar("part_index")) != int(part_index):
             raise RuntimeError("test sample part role/index differs")
-        if scalar("rng_seed_mode") != SEED_MODE or int(scalar("rng_seed")) != indexed_test_seed(2021, part_index):
+        if scalar("rng_seed_mode") != SEED_MODE or int(scalar("rng_seed")) != indexed_test_seed(seed, part_index):
             raise RuntimeError("test sample part RNG identity differs")
         if scalar("sample_manifest_identity") != manifest_identity:
             raise RuntimeError("test sample manifest identity differs")
-        if float(scalar("uncert_noise_power")) != 2.0:
+        if float(scalar("uncert_noise_power")) != float(expected_power):
             raise RuntimeError("test sample power differs")
         for key in ("samples", "target", "mu", "prior_y"):
             if loaded[key].dtype != np.float32 or not np.isfinite(loaded[key]).all():
@@ -103,7 +116,7 @@ def validate_part(
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Frozen, confirmation-gated Traffic diagnostic test sampler.")
+    parser = argparse.ArgumentParser(description="Frozen, confirmation-gated full-test sampler.")
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--training_cache_dir", required=True)
     parser.add_argument("--memory_dir", required=True)
@@ -129,13 +142,28 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--uncompressed_parts", action="store_true")
     parser.add_argument("--test_cache_shard_size", type=int, default=128)
     parser.add_argument("--seed", type=int, default=2021)
+    parser.add_argument("--dataset", default="Traffic")
+    parser.add_argument("--sample_schema", default=SCHEMA)
+    parser.add_argument("--evidence_class", default=EVIDENCE_CLASS)
+    parser.add_argument(
+        "--selection_schema",
+        default="traffic_single_seed_diagnostic_validation_selection_v1",
+    )
+    parser.add_argument("--selected_power", type=float, default=2.0)
+    parser.add_argument("--crps_sum_scale", type=float, default=1.5)
+    parser.add_argument("--crps_residual_scale", type=float, default=0.25)
+    parser.add_argument("--crps_sum_metric_sum_scale", type=float, default=1.5)
+    parser.add_argument("--crps_sum_metric_residual_scale", type=float, default=0.25)
+    parser.add_argument("--historically_test_exposed", type=int, choices=[0, 1], default=1)
+    parser.add_argument("--prospective_untouched", type=int, choices=[0, 1], default=0)
+    parser.add_argument("--paper_level_eligible", type=int, choices=[0, 1], default=0)
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
     if (
-        args.expected_test_queries != 3317
+        args.expected_test_queries <= 0
         or args.num_samples != 100
         or args.sample_steps != 20
         or args.query_chunk_size != 4
@@ -148,6 +176,14 @@ def main() -> None:
         Path(args.validation_selection),
         args.expected_validation_selection_sha256,
         args.expected_validation_protocol_sha256,
+        expected_schema=args.selection_schema,
+        expected_selected_power=args.selected_power,
+        expected_crps_scales=(args.crps_sum_scale, args.crps_residual_scale),
+        expected_crps_sum_scales=(
+            args.crps_sum_metric_sum_scale,
+            args.crps_sum_metric_residual_scale,
+        ),
+        expected_dataset=args.dataset,
     )
     output = Path(args.output_dir)
     test_cache_dir = output / "compact_test_cache"
@@ -187,11 +223,12 @@ def main() -> None:
     residual_std = torch.tensor(normalization["residual_std"], dtype=torch.float32).clamp_min(1e-4)
     expected_parts = int(math.ceil(len(dataset) / args.query_chunk_size))
     sample_manifest = {
-        "schema": SCHEMA,
-        "evidence_class": EVIDENCE_CLASS,
-        "historically_test_exposed": 1,
-        "prospective_untouched": 0,
-        "paper_level_eligible": 0,
+        "schema": args.sample_schema,
+        "dataset": args.dataset,
+        "evidence_class": args.evidence_class,
+        "historically_test_exposed": args.historically_test_exposed,
+        "prospective_untouched": args.prospective_untouched,
+        "paper_level_eligible": args.paper_level_eligible,
         "test_loaded": 1,
         "checkpoint_sha256": args.expected_checkpoint_sha256,
         "model_sha256": args.expected_model_sha256,
@@ -213,7 +250,7 @@ def main() -> None:
         "part_storage": "npz_stored" if args.uncompressed_parts else "npz_deflated",
         "seed": args.seed,
         "rng_seed_mode": SEED_MODE,
-        "uncert_noise_power": 2.0,
+        "uncert_noise_power": args.selected_power,
         "sampling": {
             "eta": 0.0,
             "init_mode": "prior",
@@ -255,7 +292,15 @@ def main() -> None:
             expected_shape = (rows, args.num_samples, int(train_args.pred_len), int(train_args.channels))
             part_path = part_dir / "part_{:05d}.npz".format(part_index)
             if part_path.exists():
-                validate_part(part_path, sample_manifest["identity"], part_index, query_indices, expected_shape)
+                validate_part(
+                    part_path,
+                    sample_manifest["identity"],
+                    part_index,
+                    query_indices,
+                    expected_shape,
+                    args.selected_power,
+                    args.seed,
+                )
                 completed.append({"part_index": part_index, "rows": rows, "sha256": file_sha256(part_path)})
                 continue
             mu, _residual, prior, uncertainty, _target, _weight = prepare_training_batch(
@@ -277,7 +322,7 @@ def main() -> None:
                 x0_clip=3.0,
                 base_noise_scale=1.0,
                 uncert_noise_scale=1.0,
-                uncert_noise_power=2.0,
+                uncert_noise_power=args.selected_power,
                 common_noise_sample=0.0,
             ).reshape(rows, args.num_samples, int(train_args.pred_len), int(train_args.channels))
             prior_residual = prior * std + mean
@@ -294,10 +339,16 @@ def main() -> None:
                 "rng_seed_mode": np.array(SEED_MODE),
                 "rng_seed": np.array(rng_seed, dtype=np.int64),
                 "sample_manifest_identity": np.array(sample_manifest["identity"]),
-                "uncert_noise_power": np.array(2.0, dtype=np.float64),
+                "uncert_noise_power": np.array(args.selected_power, dtype=np.float64),
             }
             validator = lambda path=part_path, index=part_index, indices=query_indices.copy(), shape=expected_shape: validate_part(
-                path, sample_manifest["identity"], index, indices, shape
+                path,
+                sample_manifest["identity"],
+                index,
+                indices,
+                shape,
+                args.selected_power,
+                args.seed,
             )
             digest, prior_digest = writer.submit(part_path, arrays, validator)
             if prior_digest is not None:
@@ -324,7 +375,7 @@ def main() -> None:
     if len(completed) != expected_parts or sum(x["rows"] for x in completed) != len(dataset):
         raise RuntimeError("test sample coverage is incomplete")
     completion = {
-        "schema": SCHEMA,
+        "schema": args.sample_schema,
         "state": "complete",
         "sample_manifest_identity": sample_manifest["identity"],
         "test_cache_identity": test_cache_manifest["identity"],
@@ -333,8 +384,8 @@ def main() -> None:
         "parts": completed,
         "validation_reselection": 0,
         "test_loaded": 1,
-        "evidence_class": EVIDENCE_CLASS,
-        "paper_level_eligible": 0,
+        "evidence_class": args.evidence_class,
+        "paper_level_eligible": args.paper_level_eligible,
     }
     atomic_json(output / "completion.json", completion)
     print(json.dumps(completion, sort_keys=True), flush=True)

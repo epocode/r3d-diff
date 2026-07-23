@@ -1,0 +1,98 @@
+{
+  "schema": "weather_single_seed_standard_test_protocol_v1",
+  "dataset": "Weather",
+  "task": {
+    "seq_len": 336,
+    "pred_len": 192,
+    "features": "M",
+    "channels": 21,
+    "training_seed": 2021
+  },
+  "scope": {
+    "full_r3d_only": true,
+    "standard_test_queries": 10348,
+    "validation_reselection_forbidden": true,
+    "checkpoint_retraining_forbidden": true,
+    "no_retrieval_training_forbidden": true,
+    "additional_training_seeds_forbidden": true,
+    "cpu_fallback_forbidden": true
+  },
+  "frozen_validation_selection": {
+    "sha256": "51d884784caac3e7ab3932ff7a45fa1fc1e30b3ab2e46cac4df0966cbefb84b3",
+    "selected_power": 0.5,
+    "raw_scales": {
+      "sum_scale": 1.0,
+      "residual_scale": 1.0
+    },
+    "metric_specific": {
+      "crps": {
+        "sum_scale": 3.0,
+        "residual_scale": 0.5
+      },
+      "crps_sum": {
+        "sum_scale": 1.5,
+        "residual_scale": 0.75
+      }
+    }
+  },
+  "sampling": {
+    "num_samples": 100,
+    "sample_steps": 20,
+    "query_chunk_size": 4,
+    "expected_parts": 2587,
+    "test_cache_shard_size": 128,
+    "seed": 2021,
+    "part_io_mode": "optimized",
+    "resume": "validate_and_skip_complete_atomic_parts"
+  },
+  "data": {
+    "train_archive_size": 2208114305,
+    "test_archive_size": 307007589,
+    "expected_train_sha256": "ce748e7fcde782700d2323ed29e1f0b476a6317e6ffd8e07f941c4e15234a950",
+    "expected_train_zip_identity": "32bdc0fda04cbf5a38dc4aadc2cda422b1f0af551bd63b927ac64fcdcd27c304",
+    "expected_test_zip_identity": "3e7e9c8c67675050e3ecf4eb87c2a3df60615c35affb19749df429fe41cedc8b",
+    "retrieval": {
+      "memory_split": "train_only",
+      "standardization_source": "train.x_only",
+      "residual_statistics_source": "train.residual_only",
+      "test_future_used_for_retrieval": false
+    }
+  },
+  "scoring": {
+    "raw_retained": true,
+    "metric_specific_calibration_separately_labeled": true,
+    "test_configuration_selection_forbidden": true,
+    "metrics": [
+      "MSE",
+      "MAE",
+      "sample CRPS",
+      "D3U-style CRPS_SUM",
+      "PICP90"
+    ]
+  },
+  "evidence": {
+    "evidence_class": "single_seed_standard_benchmark_test",
+    "historically_test_exposed": 1,
+    "prospective_untouched": 0,
+    "paper_level_eligible": 0,
+    "training_seed_variance_estimated": false
+  },
+  "execution": {
+    "physical_gpus": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "gpu_model": "NVIDIA GeForce RTX 2080 Ti",
+    "maximum_wall_seconds": 28800,
+    "maximum_output_gib": 32,
+    "minimum_host_available_gib": 64,
+    "minimum_disk_free_gib": 64,
+    "maximum_temperature_c": 80,
+    "monitor_interval_seconds": 5,
+    "independent_utc_output_root": true,
+    "atomic_completion": true,
+    "fail_closed": true
+  }
+}

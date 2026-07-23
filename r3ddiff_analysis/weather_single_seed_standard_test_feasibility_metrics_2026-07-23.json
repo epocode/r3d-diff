@@ -1,0 +1,61 @@
+{
+  "schema": "weather_single_seed_standard_test_feasibility_v1",
+  "audit_date": "2026-07-23",
+  "dataset": "Weather",
+  "task": {
+    "seq_len": 336,
+    "pred_len": 192,
+    "features": "M",
+    "channels": 21,
+    "training_seed": 2021,
+    "test_queries": 10348,
+    "samples_per_query": 100,
+    "sample_steps": 20,
+    "expected_parts": 2587
+  },
+  "frozen": {
+    "checkpoint_sha256": "017574d571ddb5ec383819ccdb412e6bd8f3cba18fb010087ff6b31c2c8d6f3f",
+    "model_sha256": "f7d2afa714c4cf1a9553d0e445a6200db988e7ee5091ea17b574f3a9dd99d8c2",
+    "training_cache_identity": "582d5740146afc486cf68df4a25d4ea86ea1b3e00911c2d90207e6f2553e0fcf",
+    "validation_selection_sha256": "51d884784caac3e7ab3932ff7a45fa1fc1e30b3ab2e46cac4df0966cbefb84b3",
+    "validation_protocol_sha256": "415996316aedff6c69a509dd7cbdab5adf11f6108a259edf36f36563bbd0bd0e",
+    "test_protocol_sha256": "92753245badb20052a25baf3f1f2b9d712f3e6a960d82b8d910c0be4d4658835",
+    "power": 0.5,
+    "raw_scales": [1.0, 1.0],
+    "crps_scales": [3.0, 0.5],
+    "crps_sum_scales": [1.5, 0.75]
+  },
+  "isolation": {
+    "retrieval_memory": "train_only",
+    "history_statistics": "train.x_only",
+    "residual_statistics": "train.residual_only",
+    "test_future_used_for_retrieval": false,
+    "validation_reselection": false,
+    "test_arrays_opened_during_audit": false
+  },
+  "resources": {
+    "expected_wall_hours": [3.0, 5.0],
+    "maximum_wall_hours": 8,
+    "expected_output_gib": [18.0, 22.0],
+    "maximum_output_gib": 32,
+    "sample_payload_gib": 15.543079376220703,
+    "target_mu_prior_payload_gib": 0.4662923812866211,
+    "estimated_test_cache_gib": 1.0880155563354492,
+    "minimum_host_available_gib": 64,
+    "minimum_disk_free_gib": 64,
+    "maximum_temperature_c": 80,
+    "monitor_interval_seconds": 5,
+    "gpus": 4,
+    "gpu_model": "NVIDIA GeForce RTX 2080 Ti"
+  },
+  "evidence": {
+    "historically_test_exposed": 1,
+    "prospective_untouched": 0,
+    "paper_level_eligible": 0,
+    "training_seed_variance_estimated": false
+  },
+  "disposition": {
+    "technical": "GO",
+    "execution": "NO-GO_PENDING_EXACT_CONFIRMATION"
+  }
+}
