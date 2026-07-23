@@ -2,9 +2,9 @@
 
 ## Objective
 
-Monitor the confirmed Weather-336-192 Full R3D seed-2021 validation-only same-root recovery through missing power `2.0`, frozen power selection, and calibration completion, or record its next exact fail-closed boundary. Do not create a replacement root or broaden the authorized scope.
+Monitor the confirmed Weather-336-192 Full R3D seed-2021 validation-only same-root recovery through frozen power selection and calibration completion, or record its next exact fail-closed boundary. Do not create a replacement root or broaden the authorized scope.
 
-Recovery ID is `20260723T014935Z`, runner PID `15329`, current cumulative-budget watchdog PID `80213`, and output remains `r3ddiff_analysis/weather_standard_benchmark/single_seed_validation/seed_2021/20260722T154003Z/`. Launch Git remains `4e1164149088fffed2ad789f09f3735afe43acb2`. Complete power `0.5` and `1.0` caches were read-validated and skipped; power `2.0` is actively sampling.
+Recovery ID is `20260723T020148Z`, runner PID `143181`, cumulative-budget watchdog PID `144308`, and output remains `r3ddiff_analysis/weather_standard_benchmark/single_seed_validation/seed_2021/20260722T154003Z/`. All three power caches are complete and were read-validated without rewriting; `validation_selection` is active. Frozen manifest Git remains `4e1164149088fffed2ad789f09f3735afe43acb2`; monitor-race repair commit is `750ea96`.
 
 ## Frozen launch authority
 
@@ -26,7 +26,7 @@ Recovery ID is `20260723T014935Z`, runner PID `15329`, current cumulative-budget
 
 ## Monitoring requirements
 
-1. Track power `2.0` durable part/query coverage, completion manifest, GPU/NVML/thermal/RAM/disk state, cumulative wall time, watchdog state, and total output size.
+1. Track validation-selection/calibration state, GPU/NVML/thermal/RAM/disk state, cumulative wall time, watchdog state, and total output size.
 2. Verify one shared power is selected by the frozen raw-validation CRPS rule subject to the 1% MSE/MAE gate and tie order.
 3. Verify all `56` calibration rows, separate CRPS/CRPS_SUM selections, raw row retention, exact identities, `test_access=forbidden`, and `test_loaded=0`.
 4. If runner, monitor, or cumulative-budget watchdog stops nonzero, preserve the last atomic boundary and do not restart without another user decision.
