@@ -33,10 +33,12 @@ Same-root attempt `20260723T101738Z` stopped after preserving `779/1,270`
 validation parts (`3,116/5,079` queries) because an unguarded outer `du` raced
 an expected atomic temporary-file rename. The outer-only monitoring fix is
 validated without changing the frozen inner runner or protocol. Fixed attempt
-`20260723T123751Z` is active under outer PID `951607`; it verified and skipped
-all 779 durable parts, completed `1,270/1,270` parts and `5,079/5,079`
-validation queries, and automatically entered validation-only selection and
-calibration. Monitor through the frozen 56-row sweep and final testing without
+`20260723T123751Z` verified and skipped all 779 prior durable parts, completed
+`1,270/1,270` parts and `5,079/5,079` validation queries, and entered
+validation-only selection. It was intentionally stopped with outer exit `143`
+after the user removed the software numeric GPU temperature ceiling. Resume
+under the additive temperature-policy amendment, reuse the complete validation
+cache, and monitor through the frozen 56-row sweep and final testing without
 another prompt.
 Stop only for a listed fail-closed condition; otherwise finish metrics,
 evidence integration, state updates, and the stage commit.

@@ -15,6 +15,13 @@ RUNNER = REPO_ROOT / "scripts/r3ddiff/run_weather_no_retrieval_end_to_end.sh"
 VALIDATION_RUNNER = REPO_ROOT / "scripts/r3ddiff/sample_weather_no_retrieval_validation.sh"
 PROTOCOL = REPO_ROOT / "r3ddiff_analysis/weather_no_retrieval_end_to_end_protocol_v1.json"
 PROTOCOL_SHA256 = "2d9820ec37da85af2e472035a513cd45aec11bdb9ec2f543c1818796959a9df5"
+TEMPERATURE_AMENDMENT = (
+    REPO_ROOT
+    / "r3ddiff_analysis/weather_no_retrieval_temperature_policy_amendment_2026-07-23.json"
+)
+TEMPERATURE_AMENDMENT_SHA256 = (
+    "29b0ccbb27888d3821017a8f6c8d439627f0b33f951078626db0fb4b787e815f"
+)
 
 
 class WeatherNoRetrievalEndToEndTest(unittest.TestCase):
@@ -28,6 +35,24 @@ class WeatherNoRetrievalEndToEndTest(unittest.TestCase):
         self.assertEqual(value["resources"]["hard_wall_time_hours"], 12)
         self.assertEqual(value["resources"]["hard_new_output_gib"], 40)
         self.assertFalse(value["resources"]["cpu_fallback"])
+
+    def test_user_temperature_policy_amendment_is_narrow_and_bound(self):
+        self.assertEqual(
+            hashlib.sha256(TEMPERATURE_AMENDMENT.read_bytes()).hexdigest(),
+            TEMPERATURE_AMENDMENT_SHA256,
+        )
+        value = json.loads(TEMPERATURE_AMENDMENT.read_text())
+        self.assertEqual(value["amends_protocol_sha256"], PROTOCOL_SHA256)
+        self.assertIsNone(
+            value["effective_policy"]["numeric_gpu_temperature_cap_c"]
+        )
+        self.assertEqual(value["effective_policy"]["phase_start_idle_gate_c"], 45)
+        self.assertTrue(
+            value["effective_policy"]["hardware_thermal_slowdown_remains_fail_closed"]
+        )
+        self.assertEqual(value["unchanged"]["maximum_total_wall_seconds"], 43200)
+        self.assertEqual(value["unchanged"]["maximum_new_output_gib"], 40)
+        self.assertFalse(value["unchanged"]["cpu_fallback"])
 
     def test_end_to_end_dry_run_is_non_mutating(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -111,6 +136,33 @@ class WeatherNoRetrievalEndToEndTest(unittest.TestCase):
     def test_outer_signal_exit_status_is_not_reported_as_success(self):
         outer_source = RUNNER.read_text()
         self.assertIn("trap 'exit 143' TERM INT HUP", outer_source)
+
+    def test_numeric_runtime_temperature_cap_can_be_explicitly_amended(self):
+        outer_source = RUNNER.read_text()
+        test_source = (
+            REPO_ROOT / "scripts/r3ddiff/eval_weather_single_seed_standard_test.sh"
+        ).read_text()
+        for source in (outer_source, test_source):
+            self.assertIn("DISABLE_NUMERIC_TEMP_CAP", source)
+            self.assertIn("ACK_NO_NUMERIC_GPU_TEMP_CAP", source)
+            self.assertIn(TEMPERATURE_AMENDMENT_SHA256, source)
+            self.assertIn(
+                'if [ "${DISABLE_NUMERIC_TEMP_CAP}" = 0 ]; then',
+                source,
+            )
+            self.assertIn('[ "${slow}" = "Not Active" ] || bad=1', source)
+        result = subprocess.run(
+            ["bash", str(RUNNER)],
+            cwd=REPO_ROOT,
+            env={
+                "PATH": "/usr/bin:/bin",
+                "DISABLE_NUMERIC_TEMP_CAP": "1",
+            },
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        self.assertIn("numeric_temp_cap=none", result.stdout)
 
     def test_confirmation_failure_precedes_output_creation(self):
         with tempfile.TemporaryDirectory() as tmp:

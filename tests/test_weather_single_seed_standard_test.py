@@ -65,6 +65,24 @@ class WeatherStandardTestPreparationTest(unittest.TestCase):
             self.assertIn("CRPS scales=(3.0,0.5)", result.stdout)
             self.assertFalse(output.exists())
 
+    def test_amended_temperature_policy_dry_run_has_no_numeric_cap(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "test_output"
+            result = subprocess.run(
+                ["bash", str(RUNNER)],
+                cwd=REPO_ROOT,
+                env={
+                    "PATH": "/usr/bin:/bin",
+                    "OUTPUT_ROOT": str(output),
+                    "DISABLE_NUMERIC_TEMP_CAP": "1",
+                },
+                text=True,
+                capture_output=True,
+                check=True,
+            )
+            self.assertIn("no numeric runtime cap", result.stdout)
+            self.assertFalse(output.exists())
+
     def test_full_mode_requires_confirmation_before_output_or_test_access(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "test_output"

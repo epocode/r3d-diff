@@ -4822,3 +4822,27 @@ Concurrent Weather state discovered during required handoff audit:
   metadata retains `test_access=forbidden` and `test_loaded=0`. The workflow
   automatically launched validation-only selection and the 56-row calibration
   sweep; the test boundary remained unopened at this snapshot.
+
+## 2026-07-23: User-authorized numeric temperature-cap removal
+
+- The user explicitly requested no GPU temperature upper limit after being
+  shown the original `<45 C` phase-start gate and `<80 C` runtime gate.
+- Attempt `20260723T123751Z` was intentionally sent TERM while its validation
+  selector had loaded `4,078/5,079` source rows. It ended at
+  `2026-07-23T13:05:40Z` with authoritative outer `exit_code=143`, phase
+  `validation`. All `1,270/1,270` validation sample parts and completion
+  metadata are preserved; test remains unopened.
+- Added tracked amendment
+  `weather_no_retrieval_temperature_policy_amendment_2026-07-23.json`,
+  SHA256 `29b0ccbb27888d3821017a8f6c8d439627f0b33f951078626db0fb4b787e815f`.
+  It removes only the software numeric runtime ceiling. Temperature telemetry,
+  the `<45 C` phase-start idle/exclusivity check, and fail-closed hardware
+  thermal-slowdown detection remain. CPU fallback, model/data/seed, `100`
+  samples/query, validation-before-test, `12 h`, and `40 GiB` remain unchanged.
+- The original protocol and root runner manifest are not overwritten. Recovery
+  requires explicit `ACK_NO_NUMERIC_GPU_TEMP_CAP=1` and writes an additive
+  immutable record binding the amendment and effective test-runner SHA256.
+- The Weather test runner now supports the acknowledged amendment while keeping
+  its default `80 C` behavior for all non-amended invocations. The outer and
+  test monitors skip only the numeric comparison when amended; NVML failure and
+  hardware thermal slowdown still stop the run.

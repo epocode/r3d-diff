@@ -21,6 +21,9 @@ MIN_HOST_AVAILABLE_GIB=${MIN_HOST_AVAILABLE_GIB:-64}
 MIN_DISK_FREE_GIB=${MIN_DISK_FREE_GIB:-64}
 MAX_OUTPUT_GIB=${MAX_OUTPUT_GIB:-32}
 MAX_WALL_SECONDS=${MAX_WALL_SECONDS:-28800}
+DISABLE_NUMERIC_TEMP_CAP=${DISABLE_NUMERIC_TEMP_CAP:-0}
+TEMPERATURE_POLICY_AMENDMENT=r3ddiff_analysis/weather_no_retrieval_temperature_policy_amendment_2026-07-23.json
+EXPECTED_TEMPERATURE_POLICY_SHA256=29b0ccbb27888d3821017a8f6c8d439627f0b33f951078626db0fb4b787e815f
 
 CHECKPOINT=${CHECKPOINT:-r3ddiff_analysis/weather_standard_benchmark/full_candidate_v1/full_r3d/seed_2021/20260722T030325Z/trainer/best.pt}
 TRAINING_CACHE_DIR=${TRAINING_CACHE_DIR:-r3ddiff_analysis/weather_standard_benchmark/compact_cache_full_v1}
@@ -139,6 +142,9 @@ case "${MODE}" in
     echo "frozen power=0.5 samples=100 parts=2587"
     echo "CRPS scales=(3.0,0.5); CRPS_SUM scales=(1.5,0.75); validation reselection forbidden"
     echo "reserve=8 hours/32 GiB; no CPU fallback; no other seed"
+    if [ "${DISABLE_NUMERIC_TEMP_CAP}" = 1 ]; then
+      echo "temperature_policy=no numeric runtime cap; hardware thermal slowdown remains fail-closed"
+    fi
     sample_command
     score_command
     exit 0
@@ -168,7 +174,14 @@ PY
 [ "${ACK_RESOURCE_BUDGET:-}" = "${RESOURCE_BUDGET_ACK}" ] || die "full mode requires ACK_RESOURCE_BUDGET=${RESOURCE_BUDGET_ACK}"
 [ "${ACK_PROTOCOL_SHA256:-}" = "${EXPECTED_TEST_PROTOCOL_SHA256}" ] || die "test protocol acknowledgement differs"
 [ "${PHYSICAL_GPUS}" = 0,1,2,3 ] || die "physical GPUs are frozen to 0,1,2,3"
-[ "${MAX_TEMP_C}" = 80 ] && [ "${MIN_HOST_AVAILABLE_GIB}" = 64 ] || die "resource gates are frozen"
+[ "${DISABLE_NUMERIC_TEMP_CAP}" = 0 ] || [ "${DISABLE_NUMERIC_TEMP_CAP}" = 1 ] || die "DISABLE_NUMERIC_TEMP_CAP must be 0 or 1"
+if [ "${DISABLE_NUMERIC_TEMP_CAP}" = 1 ]; then
+  [ "${ACK_NO_NUMERIC_GPU_TEMP_CAP:-0}" = 1 ] || die "temperature policy amendment acknowledgement is missing"
+  [ "$(sha256sum "${TEMPERATURE_POLICY_AMENDMENT}" | awk '{print $1}')" = "${EXPECTED_TEMPERATURE_POLICY_SHA256}" ] || die "temperature policy amendment SHA256 differs"
+else
+  [ "${MAX_TEMP_C}" = 80 ] || die "numeric temperature gate differs"
+fi
+[ "${MIN_HOST_AVAILABLE_GIB}" = 64 ] || die "host-memory gate differs"
 [ "${MIN_DISK_FREE_GIB}" = 64 ] && [ "${MAX_OUTPUT_GIB}" = "${EXPECTED_MAX_OUTPUT_GIB}" ] || die "disk/output gates are frozen"
 [ "${MAX_WALL_SECONDS}" = "${EXPECTED_MAX_WALL_SECONDS}" ] && [ "${MONITOR_INTERVAL}" = 5 ] || die "wall/monitor gates are frozen"
 [ -x "${PYTHON}" ] || die "Python executable is missing"
@@ -251,7 +264,9 @@ manifest_value=$(printf '%s\n' \
   "uncert_noise_power=${SELECTED_POWER}" "raw_scales=1.0,1.0" \
   "crps_scales=${CRPS_SUM_SCALE},${CRPS_RESIDUAL_SCALE}" \
   "crps_sum_scales=${CRPS_SUM_METRIC_SUM_SCALE},${CRPS_SUM_METRIC_RESIDUAL_SCALE}" \
-  "physical_gpus=${PHYSICAL_GPUS}" "max_temp_c=${MAX_TEMP_C}" \
+  "physical_gpus=${PHYSICAL_GPUS}" \
+  "numeric_temp_cap=$([ "${DISABLE_NUMERIC_TEMP_CAP}" = 1 ] && echo none || echo "${MAX_TEMP_C}")" \
+  "temperature_policy_sha256=$([ "${DISABLE_NUMERIC_TEMP_CAP}" = 1 ] && echo "${EXPECTED_TEMPERATURE_POLICY_SHA256}" || echo none)" \
   "minimum_host_available_gib=${MIN_HOST_AVAILABLE_GIB}" \
   "minimum_disk_free_gib=${MIN_DISK_FREE_GIB}" "maximum_output_gib=${MAX_OUTPUT_GIB}" \
   "maximum_wall_seconds=${MAX_WALL_SECONDS}" \
@@ -300,7 +315,10 @@ monitor() {
       printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
         "${now}" "${phase}" "${child_pid}" "${index}" "${temp}" "${util}" "${used}" "${free}" \
         "${slow}" "${mem}" "${disk}" "${output}" >>"${MONITOR}"
-      [ "${temp}" -lt "${MAX_TEMP_C}" ] && [ "${slow}" = "Not Active" ] || bad=1
+      if [ "${DISABLE_NUMERIC_TEMP_CAP}" = 0 ]; then
+        [ "${temp}" -lt "${MAX_TEMP_C}" ] || bad=1
+      fi
+      [ "${slow}" = "Not Active" ] || bad=1
     done <<<"${gpu_output}"
     [ "${gpu_count}" -eq 4 ] || bad=1
     [ "${mem}" -ge $((MIN_HOST_AVAILABLE_GIB*1024*1024)) ] || bad=1

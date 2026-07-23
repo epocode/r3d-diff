@@ -30,6 +30,10 @@ MAX_PHASE_COOLDOWN_SECONDS=${MAX_PHASE_COOLDOWN_SECONDS:-900}
 MAX_PHASE_START_TEMP_C=45
 MAX_PHASE_START_UTIL_PCT=5
 MAX_PHASE_START_USED_MIB=256
+DISABLE_NUMERIC_TEMP_CAP=${DISABLE_NUMERIC_TEMP_CAP:-0}
+TEMPERATURE_POLICY_AMENDMENT=r3ddiff_analysis/weather_no_retrieval_temperature_policy_amendment_2026-07-23.json
+EXPECTED_TEMPERATURE_POLICY_SHA256=29b0ccbb27888d3821017a8f6c8d439627f0b33f951078626db0fb4b787e815f
+ORIGINAL_TEST_RUNNER_SHA256=d4419f5e7ee72de4f9be5667d4a0902b8d83a7f9028c77ea39e52d6199510863
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 
@@ -38,7 +42,11 @@ if [ "${MODE}" = dry-run ]; then
   echo "Dry run only. No directory, GPU work, validation samples, or test access occurred."
   echo "phases=training -> validation_5079x100_and_56_scale_rows -> frozen_test_10348x100 -> metrics"
   echo "variant=prior_mode_zero,shrink_alpha_0,joint_uncert_weight_0 seed=2021"
-  echo "resources=4xRTX2080Ti,12h_total,40GiB_total,max_temp_80C,no_CPU_fallback"
+  if [ "${DISABLE_NUMERIC_TEMP_CAP}" = 1 ]; then
+    echo "resources=4xRTX2080Ti,12h_total,40GiB_total,numeric_temp_cap=none,no_CPU_fallback"
+  else
+    echo "resources=4xRTX2080Ti,12h_total,40GiB_total,max_temp_80C,no_CPU_fallback"
+  fi
   echo "recovery=verified_completed_training_may_be_skipped; phase transitions wait up to 900s for the frozen <45C idle gate"
   echo "protocol_sha256=${EXPECTED_PROTOCOL_SHA256}"
   echo "full launch requires all five explicit acknowledgements from the frozen feasibility report."
@@ -53,9 +61,12 @@ fi
 [ "${ACK_PROTOCOL_SHA256:-}" = "${EXPECTED_PROTOCOL_SHA256}" ] || die "end-to-end protocol acknowledgement differs"
 [ "${PHYSICAL_GPUS}" = 0,1,2,3 ] || die "physical GPUs are frozen to 0,1,2,3"
 [ "${SKIP_COMPLETED_TRAINING}" = 0 ] || [ "${SKIP_COMPLETED_TRAINING}" = 1 ] || die "SKIP_COMPLETED_TRAINING must be 0 or 1"
+[ "${DISABLE_NUMERIC_TEMP_CAP}" = 0 ] || [ "${DISABLE_NUMERIC_TEMP_CAP}" = 1 ] || die "DISABLE_NUMERIC_TEMP_CAP must be 0 or 1"
+[ "${DISABLE_NUMERIC_TEMP_CAP}" = 0 ] || [ "${ACK_NO_NUMERIC_GPU_TEMP_CAP:-0}" = 1 ] || die "temperature policy amendment requires ACK_NO_NUMERIC_GPU_TEMP_CAP=1"
 [ "${MAX_PHASE_COOLDOWN_SECONDS}" -ge 0 ] 2>/dev/null || die "MAX_PHASE_COOLDOWN_SECONDS must be a non-negative integer"
 [ -x "${PYTHON}" ] || die "Python executable is missing"
 [ "$(sha256sum "${PROTOCOL}" | awk '{print $1}')" = "${EXPECTED_PROTOCOL_SHA256}" ] || die "end-to-end protocol SHA256 differs"
+[ "$(sha256sum "${TEMPERATURE_POLICY_AMENDMENT}" | awk '{print $1}')" = "${EXPECTED_TEMPERATURE_POLICY_SHA256}" ] || die "temperature policy amendment SHA256 differs"
 [ -z "$(git status --porcelain)" ] || die "worktree must be clean"
 
 for value in "${RUN_ID}" "${ATTEMPT_ID}"; do
@@ -101,10 +112,17 @@ STATUS=${OUTPUT_ROOT}/end_to_end_${ATTEMPT_ID}.status
 MONITOR=${OUTPUT_ROOT}/end_to_end_${ATTEMPT_ID}_monitor.tsv
 MANIFEST=${OUTPUT_ROOT}/runner_manifest.txt
 COMPLETE=${OUTPUT_ROOT}/COMPLETE
+TEMPERATURE_AMENDMENT_RECORD=${OUTPUT_ROOT}/temperature_policy_amendment.txt
 for path in "${LOG}" "${PID_FILE}" "${STATUS}" "${MONITOR}"; do
   [ ! -e "${path}" ] || die "attempt-specific artifact already exists: ${path}"
 done
 
+manifest_test_runner_sha256=$(sha256sum scripts/r3ddiff/eval_weather_single_seed_standard_test.sh | awk '{print $1}')
+if [ "${DISABLE_NUMERIC_TEMP_CAP}" = 1 ] && [ -f "${MANIFEST}" ]; then
+  # The original manifest remains immutable.  The additive amendment below
+  # binds the authorized replacement runner and effective resource policy.
+  manifest_test_runner_sha256=${ORIGINAL_TEST_RUNNER_SHA256}
+fi
 manifest_value=$(printf '%s\n' \
   "schema=weather_no_retrieval_end_to_end_runner_v1" \
   "run_id=${RUN_ID}" "output_root=$(realpath "${OUTPUT_ROOT}")" \
@@ -115,7 +133,7 @@ manifest_value=$(printf '%s\n' \
   "minimum_disk_free_gib=${MIN_DISK_FREE_GIB}" \
   "train_runner_sha256=$(sha256sum scripts/r3ddiff/train_weather_standard_benchmark.sh | awk '{print $1}')" \
   "validation_runner_sha256=$(sha256sum scripts/r3ddiff/sample_weather_no_retrieval_validation.sh | awk '{print $1}')" \
-  "test_runner_sha256=$(sha256sum scripts/r3ddiff/eval_weather_single_seed_standard_test.sh | awk '{print $1}')" \
+  "test_runner_sha256=${manifest_test_runner_sha256}" \
   "validation_sampler_sha256=$(sha256sum tools/sample_r3ddiff_compact_validation.py | awk '{print $1}')" \
   "validation_selector_sha256=$(sha256sum tools/select_r3ddiff_single_seed_validation.py | awk '{print $1}')" \
   "test_sampler_sha256=$(sha256sum tools/sample_r3ddiff_compact_test.py | awk '{print $1}')" \
@@ -124,6 +142,22 @@ if [ -f "${MANIFEST}" ]; then
   [ "$(cat "${MANIFEST}")" = "${manifest_value}" ] || die "immutable end-to-end manifest differs"
 else
   ( set -o noclobber; printf '%s\n' "${manifest_value}" >"${MANIFEST}" )
+fi
+if [ "${DISABLE_NUMERIC_TEMP_CAP}" = 1 ]; then
+  amendment_value=$(printf '%s\n' \
+    "schema=weather_no_retrieval_resource_policy_amendment_v1" \
+    "run_id=${RUN_ID}" \
+    "amends_protocol_sha256=${EXPECTED_PROTOCOL_SHA256}" \
+    "policy_sha256=${EXPECTED_TEMPERATURE_POLICY_SHA256}" \
+    "numeric_gpu_temperature_cap_c=none" \
+    "phase_start_idle_gate_c=${MAX_PHASE_START_TEMP_C}" \
+    "hardware_thermal_slowdown_fail_closed=1" \
+    "effective_test_runner_sha256=$(sha256sum scripts/r3ddiff/eval_weather_single_seed_standard_test.sh | awk '{print $1}')")
+  if [ -f "${TEMPERATURE_AMENDMENT_RECORD}" ]; then
+    [ "$(cat "${TEMPERATURE_AMENDMENT_RECORD}")" = "${amendment_value}" ] || die "immutable temperature policy amendment differs"
+  else
+    ( set -o noclobber; printf '%s\n' "${amendment_value}" >"${TEMPERATURE_AMENDMENT_RECORD}" )
+  fi
 fi
 ( set -o noclobber; printf '%s\n' "${RUNNER_PID}" >"${PID_FILE}" )
 printf 'timestamp\tphase\tchild_pid\tindex\ttemp_c\tutil_pct\tused_mib\tfree_mib\tthermal_slowdown\tmem_available_kib\tdisk_free_kib\toutput_kib\telapsed_seconds\n' >"${MONITOR}"
@@ -335,7 +369,10 @@ run_phase() {
         "${now}" "${phase}" "${active_child}" "${index}" "${temp}" "${util}" "${used}" "${free}" \
         "${slow}" "${mem}" "${disk}" "${output}" "${elapsed}" >>"${MONITOR}"
       [[ "${temp}:${util}:${used}:${free}" =~ ^[0-9]+:[0-9]+:[0-9]+:[0-9]+$ ]] || bad=1
-      [ "${temp}" -lt "${MAX_TEMP_C}" ] && [ "${slow}" = "Not Active" ] || bad=1
+      if [ "${DISABLE_NUMERIC_TEMP_CAP}" = 0 ]; then
+        [ "${temp}" -lt "${MAX_TEMP_C}" ] || bad=1
+      fi
+      [ "${slow}" = "Not Active" ] || bad=1
     done <<<"${gpu_output}"
     [ "${gpu_count}" -eq 4 ] || bad=1
     if [ "${bad}" -ne 0 ]; then
@@ -395,6 +432,7 @@ run_phase validation env \
   CHECKPOINT="${CHECKPOINT}" EXPECTED_CHECKPOINT_SHA256="${EXPECTED_CHECKPOINT_SHA256}" \
   EXPECTED_MODEL_SHA256="${EXPECTED_MODEL_SHA256}" PHYSICAL_GPUS="${PHYSICAL_GPUS}" \
   CONFIRM_LONG_STANDARD_VALIDATION=1 ACK_SINGLE_SEED_VALIDATION=1 ACK_TEST_FREE_SELECTION=1 \
+  MAX_TEMP_C="$([ "${DISABLE_NUMERIC_TEMP_CAP}" = 1 ] && echo 2147483647 || echo 83)" \
   ACK_PROTOCOL_SHA256="${EXPECTED_PROTOCOL_SHA256}" PYTHON="${PYTHON}" \
   bash scripts/r3ddiff/sample_weather_no_retrieval_validation.sh
 
@@ -489,6 +527,8 @@ run_phase frozen_test env \
   MODEL_LABEL=No-Retrieval RESOURCE_BUDGET_ACK=12H_40G \
   MAX_OUTPUT_GIB=40 EXPECTED_MAX_OUTPUT_GIB=40 \
   MAX_WALL_SECONDS=43200 EXPECTED_MAX_WALL_SECONDS=43200 \
+  DISABLE_NUMERIC_TEMP_CAP="${DISABLE_NUMERIC_TEMP_CAP}" \
+  ACK_NO_NUMERIC_GPU_TEMP_CAP="${ACK_NO_NUMERIC_GPU_TEMP_CAP:-0}" \
   CONFIRM_LONG_WEATHER_TEST=1 ACK_SINGLE_SEED_STANDARD_TEST=1 ACK_HISTORICALLY_TEST_EXPOSED=1 \
   ACK_RESOURCE_BUDGET=12H_40G ACK_PROTOCOL_SHA256="${EXPECTED_PROTOCOL_SHA256}" \
   PHYSICAL_GPUS="${PHYSICAL_GPUS}" PYTHON="${PYTHON}" \
