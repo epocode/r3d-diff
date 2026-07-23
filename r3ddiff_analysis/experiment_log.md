@@ -4817,3 +4817,8 @@ Concurrent Weather state discovered during required handoff audit:
 - Completion registration `weather-no-retrieval-20260723T090404Z` now binds
   PID `951607`, status `end_to_end_20260723T123751Z.status`, and the canonical
   `COMPLETE` marker.
+- The same attempt subsequently completed all `1,270/1,270` validation parts
+  and `5,079/5,079` validation queries with `100` samples/query. Its completion
+  metadata retains `test_access=forbidden` and `test_loaded=0`. The workflow
+  automatically launched validation-only selection and the 56-row calibration
+  sweep; the test boundary remained unopened at this snapshot.
