@@ -39,7 +39,8 @@ validation-only selection. It was intentionally stopped with outer exit `143`
 after the user removed the software numeric GPU temperature ceiling. Resume
 under the additive temperature-policy amendment, reuse the complete validation
 cache, and monitor through the frozen 56-row sweep and final testing without
-another prompt.
+another prompt. Amended attempt `20260723T131040Z` is active under outer PID
+`1074796` with no numeric runtime GPU temperature cap.
 Stop only for a listed fail-closed condition; otherwise finish metrics,
 evidence integration, state updates, and the stage commit.
 

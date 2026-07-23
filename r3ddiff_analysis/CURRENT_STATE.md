@@ -49,6 +49,8 @@ Fixed same-root attempt `20260723T123751Z` reverified the completed training che
 
 Because a running shell cannot adopt a changed resource policy, attempt `20260723T123751Z` was intentionally terminated at `2026-07-23T13:05:40Z`; authoritative outer status is `exit_code=143`, `reason=failed_closed`, phase `validation`. All `1,270` validation parts and completion metadata remain intact, and test is unopened. Additive policy amendment `weather_no_retrieval_temperature_policy_amendment_2026-07-23.json` supersedes only the runtime numeric ceiling: temperature remains recorded, the `<45 C` phase-start idle/exclusivity gate remains, and hardware thermal slowdown remains fail-closed. Seed, model, samples, test boundary, CPU prohibition, `12 h`, and `40 GiB` are unchanged. The original immutable protocol/runner manifest is retained; an additive run-root amendment binds the new effective test-runner hash.
 
+Amended same-root attempt `20260723T131040Z` is now running under outer PID `1074796` and validation runner `1074949`. It verified completed training, skipped retraining, passed the unchanged phase-start idle gate, accepted the immutable additive amendment with `numeric_gpu_temperature_cap_c=none`, and is read-verifying the complete validation cache before restarting selection. Completion notification is rebound to this attempt.
+
 ## Completed and Running Job Snapshots
 
 ### Completed Weather seed-2021 standard test

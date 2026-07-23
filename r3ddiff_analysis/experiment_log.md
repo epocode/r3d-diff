@@ -4846,3 +4846,13 @@ Concurrent Weather state discovered during required handoff audit:
   its default `80 C` behavior for all non-amended invocations. The outer and
   test monitors skip only the numeric comparison when amended; NVML failure and
   hardware thermal slowdown still stop the run.
+- Code/policy commit `e77a9de` launched amended same-root attempt
+  `20260723T131040Z` under outer PID `1074796` and validation runner `1074949`.
+  It verified and skipped completed training, passed the unchanged phase-start
+  idle gate, and wrote an immutable run-root amendment binding
+  `numeric_gpu_temperature_cap_c=none`, policy SHA256
+  `29b0ccbb27888d3821017a8f6c8d439627f0b33f951078626db0fb4b787e815f`,
+  and effective test-runner SHA256
+  `7663aeb322ddfe00d94f5806ced22333d26d67a2a58a46687432e5ab4aa481cf`.
+  It is read-verifying the complete validation cache before resuming selection;
+  test remains unopened.
