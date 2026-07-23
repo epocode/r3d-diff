@@ -86,6 +86,12 @@ class TrafficSingleSeedValidationTest(unittest.TestCase):
         self.assertIn("clocks_throttle_reasons.sw_thermal_slowdown", source)
         self.assertNotIn("clocks_throttle_reasons.active", source)
 
+    def test_runner_retries_output_measurement_during_atomic_part_rename(self):
+        source = RUNNER.read_text()
+        self.assertIn("measure_output_kib()", source)
+        self.assertIn("for _attempt in 1 2 3 4 5", source)
+        self.assertIn("if ! output=$(measure_output_kib)", source)
+
 
 if __name__ == "__main__":
     unittest.main()

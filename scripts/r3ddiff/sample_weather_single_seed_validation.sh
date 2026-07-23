@@ -5,7 +5,7 @@ set -euo pipefail
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "${REPO_ROOT}"
 
-[ "$(sha256sum scripts/r3ddiff/sample_traffic_single_seed_validation.sh | awk '{print $1}')" = d9022daad256463ed000abc9f5560fd14725ee72f90bbdc0963cf68936e4b061 ] || {
+[ "$(sha256sum scripts/r3ddiff/sample_traffic_single_seed_validation.sh | awk '{print $1}')" = d0cbf5c8138b1a007b9f999ad4a8f2f6d456b96cc35ea67f2b8cb010b028acd2 ] || {
   echo "ERROR: shared validation runner SHA256 differs" >&2; exit 1;
 }
 [ "$(sha256sum tools/sample_r3ddiff_compact_validation.py | awk '{print $1}')" = dc15b5f82dbdf13b421d5d6e9114003059c27892d6db7509ca38f3fe9dc6b242 ] || {

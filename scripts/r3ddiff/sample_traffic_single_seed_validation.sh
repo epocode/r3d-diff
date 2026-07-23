@@ -168,14 +168,30 @@ fi
 printf 'timestamp\tphase\tchild_pid\tindex\ttemp_c\tutil_pct\tused_mib\tfree_mib\tthermal_slowdown\tmem_available_kib\tdisk_free_kib\toutput_kib\n' >"${MONITOR}"
 
 phase=initializing
+measure_output_kib() {
+  local _attempt value
+  for _attempt in 1 2 3 4 5; do
+    value=$(du -sk "${OUTPUT_ROOT}" 2>/dev/null | awk '{print $1}' || true)
+    if [[ "${value}" =~ ^[0-9]+$ ]]; then
+      printf '%s\n' "${value}"
+      return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
+
 monitor() {
   while [ -n "${child_pid}" ] && kill -0 "${child_pid}" 2>/dev/null; do
     now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     mem=$(awk '/MemAvailable:/ {print $2}' /proc/meminfo)
     disk=$(df -Pk . | awk 'NR==2 {print $4}')
-    output=$(du -sk "${OUTPUT_ROOT}" | awk '{print $1}')
     elapsed=$(( $(date -u +%s) - runner_started_epoch ))
     bad=0
+    if ! output=$(measure_output_kib); then
+      output=-1
+      bad=1
+    fi
     while IFS=',' read -r index temp util used free slow; do
       index=$(echo "${index}"|xargs); temp=$(echo "${temp}"|xargs); util=$(echo "${util}"|xargs); used=$(echo "${used}"|xargs); free=$(echo "${free}"|xargs); slow=$(echo "${slow}"|xargs)
       printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "${now}" "${phase}" "${child_pid}" "${index}" "${temp}" "${util}" "${used}" "${free}" "${slow}" "${mem}" "${disk}" "${output}" >>"${MONITOR}"
@@ -183,7 +199,7 @@ monitor() {
     done < <(nvidia-smi --query-gpu=index,temperature.gpu,utilization.gpu,memory.used,memory.free,clocks_throttle_reasons.sw_thermal_slowdown --format=csv,noheader,nounits) || bad=1
     [ "${mem}" -ge $((MIN_HOST_AVAILABLE_GIB*1024*1024)) ] || bad=1
     [ "${disk}" -ge $((MIN_DISK_FREE_GIB*1024*1024)) ] || bad=1
-    [ "${output}" -le $((MAX_OUTPUT_GIB*1024*1024)) ] || bad=1
+    [ "${output}" -ge 0 ] && [ "${output}" -le $((MAX_OUTPUT_GIB*1024*1024)) ] || bad=1
     [ "${MAX_WALL_SECONDS}" -eq 0 ] || [ "${elapsed}" -lt "${MAX_WALL_SECONDS}" ] || bad=1
     if [ "${bad}" -ne 0 ]; then kill -TERM "${child_pid}" 2>/dev/null || true; return 1; fi
     sleep "${MONITOR_INTERVAL}"
