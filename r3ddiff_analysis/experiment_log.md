@@ -4687,3 +4687,30 @@ Concurrent Weather state discovered during required handoff audit:
   Four-card CUDA preflight passed; sampled utilization was `10/6/7/6%`, memory
   `493/481/481/481 MiB`, temperature `34/34/37/33 C`, with no thermal
   slowdown. Test remains unopened during the active training phase.
+
+## 2026-07-23: Weather No-Retrieval same-root training recovery
+
+- Initial attempt `20260723T090404Z` completed epoch 1 atomically: `568` train
+  batches, `80` validation batches, train loss `0.22906408`, validation loss
+  `0.1180927750`, `test_access=forbidden`, and `test_loaded=0`.
+- It then fail-closed at `2026-07-23T09:06:13Z` with
+  `reason=resume_failed`. The cause was not CUDA, data, or model failure:
+  documentation-only commit `7ea3ce8` changed Git HEAD between the controlled
+  epoch and resume, so the trainer correctly rejected a generated manifest that
+  differed from the immutable epoch-1 manifest.
+- Durable epoch-1 identities were verified before recovery: run manifest
+  `9c0298...108f`, last checkpoint `8304c4...513`, best checkpoint
+  `e596ea...a6c`, and training metrics `8809f2...46f`. No file was overwritten,
+  moved, deleted, or relabeled.
+- Same-root recovery attempt `20260723T090826Z` was launched while the worktree
+  temporarily pointed at the exact preparation commit `8c7e809`, allowing the
+  trainer to verify the original immutable manifest. The branch was restored to
+  `codex/worktree` after resume entered CUDA training; no code/config difference
+  exists between the two commits.
+- Recovery outer/training/trainer PIDs are `723289/723336/723536`. The resumed
+  trainer explicitly uses `--resume` with the frozen No-Retrieval arguments and
+  is active on all four GPUs. Test remains unopened.
+- Completion monitoring registered exact PID identity, recovery status file, and
+  canonical `COMPLETE` marker as
+  `weather-no-retrieval-20260723T090404Z`; its first classification is
+  `running`.

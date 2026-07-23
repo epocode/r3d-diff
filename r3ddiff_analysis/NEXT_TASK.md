@@ -24,8 +24,9 @@ Feasibility and exact confirmation text:
 
 The user explicitly confirmed the complete `12 h / 40 GiB / four RTX 2080 Ti /
 seed 2021 / 100 samples / full validation and test access` scope. Continuous
-run `20260723T090404Z` is active under outer PID `710326`. Monitor it through
-training, validation-only choice, and frozen testing without another prompt.
+run `20260723T090404Z` is active through same-root recovery attempt
+`20260723T090826Z` under outer PID `723289`. Monitor it through training,
+validation-only choice, and frozen testing without another prompt.
 Stop only for a listed fail-closed condition; otherwise finish metrics,
 evidence integration, state updates, and the stage commit.
 
