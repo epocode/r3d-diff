@@ -1,0 +1,89 @@
+{
+  "schema": "weather_single_seed_validation_result_metrics_v1",
+  "dataset": "Weather",
+  "seq_len": 336,
+  "pred_len": 192,
+  "features": "M",
+  "channels": 21,
+  "training_seed": 2021,
+  "validation_queries": 5079,
+  "num_samples": 100,
+  "selected_power": 0.5,
+  "power_rows": [
+    {
+      "power": 0.5,
+      "sample_crps": 0.2653969411583792,
+      "crps_sum": 0.5432499636955559,
+      "picp90": 0.794130076146098,
+      "sample_mean_mse": 0.45677492557364774,
+      "sample_mean_mae": 0.32394591882247575,
+      "point_gate_pass": true
+    },
+    {
+      "power": 1.0,
+      "sample_crps": 0.2710254162843192,
+      "crps_sum": 0.5550664810288229,
+      "picp90": 0.6821686109470368,
+      "sample_mean_mse": 0.456774925628786,
+      "sample_mean_mae": 0.323945918697297,
+      "point_gate_pass": true
+    },
+    {
+      "power": 2.0,
+      "sample_crps": 0.28049201135572754,
+      "crps_sum": 0.5625787002499458,
+      "picp90": 0.6082530443594384,
+      "sample_mean_mse": 0.4567749257181994,
+      "sample_mean_mae": 0.3239459187271015,
+      "point_gate_pass": true
+    }
+  ],
+  "validation_backbone": {
+    "mse": 0.45930795494722676,
+    "mae": 0.3265226640077397
+  },
+  "metric_specific_calibration": {
+    "crps": {
+      "sum_scale": 3.0,
+      "residual_scale": 0.5,
+      "validation_value": 0.2621827960552985
+    },
+    "crps_sum": {
+      "sum_scale": 1.5,
+      "residual_scale": 0.75,
+      "validation_value": 0.5244418895632044
+    }
+  },
+  "calibration_rows": 56,
+  "checkpoint_sha256": "017574d571ddb5ec383819ccdb412e6bd8f3cba18fb010087ff6b31c2c8d6f3f",
+  "model_sha256": "f7d2afa714c4cf1a9553d0e445a6200db988e7ee5091ea17b574f3a9dd99d8c2",
+  "compact_cache_identity": "582d5740146afc486cf68df4a25d4ea86ea1b3e00911c2d90207e6f2553e0fcf",
+  "sample_cache_identity": "b93c4d17720e43a20498a0928177ac265868e5b9a80570ec849b4c2896a1caf0",
+  "protocol_sha256": "415996316aedff6c69a509dd7cbdab5adf11f6108a259edf36f36563bbd0bd0e",
+  "artifact_sha256": {
+    "validation_selection": "51d884784caac3e7ab3932ff7a45fa1fc1e30b3ab2e46cac4df0966cbefb84b3",
+    "calibration_sweep_state": "95730ae959aa0bd6ec5bb8bf61c228c2241624bf1823267f60125f4123fd6b11",
+    "final_status": "5dd57bd6bae6c14a4d883673c759a40c4f1ff9d78b02d9a74131a72e8874673f",
+    "power_0p5_completion": "55d19928871fad03cc44a565c0cdc450f1816cbc4a0e1f96e70d3ee336b1a6aa",
+    "power_1p0_completion": "3e18e8ee4a6031ba271f9e8697b4cba9abb5b4693db717573d820c04f9c126c4",
+    "power_2p0_completion": "118c0585a596b56b707e64a064a27ee7c3813a99e65867d547edf0cf328cb825"
+  },
+  "execution": {
+    "final_recovery_id": "20260723T020148Z",
+    "ended_at": "2026-07-23T02:41:28Z",
+    "exit_code": 0,
+    "reason": "validation_selection_complete",
+    "cumulative_active_seconds_approx": 3822,
+    "final_output_kib": 24779002,
+    "max_temperature_c_successful_recovery": 43,
+    "max_gpu_utilization_pct_successful_recovery": 1,
+    "max_gpu_used_mib_successful_recovery": 159,
+    "min_mem_available_kib_successful_recovery": 352121640,
+    "min_disk_free_kib_successful_recovery": 37139424256,
+    "thermal_slowdown_rows": 0
+  },
+  "test_access": "forbidden",
+  "test_loaded": 0,
+  "paper_level_eligible": 0,
+  "training_seed_variance_estimated": false
+}
