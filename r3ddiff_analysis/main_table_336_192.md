@@ -11,12 +11,12 @@ This table includes every primary dataset. Main-table eligibility requires raw-t
 
 ## Readiness Decision
 
-- Formal matched probability units: `8/12` wins (`66.7%`).
-- External-only strict units: `4/8` wins (`50.0%`); all complete protocol-matched units: `8/12` (`66.7%`).
+- Formal matched probability units: `9/14` wins (`64.3%`).
+- External-only strict units: `4/8` wins (`50.0%`); all complete protocol-matched units: `9/14` (`64.3%`).
 - The current rate is descriptive, not a predeclared gate decision, because the baseline policy changed after observed results.
 - Paper-level R3D rows: ETTm1, Weather, Electricity, Traffic; rows still ineligible: none.
 - Published paper averages remain targets only and never enter the formal matched denominator.
-- Matched D3U is registered for ETTm1, Electricity, Traffic, Weather; remaining unavailable matched baselines: NsDiff, SimDiff.
+- Matched D3U is registered for ETTm1, Electricity, Traffic, Weather; remaining unavailable matched baselines: NsDiff, RATD, TEDM.
 
 ## Provenance
 

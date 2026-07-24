@@ -1,11 +1,10 @@
 {
-  "threshold": 0.6,
   "baseline_policy": {
     "current_external_baselines": [
       "D3U",
-      "RATD",
       "NsDiff",
-      "SimDiff"
+      "RATD",
+      "TEDM"
     ],
     "changed_after_observed_results": true,
     "change": "MMPD removed from the current paper set and NsDiff selected before any NsDiff matched run",
@@ -197,6 +196,17 @@
       "source": "r3ddiff_analysis/d3u_traffic_336_192_metrics.json"
     },
     {
+      "baseline": "Residual-Diffusion-No-Retrieval-local",
+      "baseline_scope": "internal_ablation",
+      "dataset": "Traffic",
+      "pred_len": 192,
+      "comparison_class": "formal_matched",
+      "evaluation_mode": "raw",
+      "crps": 0.27976657802644034,
+      "crps_sum": 0.16070088355617357,
+      "source": "r3ddiff_analysis/traffic_no_retrieval_raw_metrics_2026-07-24.json"
+    },
+    {
       "baseline": "RATD-paper-average",
       "baseline_scope": "external",
       "dataset": "Weather",
@@ -225,8 +235,12 @@
       "status": "selected replacement external baseline; local repository available, but no frozen four-dataset 336/192 raw 100-sample protocol or matched result is registered"
     },
     {
-      "baseline": "SimDiff",
-      "status": "local repository available; no matched machine-readable CRPS/CRPS_SUM values registered"
+      "baseline": "RATD",
+      "status": "paper-average protocol-mismatch targets exist, but no frozen four-dataset 336/192 raw 100-sample matched result is registered"
+    },
+    {
+      "baseline": "TEDM",
+      "status": "selected probabilistic main-table baseline; no frozen four-dataset 336/192 raw 100-sample matched result is registered"
     }
   ]
 }

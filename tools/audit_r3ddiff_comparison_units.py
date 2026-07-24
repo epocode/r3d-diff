@@ -94,7 +94,7 @@ def make_units(data):
     return units
 
 
-def summarize(units, selector, threshold):
+def summarize(units, selector, threshold=None):
     selected = [unit for unit in units if selector(unit)]
     wins = sum(unit["win"] for unit in selected)
     rate = wins / len(selected) if selected else None
@@ -102,8 +102,6 @@ def summarize(units, selector, threshold):
         "units": len(selected),
         "wins": wins,
         "win_rate": rate,
-        "threshold": threshold,
-        "passes_60pct": rate >= threshold if rate is not None else False,
     }
 
 
@@ -115,12 +113,12 @@ def markdown(report):
         "",
         "Primary unit: `(dataset, pred_len, metric in {CRPS, CRPS_SUM}, baseline)`.",
         "",
-        "Only complete raw-to-raw, protocol-matched units count toward the formal rate. Calibrated-vs-raw observations remain visible but are excluded.",
+        "Only complete raw-to-raw, protocol-matched units count toward the descriptive rate. Calibrated-vs-raw observations remain visible but are excluded.",
         "",
         "## Summary",
         "",
-        "| Scope | Wins | Units | Win rate | Rate >= 60% |",
-        "| --- | ---: | ---: | ---: | --- |",
+        "| Scope | Wins | Units | Win rate |",
+        "| --- | ---: | ---: | ---: |",
     ]
     for key, label in (
         ("formal_matched", "Strict paper-level matched (all baselines)"),
@@ -131,7 +129,7 @@ def markdown(report):
     ):
         row = report["summary"][key]
         rate = "" if row["win_rate"] is None else "{:.1%}".format(row["win_rate"])
-        lines.append("| {} | {} | {} | {} | {} |".format(label, row["wins"], row["units"], rate, "yes" if row["passes_60pct"] else "no"))
+        lines.append("| {} | {} | {} | {} |".format(label, row["wins"], row["units"], rate))
 
     lines += [
         "",
@@ -168,8 +166,8 @@ def markdown(report):
         "",
         "## Interpretation",
         "",
-        "- A fixed-query or diagnostic win cannot satisfy the formal 60% rule.",
-        "- A calibrated-vs-raw or unspecified-mode observation cannot satisfy the formal 60% rule.",
+        "- Fixed-query and diagnostic observations are excluded from the complete matched descriptive rate.",
+        "- Calibrated-vs-raw and unspecified-mode observations are excluded from the complete matched descriptive rate.",
         "- A legacy `paper_level_eligible=0` field does not override a verified current-policy decision; Weather and Traffic are included only after separate protocol audits.",
         "- A paper-average target can guide optimization but is not a horizon-matched paper-level comparison.",
         "- A `historical_excluded` row preserves an observed result after a baseline-policy change but is excluded from every current formal or target denominator.",
@@ -273,9 +271,7 @@ def main_table(data, report):
         (
             "- The current rate is descriptive, not a predeclared gate decision, because the baseline policy changed after observed results."
             if data.get("baseline_policy", {}).get("changed_after_observed_results")
-            else "- The predeclared 60% gate is `{}`.".format(
-                "passed" if formal["passes_60pct"] else "not passed"
-            )
+            else "- No fixed win-rate pass/fail threshold is used."
         ),
         "- Paper-level R3D rows: {}; rows still ineligible: {}.".format(
             ", ".join(paper_level_datasets) if paper_level_datasets else "none",
@@ -306,21 +302,18 @@ def main():
     with open(args.input, "r", encoding="utf-8") as handle:
         data = json.load(handle)
     units = make_units(data)
-    threshold = float(data.get("threshold", 0.6))
     report = {
-        "threshold": threshold,
         "summary": {
-            "formal_matched": summarize(units, lambda unit: unit["formal_eligible"], threshold),
+            "formal_matched": summarize(units, lambda unit: unit["formal_eligible"]),
             "formal_external": summarize(
                 units,
                 lambda unit: unit["formal_eligible"] and unit["baseline_scope"] == "external",
-                threshold,
             ),
             "complete_protocol_matched": summarize(
-                units, lambda unit: unit["complete_matched"], threshold
+                units, lambda unit: unit["complete_matched"]
             ),
-            "paper_target_track": summarize(units, lambda unit: unit["target_eligible"], threshold),
-            "all_observed": summarize(units, lambda unit: True, threshold),
+            "paper_target_track": summarize(units, lambda unit: unit["target_eligible"]),
+            "all_observed": summarize(units, lambda unit: True),
         },
         "units": units,
         "unavailable_baselines": data.get("unavailable_baselines", []),

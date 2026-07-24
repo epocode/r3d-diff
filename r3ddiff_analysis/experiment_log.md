@@ -5401,6 +5401,34 @@ Concurrent Weather state discovered during required handoff audit:
   raw `(1,1)`、100 samples、20 steps、seed 2021 和全部 3,317 queries
   均未改变。
 
+## 2026-07-24：Traffic No-Retrieval direct raw full-test 完成
+
+- 同根 recovery attempt `20260724T075939Z` 于 `15:53:08Z` 正常结束，
+  `exit_code=0`、`reason=raw_test_complete`；所有相关进程已退出。
+- 完整覆盖 `26/26` compact-cache shards、`3,317/3,317` ordered queries、
+  `830/830` immutable parts 和每 query 100 samples。`completion.json`、
+  `test_metrics.json` 与 `COMPLETE` 均存在且身份闭合。
+- 协议/模型/checkpoint 未改变，raw scales 为 `(1,1)`，power `1`，
+  20 steps，seed 2021，`validation_reselection=0`，未执行 calibration、
+  test-driven 修改或 CPU fallback。
+- Raw MSE/MAE/sample CRPS/CRPS_SUM/PICP90 为
+  `0.408751869/0.276137619/0.279766578/0.160700884/0.945636`；点指标相对
+  PatchTST 基本相同并通过 1% non-regression gate。
+- 与 Traffic Full R3D raw `0.331732555/0.155666291` 比较时，Full R3D
+  输 marginal CRPS、赢 CRPS_SUM，因此该内部控制为 `1/2` mixed result。
+- 注册该行后，当前完整 matched 描述性汇总为 `9/14=64.3%`；外部 D3U
+  仍为 `4/8=50.0%`。项目不使用固定胜率通过门槛。
+- 更新 comparison registry/audit、主表和论文叙述；Traffic 表新增
+  No-Retrieval 行。大型产物约 `225 GiB`，保留在 canonical root，不提交。
+- 结果与审计相关单元测试 `8/8` 通过，独立 completion 核验确认
+  `26` shards、`830` parts、`3,317` queries 和 point gate。JSON 与 Git
+  whitespace 检查通过。
+- 尝试按既有命令重编译论文时，当前环境已不再提供 `latexmk`、
+  `pdflatex` 或 `bibtex`；未自行安装软件或使用远程编译。现存 PDF
+  SHA256 `304a41f5...e37be` 是加入 Traffic No-Retrieval 行之前的旧版，
+  不得作为当前论文。下一单一目标是恢复现有 TeX toolchain 后本地重编译
+  并验证新 PDF。
+
 ## 2026-07-24：取消固定 probability-unit 胜率目标
 
 - 用户明确放弃使用 Codex goal 模式和固定 `60%` probability comparison-unit

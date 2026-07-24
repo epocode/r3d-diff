@@ -2,17 +2,17 @@
 
 Primary unit: `(dataset, pred_len, metric in {CRPS, CRPS_SUM}, baseline)`.
 
-Only complete raw-to-raw, protocol-matched units count toward the formal rate. Calibrated-vs-raw observations remain visible but are excluded.
+Only complete raw-to-raw, protocol-matched units count toward the descriptive rate. Calibrated-vs-raw observations remain visible but are excluded.
 
 ## Summary
 
-| Scope | Wins | Units | Win rate | Rate >= 60% |
-| --- | ---: | ---: | ---: | --- |
-| Strict paper-level matched (all baselines) | 8 | 12 | 66.7% | yes |
-| Strict paper-level matched (external only) | 4 | 8 | 50.0% | no |
-| Complete protocol-matched observations | 8 | 12 | 66.7% | yes |
-| Paper target track (paper-level R3D only) | 0 | 0 |  | no |
-| All observed evidence (not a formal rate) | 11 | 19 | 57.9% | no |
+| Scope | Wins | Units | Win rate |
+| --- | ---: | ---: | ---: |
+| Strict paper-level matched (all baselines) | 9 | 14 | 64.3% |
+| Strict paper-level matched (external only) | 4 | 8 | 50.0% |
+| Complete protocol-matched observations | 9 | 14 | 64.3% |
+| Paper target track (paper-level R3D only) | 0 | 0 |  |
+| All observed evidence (not a formal rate) | 12 | 21 | 57.1% |
 
 ## Units
 
@@ -37,18 +37,21 @@ Only complete raw-to-raw, protocol-matched units count toward the formal rate. C
 | Traffic | 192 | crps | MMPD-paper-average | 0.331733 | 0.202000 | 0.129733 | no | raw | paper_reported | single_seed_protocol_matched_standard_test_evidence | historical_external | historical_excluded | no | no | yes |
 | Traffic | 192 | crps | D3U-local | 0.331733 | 0.212359 | 0.119374 | no | raw | raw | single_seed_protocol_matched_standard_test_evidence | external | formal_matched | yes | yes | yes |
 | Traffic | 192 | crps_sum | D3U-local | 0.155666 | 0.171845 | -0.016178 | yes | raw | raw | single_seed_protocol_matched_standard_test_evidence | external | formal_matched | yes | yes | yes |
+| Traffic | 192 | crps | Residual-Diffusion-No-Retrieval-local | 0.331733 | 0.279767 | 0.051966 | no | raw | raw | single_seed_protocol_matched_standard_test_evidence | internal_ablation | formal_matched | yes | yes | yes |
+| Traffic | 192 | crps_sum | Residual-Diffusion-No-Retrieval-local | 0.155666 | 0.160701 | -0.005035 | yes | raw | raw | single_seed_protocol_matched_standard_test_evidence | internal_ablation | formal_matched | yes | yes | yes |
 
 ## Unavailable Matched Baselines
 
 - `NsDiff`: selected replacement external baseline; local repository available, but no frozen four-dataset 336/192 raw 100-sample protocol or matched result is registered
-- `SimDiff`: local repository available; no matched machine-readable CRPS/CRPS_SUM values registered
+- `RATD`: paper-average protocol-mismatch targets exist, but no frozen four-dataset 336/192 raw 100-sample matched result is registered
+- `TEDM`: selected probabilistic main-table baseline; no frozen four-dataset 336/192 raw 100-sample matched result is registered
 
 ## Interpretation
 
-- A fixed-query or diagnostic win cannot satisfy the formal 60% rule.
-- A calibrated-vs-raw or unspecified-mode observation cannot satisfy the formal 60% rule.
+- Fixed-query and diagnostic observations are excluded from the complete matched descriptive rate.
+- Calibrated-vs-raw and unspecified-mode observations are excluded from the complete matched descriptive rate.
 - A legacy `paper_level_eligible=0` field does not override a verified current-policy decision; Weather and Traffic are included only after separate protocol audits.
 - A paper-average target can guide optimization but is not a horizon-matched paper-level comparison.
 - A `historical_excluded` row preserves an observed result after a baseline-policy change but is excluded from every current formal or target denominator.
 - When `baseline_policy.changed_after_observed_results=true`, the current rate is descriptive and cannot be presented as a predeclared gate decision.
-- NsDiff/SimDiff matched baseline values remain missing evidence; they are not counted as wins or losses.
+- NsDiff/RATD/TEDM matched baseline values remain missing evidence; they are not counted as wins or losses.

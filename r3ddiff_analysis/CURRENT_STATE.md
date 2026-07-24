@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-24T08:01:08Z`
+Updated: `2026-07-24T23:08:10Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -44,12 +44,13 @@ retraining, resampling, calibration, or large-artifact rewrite.
 The current paper baseline set is the frozen combination recorded in
 `AGENTS.md`; older excluded baselines remain only in historical audit records
 and are not part of the active rules. The current displayed set contains four
-matched raw D3U comparisons and matched raw No-Retrieval on ETTm1 and Weather.
-Full R3D wins CRPS_SUM and loses marginal CRPS against D3U on all four
-datasets (`4/8=50.0%`) and wins all four available internal No-Retrieval
-units, giving `8/12=66.7%`. This rate is descriptive and cannot be presented
-as a predeclared pass/fail gate. All four Full R3D rows pass the 1% point
-non-regression gate.
+matched raw D3U comparisons and matched raw No-Retrieval on ETTm1, Weather,
+and Traffic. Full R3D wins CRPS_SUM and loses marginal CRPS against D3U on all
+four datasets (`4/8=50.0%`). Against No-Retrieval it wins both units on ETTm1
+and Weather, but only CRPS_SUM on Traffic, giving five internal wins in six
+units and `9/14=64.3%` overall. These rates are descriptive and have no fixed
+pass/fail threshold. All four Full R3D rows pass the 1% point non-regression
+gate.
 
 The user subsequently froze the intended final baseline structure for future
 paper completion. The probability main table is D3U, NsDiff, RATD, and TEDM;
@@ -82,8 +83,11 @@ score matches the historical raw score within `2.4e-8`. Weather sample
 targets exactly equal `float32(mu+residual)` and differ from directly stored
 archive `y` only by float32 roundoff (`1.1920929e-7` maximum), with exact
 query indices, checkpoint, manifest, and sample-part identities preserved.
-ECL still lacks a complete raw NR cache and Traffic raw test sampling is
-fail-closed and incomplete, so broad completeness remains **NO-GO**.
+Traffic No-Retrieval raw MSE/MAE/CRPS/CRPS_SUM/PICP90 are
+`0.408751869/0.276137619/0.279766578/0.160700884/0.945636`.
+Full R3D loses marginal CRPS but wins CRPS_SUM against this control. ECL still
+lacks a complete raw NR cache, so internal-control completeness remains
+**NO-GO**.
 
 Traffic-336-192 latest-flow No-Retrieval run `20260723T231750Z` was
 **intentionally stopped at the user's request** at `2026-07-24T02:59:39Z`.
@@ -101,8 +105,8 @@ before writing `validation_selection.json` or `validation_freeze.json`.
 Traffic test access never began and test parts remain zero. Approximately
 `100 GiB` of checkpoint/validation artifacts remain preserved in place.
 
-The direct Traffic No-Retrieval raw-test launch package is now frozen but
-has now been **confirmed and launched**. Protocol SHA256 is
+The direct Traffic No-Retrieval raw full test is now **complete**. Protocol
+SHA256 is
 `ab246fe09d8392f38224543fa9a6f1c61d9f60fd7b78e5a6a891da736cea5a3c`;
 it binds checkpoint/model SHA256 `3d19a48e...7003` / `b674ea53...754d`,
 the complete train-only cache identity `6c108575...8f43`, noise power `1.0`,
@@ -116,12 +120,12 @@ The user confirmed the exact protocol and resource/test boundary, and run
 `20260724T043008Z` started from launch commit
 `05cc33eb30cf0281b0396dc5d68b148a089b2eb3`. Canonical root:
 `r3ddiff_analysis/traffic_standard_benchmark/no_retrieval_raw_test/seed_2021/20260724T043008Z/`.
-Outer PID is `2250014`; initial sampler PID is `2250249`. All identity,
+Initial outer PID was `2250014`; initial sampler PID was `2250249`. All identity,
 workspace, clean-tree, four-card CUDA, idle/cool GPU, memory, and disk gates
 passed. At `2026-07-24T04:30:57Z` the phase was
 `test_cache_and_sampling`, with GPU temperatures `29/29/31/29 C`, no thermal
-slowdown, about `333 GiB` MemAvailable, and about `35 TiB` free disk. No
-failure status exists; the run is active. A first plain `nohup` launcher was
+slowdown, about `333 GiB` MemAvailable, and about `35 TiB` free disk. A first
+plain `nohup` launcher was
 reaped by the execution session before it created an output root or accessed
 test; the same frozen command was then detached with an independent session
 under the canonical run ID above.
@@ -130,20 +134,21 @@ The ICASSP manuscript has now been revised around the authoritative
 four-dataset raw Full R3D evidence. The abstract, method, experiment protocol,
 main table, configuration table, architecture caption, related work,
 references, and author checklist now report the raw-to-raw policy, the
-current descriptive `8/12 = 66.7%` result, the D3U-only external
+current descriptive `9/14 = 64.3%` result, the D3U-only external
 `4/8 = 50.0%` result, the CRPS-versus-CRPS_SUM trade-off, and the available
-ETTm1/Weather raw No-Retrieval rows. NsDiff is cited as the selected
-uncertainty-focused baseline and is explicitly excluded from the table
-and denominator until a matched raw run is complete. RAFT remains a
-deterministic retrieval point-forecasting reference rather than a
-probabilistic comparison unit.
+ETTm1/Weather/Traffic raw No-Retrieval rows. NsDiff, RATD, and TEDM remain
+excluded until matched raw runs are complete. RAFT, SimDiff, and SARAF remain
+point-only supplements.
 
-A complete `latexmk`/pdfLaTeX/BibTeX build is now available at
-`paper/icassp2027_r3ddiff/build/main.pdf`. The final artifact is a five-page,
+A pre-Traffic `latexmk`/pdfLaTeX/BibTeX build remains available at
+`paper/icassp2027_r3ddiff/build/main.pdf`. That stale artifact is a five-page,
 Letter-size PDF of `1,300,902` bytes with SHA256
 `304a41f5aafb275c603c635127613fc5954df7710f5f84cdd2481e75116e37be`.
-There are no fatal errors, undefined citations/references, or overfull boxes.
-The only remaining layout warning is an underfull bibliography line.
+It predates the new Traffic No-Retrieval row and must not be treated as the
+current manuscript. Rebuild was attempted after the source update, but this
+environment currently exposes none of `latexmk`, `pdflatex`, or `bibtex`;
+package installation or remote compilation was not authorized. The updated
+TeX source passes lightweight checks, but a new PDF remains pending.
 Author/affiliation, funding, dataset-license, conflict, and final conference
 wording placeholders remain because their factual values are not present in
 the repository.
@@ -160,11 +165,16 @@ artifact relocation, or protocol change was attempted. Recovery requires
 restored NVML/CUDA health and new user confirmation. The user subsequently
 confirmed immediate same-root recovery. NVML showed four idle RTX 2080 Ti
 cards at `28--31 C` with no thermal slowdown, and PyTorch verified all four
-CUDA devices. Recovery attempt `20260724T075939Z` is now active in the same
-canonical root; outer PID is `16218`, sampler/cache PID is `16369`, and the
-phase is `test_cache_and_sampling`. The nine preserved shards remain in place
-for verification/reuse, status is running, and no CPU fallback, protocol
-change, new experiment root, or artifact relocation occurred.
+CUDA devices. Recovery attempt `20260724T075939Z` reused the nine preserved
+shards and completed normally at `2026-07-24T15:53:08Z` with `exit_code=0`
+and `reason=raw_test_complete`. Coverage is `26/26` cache shards,
+`3,317/3,317` ordered queries, and `830/830` immutable 100-sample parts.
+Final raw MSE/MAE/CRPS/CRPS_SUM/PICP90 are
+`0.408751869/0.276137619/0.279766578/0.160700884/0.945636`; the point
+non-regression gate passes. The canonical root occupies about `225 GiB`,
+below the `240 GiB` hard limit. No CPU fallback, protocol change, replacement
+root, or artifact relocation occurred. Result:
+`r3ddiff_analysis/traffic_no_retrieval_raw_test_result_2026-07-24.md`.
 
 ## Historical execution details
 

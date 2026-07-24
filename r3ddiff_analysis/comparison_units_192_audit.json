@@ -1,40 +1,29 @@
 {
-  "threshold": 0.6,
   "summary": {
     "formal_matched": {
-      "units": 12,
-      "wins": 8,
-      "win_rate": 0.6666666666666666,
-      "threshold": 0.6,
-      "passes_60pct": true
+      "units": 14,
+      "wins": 9,
+      "win_rate": 0.6428571428571429
     },
     "formal_external": {
       "units": 8,
       "wins": 4,
-      "win_rate": 0.5,
-      "threshold": 0.6,
-      "passes_60pct": false
+      "win_rate": 0.5
     },
     "complete_protocol_matched": {
-      "units": 12,
-      "wins": 8,
-      "win_rate": 0.6666666666666666,
-      "threshold": 0.6,
-      "passes_60pct": true
+      "units": 14,
+      "wins": 9,
+      "win_rate": 0.6428571428571429
     },
     "paper_target_track": {
       "units": 0,
       "wins": 0,
-      "win_rate": null,
-      "threshold": 0.6,
-      "passes_60pct": false
+      "win_rate": null
     },
     "all_observed": {
-      "units": 19,
-      "wins": 11,
-      "win_rate": 0.5789473684210527,
-      "threshold": 0.6,
-      "passes_60pct": false
+      "units": 21,
+      "wins": 12,
+      "win_rate": 0.5714285714285714
     }
   },
   "units": [
@@ -493,6 +482,54 @@
       "point_non_regression": true,
       "r3d_source": "r3ddiff_analysis/traffic_single_seed_diagnostic_test_metrics_2026-07-22.json",
       "baseline_source": "r3ddiff_analysis/d3u_traffic_336_192_metrics.json"
+    },
+    {
+      "dataset": "Traffic",
+      "pred_len": 192,
+      "metric": "crps",
+      "baseline": "Residual-Diffusion-No-Retrieval-local",
+      "r3d_value": 0.3317325546455319,
+      "baseline_value": 0.27976657802644034,
+      "gap": 0.05196597661909158,
+      "win": false,
+      "evidence_class": "single_seed_protocol_matched_standard_test_evidence",
+      "comparison_class": "formal_matched",
+      "baseline_scope": "internal_ablation",
+      "r3d_evaluation_mode": "raw",
+      "baseline_evaluation_mode": "raw",
+      "raw_to_raw": true,
+      "paper_level_eligible": true,
+      "complete_test": true,
+      "formal_eligible": true,
+      "complete_matched": true,
+      "target_eligible": false,
+      "point_non_regression": true,
+      "r3d_source": "r3ddiff_analysis/traffic_single_seed_diagnostic_test_metrics_2026-07-22.json",
+      "baseline_source": "r3ddiff_analysis/traffic_no_retrieval_raw_metrics_2026-07-24.json"
+    },
+    {
+      "dataset": "Traffic",
+      "pred_len": 192,
+      "metric": "crps_sum",
+      "baseline": "Residual-Diffusion-No-Retrieval-local",
+      "r3d_value": 0.15566629093472942,
+      "baseline_value": 0.16070088355617357,
+      "gap": -0.0050345926214441505,
+      "win": true,
+      "evidence_class": "single_seed_protocol_matched_standard_test_evidence",
+      "comparison_class": "formal_matched",
+      "baseline_scope": "internal_ablation",
+      "r3d_evaluation_mode": "raw",
+      "baseline_evaluation_mode": "raw",
+      "raw_to_raw": true,
+      "paper_level_eligible": true,
+      "complete_test": true,
+      "formal_eligible": true,
+      "complete_matched": true,
+      "target_eligible": false,
+      "point_non_regression": true,
+      "r3d_source": "r3ddiff_analysis/traffic_single_seed_diagnostic_test_metrics_2026-07-22.json",
+      "baseline_source": "r3ddiff_analysis/traffic_no_retrieval_raw_metrics_2026-07-24.json"
     }
   ],
   "unavailable_baselines": [
@@ -501,8 +538,12 @@
       "status": "selected replacement external baseline; local repository available, but no frozen four-dataset 336/192 raw 100-sample protocol or matched result is registered"
     },
     {
-      "baseline": "SimDiff",
-      "status": "local repository available; no matched machine-readable CRPS/CRPS_SUM values registered"
+      "baseline": "RATD",
+      "status": "paper-average protocol-mismatch targets exist, but no frozen four-dataset 336/192 raw 100-sample matched result is registered"
+    },
+    {
+      "baseline": "TEDM",
+      "status": "selected probabilistic main-table baseline; no frozen four-dataset 336/192 raw 100-sample matched result is registered"
     }
   ]
 }
