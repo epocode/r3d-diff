@@ -53,6 +53,7 @@ def process_part(path, part_index, start_row, expected_target_hash, expected_mu_
 
     target_hash = array_sha256(target)
     mu_hash = array_sha256(mu)
+    samples_hash = array_sha256(samples)
     if target_hash != expected_target_hash or mu_hash != expected_mu_hash:
         raise ValueError("memory order/content mismatch at part {} rows {}:{}".format(part_index, start_row, start_row + len(target)))
 
@@ -96,6 +97,7 @@ def process_part(path, part_index, start_row, expected_target_hash, expected_mu_
         "sample_shape": list(samples.shape),
         "target_hash": target_hash,
         "mu_hash": mu_hash,
+        "samples_hash": samples_hash,
         "sum_scale": float(sum_scale),
         "residual_scale": float(residual_scale),
         "pred_count": pred_count,
@@ -160,7 +162,13 @@ def main():
     parser.add_argument("--part_dir", required=True)
     parser.add_argument("--memory", required=True)
     parser.add_argument("--output_dir", required=True)
-    parser.add_argument("--primary_metrics", required=True)
+    parser.add_argument(
+        "--primary_metrics",
+        default="",
+        help="Optional primary score to compare against. Omit for a standalone identity-audited score.",
+    )
+    parser.add_argument("--checkpoint", default="")
+    parser.add_argument("--expected_checkpoint_sha256", default="")
     parser.add_argument("--expected_rows", type=int, required=True)
     parser.add_argument("--rows_per_part", type=int, default=16)
     parser.add_argument("--num_samples", type=int, default=100)
@@ -171,6 +179,17 @@ def main():
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--tolerance", type=float, default=2e-6)
     args = parser.parse_args()
+    checkpoint_sha256 = ""
+    if args.checkpoint or args.expected_checkpoint_sha256:
+        if not args.checkpoint or not args.expected_checkpoint_sha256:
+            raise SystemExit("--checkpoint and --expected_checkpoint_sha256 must be supplied together")
+        digest = hashlib.sha256()
+        with open(args.checkpoint, "rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+        checkpoint_sha256 = digest.hexdigest()
+        if checkpoint_sha256 != args.expected_checkpoint_sha256:
+            raise SystemExit("checkpoint SHA256 mismatch")
 
     part_dir = Path(args.part_dir)
     parts = sorted(part_dir.glob("part_*.npz"))
@@ -208,6 +227,7 @@ def main():
                 and row.get("file_size") == path.stat().st_size
                 and row.get("target_hash") == expected_hashes[index][0]
                 and row.get("mu_hash") == expected_hashes[index][1]
+                and row.get("samples_hash")
                 and row.get("sum_scale") == args.sum_scale
                 and row.get("residual_scale") == args.residual_scale
             )
@@ -247,16 +267,23 @@ def main():
 
     ordered = [results[index] for index in range(expected_parts)]
     metrics = aggregate(ordered)
-    primary = load_primary_metrics(args.primary_metrics)
-    comparison = {
-        key: {"independent": metrics[key], "primary": primary[key], "abs_delta": abs(metrics[key] - primary[key])}
-        for key in primary
-    }
-    max_delta = max(row["abs_delta"] for row in comparison.values())
+    comparison = {}
+    max_delta = None
+    matches_primary = None
+    if args.primary_metrics:
+        primary = load_primary_metrics(args.primary_metrics)
+        comparison = {
+            key: {"independent": metrics[key], "primary": primary[key], "abs_delta": abs(metrics[key] - primary[key])}
+            for key in primary
+        }
+        max_delta = max(row["abs_delta"] for row in comparison.values())
+        matches_primary = max_delta <= args.tolerance
     summary = {
         "state_version": STATE_VERSION,
         "part_dir": str(part_dir),
         "memory": args.memory,
+        "checkpoint": args.checkpoint,
+        "checkpoint_sha256": checkpoint_sha256,
         "sum_scale": args.sum_scale,
         "residual_scale": args.residual_scale,
         "expected_sample_shape": ["B", args.num_samples, args.horizon, args.channels],
@@ -265,13 +292,13 @@ def main():
         "primary_comparison": comparison,
         "tolerance": args.tolerance,
         "max_abs_delta": max_delta,
-        "matches_primary": max_delta <= args.tolerance,
+        "matches_primary": matches_primary,
         "point_non_regression_1pct": metrics["sample_mean_mse"] <= 1.01 * metrics["base_mse"]
         and metrics["sample_mean_mae"] <= 1.01 * metrics["base_mae"],
     }
     atomic_json(Path(args.output_dir) / "independent_verification.json", summary)
     print(json.dumps(summary, indent=2, sort_keys=True), flush=True)
-    if not summary["matches_primary"]:
+    if args.primary_metrics and not summary["matches_primary"]:
         raise SystemExit("independent metrics differ from primary beyond tolerance")
     if not summary["point_non_regression_1pct"]:
         raise SystemExit("point non-regression gate failed")

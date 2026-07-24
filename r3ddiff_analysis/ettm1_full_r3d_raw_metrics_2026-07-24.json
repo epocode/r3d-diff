@@ -1,0 +1,50 @@
+{
+  "schema": "r3ddiff_raw_to_raw_cached_score_v1",
+  "created_at_utc": "2026-07-24T03:33:00Z",
+  "dataset": "ETTm1",
+  "seq_len": 336,
+  "pred_len": 192,
+  "features": "M",
+  "evaluation_mode": "raw",
+  "sum_scale": 1.0,
+  "residual_scale": 1.0,
+  "num_samples": 100,
+  "sample_steps": 20,
+  "num_queries": 11329,
+  "num_parts": 89,
+  "sample_shape": [
+    "B",
+    100,
+    192,
+    7
+  ],
+  "checkpoint": "r3ddiff_analysis/ETTm1_336_192_PatchTST_R3DDiff_ddpm_calibrated/r3ddiff_v0.pt",
+  "checkpoint_sha256": "27180cd4214693ed9238b1308859a504f71eee14d2454a35f0bc7f24abc90a49",
+  "sample_part_dir": "r3ddiff_analysis/ettm1_full_eval/current_full_r3d/sample_part_cache/test_sample_parts",
+  "authoritative_memory": "r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DStrongBackbone/test.npz",
+  "authoritative_memory_sha256": "06d15f3c3e443a1a1d49099c289f230b916aaab8a496442bf822bd5f7b635c0a",
+  "verification_summary": "r3ddiff_analysis/ettm1_full_eval/current_full_r3d/raw_to_raw_verification/independent_verification.json",
+  "verification_summary_sha256": "9c2718593d105baccedf5688c50022bbc762715223fa332cc4a374ee93dceea2",
+  "scorer": "tools/verify_r3ddiff_full_parts.py",
+  "scorer_sha256": "889c96715c8c7d6d3f5dd2a66ec92143186d177de315876a6493d6fab70852fe",
+  "identity_audit": {
+    "checkpoint_match": true,
+    "contiguous_part_coverage": true,
+    "sample_content_hashed_per_part": true,
+    "target_and_backbone_match_authoritative_memory": true,
+    "query_order_exact": true,
+    "test_driven_scale_selection": false,
+    "large_sample_parts_modified": false
+  },
+  "metrics": {
+    "backbone_mse": 0.33088355269111935,
+    "backbone_mae": 0.36862454744016965,
+    "sample_mean_mse": 0.3304473795557572,
+    "sample_mean_mae": 0.3678733321116735,
+    "sample_crps": 0.2925499037974789,
+    "crps_sum": 0.5444647298058174,
+    "picp90": 0.8760820182296593
+  },
+  "point_non_regression_1pct": true,
+  "training_seed_variance_estimated": false
+}

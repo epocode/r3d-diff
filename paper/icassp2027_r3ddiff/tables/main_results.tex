@@ -1,15 +1,26 @@
 \begin{table*}[t]
 \centering
-\caption{Current raw-to-raw complete-test results for $336\!\rightarrow\!192$ forecasting. Every probabilistic row is scored directly from one 100-sample ensemble without post-hoc spread calibration. Lower is better except PICP90 (target 0.9); bold is best per dataset and metric. ETTm1 and ECL raw cache rescoring is pending and is therefore not shown.}
+\caption{Raw-to-raw complete-test results for $336\!\rightarrow\!192$ forecasting. Every probabilistic row is scored directly from one 100-sample ensemble without post-hoc spread calibration. Lower is better except PICP90 (target 0.9); bold is best per dataset and metric.}
 \label{tab:main}
 \begin{tabular}{llrrrrr}
 \toprule
 Dataset & Model & MSE & MAE & CRPS & $\crpssum$ & PICP90 \\
 \midrule
+\multirow{4}{*}{ETTm1}
+ & PatchTST & 0.330884 & 0.368625 & -- & -- & -- \\
+ & MMPD & \best{0.312078} & \best{0.354997} & \best{0.257839} & 0.546865 & -- \\
+ & D3U & 0.334384 & 0.371021 & 0.278857 & 0.572685 & 0.822 \\
+ & \method{} & 0.330447 & 0.367873 & 0.292550 & \best{0.544465} & \best{0.876} \\
+\midrule
 \multirow{3}{*}{Weather}
  & PatchTST & 0.195374 & 0.241837 & -- & -- & -- \\
  & D3U & 0.199376 & 0.248823 & \best{0.194928} & 0.283381 & \best{0.781} \\
  & \method{} & \best{0.193734} & \best{0.241535} & 0.203012 & \best{0.272356} & 0.768 \\
+\midrule
+\multirow{3}{*}{ECL}
+ & PatchTST & 0.153500 & 0.247189 & -- & -- & -- \\
+ & D3U & 0.150567 & 0.246314 & \best{0.188479} & 0.142378 & \best{0.950} \\
+ & \method{} & \best{0.147321} & \best{0.241160} & 0.279625 & \best{0.138549} & 0.980 \\
 \midrule
 \multirow{3}{*}{Traffic}
  & PatchTST & 0.408752 & 0.276138 & -- & -- & -- \\

@@ -26,6 +26,7 @@ class IndependentFullPartVerificationTest(unittest.TestCase):
             path = Path(root) / "part_00000.npz"
             np.savez(path, samples=samples, target=target, mu=mu)
             row = process_part(path, 0, 0, array_sha256(target), array_sha256(mu), 1.5, 0.25)
+        self.assertEqual(row["samples_hash"], array_sha256(samples))
         metrics = aggregate([row])
 
         center = samples.mean(axis=1)

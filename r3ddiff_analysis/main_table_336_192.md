@@ -4,23 +4,23 @@ This table includes every primary dataset. Main-table eligibility requires raw-t
 
 | Dataset | Mode | Evidence | MSE | MAE | CRPS | CRPS_SUM | Point <= 1% | Primary reference | Ref CRPS | CRPS gap | CRPS win | Main-table eligible |
 | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: | --- | --- |
-| ETTm1 | calibrated | paper_level | 0.330447 | 0.367874 | 0.286004 | 0.542630 | yes | MMPD-local | 0.257839 | 0.028166 | no | no |
+| ETTm1 | raw | paper_level | 0.330447 | 0.367873 | 0.292550 | 0.544465 | yes | MMPD-local | 0.257839 | 0.034711 | no | yes |
 | Weather | raw | single_seed_protocol_matched_standard_test_evidence | 0.193734 | 0.241535 | 0.203012 | 0.272356 | yes | D3U-local | 0.194928 | 0.008084 | no | yes |
-| Electricity | calibrated | paper_level | 0.147321 | 0.241160 | 0.185989 | 0.122070 | yes | D3U-local | 0.188479 | -0.002490 | yes | no |
+| Electricity | raw | paper_level | 0.147321 | 0.241160 | 0.279625 | 0.138549 | yes | D3U-local | 0.188479 | 0.091146 | no | yes |
 | Traffic | raw | single_seed_protocol_matched_standard_test_evidence | 0.405703 | 0.272876 | 0.331733 | 0.155666 | yes | D3U-local | 0.212359 | 0.119374 | no | yes |
 
 ## Readiness Decision
 
-- Formal matched probability units: `2/4` wins (`50.0%`).
-- External-only strict units: `2/4` wins (`50.0%`); all complete protocol-matched units: `2/4` (`50.0%`).
+- Formal matched probability units: `5/10` wins (`50.0%`).
+- External-only strict units: `5/10` wins (`50.0%`); all complete protocol-matched units: `5/10` (`50.0%`).
 - The predeclared 60% gate is `not passed`.
-- Paper-level R3D rows: Weather, Traffic; rows still ineligible: ETTm1 (paper_level), Electricity (paper_level).
+- Paper-level R3D rows: ETTm1, Weather, Electricity, Traffic; rows still ineligible: none.
 - Published paper averages remain targets only and never enter the formal matched denominator.
 - Matched D3U is registered for ETTm1, Electricity, Traffic, Weather; remaining unavailable matched baselines: SimDiff.
 
 ## Provenance
 
-- `ETTm1`: `r3ddiff_analysis/ettm1_full_eval/current_full_r3d/calibration_metrics.json`
+- `ETTm1`: `r3ddiff_analysis/ettm1_full_r3d_raw_metrics_2026-07-24.json`
 - `Weather`: `r3ddiff_analysis/weather_single_seed_standard_test_result_2026-07-23.md`
-- `Electricity`: `r3ddiff_analysis/ecl_192_full_r3d_metrics.json`
+- `Electricity`: `r3ddiff_analysis/ecl_full_r3d_raw_metrics_2026-07-24.json`
 - `Traffic`: `r3ddiff_analysis/traffic_single_seed_diagnostic_test_metrics_2026-07-22.json`

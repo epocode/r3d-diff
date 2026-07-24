@@ -5036,3 +5036,42 @@ Concurrent Weather state discovered during required handoff audit:
   Its approximately `100 GiB` ignored checkpoint/validation artifacts are
   preserved; a new immutable raw-test protocol and explicit authorization are
   still required before full Traffic test sampling.
+
+## 2026-07-24: Cached Full R3D raw-to-raw migration completed
+
+- At the user's direction to continue, reused only the existing immutable
+  complete-test Full R3D sample-part caches. No training, sample generation,
+  calibration, new test-target access, GPU work, or large-artifact rewrite
+  occurred.
+- Extended `tools/verify_r3ddiff_full_parts.py` so a standalone cached score
+  can omit a historical primary-score comparison, while enforcing checkpoint
+  SHA256 and recording a content hash for every sample part. Existing
+  comparison behavior remains available.
+- ETTm1 verification passed `89/89` contiguous parts,
+  `11,329/11,329` queries, shape `(B,100,192,7)`, checkpoint SHA256
+  `27180cd4...0a49`, and exact target/backbone order against authoritative
+  memory. Raw MSE/MAE/CRPS/CRPS_SUM/PICP90 are
+  `0.330447380/0.367873332/0.292549904/0.544464730/0.876082`.
+- ECL verification passed `317/317` contiguous parts, `5,069/5,069`
+  queries, shape `(B,100,192,321)`, checkpoint SHA256
+  `21af4b59...a0c0`, and exact target/backbone order. Raw
+  MSE/MAE/CRPS/CRPS_SUM/PICP90 are
+  `0.147320531/0.241160422/0.279625271/0.138548902/0.980318`.
+- Both point forecasts pass the frozen 1% MSE/MAE non-regression gate. The
+  tracked provenance is in
+  `ettm1_full_r3d_raw_metrics_2026-07-24.json` and
+  `ecl_full_r3d_raw_metrics_2026-07-24.json`; ignored resumable verification
+  summaries remain beside the source caches.
+- Refreshed the four-dataset registry, JSON/Markdown comparison audit,
+  readiness table, and manuscript main table. Against raw D3U on all four
+  datasets and raw MMPD on ETTm1, Full R3D wins all five CRPS_SUM units and
+  loses all five marginal CRPS units: `5/10=50.0%`, so the 60% gate is
+  **NO-GO**.
+- The result is materially negative for raw marginal calibration: ECL changes
+  from historical calibrated CRPS/PICP90 `0.185989/0.739346` to raw
+  `0.279625/0.980318`. Historical calibrated artifacts remain unchanged and
+  supplementary only.
+- Lightweight verification:
+  `.venv/bin/python -m unittest tests.test_verify_r3ddiff_full_parts
+  tests.test_score_cached_r3ddiff_samples` (`11/11`) and
+  `.venv/bin/python tools/audit_r3ddiff_comparison_units.py`.

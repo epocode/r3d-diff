@@ -8,14 +8,14 @@
       "evidence_class": "paper_level",
       "paper_level_eligible": true,
       "complete_test": true,
-      "evaluation_mode": "calibrated",
-      "mse": 0.33044734597206116,
-      "mae": 0.3678736090660095,
-      "backbone_mse": 0.3308837413787842,
-      "backbone_mae": 0.3686249852180481,
-      "crps": 0.2860044836997986,
-      "crps_sum": 0.5426302033901802,
-      "source": "r3ddiff_analysis/ettm1_full_eval/current_full_r3d/calibration_metrics.json"
+      "evaluation_mode": "raw",
+      "mse": 0.3304473795557572,
+      "mae": 0.3678733321116735,
+      "backbone_mse": 0.33088355269111935,
+      "backbone_mae": 0.36862454744016965,
+      "crps": 0.2925499037974789,
+      "crps_sum": 0.5444647298058174,
+      "source": "r3ddiff_analysis/ettm1_full_r3d_raw_metrics_2026-07-24.json"
     },
     {
       "dataset": "Weather",
@@ -42,14 +42,14 @@
       "evidence_class": "paper_level",
       "paper_level_eligible": true,
       "complete_test": true,
-      "evaluation_mode": "calibrated",
-      "mse": 0.14732053051434787,
-      "mae": 0.24116042200952534,
+      "evaluation_mode": "raw",
+      "mse": 0.14732053050379904,
+      "mae": 0.24116042199698923,
       "backbone_mse": 0.15349970926811124,
       "backbone_mae": 0.2471890679878305,
-      "crps": 0.1859890193842419,
-      "crps_sum": 0.1220700633942682,
-      "source": "r3ddiff_analysis/ecl_192_full_r3d_metrics.json"
+      "crps": 0.27962527136010806,
+      "crps_sum": 0.1385489020421595,
+      "source": "r3ddiff_analysis/ecl_full_r3d_raw_metrics_2026-07-24.json"
     },
     {
       "dataset": "Traffic",

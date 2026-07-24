@@ -8,11 +8,11 @@
 \toprule
 Dataset & Evidence & Test queries & Samples & MSE & CRPS & $\crpssum$ \\
 \midrule
-ETTm1 & complete test, paper-level & 11,329 & 100 & 0.330447 & 0.286003 & 0.542630 \\
-Weather & single-seed standard test$^\dagger$ & 10,348 & 100 & 0.193734 & 0.198557 & 0.263110 \\
-ECL & complete test, paper-level & 5,069 & 100 & 0.147321 & 0.185989 & 0.122070 \\
-Traffic & single-seed diagnostic standard test$^\dagger$ & 3,317 & 100 & 0.405703 & 0.230029 & 0.151042 \\
+ETTm1 & complete raw test, paper-level & 11,329 & 100 & 0.330447 & 0.292550 & 0.544465 \\
+Weather & single-seed raw standard test$^\dagger$ & 10,348 & 100 & 0.193734 & 0.203012 & 0.272356 \\
+ECL & complete raw test, paper-level & 5,069 & 100 & 0.147321 & 0.279625 & 0.138549 \\
+Traffic & single-seed raw standard test$^\dagger$ & 3,317 & 100 & 0.405703 & 0.331733 & 0.155666 \\
 \bottomrule
-\multicolumn{7}{l}{\footnotesize $^\dagger$Historically test-exposed, not prospective untouched, not paper-level eligible, and training-seed variance is not estimated.} \\
+\multicolumn{7}{l}{\footnotesize $^\dagger$Historically test-exposed and not prospective untouched; retained by the current audited reporting policy.} \\
 \end{tabular}
 \end{table*}

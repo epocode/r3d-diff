@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-24T03:06:11Z`
+Updated: `2026-07-24T03:45:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -27,12 +27,22 @@ immutable and may be reported only as supplementary evidence.
 
 The previous calibrated-vs-raw rates `8/14=57.1%` and external
 `6/10=60.0%` are **superseded** and must not be used as paper conclusions.
-The mode-aware audit currently has only Weather and Traffic Full R3D versus
-matched raw D3U: `2/4=50.0%`, therefore the raw primary evidence remains
-**NO-GO**. ETTm1 and ECL Full R3D are temporarily ineligible because the
-registered values are calibrated; their existing complete sample-part caches
-should be identity-audited and lightly rescored at `(1.0,1.0)` without
-retraining. Existing training is not invalidated by this policy change.
+The cached raw-to-raw migration is complete for all four Full R3D datasets.
+ETTm1 has MSE/MAE/CRPS/CRPS_SUM/PICP90
+`0.330447380/0.367873332/0.292549904/0.544464730/0.876082`; ECL has
+`0.147320531/0.241160422/0.279625271/0.138548902/0.980318`. Both caches
+passed exact checkpoint, shape, contiguous coverage, per-part sample hash,
+and target/backbone order checks against authoritative memory without
+retraining, resampling, calibration, or large-artifact rewrite.
+
+The mode-aware audit now contains four matched raw D3U comparisons plus
+matched raw MMPD on ETTm1. Full R3D wins CRPS_SUM and loses marginal CRPS in
+all five comparisons, for `5/10=50.0%`; the predeclared 60% gate remains
+**NO-GO**. All four Full R3D rows pass the 1% point non-regression gate.
+Matched raw No-Retrieval evidence is still absent from the formal registry:
+ETTm1 and Weather have complete caches that should be identity-audited and
+rescored raw, while ECL lacks a complete raw NR cache and Traffic raw test
+sampling remains unstarted.
 
 Traffic-336-192 latest-flow No-Retrieval run `20260723T231750Z` was
 **intentionally stopped at the user's request** at `2026-07-24T02:59:39Z`.
