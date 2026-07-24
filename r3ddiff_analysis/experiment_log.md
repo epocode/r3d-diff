@@ -5248,3 +5248,64 @@ Concurrent Weather state discovered during required handoff audit:
   `2026-07-24T06:19:43Z`, the separate Traffic No-Retrieval run remained
   active under PIDs `2250014/2250249`, with compact-cache shards `0--8`,
   `1152/3317` represented queries, and no failure/completion status.
+
+## 2026-07-24：主 baseline 从 MMPD 切换为 NsDiff，并保留事后变更审计
+
+### 用户决策与证据边界
+
+- 用户明确要求放弃 MMPD，并选择 NsDiff 作为当前论文的主 baseline。
+- 该决策发生在 MMPD 结果已经可见之后，因此不能把新 baseline 集合下的胜率描述成预注册或预定义门槛的通过，也不能删除既有 MMPD 证据。
+- 当前处理方式：
+  - MMPD 从论文正文、主结果表、当前正式 baseline 分母中移除；
+  - MMPD 原始记录继续保留在 comparison-unit registry 中，标记为 `historical_external / historical_excluded`，仅用于可追溯审计；
+  - NsDiff 加入当前 baseline 集合，但在完成冻结协议下的 raw 100-sample 同协议评估前，不计为已完成 comparison unit。
+
+### NsDiff 适配性核查
+
+- 官方论文：NsDiff, *Non-stationary Diffusion for Probabilistic Time Series Forecasting*, ICML 2025 Spotlight。
+- 官方方法以条件均值/方差估计器与 uncertainty-aware noise schedule 处理非平稳概率预测，与 R3D-Diff 的概率预测任务和 diffusion 路线直接相关，作为方法级 baseline 比以损失函数为主要关联点的 MMPD 更容易形成清晰、公平的比较。
+- 本地官方仓库：`/root/coding/NsDiff`，提交 `dd7b97a`，工作树干净。
+- 仓库支持 100-sample 输出以及 CRPS/CRPSsum 指标，但现成脚本主要覆盖 ETTm1/ETTh；尚无冻结四数据集、`seq_len=336`、`pred_len=192`、raw 100-sample 的完整同协议结果。
+- 本阶段没有下载、训练或测试 NsDiff；后续必须先完成协议适配和 validation-only 配置冻结，才能进入正式表格。
+
+### Comparison-unit 与论文修改
+
+- `AGENTS.md` 当前主 baseline 改为 D3U、RATD、NsDiff、SimDiff，并加入“结果可见后变更 baseline”不得追溯制造门槛通过的约束。
+- `comparison_units_192_inputs.json` 新增 baseline policy 元数据；MMPD 行保留为历史排除项；NsDiff 登记为当前缺失 baseline。
+- 审计工具支持 `historical_excluded`，并将汇总列改为中性的 `Rate >= 60%`。
+- 新增单元测试，验证历史排除行可见但不进入正式完成单元。
+- 当前所选集合的结果为：
+  - 全部已完成 raw comparison units：`8/12 = 66.7%`，仅作事后变更后的描述性统计；
+  - 外部 D3U-only comparison units：`4/8 = 50.0%`；
+  - 含历史 MMPD 的原始登记审计仍为 `9/14`，外部为 `5/10`，不被删除或覆写。
+- 论文 abstract、related work、experiments、conclusion、主表、参考文献和 author checklist 已同步：
+  - 删除当前正文和主表中的 MMPD；
+  - 引入 NsDiff 官方 ICML 2025 引用；
+  - 明示 NsDiff 尚待 protocol-matched raw evaluation；
+  - 删除“已通过预定义 60% gate”或广义外部优越性表述。
+- 模型结构图固定在第二页顶部，Method 紧随其后。
+
+### 验证与编译
+
+- 审计命令：
+  - `.venv/bin/python tools/audit_r3ddiff_comparison_units.py`
+- 单元测试：
+  - `.venv/bin/python -m unittest tests.test_audit_r3ddiff_comparison_units`
+  - 结果：`3/3` 通过。
+- LaTeX：
+  - `latexmk -pdf -interaction=nonstopmode -halt-on-error -file-line-error -outdir=build main.tex`
+  - 输出：5 页 Letter，无 fatal、undefined reference/citation 或 overfull warning；仅有 underfull warning。
+  - PDF：`paper/icassp2027_r3ddiff/build/main.pdf`
+  - 大小：`1,300,902` bytes
+  - SHA256：`304a41f5aafb275c603c635127613fc5954df7710f5f84cdd2481e75116e37be`
+
+### Traffic No-Retrieval fail-closed 事实
+
+- 在本阶段只读核查中发现 Traffic No-Retrieval raw full-test 已于 `2026-07-24T06:21:38Z` fail-closed：
+  - `exit_code=86`
+  - `reason=failed_closed`
+  - `phase=test_cache_and_sampling`
+  - GPU 监控最终报错：`Failed to initialize NVML: Unknown Error`
+- 当前 `nvidia-smi` 同样返回 `Failed to initialize NVML: Unknown Error`。
+- 已保留 compact-cache shards `0--8`，共 `9` 个 shard、`1152/3317` queries；manifest 仍为 building，尚无 sample parts、completion marker 或正式 metrics。
+- 未进行 CPU fallback、自动重启、产物移动或协议修改。根据 CUDA/NVML 异常安全边界，恢复运行必须等待 GPU 健康恢复并取得用户明确确认。

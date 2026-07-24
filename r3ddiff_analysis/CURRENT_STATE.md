@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-24T06:19:43Z`
+Updated: `2026-07-24T06:41:55Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -35,13 +35,18 @@ passed exact checkpoint, shape, contiguous coverage, per-part sample hash,
 and target/backbone order checks against authoritative memory without
 retraining, resampling, calibration, or large-artifact rewrite.
 
-The mode-aware audit contains four matched raw D3U comparisons, matched raw
-MMPD on ETTm1, and matched raw No-Retrieval on ETTm1 and Weather. Full R3D
-wins CRPS_SUM and loses marginal CRPS in all five external comparisons
-(`5/10=50.0%`), while it wins all four available internal No-Retrieval units.
-The strict all-baseline rate is therefore `9/14=64.3%` and passes the
-predeclared 60% gate; external-only evidence does not pass. All four Full R3D
-rows pass the 1% point non-regression gate.
+The user has replaced MMPD with NsDiff in the current paper baseline set.
+MMPD's observed matched ETTm1 result remains visible as
+`historical_excluded` evidence and is not deleted. The current displayed set
+contains four matched raw D3U comparisons and matched raw No-Retrieval on
+ETTm1 and Weather. Full R3D wins CRPS_SUM and loses marginal CRPS against D3U
+on all four datasets (`4/8=50.0%`) and wins all four available internal
+No-Retrieval units, giving `8/12=66.7%`. Because the baseline policy changed
+after MMPD results were observed and matched NsDiff remains unavailable, the
+`8/12` rate is descriptive and cannot be presented as a predeclared 60% gate
+pass. The historical registry including MMPD remains `9/14=64.3%` overall and
+`5/10=50.0%` external-only. All four Full R3D rows pass the 1% point
+non-regression gate.
 
 ETTm1 No-Retrieval raw MSE/MAE/CRPS/CRPS_SUM/PICP90 are
 `0.330878196/0.368404809/0.301584099/0.602948335/0.542407`. Weather
@@ -52,8 +57,7 @@ targets exactly equal `float32(mu+residual)` and differ from directly stored
 archive `y` only by float32 roundoff (`1.1920929e-7` maximum), with exact
 query indices, checkpoint, manifest, and sample-part identities preserved.
 ECL still lacks a complete raw NR cache and Traffic raw test sampling is
-active but incomplete, so broad completeness remains **NO-GO** despite
-passing the aggregate rate.
+fail-closed and incomplete, so broad completeness remains **NO-GO**.
 
 Traffic-336-192 latest-flow No-Retrieval run `20260723T231750Z` was
 **intentionally stopped at the user's request** at `2026-07-24T02:59:39Z`.
@@ -100,27 +104,35 @@ The ICASSP manuscript has now been revised around the authoritative
 four-dataset raw Full R3D evidence. The abstract, method, experiment protocol,
 main table, configuration table, architecture caption, related work,
 references, and author checklist now report the raw-to-raw policy, the
-available `9/14 = 64.3%` registry result, the external-baseline
-`5/10 = 50.0%` result, the CRPS-versus-CRPS_SUM trade-off, and the available
-ETTm1/Weather raw No-Retrieval rows. RAFT is cited as a deterministic
-retrieval point-forecasting method rather than counted as a probabilistic
-comparison unit.
+current descriptive `8/12 = 66.7%` result, the D3U-only external
+`4/8 = 50.0%` result, the CRPS-versus-CRPS_SUM trade-off, and the available
+ETTm1/Weather raw No-Retrieval rows. MMPD has been removed from the active
+manuscript, while NsDiff is cited and selected as the replacement
+uncertainty-focused baseline. NsDiff is explicitly excluded from the table
+and denominator until a matched raw run is complete. RAFT remains a
+deterministic retrieval point-forecasting reference rather than a
+probabilistic comparison unit.
 
 A complete `latexmk`/pdfLaTeX/BibTeX build is now available at
 `paper/icassp2027_r3ddiff/build/main.pdf`. The final artifact is a five-page,
-Letter-size PDF of `1,301,205` bytes with SHA256
-`df80736049ec0673dbb14ee6144aabe1dac5b7f46b30723e65c7ab22e283998a`.
+Letter-size PDF of `1,300,902` bytes with SHA256
+`304a41f5aafb275c603c635127613fc5954df7710f5f84cdd2481e75116e37be`.
 There are no fatal errors, undefined citations/references, or overfull boxes.
 The only remaining layout warning is an underfull bibliography line.
 Author/affiliation, funding, dataset-license, conflict, and final conference
 wording placeholders remain because their factual values are not present in
 the repository.
 
-A read-only snapshot at `2026-07-24T06:19:43Z` confirmed that outer PID
-`2250014` and sampler PID `2250249` were active. The cache manifest remained
-in `building` state with shards `0--8` and `1152/3317` queries represented; no
-failure or completion status existed. The manuscript-only edits do not touch
-the code/config files bound by the frozen run manifest.
+The Traffic No-Retrieval run failed closed at `2026-07-24T06:21:38Z` with
+`exit_code=86`, `reason=failed_closed`, and phase
+`test_cache_and_sampling`. The monitor's final row reports
+`Failed to initialize NVML: Unknown Error`; both outer PID `2250014` and
+sampler PID `2250249` exited, and NVML remained unavailable in the immediate
+read-only follow-up. The run preserved immutable compact-cache shards `0--8`
+covering `1152/3317` queries, while the manifest remains `building`; no sample
+parts, completion file, or metrics exist. No automatic restart, CPU fallback,
+artifact relocation, or protocol change was attempted. Recovery requires
+restored NVML/CUDA health and new user confirmation.
 
 ## Historical execution details
 

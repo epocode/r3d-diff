@@ -1,6 +1,5 @@
 \section{Method}
 Figure~\ref{fig:architecture} summarizes the deployed raw forecasting path, the optional supplementary calibration, and the separate out-of-fold diagnostic used to study retrieval risk.
-\input{figures/model_architecture_ai}
 
 \subsection{Residual retrieval without leakage}
 For a multivariate history $\mathbf{x}\in\R^{L\times C}$ and future $\mathbf{y}\in\R^{H\times C}$, a deterministic backbone produces $\boldsymbol\mu=f_\theta(\mathbf{x})$. We model the unexplained component $\mathbf{r}=\mathbf{y}-\boldsymbol\mu$. The retrieval memory $\mathcal{M}=\{(\mathbf{x}_i,\mathbf{r}_i)\}$ contains training windows only; validation and test queries never retrieve from their own splits. For training queries, the query index is explicitly excluded.

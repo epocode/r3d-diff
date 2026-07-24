@@ -119,7 +119,7 @@ def markdown(report):
         "",
         "## Summary",
         "",
-        "| Scope | Wins | Units | Win rate | Pass 60% |",
+        "| Scope | Wins | Units | Win rate | Rate >= 60% |",
         "| --- | ---: | ---: | ---: | --- |",
     ]
     for key, label in (
@@ -172,6 +172,8 @@ def markdown(report):
         "- A calibrated-vs-raw or unspecified-mode observation cannot satisfy the formal 60% rule.",
         "- A legacy `paper_level_eligible=0` field does not override a verified current-policy decision; Weather and Traffic are included only after separate protocol audits.",
         "- A paper-average target can guide optimization but is not a horizon-matched paper-level comparison.",
+        "- A `historical_excluded` row preserves an observed result after a baseline-policy change but is excluded from every current formal or target denominator.",
+        "- When `baseline_policy.changed_after_observed_results=true`, the current rate is descriptive and cannot be presented as a predeclared gate decision.",
         "- {} matched baseline values remain missing evidence; they are not counted as wins or losses.".format(
             unavailable_text
         ),
@@ -201,7 +203,12 @@ def main_table(data, report):
         )
     ]
     preferred = {}
-    priority = {"formal_matched": 0, "paper_target_track": 1, "protocol_mismatch": 2}
+    priority = {
+        "formal_matched": 0,
+        "paper_target_track": 1,
+        "protocol_mismatch": 2,
+        "historical_excluded": 3,
+    }
     for baseline in data["baselines"]:
         if baseline.get("crps") is None:
             continue
@@ -263,7 +270,13 @@ def main_table(data, report):
             complete["units"],
             complete["win_rate"] or 0.0,
         ),
-        "- The predeclared 60% gate is `{}`.".format("passed" if formal["passes_60pct"] else "not passed"),
+        (
+            "- The current rate is descriptive, not a predeclared gate decision, because the baseline policy changed after observed results."
+            if data.get("baseline_policy", {}).get("changed_after_observed_results")
+            else "- The predeclared 60% gate is `{}`.".format(
+                "passed" if formal["passes_60pct"] else "not passed"
+            )
+        ),
         "- Paper-level R3D rows: {}; rows still ineligible: {}.".format(
             ", ".join(paper_level_datasets) if paper_level_datasets else "none",
             ", ".join(pending_rows) if pending_rows else "none",

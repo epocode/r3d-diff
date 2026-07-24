@@ -4,19 +4,19 @@ This table includes every primary dataset. Main-table eligibility requires raw-t
 
 | Dataset | Mode | Evidence | MSE | MAE | CRPS | CRPS_SUM | Point <= 1% | Primary reference | Ref CRPS | CRPS gap | CRPS win | Main-table eligible |
 | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: | --- | --- |
-| ETTm1 | raw | paper_level | 0.330447 | 0.367873 | 0.292550 | 0.544465 | yes | MMPD-local | 0.257839 | 0.034711 | no | yes |
+| ETTm1 | raw | paper_level | 0.330447 | 0.367873 | 0.292550 | 0.544465 | yes | D3U-local | 0.278857 | 0.013693 | no | yes |
 | Weather | raw | single_seed_protocol_matched_standard_test_evidence | 0.193734 | 0.241535 | 0.203012 | 0.272356 | yes | D3U-local | 0.194928 | 0.008084 | no | yes |
 | Electricity | raw | paper_level | 0.147321 | 0.241160 | 0.279625 | 0.138549 | yes | D3U-local | 0.188479 | 0.091146 | no | yes |
 | Traffic | raw | single_seed_protocol_matched_standard_test_evidence | 0.405703 | 0.272876 | 0.331733 | 0.155666 | yes | D3U-local | 0.212359 | 0.119374 | no | yes |
 
 ## Readiness Decision
 
-- Formal matched probability units: `9/14` wins (`64.3%`).
-- External-only strict units: `5/10` wins (`50.0%`); all complete protocol-matched units: `9/14` (`64.3%`).
-- The predeclared 60% gate is `passed`.
+- Formal matched probability units: `8/12` wins (`66.7%`).
+- External-only strict units: `4/8` wins (`50.0%`); all complete protocol-matched units: `8/12` (`66.7%`).
+- The current rate is descriptive, not a predeclared gate decision, because the baseline policy changed after observed results.
 - Paper-level R3D rows: ETTm1, Weather, Electricity, Traffic; rows still ineligible: none.
 - Published paper averages remain targets only and never enter the formal matched denominator.
-- Matched D3U is registered for ETTm1, Electricity, Traffic, Weather; remaining unavailable matched baselines: SimDiff.
+- Matched D3U is registered for ETTm1, Electricity, Traffic, Weather; remaining unavailable matched baselines: NsDiff, SimDiff.
 
 ## Provenance
 

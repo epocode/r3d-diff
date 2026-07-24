@@ -1,15 +1,16 @@
-# Next Task: Monitor and complete Traffic No-Retrieval direct raw full-test
+# Next Task: Await approval and recover Traffic No-Retrieval raw full-test
 
 ## Objective
 
-Monitor canonical run `20260724T043008Z` through compact test-cache
-construction, immutable sampling, and raw scoring. On normal completion,
-verify all coverage and metrics, refresh comparison evidence, record the
-result, and commit the completed stage.
+Preserve canonical run `20260724T043008Z` after its NVML fail-closed stop.
+Do not restart until NVML/CUDA health is restored and the user explicitly
+confirms same-root recovery. After confirmation, reuse verified immutable
+cache shards and continue through sampling and raw scoring.
 
-The manuscript currently reports the pre-completion `9/14` registry and marks
-Traffic No-Retrieval as unavailable. On completion, refresh that row and all
-derived comparison rates, then rebuild
+The manuscript currently reports the pre-completion descriptive `8/12`
+current-policy set and marks Traffic No-Retrieval and NsDiff as unavailable.
+On Traffic completion, refresh that row and all derived descriptive rates,
+then rebuild
 `paper/icassp2027_r3ddiff/build/main.pdf` before the final manuscript freeze.
 
 ## Frozen bindings
@@ -24,15 +25,17 @@ derived comparison rates, then rebuild
 - MSE, MAE, sample CRPS, D3U-style CRPS_SUM, and PICP90 from one ensemble;
 - no validation calibration/sweep and no test-driven configuration change.
 
-## Active execution
+## Fail-closed execution
 
 1. Canonical root:
    `r3ddiff_analysis/traffic_standard_benchmark/no_retrieval_raw_test/seed_2021/20260724T043008Z/`.
-2. Outer PID `2250014`; initial sampler PID `2250249`.
+2. Outer PID `2250014` and sampler PID `2250249` have exited.
 3. Protocol SHA256:
    `ab246fe09d8392f38224543fa9a6f1c61d9f60fd7b78e5a6a891da736cea5a3c`.
-4. The normal sampling-to-scoring transition is already authorized and does
-   not require another prompt.
+4. Status: `exit_code=86`, `reason=failed_closed`,
+   `phase=test_cache_and_sampling`, ended `2026-07-24T06:21:38Z`.
+5. Cause: monitor observed `Failed to initialize NVML: Unknown Error`.
+6. Preserved coverage: compact-cache shards `0--8`, `1152/3317` queries.
 
 ## Completion checks
 
@@ -55,6 +58,8 @@ the frozen configuration.
 
 ## Explicit boundary
 
-The confirmed single direct raw test cache/sampling/scoring flow is active.
-Training, validation work, calibration/sweep, artifact relocation, baseline
-work, and configuration changes remain prohibited.
+The run is stopped. Automatic restart, CPU fallback, training, validation
+work, calibration/sweep, artifact relocation, baseline execution, and
+configuration changes remain prohibited. NsDiff is selected for later
+protocol work but must not start while this fail-closed recovery remains the
+single current objective.

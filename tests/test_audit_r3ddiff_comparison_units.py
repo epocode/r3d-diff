@@ -93,6 +93,39 @@ class ComparisonUnitAuditTest(unittest.TestCase):
         self.assertFalse(unit["formal_eligible"])
         self.assertFalse(unit["complete_matched"])
 
+    def test_historical_excluded_result_remains_visible_but_not_formal(self):
+        data = {
+            "r3d_results": [
+                {
+                    "dataset": "A",
+                    "pred_len": 192,
+                    "evidence_class": "paper_level",
+                    "paper_level_eligible": True,
+                    "complete_test": True,
+                    "evaluation_mode": "raw",
+                    "crps": 0.2,
+                    "source": "a.json",
+                }
+            ],
+            "baselines": [
+                {
+                    "baseline": "Old",
+                    "baseline_scope": "historical_external",
+                    "dataset": "A",
+                    "pred_len": 192,
+                    "comparison_class": "historical_excluded",
+                    "evaluation_mode": "raw",
+                    "crps": 0.1,
+                    "source": "old.json",
+                }
+            ],
+        }
+
+        unit = make_units(data)[0]
+        self.assertTrue(unit["raw_to_raw"])
+        self.assertFalse(unit["formal_eligible"])
+        self.assertFalse(unit["complete_matched"])
+
 
 if __name__ == "__main__":
     unittest.main()
