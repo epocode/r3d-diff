@@ -5335,6 +5335,14 @@ Concurrent Weather state discovered during required handoff audit:
 - 未下载 TEDM/SARAF，未修改现有外部 baseline 仓库，未训练、采样、评分或访问新的 test。
 - 当前唯一执行目标仍是等待 NVML/CUDA 恢复和用户确认后，同根恢复 Traffic No-Retrieval raw full-test；baseline 执行继续禁止。
 
+## 2026-07-24：删除未采用的备选 baseline 列表
+
+- 用户确认不需要此前列出的“近三年备选 baseline”，该段容易被误解为后续仍计划运行更多方法。
+- 从 `AGENTS.md` 删除 TMDM、TSDiff、mr-Diff、Diffusion-TS、ARMD、MA-TSD、CN-Diff、TimeBridge、RDIT 和 MiDDiR 的候选列表及启用条件。
+- 当前 baseline 范围只包含已经冻结的组合：概率主表 D3U/NsDiff/RATD/TEDM，内部控制 PatchTST/Naive Retrieval/No-Retrieval，点预测补充 RAFT/SimDiff/SARAF，以及本文方法 R3D-Diff。
+- 其他方法不再规划；只有用户今后明确修改 `AGENTS.md` 才能改变范围，不能根据已有 test 结果临时增删。
+- 本阶段没有修改论文结果、comparison-unit registry、模型代码或外部仓库，也没有启动任何实验或 test access。
+
 ## 2026-07-24：将仓库入口清理为 R3D-Diff 论文仓库
 
 ### 清理范围

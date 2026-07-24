@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-24T07:10:40Z`
+Updated: `2026-07-24T07:57:09Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -67,6 +67,12 @@ download, adaptation, training, sampling, or test access was started, and the
 current manuscript/comparison registry has not yet been regenerated around
 the expanded set. As with the earlier MMPD-to-NsDiff change, future aggregate
 rates remain descriptive rather than retrospectively predeclared.
+
+The prior catch-all list of optional recent baselines has now been removed at
+the user's direction. TMDM, TSDiff, mr-Diff, Diffusion-TS, ARMD, MA-TSD,
+CN-Diff, TimeBridge, RDIT, and MiDDiR are not planned baselines. The frozen
+combination above is exhaustive unless the user explicitly changes
+`AGENTS.md`; no result-dependent addition or removal is permitted.
 
 ETTm1 No-Retrieval raw MSE/MAE/CRPS/CRPS_SUM/PICP90 are
 `0.330878196/0.368404809/0.301584099/0.602948335/0.542407`. Weather

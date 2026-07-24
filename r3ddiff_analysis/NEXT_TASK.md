@@ -68,4 +68,4 @@ frozen as probability main-table methods D3U/NsDiff/RATD/TEDM, internal
 controls PatchTST/Naive Retrieval/No-Retrieval, and point-only supplementary
 methods RAFT/SimDiff/SARAF. This records future scope only: none of these
 baseline tasks may start while this fail-closed Traffic recovery remains the
-single current objective.
+single current objective. No unlisted optional baseline is planned.
