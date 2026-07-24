@@ -1,12 +1,13 @@
-# Next Task: Freeze Traffic No-Retrieval raw-test launch package
+# Next Task: Launch Traffic No-Retrieval direct raw full-test after confirmation
 
 ## Objective
 
-Prepare, but do not launch, a new immutable Traffic-336-192 latest-flow
-No-Retrieval raw full-test protocol that reuses the preserved validation-loss
-checkpoint from run `20260723T231750Z`.
+After the user explicitly confirms protocol SHA256
+`ab246fe09d8392f38224543fa9a6f1c61d9f60fd7b78e5a6a891da736cea5a3c`,
+launch the prepared Traffic-336-192 latest-flow No-Retrieval direct raw
+full-test runner immediately.
 
-## Required bindings
+## Frozen bindings
 
 - checkpoint SHA256
   `3d19a48ebf6e15ae1600050cae824dd2250dcab4e824933d3b9d054092637003`;
@@ -18,27 +19,27 @@ checkpoint from run `20260723T231750Z`.
 - MSE, MAE, sample CRPS, D3U-style CRPS_SUM, and PICP90 from one ensemble;
 - no validation calibration/sweep and no test-driven configuration change.
 
-## Deliverables
+## Authorized execution after exact confirmation
 
-1. Audit checkpoint compatibility and the existing train-only compact-cache
-   identity.
-2. Freeze test archive, scorer, generator, query-order, RNG, recovery,
-   fail-closed, and completion identities in a new protocol.
-3. Estimate four-RTX-2080-Ti wall time and new disk usage under the raw-only
-   flow.
-4. Prepare a resumable launch command and an explicit user confirmation
-   statement.
-5. Stop before opening Traffic test or starting any long process.
+1. Use one new UTC `RUN_ID`/`ATTEMPT_ID` and the exact command in
+   `traffic_no_retrieval_raw_test_launch_package_2026-07-24.md`.
+2. Verify the runner starts, records PID/status/monitor/manifest, and enters
+   test-cache construction or sampling without fail-closed error.
+3. Report the canonical root, PID, initial phase, resource snapshot, and
+   recovery command.
+4. Continue the confirmed sampling and scoring flow without another normal
+   phase-transition prompt.
 
 ## Stop conditions
 
-Stop if the checkpoint/config identity cannot be closed, the old calibrated
-protocol would need mutation, resource estimates exceed available capacity,
-or fairness/leakage checks fail.
+Stop on CUDA/NVML failure, CPU fallback, temperature `>=83 C`, hardware
+thermal slowdown, leakage or identity mismatch, protocol drift, runtime
+MemAvailable/disk floor, `24 h`/`240 GiB` hard limit, or any need to change
+the frozen configuration.
 
 ## Explicit boundary
 
-Protocol preparation and read-only preflight are authorized. Full-test cache
-construction, sampling, scoring, training, artifact relocation, and any GPU
-long run require fresh user confirmation after the launch package is
-presented.
+Before the exact confirmation, no Traffic test access or long process is
+authorized. After it, the single direct raw test cache/sampling/scoring flow
+is authorized; training, validation work, calibration/sweep, artifact
+relocation, baseline work, and configuration changes remain prohibited.

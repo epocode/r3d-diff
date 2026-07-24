@@ -1,0 +1,37 @@
+{
+  "schema": "traffic_no_retrieval_raw_evaluation_contract_v1",
+  "dataset": "Traffic",
+  "test_loaded": 0,
+  "test_access": "confirmation_gated",
+  "validation_selection": "disabled",
+  "validation_queries_used_for_metric_selection": 0,
+  "num_samples": 100,
+  "selected_power": 1.0,
+  "raw_row_retained": {
+    "sum_scale": 1.0,
+    "residual_scale": 1.0
+  },
+  "calibration_sweep": [],
+  "metric_specific_calibration": [
+    {
+      "metric": "crps",
+      "metric_key": "val_crps_sample",
+      "best_sum_scale": 1.0,
+      "best_residual_scale": 1.0,
+      "validation_value": null,
+      "source": "predeclared_raw_identity_not_validation_selection"
+    },
+    {
+      "metric": "crps_sum",
+      "metric_key": "val_crps_sum_quantile_d3u",
+      "best_sum_scale": 1.0,
+      "best_residual_scale": 1.0,
+      "validation_value": null,
+      "source": "predeclared_raw_identity_not_validation_selection"
+    }
+  ],
+  "checkpoint_sha256": "3d19a48ebf6e15ae1600050cae824dd2250dcab4e824933d3b9d054092637003",
+  "model_sha256": "b674ea53e0145a81fc4a748194c78ca978b7876c391fcb849e9dad28fe0d754d",
+  "protocol_sha256": "ab246fe09d8392f38224543fa9a6f1c61d9f60fd7b78e5a6a891da736cea5a3c",
+  "purpose": "Compatibility identity for the frozen sampler and scorer; contains no validation metric and authorizes no calibration or selection"
+}

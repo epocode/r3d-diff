@@ -5110,3 +5110,45 @@ Concurrent Weather state discovered during required handoff audit:
   tests.test_audit_r3ddiff_comparison_units` (`14/14`), JSON parsing,
   workspace artifact check, Git whitespace, and static TeX
   brace/reference/citation checks over 17 files. No PDF was rendered.
+
+## 2026-07-24: Traffic No-Retrieval direct raw-test launch package frozen
+
+- Completed the confirmation-gated preparation stage only. The Traffic test
+  archive was not opened, no output root was created, and no long CPU/GPU
+  process, sampling, scoring, training, calibration, or artifact relocation
+  occurred.
+- Audited the stopped run `20260723T231750Z`. Its preserved best checkpoint
+  SHA256 is `3d19a48e...7003`, embedded model SHA256 is
+  `b674ea53...754d`, and its configuration is Traffic `336 -> 192`, seed
+  `2021`, zero prior, shrink alpha `0`, and joint uncertainty weight `0`.
+  The complete reused compact-cache identity is `6c108575...8f43`, manifest
+  SHA256 `cd69019d...f6a73`, with `test_loaded=0`.
+- Froze `traffic_no_retrieval_raw_test_protocol_v1.json`, SHA256
+  `ab246fe09d8392f38224543fa9a6f1c61d9f60fd7b78e5a6a891da736cea5a3c`.
+  It fixes noise power `1`, raw scales `(1,1)`, 100 samples, 20 steps, seed
+  2021, all 3,317 ordered test queries, and same-ensemble MSE, MAE, sample
+  CRPS, D3U-style CRPS_SUM, and PICP90. Validation calibration/sweep and
+  test-driven changes are forbidden.
+- Added a raw compatibility contract with no validation value, no calibration
+  grid, and zero validation queries used for metric selection. Its two
+  identity rows are both predeclared `(1,1)`; it allows reuse of the verified
+  generic sampler/scorer without treating validation as a selector.
+- Added a dedicated fail-closed runner with exact checkpoint/cache/archive/
+  code/protocol bindings, a clean-worktree gate, four-device CUDA/no-CPU
+  checks, atomic immutable parts, same-root recovery, attempt-specific
+  PID/log/status/monitor files, global GPU locking, and five-second resource
+  monitoring.
+- Matching completed Traffic sampling measured about `15 h 9 m` and `208
+  GiB`. The new expectation is `14--17 h` and `208--220 GiB`; the frozen hard
+  limits are four exclusive RTX 2080 Ti cards, `24 h`, and `240 GiB`. Start
+  gates are `200 GiB` MemAvailable and `320 GiB` disk free; runtime floors are
+  `64 GiB` each, with an `83 C` temperature cap and thermal-slowdown stop.
+- Read-only resource preflight found four idle RTX 2080 Ti cards at `28--31
+  C`, about `333 GiB` MemAvailable, and about `35 TiB` free disk.
+- Bash syntax, JSON parsing, non-mutating dry-run, raw-contract compatibility,
+  workspace/artifact validation, and Git whitespace passed. Related raw and
+  historical Traffic/Weather test suites passed `37/37`.
+- The exact launch command and required confirmation statement are in
+  `traffic_no_retrieval_raw_test_launch_package_2026-07-24.md`. The next
+  action is immediate launch only after the user confirms the new protocol
+  SHA and its resource/test-access boundary.

@@ -1,0 +1,112 @@
+{
+  "schema": "traffic_no_retrieval_raw_test_protocol_v1",
+  "frozen_at_utc": "2026-07-24",
+  "execution_status": "confirmation_gated_not_started",
+  "objective": "Direct raw full-test evaluation of the preserved Traffic-336-192 latest-flow No-Retrieval checkpoint, without validation calibration or test-driven selection",
+  "reporting_policy": {
+    "standard_test_policy": "r3ddiff_analysis/standard_test_reporting_policy_v1.json",
+    "single_seed_policy": "r3ddiff_analysis/single_seed_submission_policy_v1.json",
+    "result_name_after_success": "single_seed_protocol_matched_standard_test_evidence",
+    "historically_test_exposed": true,
+    "prospective_untouched": false,
+    "paper_level_eligible_after_complete_success": true,
+    "training_seed_variance_estimated": false
+  },
+  "data": {
+    "dataset": "Traffic",
+    "seq_len": 336,
+    "pred_len": 192,
+    "features": "M",
+    "channels": 862,
+    "test_queries": 3317,
+    "memory_root": "r3ddiff_memory/long_term_forecast_traffic_336_192_PatchTST_R3DStrongBackbone",
+    "source_csv_sha256": "cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16",
+    "reusable_compact_training_cache_identity": "6c108575cf1cb2f04b9138357fd66e049e3d939e909a3269eeb379a0ba468f43",
+    "reusable_compact_training_cache_manifest_sha256": "cd69019db291e2c26735c949b51a462717af64e7ea4a08f20815c401ee3f6a73"
+  },
+  "model": {
+    "variant": "no_retrieval",
+    "training_seed": 2021,
+    "checkpoint": "r3ddiff_analysis/traffic_standard_benchmark/no_retrieval_end_to_end/seed_2021/20260723T231750Z/training/trainer/best.pt",
+    "checkpoint_sha256": "3d19a48ebf6e15ae1600050cae824dd2250dcab4e824933d3b9d054092637003",
+    "model_sha256": "b674ea53e0145a81fc4a748194c78ca978b7876c391fcb849e9dad28fe0d754d",
+    "prior_mode": "zero",
+    "shrink_alpha": 0.0,
+    "joint_uncert_weight": 0.0,
+    "checkpoint_selection": "preserved_validation_loss_only_checkpoint_from_stopped_run",
+    "test_access_during_training": "forbidden"
+  },
+  "evaluation": {
+    "validation_calibration": "disabled",
+    "validation_metric_selection": "disabled",
+    "test_driven_retuning": "forbidden",
+    "uncert_noise_power": 1.0,
+    "sum_scale": 1.0,
+    "residual_scale": 1.0,
+    "samples_per_query": 100,
+    "sample_steps": 20,
+    "query_chunk_size": 4,
+    "expected_parts": 830,
+    "ordered_test_queries": 3317,
+    "sampling_seed": 2021,
+    "metrics_from_same_raw_ensemble": [
+      "MSE",
+      "MAE",
+      "sample_CRPS",
+      "D3U_style_CRPS_SUM",
+      "PICP90"
+    ],
+    "raw_evaluation_contract": "identity_and_compatibility_adapter_only_with_no_validation_values_or_grid"
+  },
+  "resources": {
+    "gpus": "four exclusive NVIDIA GeForce RTX 2080 Ti",
+    "expected_wall_time": "14-17 hours",
+    "hard_wall_time_hours": 24,
+    "expected_new_output_gib": "208-220",
+    "hard_new_output_gib": 240,
+    "expected_host_memory_gib": "66-80",
+    "minimum_start_mem_available_gib": 200,
+    "minimum_runtime_mem_available_gib": 64,
+    "minimum_start_disk_free_gib": 320,
+    "minimum_runtime_disk_free_gib": 64,
+    "maximum_gpu_temperature_c": 83,
+    "fail_closed_on_hardware_thermal_slowdown": true,
+    "cpu_fallback": false
+  },
+  "test_access": {
+    "first_open_only_after_explicit_protocol_confirmation": true,
+    "allowed_after_confirmation": "one complete immutable raw sampling and scoring pass",
+    "disallowed": [
+      "checkpoint_change",
+      "scale_or_noise_change",
+      "validation_or_test_sweep",
+      "test_driven_rerun_with_changed_configuration"
+    ]
+  },
+  "recovery": {
+    "one_new_canonical_root": true,
+    "atomic_test_cache_shards_sample_parts_status_completion_and_metrics": true,
+    "resume_same_root_only": true,
+    "immutable_completed_parts_reused": true,
+    "phase_identities_bound_by_sha256": true
+  },
+  "stop_conditions": [
+    "CUDA_or_NVML_failure",
+    "CPU_fallback_attempt",
+    "gpu_temperature_at_or_above_83C",
+    "hardware_thermal_slowdown",
+    "data_leakage_or_train_test_identity_mismatch",
+    "protocol_or_artifact_identity_drift",
+    "24_hour_or_240_GiB_hard_limit",
+    "runtime_MemAvailable_below_64_GiB",
+    "runtime_disk_free_below_64_GiB",
+    "need_to_change_frozen_configuration"
+  ],
+  "prohibitions": {
+    "training_or_validation_sampling": true,
+    "calibration_or_scale_sweep": true,
+    "new_baseline_download": true,
+    "large_artifact_move_delete_compress_overwrite_or_bulk_link": true
+  },
+  "mandatory_disclosure": "one training seed; direct raw scales (1.0,1.0); 100 probabilistic samples per test window; historically exposed Traffic test; training-seed variance not estimated"
+}

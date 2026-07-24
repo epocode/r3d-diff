@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-24T03:54:00Z`
+Updated: `2026-07-24T04:35:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -71,13 +71,20 @@ before writing `validation_selection.json` or `validation_freeze.json`.
 Traffic test access never began and test parts remain zero. Approximately
 `100 GiB` of checkpoint/validation artifacts remain preserved in place.
 
-The raw policy is now committed in repository state, but it does not authorize
-new Traffic test access. The stopped No-Retrieval checkpoint remains
-potentially reusable because it was selected by validation loss before test
-access. A new Traffic raw-test protocol must bind the preserved checkpoint,
-`(1.0,1.0)` scales, 100 samples, 20 steps, complete 3,317-query test,
-identity checks, resource budget, recovery behavior, and test boundary before
-the user confirms any long run.
+The direct Traffic No-Retrieval raw-test launch package is now frozen but
+**not launched**. Protocol SHA256 is
+`ab246fe09d8392f38224543fa9a6f1c61d9f60fd7b78e5a6a891da736cea5a3c`;
+it binds checkpoint/model SHA256 `3d19a48e...7003` / `b674ea53...754d`,
+the complete train-only cache identity `6c108575...8f43`, noise power `1.0`,
+raw scales `(1.0,1.0)`, seed `2021`, `100` samples, `20` steps, all `3,317`
+ordered test queries, and one-ensemble MSE/MAE/sample CRPS/CRPS_SUM/PICP90.
+Validation calibration, validation metric selection, and test-driven changes
+are disabled. Expected use is `14--17 h` and `208--220 GiB`; hard limits are
+four RTX 2080 Ti, `24 h`, and `240 GiB`. Same-root recovery reuses verified
+immutable parts. The package passed `37/37` related tests and dry-run checks;
+Traffic test remains unopened by this new flow. The only next action is fresh
+explicit confirmation of this exact protocol and resource/test boundary,
+after which the committed runner may launch immediately.
 
 ## Historical execution details
 
