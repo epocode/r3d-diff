@@ -47,8 +47,22 @@ def make_units(data):
                     "complete_test", result["evidence_class"] == "paper_level"
                 )
                 baseline_scope = baseline.get("baseline_scope", "external")
-                formal_eligible = comparison_class == "formal_matched" and paper_level_eligible
-                complete_matched = comparison_class == "formal_matched" and complete_test
+                r3d_evaluation_mode = result.get("evaluation_mode", "unspecified")
+                baseline_evaluation_mode = baseline.get("evaluation_mode", "unspecified")
+                raw_to_raw = (
+                    r3d_evaluation_mode == "raw"
+                    and baseline_evaluation_mode == "raw"
+                )
+                formal_eligible = (
+                    comparison_class == "formal_matched"
+                    and paper_level_eligible
+                    and raw_to_raw
+                )
+                complete_matched = (
+                    comparison_class == "formal_matched"
+                    and complete_test
+                    and raw_to_raw
+                )
                 units.append(
                     {
                         "dataset": result["dataset"],
@@ -62,12 +76,16 @@ def make_units(data):
                         "evidence_class": result["evidence_class"],
                         "comparison_class": comparison_class,
                         "baseline_scope": baseline_scope,
+                        "r3d_evaluation_mode": r3d_evaluation_mode,
+                        "baseline_evaluation_mode": baseline_evaluation_mode,
+                        "raw_to_raw": raw_to_raw,
                         "paper_level_eligible": paper_level_eligible,
                         "complete_test": complete_test,
                         "formal_eligible": formal_eligible,
                         "complete_matched": complete_matched,
                         "target_eligible": comparison_class == "paper_target_track"
-                        and paper_level_eligible,
+                        and paper_level_eligible
+                        and r3d_evaluation_mode == "raw",
                         "point_non_regression": non_regression(result),
                         "r3d_source": result["source"],
                         "baseline_source": baseline["source"],
@@ -97,7 +115,7 @@ def markdown(report):
         "",
         "Primary unit: `(dataset, pred_len, metric in {CRPS, CRPS_SUM}, baseline)`.",
         "",
-        "Only complete, protocol-matched units that pass the current standard-test reporting policy count toward the formal rate. Legacy eligibility fields are retained in immutable artifacts but the audited registry records the current policy decision.",
+        "Only complete raw-to-raw, protocol-matched units count toward the formal rate. Calibrated-vs-raw observations remain visible but are excluded.",
         "",
         "## Summary",
         "",
@@ -119,8 +137,8 @@ def markdown(report):
         "",
         "## Units",
         "",
-        "| Dataset | H | Metric | Baseline | R3D | Target | Gap | Win | Evidence | Scope | Comparison | Complete matched | Formal | Point <= 1% |",
-        "| --- | ---: | --- | --- | ---: | ---: | ---: | --- | --- | --- | --- | --- | --- | --- |",
+        "| Dataset | H | Metric | Baseline | R3D | Target | Gap | Win | R3D mode | Baseline mode | Evidence | Scope | Comparison | Complete matched | Formal | Point <= 1% |",
+        "| --- | ---: | --- | --- | ---: | ---: | ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for unit in report["units"]:
         display = dict(unit)
@@ -138,7 +156,7 @@ def markdown(report):
             }
         )
         lines.append(
-            "| {dataset} | {pred_len} | {metric} | {baseline} | {r3d_value} | {baseline_value} | {gap} | {win} | {evidence_class} | {baseline_scope} | {comparison_class} | {complete} | {formal} | {point} |".format(
+            "| {dataset} | {pred_len} | {metric} | {baseline} | {r3d_value} | {baseline_value} | {gap} | {win} | {r3d_evaluation_mode} | {baseline_evaluation_mode} | {evidence_class} | {baseline_scope} | {comparison_class} | {complete} | {formal} | {point} |".format(
                 **display
             )
         )
@@ -151,6 +169,7 @@ def markdown(report):
         "## Interpretation",
         "",
         "- A fixed-query or diagnostic win cannot satisfy the formal 60% rule.",
+        "- A calibrated-vs-raw or unspecified-mode observation cannot satisfy the formal 60% rule.",
         "- A legacy `paper_level_eligible=0` field does not override a verified current-policy decision; Weather and Traffic are included only after separate protocol audits.",
         "- A paper-average target can guide optimization but is not a horizon-matched paper-level comparison.",
         "- {} matched baseline values remain missing evidence; they are not counted as wins or losses.".format(
@@ -171,11 +190,15 @@ def main_table(data, report):
         result["dataset"]
         for result in data["r3d_results"]
         if result.get("paper_level_eligible", result["evidence_class"] == "paper_level")
+        and result.get("evaluation_mode") == "raw"
     ]
     pending_rows = [
         "{} ({})".format(result["dataset"], result["evidence_class"])
         for result in data["r3d_results"]
-        if not result.get("paper_level_eligible", result["evidence_class"] == "paper_level")
+        if not (
+            result.get("paper_level_eligible", result["evidence_class"] == "paper_level")
+            and result.get("evaluation_mode") == "raw"
+        )
     ]
     preferred = {}
     priority = {"formal_matched": 0, "paper_target_track": 1, "protocol_mismatch": 2}
@@ -191,19 +214,23 @@ def main_table(data, report):
     lines = [
         "# R3D-Diff 336/192 Main-Table Readiness",
         "",
-        "This table includes every primary dataset. Main-table eligibility follows the current standard-test reporting policy; legacy artifact labels remain audit metadata only.",
+        "This table includes every primary dataset. Main-table eligibility requires raw-to-raw evidence under the current reporting policy; legacy calibrated values remain audit metadata only.",
         "",
-        "| Dataset | Evidence | MSE | MAE | CRPS | CRPS_SUM | Point <= 1% | Primary reference | Ref CRPS | CRPS gap | CRPS win | Main-table eligible |",
-        "| --- | --- | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: | --- | --- |",
+        "| Dataset | Mode | Evidence | MSE | MAE | CRPS | CRPS_SUM | Point <= 1% | Primary reference | Ref CRPS | CRPS gap | CRPS win | Main-table eligible |",
+        "| --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: | --- | --- |",
     ]
     for result in data["r3d_results"]:
         baseline = preferred.get(result["dataset"])
         baseline_crps = baseline.get("crps") if baseline else None
         gap = result["crps"] - baseline_crps if baseline_crps is not None else None
-        eligible = result.get("paper_level_eligible", result["evidence_class"] == "paper_level")
+        eligible = (
+            result.get("paper_level_eligible", result["evidence_class"] == "paper_level")
+            and result.get("evaluation_mode") == "raw"
+        )
         lines.append(
-            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
+            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
                 result["dataset"],
+                result.get("evaluation_mode", "unspecified"),
                 result["evidence_class"],
                 fmt(result.get("mse")),
                 fmt(result.get("mae")),

@@ -75,12 +75,23 @@ Oracle Retrieval / Oracle Reliability 只作分析。
 - val/test query 只能检索 train memory；
 - train self-retrieval 必须排除 query 自身；
 - retrieval 标准化只能使用 train statistics；
-- calibration 参数只能由 validation 选择；
+- 正式主比较固定为 raw-to-raw：直接评分模型生成的原始 100 样本，固定
+  `sum_scale=1.0`、`residual_scale=1.0`，不得做任何 test-time 或 post-hoc
+  spread calibration；
+- checkpoint、模型超参数和 retrieval 配置只能由 train/validation 选择，
+  并在 test 前冻结；No-Retrieval 若无待选的概率超参数，可跳过完整概率
+  validation sampling；
 - test 不得用于修改 checkpoint、scale grid、noise 或模型结构；
 - fixed-query、diagnostic、pilot 与 full-test/paper-level 必须明确区分；
 - published paper-average 只能作为 target，不得冒充 protocol-matched baseline；
-- raw 与 calibrated 结果应同时保留；Full R3D 与 No-Retrieval 必须使用同等 calibration 预算；
-- metric-specific calibration 必须显式标注，不能暗示一套配置同时取得两个最优指标。
+- MSE、MAE、CRPS、CRPS_SUM 和 PICP 必须由同一个 raw ensemble 计算；
+- calibration 只允许作为单独标注的补充/消融分析，不能进入正式主表或
+  60% comparison-unit 胜率；若比较 calibration，所有被比较方法必须获得
+  相同 validation-only 预算；
+- metric-specific calibration 不是单一可部署配置，必须分行显式标注，且
+  不得暗示一套配置同时取得两个最优指标；
+- 历史 calibrated 结果和冻结协议不得覆写；重新评分时保留其 provenance，
+  但 calibrated-vs-raw 单元一律视为协议不匹配。
 
 ## Worktree 与大型产物
 
@@ -110,7 +121,7 @@ Oracle Retrieval / Oracle Reliability 只作分析。
 
 ## 连续实验执行偏好
 
-用户要求后续默认把同一实验的模型训练、validation 选参/校准和最终测试设计成一套连续流程。开始前应一次性说明并确认整套流程的总时间、磁盘、GPU、test access、样本数、seed、恢复方式和停止条件；用户明确确认这套端到端范围后，正常阶段切换不得再次停下来等待指令。
+用户要求后续默认把同一实验的模型训练、必要的 validation 选参、配置冻结和 raw 最终测试设计成一套连续流程。开始前应一次性说明并确认整套流程的总时间、磁盘、GPU、test access、样本数、seed、恢复方式和停止条件；用户明确确认这套端到端范围后，正常阶段切换不得再次停下来等待指令。Post-hoc calibration 不属于正式连续流程。
 
 这项偏好不扩大已有授权：如果既有确认明确禁止 test、只授权某一阶段，或没有覆盖下一阶段的资源预算，仍须在越界前取得新确认。执行中只有发生 fail-closed 错误、CUDA/NVML 异常、数据泄漏或公平性风险、身份/协议不匹配、资源即将超限，或需要改变已确认配置时才暂停。
 

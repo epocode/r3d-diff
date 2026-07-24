@@ -4998,3 +4998,41 @@ Concurrent Weather state discovered during required handoff audit:
   `AGENTS.md` and the single-seed policy. No new test execution is authorized
   until raw scales, checkpoint compatibility, Full R3D/No-Retrieval fairness,
   metrics, resources, and test boundaries are explicitly frozen.
+
+## 2026-07-24: Primary protocol changed to raw-to-raw
+
+- User authority: directly update the relevant memory, training-flow,
+  reporting, audit, and manuscript files so the primary evaluation is
+  raw-to-raw.
+- Added `raw_to_raw_reporting_policy_v1.json` and
+  `raw_to_raw_training_and_evaluation_flow_v1.md`. Formal scoring fixes
+  `(sum_scale,residual_scale)=(1.0,1.0)` and uses one 100-sample ensemble for
+  MSE, MAE, sample CRPS, D3U-style CRPS_SUM, and PICP90.
+- Checkpoint/model/retrieval selection remains train/validation-only and
+  frozen before test. No-Retrieval may skip full probabilistic validation when
+  it has no probability hyperparameter to select. Post-hoc and metric-specific
+  calibration are supplementary only and cannot enter the main table or 60%
+  comparison-unit denominator.
+- Historical protocols, calibrated reports, checkpoints, samples, and caches
+  remain immutable. Existing training is not invalidated; identity-matched raw
+  samples may be rescored without retraining.
+- The comparison registry now records evaluation mode, and the audit requires
+  raw on both sides. Weather Full raw is
+  MSE/MAE/CRPS/CRPS_SUM
+  `0.193733991/0.241535176/0.203011757/0.272355831`; Traffic Full raw is
+  `0.405703105/0.272876174/0.331732555/0.155666291`.
+- The superseded calibrated-vs-raw rate `8/14=57.1%` is no longer formal.
+  Current registered raw-to-raw D3U comparisons are `2/4=50.0%`: R3D loses
+  CRPS and wins CRPS_SUM on both Weather and Traffic. ETTm1/ECL raw rescoring
+  remains pending, so overall evidence is NO-GO.
+- Updated the manuscript to report raw-only primary results and remove the
+  former calibrated ETTm1/ECL superiority claims. No new training, sampling,
+  test access, artifact mutation, or long computation occurred.
+- Lightweight validation commands:
+  `.venv/bin/python tools/audit_r3ddiff_comparison_units.py` and
+  `.venv/bin/python -m unittest tests.test_audit_r3ddiff_comparison_units -v`;
+  both completed successfully (`2/2` tests).
+- Traffic No-Retrieval run `20260723T231750Z` remains stopped before test.
+  Its approximately `100 GiB` ignored checkpoint/validation artifacts are
+  preserved; a new immutable raw-test protocol and explicit authorization are
+  still required before full Traffic test sampling.

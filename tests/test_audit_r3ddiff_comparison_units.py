@@ -13,6 +13,7 @@ class ComparisonUnitAuditTest(unittest.TestCase):
                     "evidence_class": "paper_level",
                     "paper_level_eligible": True,
                     "complete_test": True,
+                    "evaluation_mode": "raw",
                     "crps": 0.1,
                     "source": "a.json",
                 },
@@ -22,6 +23,7 @@ class ComparisonUnitAuditTest(unittest.TestCase):
                     "evidence_class": "single_seed_standard_benchmark_test",
                     "paper_level_eligible": False,
                     "complete_test": True,
+                    "evaluation_mode": "raw",
                     "crps": 0.1,
                     "source": "b.json",
                 },
@@ -33,6 +35,7 @@ class ComparisonUnitAuditTest(unittest.TestCase):
                     "dataset": "A",
                     "pred_len": 192,
                     "comparison_class": "formal_matched",
+                    "evaluation_mode": "raw",
                     "crps": 0.2,
                     "source": "x-a.json",
                 },
@@ -42,6 +45,7 @@ class ComparisonUnitAuditTest(unittest.TestCase):
                     "dataset": "B",
                     "pred_len": 192,
                     "comparison_class": "formal_matched",
+                    "evaluation_mode": "raw",
                     "crps": 0.2,
                     "source": "x-b.json",
                 },
@@ -56,6 +60,38 @@ class ComparisonUnitAuditTest(unittest.TestCase):
         self.assertEqual(strict["wins"], 1)
         self.assertEqual(complete["units"], 2)
         self.assertEqual(complete["wins"], 2)
+
+    def test_calibrated_vs_raw_is_not_formal(self):
+        data = {
+            "r3d_results": [
+                {
+                    "dataset": "A",
+                    "pred_len": 192,
+                    "evidence_class": "paper_level",
+                    "paper_level_eligible": True,
+                    "complete_test": True,
+                    "evaluation_mode": "calibrated",
+                    "crps": 0.1,
+                    "source": "a.json",
+                }
+            ],
+            "baselines": [
+                {
+                    "baseline": "X",
+                    "dataset": "A",
+                    "pred_len": 192,
+                    "comparison_class": "formal_matched",
+                    "evaluation_mode": "raw",
+                    "crps": 0.2,
+                    "source": "x.json",
+                }
+            ],
+        }
+
+        unit = make_units(data)[0]
+        self.assertFalse(unit["raw_to_raw"])
+        self.assertFalse(unit["formal_eligible"])
+        self.assertFalse(unit["complete_matched"])
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-23T23:58Z`
+Updated: `2026-07-24T03:06:11Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -15,36 +15,24 @@ Updated: `2026-07-23T23:58Z`
 
 ## Current Stage
 
-The user clarified the paper-reporting standard at
-`2026-07-23T22:39:18Z`. R3D-Diff now uses the conventional time-series
-forecasting criterion: a complete standard-test result is valid when training,
-checkpoint and hyperparameter choice, retrieval selection, and probability
-calibration use train/validation only; the configuration is frozen before the
-complete test; and no test-driven retuning occurs. Prior project awareness of
-benchmark metrics alone is not a disqualifier and must not be described as
-“historical exposure.” Older restrictive fields embedded in immutable
-artifacts remain legacy audit metadata only and no longer decide paper
-eligibility. Fixed-query, diagnostic, incomplete, or protocol-mismatched
-results remain limited for those separate reasons. Authoritative policy:
-`r3ddiff_analysis/standard_test_reporting_policy_v1.json`.
+At the user's direction on `2026-07-24`, the primary reporting and execution
+policy is now **raw-to-raw**. The authoritative policy is
+`r3ddiff_analysis/raw_to_raw_reporting_policy_v1.json`, with the operational
+flow in `r3ddiff_analysis/raw_to_raw_training_and_evaluation_flow_v1.md`.
+Formal metrics use one 100-sample raw ensemble with
+`sum_scale=1.0,residual_scale=1.0`; post-hoc spread calibration and
+metric-specific configurations are excluded from the main table and the 60%
+comparison-unit rate. Historical protocols and calibrated artifacts remain
+immutable and may be reported only as supplementary evidence.
 
-The four-dataset lightweight evidence refresh is **complete**. Weather Full
-R3D and No-Retrieval identities, validation-only selection, complete coverage,
-100-sample shapes, completion records, and four metrics were independently
-rechecked. Traffic's completed run passes the current standard-test policy:
-its old `diagnostic` name is legacy metadata, while the actual execution used
-test-free retraining, validation-only power/calibration choice, a frozen
-configuration, train-only retrieval memory, complete test coverage, and no
-test-driven retuning. ETTm1, Weather, ECL, and Traffic Full R3D rows may all
-enter the main table with the one-seed disclosure.
-
-The current legal probability comparison rate is `8/14 = 57.1%`, not the
-superseded `6/8`. External-only matched units are `6/10 = 60.0%`. Weather Full
-R3D loses both probability units to the complete latest-flow No-Retrieval
-control, although it wins MSE and MAE. Overall baseline/ablation completeness
-therefore remains **NO-GO**. The next single experiment is Traffic-336-192
-latest-flow No-Retrieval; its frozen plan is
-`r3ddiff_analysis/traffic_no_retrieval_end_to_end_protocol_v1.json`.
+The previous calibrated-vs-raw rates `8/14=57.1%` and external
+`6/10=60.0%` are **superseded** and must not be used as paper conclusions.
+The mode-aware audit currently has only Weather and Traffic Full R3D versus
+matched raw D3U: `2/4=50.0%`, therefore the raw primary evidence remains
+**NO-GO**. ETTm1 and ECL Full R3D are temporarily ineligible because the
+registered values are calibrated; their existing complete sample-part caches
+should be identity-audited and lightly rescored at `(1.0,1.0)` without
+retraining. Existing training is not invalidated by this policy change.
 
 Traffic-336-192 latest-flow No-Retrieval run `20260723T231750Z` was
 **intentionally stopped at the user's request** at `2026-07-24T02:59:39Z`.
@@ -62,14 +50,20 @@ before writing `validation_selection.json` or `validation_freeze.json`.
 Traffic test access never began and test parts remain zero. Approximately
 `100 GiB` of checkpoint/validation artifacts remain preserved in place.
 
-The user has stated a new intended evaluation flow: cancel validation
-parameter/calibration selection and evaluate raw-to-raw metrics directly.
-This supersedes continuation of the running calibration work, but it has not
-yet been written into a new immutable protocol. The existing frozen protocol,
-`AGENTS.md`, and submission policy still require validation calibration.
-Therefore no raw-to-raw test may start until the new scope, exact raw scales,
-checkpoint compatibility, fairness treatment for Full R3D versus
-No-Retrieval, test-access boundary, and resource budget are frozen.
+The raw policy is now committed in repository state, but it does not authorize
+new Traffic test access. The stopped No-Retrieval checkpoint remains
+potentially reusable because it was selected by validation loss before test
+access. A new Traffic raw-test protocol must bind the preserved checkpoint,
+`(1.0,1.0)` scales, 100 samples, 20 steps, complete 3,317-query test,
+identity checks, resource budget, recovery behavior, and test boundary before
+the user confirms any long run.
+
+## Historical execution details
+
+The records below preserve earlier stages and their then-current reporting
+decisions. Where they mention calibrated main-table eligibility, calibration
+requirements, or older win rates, the raw-to-raw decision above supersedes
+those statements; artifact identities and execution facts remain valid.
 
 Weather-336-192 Full R3D seed-2021 validation-only, test-free training is **complete**. The confirmed same-root recovery `20260722T075743Z` finished normally at `2026-07-22T09:03:19Z` with `exit_code=0`, `reason=full_training_complete`, after completing compact cache train `72/72` (`36,360` rows) and validation `10/10` (`5,079` rows). Training stopped by validation early stopping after epoch `9`; best epoch is `1`, best validation loss `0.3520563137146356`, with `5,112` train and `720` validation batches. Exact launch Git `85f6ef33bb1b95880a227419fae6d83c98792cbe`, protocol SHA256 `415996316aedff6c69a509dd7cbdab5adf11f6108a259edf36f36563bbd0bd0e`, cache identity `582d5740146afc486cf68df4a25d4ea86ea1b3e00911c2d90207e6f2553e0fcf`, `test_access=forbidden`, and `test_loaded=0` are preserved. Runner, child, monitor, and budget watchdog have exited; all three locks are free.
 
@@ -85,7 +79,7 @@ Traffic Full R3D seed `2021` training, single-seed diagnostic validation selecti
 
 The user has changed the current initial-submission compute/reporting policy to **one training seed**. Traffic uses seed `2021`; seeds `2022/2023` are deferred and should run only during rebuttal if reviewers explicitly request training-seed variance, subject to a new resource audit and confirmation. The paper may include the result as disclosed single-seed standard-benchmark evidence, but must state that training-seed variance is not estimated and that 100 probabilistic samples do not replace training seeds.
 
-The user also set a durable execution preference: future experiments should package training, validation selection/calibration, and final testing into one end-to-end authorization with cumulative resource and test-access limits. Once that complete scope is confirmed, normal phase transitions continue without another prompt. Fail-closed errors, GPU/NVML failure, leakage/fairness risk, identity mismatch, resource-limit risk, or any step outside the confirmed scope still requires a stop. This does not retroactively authorize Weather test access because the completed Weather validation authorization explicitly forbade it.
+The user also set a durable execution preference: future experiments should package training, necessary validation selection, raw configuration freeze, and final testing into one end-to-end authorization with cumulative resource and test-access limits. Post-hoc calibration is outside the primary flow. Once that complete scope is confirmed, normal phase transitions continue without another prompt. Fail-closed errors, GPU/NVML failure, leakage/fairness risk, identity mismatch, resource-limit risk, or any step outside the confirmed scope still requires a stop.
 
 The historical three-seed protocol remains preserved but is deferred for the
 initial submission. Existing artifact metadata is immutable, but older

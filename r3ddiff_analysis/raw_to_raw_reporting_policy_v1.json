@@ -1,0 +1,65 @@
+{
+  "schema": "r3ddiff_raw_to_raw_reporting_policy_v1",
+  "decided_at_utc": "2026-07-24T03:06:11Z",
+  "decision_authority": "user",
+  "scope": "r3ddiff_primary_training_evaluation_and_paper_reporting",
+  "supersedes_for_primary_comparisons": [
+    "r3ddiff_analysis/standard_test_reporting_policy_v1.json",
+    "r3ddiff_analysis/single_seed_submission_policy_v1.json#fairness.full_r3d_and_no_retrieval_equal_validation_calibration_budget_still_required"
+  ],
+  "primary_evaluation": {
+    "mode": "raw",
+    "sum_scale": 1.0,
+    "residual_scale": 1.0,
+    "samples_per_query": 100,
+    "single_ensemble_for_all_metrics": true,
+    "metrics": [
+      "mse_of_sample_mean",
+      "mae_of_sample_mean",
+      "sample_crps",
+      "d3u_style_crps_sum",
+      "picp90"
+    ],
+    "posthoc_spread_calibration_forbidden": true,
+    "metric_specific_configuration_forbidden": true
+  },
+  "selection_boundary": {
+    "training_data_roles": [
+      "model_fitting",
+      "retrieval_memory",
+      "retrieval_standardization"
+    ],
+    "validation_data_roles": [
+      "early_stopping",
+      "checkpoint_selection",
+      "predeclared_model_hyperparameter_selection",
+      "predeclared_retrieval_configuration_selection"
+    ],
+    "test_data_role": "one_frozen_complete_evaluation_only",
+    "test_driven_retuning_forbidden": true,
+    "configuration_frozen_before_test": true,
+    "no_retrieval_full_probabilistic_validation_required_when_no_probability_hyperparameter_is_selected": false
+  },
+  "formal_comparison_eligibility": {
+    "r3d_evaluation_mode_must_equal": "raw",
+    "baseline_evaluation_mode_must_equal": "raw",
+    "complete_protocol_matched_test_required": true,
+    "same_dataset_pred_len_features_sample_count_and_metric_definition_required": true,
+    "calibrated_vs_raw_is_protocol_mismatch": true,
+    "paper_average_is_target_only": true
+  },
+  "supplementary_calibration": {
+    "allowed": true,
+    "validation_only": true,
+    "separately_labeled": true,
+    "excluded_from_primary_table_and_60pct_win_rate": true,
+    "equal_budget_required_for_compared_methods": true,
+    "metric_specific_rows_must_be_separate": true
+  },
+  "artifact_migration": {
+    "historical_protocols_and_results_are_immutable": true,
+    "existing_raw_samples_and_raw_scores_may_be_reused_after_identity_audit": true,
+    "existing_training_is_not_invalidated": true,
+    "raw_rescoring_does_not_require_retraining_when_checkpoint_and_samples_match": true
+  }
+}

@@ -42,10 +42,10 @@ A horizon-wise Transformer denoiser receives $[\mathbf z_t,\boldsymbol\mu,\mathb
 \end{equation}
 The reported complete-test models use hidden size 128, three Transformer layers, four attention heads, and dropout 0.1. An optional scalar output head represents channel-common noise and is broadcast across channels; ECL uses this head, whereas ETTm1 does not. At inference, trajectories start from the prior noised at step 30 and use 20 deterministic DDIM-style updates ($\eta=0$). Their residual ensemble is recentered on $\mathbf p$, and $\hat{\mathbf y}^{(s)}=\boldsymbol\mu+\hat{\mathbf r}^{(s)}$.
 
-\subsection{Validation-only spread calibration}
+\subsection{Supplementary spread calibration}
 Let $\mathbf m$ be the sample mean and $\mathbf d^{(s)}=\hat{\mathbf y}^{(s)}-\mathbf m$. We decompose each deviation into a channel-common term $\mathbf g^{(s)}=C^{-1}\sum_c d_c^{(s)}$ and a zero-sum term $\mathbf v^{(s)}=\mathbf d^{(s)}-\mathbf g^{(s)}$. The calibrated sample is
 \begin{equation}
 \tilde{\mathbf y}^{(s)}=\mathbf m+\gamma_{\rm sum}\mathbf g^{(s)}+\gamma_{\rm res}\mathbf v^{(s)}.
 \label{eq:calibration}
 \end{equation}
-Both scales are selected on validation data only. Calibration preserves the sample mean, so it cannot improve MSE or MAE by shifting the point forecast. Raw samples and calibrated scores are retained separately.
+When used as a supplementary diagnostic, both scales are selected on validation data only. Calibration preserves the sample mean, so it cannot improve MSE or MAE by shifting the point forecast. Our primary comparison fixes $\gamma_{\rm sum}=\gamma_{\rm res}=1$ and scores the raw ensemble; calibrated and metric-specific rows are excluded from the primary table and win-rate denominator.
