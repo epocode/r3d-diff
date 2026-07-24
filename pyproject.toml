@@ -1,7 +1,7 @@
 [project]
-name = "time-series-library"
+name = "r3d-diff"
 version = "0.1.0"
-description = "Add your description here"
+description = "Reliability-constrained residual retrieval diffusion for probabilistic time-series forecasting"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

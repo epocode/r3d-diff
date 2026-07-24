@@ -58,6 +58,9 @@ the frozen configuration.
 
 ## Explicit boundary
 
+The repository-hygiene stage is complete and does not change this experiment
+or its frozen identities.
+
 The run is stopped. Automatic restart, CPU fallback, training, validation
 work, calibration/sweep, artifact relocation, baseline execution, and
 configuration changes remain prohibited. The later paper baseline plan is

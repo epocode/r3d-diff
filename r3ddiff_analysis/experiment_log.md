@@ -5334,3 +5334,41 @@ Concurrent Weather state discovered during required handoff audit:
 - 本阶段只修改长期记忆、当前状态、下一阶段边界和实验日志。
 - 未下载 TEDM/SARAF，未修改现有外部 baseline 仓库，未训练、采样、评分或访问新的 test。
 - 当前唯一执行目标仍是等待 NVML/CUDA 恢复和用户确认后，同根恢复 Traffic No-Retrieval raw full-test；baseline 执行继续禁止。
+
+## 2026-07-24：将仓库入口清理为 R3D-Diff 论文仓库
+
+### 清理范围
+
+- 用户要求移除原 fork 框架的介绍和通用训练脚本，同时保留未来可能复用的模型结构。
+- 删除上游 `scripts/long_term_forecast/` 下 161 个通用 benchmark
+  shell/说明文件；完整保留 `scripts/r3ddiff/`。
+- 删除仍专用于 TSLib 的 `README_zh.md`、`CONTRIBUTING.md`、
+  `Dockerfile` 和 `docker-compose.yml`。
+- 将根 `README.md` 重写为 R3D-Diff 项目说明，记录研究动机、目录结构、
+  冻结评估原则、环境入口、数据安全边界和上游致谢。
+- 将 `pyproject.toml` 中的项目名由 `time-series-library` 改为
+  `r3d-diff`，并补全项目描述；本地忽略的 `uv.lock` 不纳入版本控制。
+
+### 保留边界
+
+- 保留全部 `models/`、`layers/`、`data_provider/`、`exp/`、`utils/`
+  和 `run.py`，确保已有 backbone 与训练基础设施继续可用。
+- 保留 `third_party/` baseline、R3D-Diff 论文/分析/工具/测试，以及所有
+  大型 checkpoint、memory bank、sample cache 和运行产物。
+- 保留原 THUML MIT `LICENSE` 和 README 中的派生代码致谢，满足复用源码
+  时的版权与许可证要求。
+- 本阶段未训练、采样、评分、访问 test、恢复 Traffic 任务或改动任何大型
+  产物。
+
+### 验证
+
+- `git diff --check` 通过。
+- `.venv/bin/python -m unittest tests.test_check_r3ddiff_workspace`：
+  `3/3` 通过。
+- Git 跟踪断言确认 `scripts/long_term_forecast/` 已无文件，同时
+  `scripts/r3ddiff/` 和 `models/` 仍保留；新 README 中不存在已删除入口的
+  残留引用。
+- `.venv/bin/python tools/check_r3ddiff_workspace.py` 通过，主工作树和三个
+  critical artifact roots 均保持可见。
+- 下一单一目标仍为等待 NVML/CUDA 恢复及用户明确确认后，同根恢复
+  Traffic No-Retrieval raw full-test。

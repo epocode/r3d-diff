@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-24T07:03:25Z`
+Updated: `2026-07-24T07:10:40Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -12,6 +12,12 @@ Updated: `2026-07-24T07:03:25Z`
 - Four-GPU ECL Stage B execution support is committed at `e5e6f9c`.
 - Independent full-part verifier support is committed at `1937907`.
 - Linked Codex worktrees do not contain ignored memory/sample/checkpoint artifacts unless explicitly provisioned.
+- The repository-facing documentation and scripts now describe R3D-Diff
+  rather than the upstream TSLib framework. The upstream
+  `scripts/long_term_forecast/` recipes, bilingual TSLib README,
+  contribution guide, and TSLib-specific Docker files were removed; all
+  model/layer implementations, shared forecasting infrastructure,
+  `scripts/r3ddiff/`, and the upstream MIT license remain preserved.
 
 ## Current Stage
 
