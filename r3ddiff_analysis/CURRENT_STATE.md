@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-24T07:57:09Z`
+Updated: `2026-07-24T08:01:08Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -158,7 +158,14 @@ read-only follow-up. The run preserved immutable compact-cache shards `0--8`
 covering `1152/3317` queries, while the manifest remains `building`; no sample
 parts, completion file, or metrics exist. No automatic restart, CPU fallback,
 artifact relocation, or protocol change was attempted. Recovery requires
-restored NVML/CUDA health and new user confirmation.
+restored NVML/CUDA health and new user confirmation. The user subsequently
+confirmed immediate same-root recovery. NVML showed four idle RTX 2080 Ti
+cards at `28--31 C` with no thermal slowdown, and PyTorch verified all four
+CUDA devices. Recovery attempt `20260724T075939Z` is now active in the same
+canonical root; outer PID is `16218`, sampler/cache PID is `16369`, and the
+phase is `test_cache_and_sampling`. The nine preserved shards remain in place
+for verification/reuse, status is running, and no CPU fallback, protocol
+change, new experiment root, or artifact relocation occurred.
 
 ## Historical execution details
 

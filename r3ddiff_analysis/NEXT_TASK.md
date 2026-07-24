@@ -1,11 +1,10 @@
-# Next Task: Await approval and recover Traffic No-Retrieval raw full-test
+# Next Task: Monitor and complete recovered Traffic No-Retrieval raw full-test
 
 ## Objective
 
-Preserve canonical run `20260724T043008Z` after its NVML fail-closed stop.
-Do not restart until NVML/CUDA health is restored and the user explicitly
-confirms same-root recovery. After confirmation, reuse verified immutable
-cache shards and continue through sampling and raw scoring.
+Monitor same-root recovery attempt `20260724T075939Z` through compact-cache
+completion, sampling, and raw scoring. Reuse verified immutable cache shards
+and do not start a replacement experiment.
 
 The manuscript currently reports the pre-completion descriptive `8/12`
 current-policy set and marks Traffic No-Retrieval and NsDiff as unavailable.
@@ -25,17 +24,19 @@ then rebuild
 - MSE, MAE, sample CRPS, D3U-style CRPS_SUM, and PICP90 from one ensemble;
 - no validation calibration/sweep and no test-driven configuration change.
 
-## Fail-closed execution
+## Active recovery
 
 1. Canonical root:
    `r3ddiff_analysis/traffic_standard_benchmark/no_retrieval_raw_test/seed_2021/20260724T043008Z/`.
-2. Outer PID `2250014` and sampler PID `2250249` have exited.
+2. Previous outer PID `2250014` and sampler PID `2250249` exited.
 3. Protocol SHA256:
    `ab246fe09d8392f38224543fa9a6f1c61d9f60fd7b78e5a6a891da736cea5a3c`.
-4. Status: `exit_code=86`, `reason=failed_closed`,
+4. Previous status: `exit_code=86`, `reason=failed_closed`,
    `phase=test_cache_and_sampling`, ended `2026-07-24T06:21:38Z`.
 5. Cause: monitor observed `Failed to initialize NVML: Unknown Error`.
 6. Preserved coverage: compact-cache shards `0--8`, `1152/3317` queries.
+7. Recovery attempt `20260724T075939Z` is running with outer PID `16218`
+   and sampler/cache PID `16369`.
 
 ## Completion checks
 
@@ -61,9 +62,10 @@ the frozen configuration.
 The repository-hygiene stage is complete and does not change this experiment
 or its frozen identities.
 
-The run is stopped. Automatic restart, CPU fallback, training, validation
-work, calibration/sweep, artifact relocation, baseline execution, and
-configuration changes remain prohibited. The later paper baseline plan is
+The explicitly confirmed same-root recovery is active. CPU fallback,
+replacement-root execution, training, validation work, calibration/sweep,
+artifact relocation, baseline execution, and configuration changes remain
+prohibited. The later paper baseline plan is
 frozen as probability main-table methods D3U/NsDiff/RATD/TEDM, internal
 controls PatchTST/Naive Retrieval/No-Retrieval, and point-only supplementary
 methods RAFT/SimDiff/SARAF. This records future scope only: none of these

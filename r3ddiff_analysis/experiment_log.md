@@ -5380,3 +5380,23 @@ Concurrent Weather state discovered during required handoff audit:
   critical artifact roots 均保持可见。
 - 下一单一目标仍为等待 NVML/CUDA 恢复及用户明确确认后，同根恢复
   Traffic No-Retrieval raw full-test。
+
+## 2026-07-24：同根恢复 Traffic No-Retrieval raw full-test
+
+- 用户明确要求在显卡问题恢复后快速续跑，不重复此前完整审计，并授权同根
+  恢复。
+- 仅执行最小恢复门：原 attempt status 仍为 `exit_code=86`、
+  `reason=failed_closed`、`phase=test_cache_and_sampling`；旧进程均已退出。
+  NVML 当前可见四张空闲 RTX 2080 Ti，温度 `28--31 C`、显存 `1 MiB`、
+  利用率 `0%`、无 thermal slowdown；PyTorch 四卡 CUDA 检查通过。
+- 使用原 canonical run `20260724T043008Z` 和新 attempt
+  `20260724T075939Z` 启动同一冻结 runner。外层 PID `16218`，当前
+  sampler/cache PID `16369`，阶段 `test_cache_and_sampling`，status 为
+  running。
+- 原 compact test cache 的 `test-00000.npz` 至 `test-00008.npz` 九个
+  immutable shard 保持原位，由 runner 校验并复用；没有新建替代实验根、
+  CPU fallback、协议修改、训练、validation、calibration、产物移动或删除。
+- 协议 SHA256 仍为
+  `ab246fe09d8392f38224543fa9a6f1c61d9f60fd7b78e5a6a891da736cea5a3c`，
+  raw `(1,1)`、100 samples、20 steps、seed 2021 和全部 3,317 queries
+  均未改变。
