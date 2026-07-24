@@ -11,9 +11,9 @@ This table includes every primary dataset. Main-table eligibility requires raw-t
 
 ## Readiness Decision
 
-- Formal matched probability units: `5/10` wins (`50.0%`).
-- External-only strict units: `5/10` wins (`50.0%`); all complete protocol-matched units: `5/10` (`50.0%`).
-- The predeclared 60% gate is `not passed`.
+- Formal matched probability units: `9/14` wins (`64.3%`).
+- External-only strict units: `5/10` wins (`50.0%`); all complete protocol-matched units: `9/14` (`64.3%`).
+- The predeclared 60% gate is `passed`.
 - Paper-level R3D rows: ETTm1, Weather, Electricity, Traffic; rows still ineligible: none.
 - Published paper averages remain targets only and never enter the formal matched denominator.
 - Matched D3U is registered for ETTm1, Electricity, Traffic, Weather; remaining unavailable matched baselines: SimDiff.

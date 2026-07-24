@@ -5075,3 +5075,38 @@ Concurrent Weather state discovered during required handoff audit:
   `.venv/bin/python -m unittest tests.test_verify_r3ddiff_full_parts
   tests.test_score_cached_r3ddiff_samples` (`11/11`) and
   `.venv/bin/python tools/audit_r3ddiff_comparison_units.py`.
+
+## 2026-07-24: Cached No-Retrieval raw migration completed
+
+- Reused the existing complete ETTm1 and Weather No-Retrieval test sample
+  caches only. No training, resampling, calibration, new test access, GPU
+  execution, or large-artifact rewrite occurred.
+- ETTm1 passed `89/89` parts and `11,329/11,329` queries with exact
+  checkpoint, shape, per-part sample hash, and archive `y`/`mu` order.
+  Raw MSE/MAE/CRPS/CRPS_SUM/PICP90 are
+  `0.330878196/0.368404809/0.301584099/0.602948335/0.542407`.
+- Weather initially failed closed because its part target did not have the
+  exact hash of directly stored archive `y`. Read-only diagnosis showed that
+  the parts exactly store `float32(mu+residual)`, as frozen by the compact
+  cache, while direct `y` differs only by a maximum `1.1920929e-7` due to
+  float32 addition order. The verifier gained an explicit
+  `--memory_target_source mu_plus_residual` mode; exact matching then passed
+  all `2,587/2,587` parts and `10,348/10,348` queries.
+- Weather raw MSE/MAE/CRPS/CRPS_SUM/PICP90 are
+  `0.195374223/0.241837037/0.203363161/0.289229211/0.478214`.
+  Independent metrics reproduce the historical raw score within `2.4e-8`.
+- Full R3D beats raw No-Retrieval on both CRPS and CRPS_SUM for ETTm1 and
+  Weather. Registering these four internal units changes the strict
+  all-baseline rate from `5/10=50.0%` to `9/14=64.3%`, passing the 60%
+  threshold. External-only remains `5/10=50.0%`; ECL/Traffic raw
+  No-Retrieval and matched SimDiff/RATD remain incomplete.
+- Tracked provenance:
+  `ettm1_no_retrieval_raw_metrics_2026-07-24.json`,
+  `weather_no_retrieval_raw_metrics_2026-07-24.json`, and
+  `cached_no_retrieval_raw_migration_2026-07-24.md`.
+- Validation passed:
+  `.venv/bin/python -m unittest tests.test_verify_r3ddiff_full_parts
+  tests.test_score_cached_r3ddiff_samples
+  tests.test_audit_r3ddiff_comparison_units` (`14/14`), JSON parsing,
+  workspace artifact check, Git whitespace, and static TeX
+  brace/reference/citation checks over 17 files. No PDF was rendered.

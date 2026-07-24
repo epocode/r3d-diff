@@ -2,10 +2,35 @@ import unittest
 
 import numpy as np
 
-from tools.verify_r3ddiff_full_parts import QUANTILES, aggregate, pinball_sum, process_part, quantiles_from_sorted
+from tools.verify_r3ddiff_full_parts import (
+    QUANTILES,
+    aggregate,
+    authoritative_target,
+    pinball_sum,
+    process_part,
+    quantiles_from_sorted,
+)
 
 
 class IndependentFullPartVerificationTest(unittest.TestCase):
+    def test_authoritative_target_supports_exact_reconstruction(self):
+        import tempfile
+        from pathlib import Path
+
+        mu = np.array([[[0.1, 0.2]]], dtype=np.float32)
+        residual = np.array([[[0.3, -0.4]]], dtype=np.float32)
+        y = np.array([[[9.0, 8.0]]], dtype=np.float32)
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "memory.npz"
+            np.savez(path, mu=mu, residual=residual, y=y)
+            with np.load(path, allow_pickle=False) as memory:
+                direct, direct_mu = authoritative_target(memory, "y")
+                reconstructed, reconstructed_mu = authoritative_target(memory, "mu_plus_residual")
+        np.testing.assert_array_equal(direct, y)
+        np.testing.assert_array_equal(direct_mu, mu)
+        np.testing.assert_array_equal(reconstructed, (mu + residual).astype(np.float32))
+        np.testing.assert_array_equal(reconstructed_mu, mu)
+
     def test_quantiles_match_numpy_linear(self):
         rng = np.random.default_rng(3)
         values = rng.normal(size=(2, 100, 4, 3)).astype(np.float32)

@@ -1,0 +1,53 @@
+{
+  "schema": "r3ddiff_raw_to_raw_cached_score_v1",
+  "created_at_utc": "2026-07-24T03:50:00Z",
+  "dataset": "ETTm1",
+  "model": "Residual-Diffusion-No-Retrieval",
+  "seq_len": 336,
+  "pred_len": 192,
+  "features": "M",
+  "evaluation_mode": "raw",
+  "sum_scale": 1.0,
+  "residual_scale": 1.0,
+  "num_samples": 100,
+  "sample_steps": 20,
+  "num_queries": 11329,
+  "num_parts": 89,
+  "sample_shape": [
+    "B",
+    100,
+    192,
+    7
+  ],
+  "checkpoint": "r3ddiff_analysis/ETTm1_336_192_PatchTST_R3DDiff_no_retrieval/r3ddiff_v0.pt",
+  "checkpoint_sha256": "68db2581d455485ac2aa57da0561b8e39893dd07687d16c822fbf9a9bc93abed",
+  "sample_part_dir": "r3ddiff_analysis/ettm1_full_eval/no_retrieval_diffusion/sample_part_cache/test_sample_parts",
+  "authoritative_memory": "r3ddiff_memory/long_term_forecast_ETTm1_336_192_PatchTST_ETTm1_R3DStrongBackbone/test.npz",
+  "authoritative_memory_sha256": "06d15f3c3e443a1a1d49099c289f230b916aaab8a496442bf822bd5f7b635c0a",
+  "verification_summary": "r3ddiff_analysis/ettm1_full_eval/no_retrieval_diffusion/raw_to_raw_verification/independent_verification.json",
+  "verification_summary_sha256": "d906801322a83f2ead7263efc531ad3f37990435a475e8afdceae2db2221562c",
+  "scorer": "tools/verify_r3ddiff_full_parts.py",
+  "scorer_sha256": "64c63f39431b7e6fab1536ef26594c374f90b33a1deb443f3accdd2cac879ffa",
+  "current_scorer_sha256": "fd10baf130e742f95bded57d9ce123c8e5f5904038676e3e1090516efde3b3c9",
+  "identity_audit": {
+    "checkpoint_match": true,
+    "contiguous_part_coverage": true,
+    "sample_content_hashed_per_part": true,
+    "target_and_backbone_match_authoritative_memory": true,
+    "memory_target_source": "y",
+    "query_order_exact": true,
+    "test_driven_scale_selection": false,
+    "large_sample_parts_modified": false
+  },
+  "metrics": {
+    "backbone_mse": 0.33088355269111935,
+    "backbone_mae": 0.36862454744016965,
+    "sample_mean_mse": 0.33087819569700766,
+    "sample_mean_mae": 0.3684048085418364,
+    "sample_crps": 0.30158409937210817,
+    "crps_sum": 0.6029483350271442,
+    "picp90": 0.5424074961434834
+  },
+  "point_non_regression_1pct": true,
+  "training_seed_variance_estimated": false
+}

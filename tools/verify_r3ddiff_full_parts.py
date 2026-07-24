@@ -21,6 +21,24 @@ def array_sha256(value):
     return hashlib.sha256(value.view(np.uint8)).hexdigest()
 
 
+def authoritative_target(memory, source):
+    memory_mu = memory["mu"].astype(np.float32, copy=False)
+    if source == "y":
+        return memory["y"].astype(np.float32, copy=False), memory_mu
+    if source != "mu_plus_residual":
+        raise ValueError("unknown memory target source {}".format(source))
+    if "residual" not in memory.files:
+        raise ValueError("memory lacks residual for mu_plus_residual target source")
+    memory_residual = memory["residual"].astype(np.float32, copy=False)
+    if memory_residual.shape != memory_mu.shape:
+        raise ValueError(
+            "memory residual shape mismatch: residual={} mu={}".format(
+                memory_residual.shape, memory_mu.shape
+            )
+        )
+    return (memory_mu + memory_residual).astype(np.float32, copy=False), memory_mu
+
+
 def quantiles_from_sorted(sorted_values, quantiles):
     positions = np.asarray(quantiles, dtype=np.float64) * (sorted_values.shape[1] - 1)
     lower = np.floor(positions).astype(np.int64)
@@ -169,6 +187,12 @@ def main():
     )
     parser.add_argument("--checkpoint", default="")
     parser.add_argument("--expected_checkpoint_sha256", default="")
+    parser.add_argument(
+        "--memory_target_source",
+        choices=("y", "mu_plus_residual"),
+        default="y",
+        help="Exact target representation used by the sample parts.",
+    )
     parser.add_argument("--expected_rows", type=int, required=True)
     parser.add_argument("--rows_per_part", type=int, default=16)
     parser.add_argument("--num_samples", type=int, default=100)
@@ -200,8 +224,10 @@ def main():
 
     print("loading authoritative memory target/mu for exact order hashes", flush=True)
     with np.load(args.memory, allow_pickle=False) as memory:
-        memory_target = memory["y"].astype(np.float32, copy=False)
-        memory_mu = memory["mu"].astype(np.float32, copy=False)
+        try:
+            memory_target, memory_mu = authoritative_target(memory, args.memory_target_source)
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from exc
         expected_shape = (args.expected_rows, args.horizon, args.channels)
         if memory_target.shape != expected_shape or memory_mu.shape != expected_shape:
             raise SystemExit("memory shape mismatch: y={} mu={} expected={}".format(memory_target.shape, memory_mu.shape, expected_shape))
@@ -282,6 +308,7 @@ def main():
         "state_version": STATE_VERSION,
         "part_dir": str(part_dir),
         "memory": args.memory,
+        "memory_target_source": args.memory_target_source,
         "checkpoint": args.checkpoint,
         "checkpoint_sha256": checkpoint_sha256,
         "sum_scale": args.sum_scale,

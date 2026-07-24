@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-24T03:45:00Z`
+Updated: `2026-07-24T03:54:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -35,14 +35,25 @@ passed exact checkpoint, shape, contiguous coverage, per-part sample hash,
 and target/backbone order checks against authoritative memory without
 retraining, resampling, calibration, or large-artifact rewrite.
 
-The mode-aware audit now contains four matched raw D3U comparisons plus
-matched raw MMPD on ETTm1. Full R3D wins CRPS_SUM and loses marginal CRPS in
-all five comparisons, for `5/10=50.0%`; the predeclared 60% gate remains
-**NO-GO**. All four Full R3D rows pass the 1% point non-regression gate.
-Matched raw No-Retrieval evidence is still absent from the formal registry:
-ETTm1 and Weather have complete caches that should be identity-audited and
-rescored raw, while ECL lacks a complete raw NR cache and Traffic raw test
-sampling remains unstarted.
+The mode-aware audit contains four matched raw D3U comparisons, matched raw
+MMPD on ETTm1, and matched raw No-Retrieval on ETTm1 and Weather. Full R3D
+wins CRPS_SUM and loses marginal CRPS in all five external comparisons
+(`5/10=50.0%`), while it wins all four available internal No-Retrieval units.
+The strict all-baseline rate is therefore `9/14=64.3%` and passes the
+predeclared 60% gate; external-only evidence does not pass. All four Full R3D
+rows pass the 1% point non-regression gate.
+
+ETTm1 No-Retrieval raw MSE/MAE/CRPS/CRPS_SUM/PICP90 are
+`0.330878196/0.368404809/0.301584099/0.602948335/0.542407`. Weather
+No-Retrieval raw values are
+`0.195374223/0.241837037/0.203363161/0.289229211/0.478214`; the independent
+score matches the historical raw score within `2.4e-8`. Weather sample
+targets exactly equal `float32(mu+residual)` and differ from directly stored
+archive `y` only by float32 roundoff (`1.1920929e-7` maximum), with exact
+query indices, checkpoint, manifest, and sample-part identities preserved.
+ECL still lacks a complete raw NR cache and Traffic raw test sampling remains
+unstarted, so broad completeness remains **NO-GO** despite passing the
+aggregate rate.
 
 Traffic-336-192 latest-flow No-Retrieval run `20260723T231750Z` was
 **intentionally stopped at the user's request** at `2026-07-24T02:59:39Z`.

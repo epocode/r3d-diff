@@ -77,10 +77,10 @@
       "dataset": "ETTm1",
       "pred_len": 192,
       "comparison_class": "formal_matched",
-      "evaluation_mode": "calibrated",
-      "crps": 0.30490434169769287,
-      "crps_sum": 0.571872061431382,
-      "source": "r3ddiff_analysis/ettm1_full_eval/no_retrieval_diffusion/calibration_metrics.json"
+      "evaluation_mode": "raw",
+      "crps": 0.30158409937210817,
+      "crps_sum": 0.6029483350271442,
+      "source": "r3ddiff_analysis/ettm1_no_retrieval_raw_metrics_2026-07-24.json"
     },
     {
       "baseline": "MMPD-local",
@@ -110,10 +110,10 @@
       "dataset": "Weather",
       "pred_len": 192,
       "comparison_class": "formal_matched",
-      "evaluation_mode": "calibrated",
-      "crps": 0.1882700491365235,
-      "crps_sum": 0.2600227709346703,
-      "source": "r3ddiff_analysis/weather_standard_benchmark/no_retrieval_end_to_end/seed_2021/20260723T090404Z/test/test_metrics.json"
+      "evaluation_mode": "raw",
+      "crps": 0.2033631606362964,
+      "crps_sum": 0.2892292106718828,
+      "source": "r3ddiff_analysis/weather_no_retrieval_raw_metrics_2026-07-24.json"
     },
     {
       "baseline": "MMPD-paper-average",
