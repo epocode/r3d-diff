@@ -46,19 +46,30 @@ therefore remains **NO-GO**. The next single experiment is Traffic-336-192
 latest-flow No-Retrieval; its frozen plan is
 `r3ddiff_analysis/traffic_no_retrieval_end_to_end_protocol_v1.json`.
 
-Traffic-336-192 latest-flow No-Retrieval is now **running** under the user's
-explicit end-to-end authorization. Canonical run `20260723T231750Z` uses
+Traffic-336-192 latest-flow No-Retrieval run `20260723T231750Z` was
+**intentionally stopped at the user's request** at `2026-07-24T02:59:39Z`.
+The canonical root is
 `r3ddiff_analysis/traffic_standard_benchmark/no_retrieval_end_to_end/seed_2021/20260723T231750Z/`,
 protocol SHA256 `532d858855c7769a902247dd6e0659353e55171b56f45b83a5bd45b3691c950d`,
 and launch implementation commit `891961bd01a116e1f54a2db74973948065cde36b`.
-The outer runner PID is `1617953`; the completion monitor job is
-`traffic-no-retrieval-20260723T231750Z`. The start gates passed four idle RTX
-2080 Ti cards, about `333 GiB` MemAvailable, about `35 TiB` free disk, exact
-protocol/cache identities, and the artifact-aware workspace check. The run is
-in the controlled first training epoch with `test_access=forbidden`; no
-validation freeze or test access has occurred. Hard cumulative limits remain
-`48 h / 400 GiB`, with no numeric GPU temperature ceiling, recorded
-temperature, fail-closed hardware thermal slowdown, and no CPU fallback.
+The authoritative outer status is `exit_code=143`, `reason=failed_closed`,
+`phase=validation`; former outer PID `1617953`, selector PID `1904566`, and all
+related children have exited. Training completed normally after 12 epochs
+with validation early stopping; best epoch is 7 and best validation loss is
+`0.763455665301972`. Validation sampling completed `1,565/1,565` queries in
+`392/392` parts at 100 samples/query, but the 56-row selector was stopped
+before writing `validation_selection.json` or `validation_freeze.json`.
+Traffic test access never began and test parts remain zero. Approximately
+`100 GiB` of checkpoint/validation artifacts remain preserved in place.
+
+The user has stated a new intended evaluation flow: cancel validation
+parameter/calibration selection and evaluate raw-to-raw metrics directly.
+This supersedes continuation of the running calibration work, but it has not
+yet been written into a new immutable protocol. The existing frozen protocol,
+`AGENTS.md`, and submission policy still require validation calibration.
+Therefore no raw-to-raw test may start until the new scope, exact raw scales,
+checkpoint compatibility, fairness treatment for Full R3D versus
+No-Retrieval, test-access boundary, and resource budget are frozen.
 
 Weather-336-192 Full R3D seed-2021 validation-only, test-free training is **complete**. The confirmed same-root recovery `20260722T075743Z` finished normally at `2026-07-22T09:03:19Z` with `exit_code=0`, `reason=full_training_complete`, after completing compact cache train `72/72` (`36,360` rows) and validation `10/10` (`5,079` rows). Training stopped by validation early stopping after epoch `9`; best epoch is `1`, best validation loss `0.3520563137146356`, with `5,112` train and `720` validation batches. Exact launch Git `85f6ef33bb1b95880a227419fae6d83c98792cbe`, protocol SHA256 `415996316aedff6c69a509dd7cbdab5adf11f6108a259edf36f36563bbd0bd0e`, cache identity `582d5740146afc486cf68df4a25d4ea86ea1b3e00911c2d90207e6f2553e0fcf`, `test_access=forbidden`, and `test_loaded=0` are preserved. Runner, child, monitor, and budget watchdog have exited; all three locks are free.
 

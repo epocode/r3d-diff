@@ -1,11 +1,11 @@
-# Next Task: Traffic latest-flow No-Retrieval
+# Next Task: Freeze raw-to-raw evaluation protocol
 
 ## Objective
 
-Monitor the already authorized and running Traffic-336-192 No-Retrieval
-seed-2021 workflow through training, validation-only selection/calibration,
-immutable freeze, and one complete standard test. On normal phase transitions,
-continue without another confirmation.
+Translate the user's new raw-to-raw evaluation direction into one immutable,
+fair protocol before any further Traffic test access. Determine whether the
+completed No-Retrieval checkpoint remains admissible and whether Full R3D must
+be rescored under the same raw-to-raw rule.
 
 ## Frozen authority
 
@@ -36,17 +36,22 @@ continue without another confirmation.
 
 ## Execution order
 
-1. Monitor canonical run `20260723T231750Z` and its bound status/monitor files.
-2. Continue training → validation sampling/selection/calibration → frozen
-   complete test in the same root.
-3. Stop only on the protocol's fail-closed conditions; normal phase
-   transitions require no second confirmation.
-4. Verify completion, update reports/state/log, and commit lightweight files.
+1. Reconcile the new raw-to-raw rule with `AGENTS.md`, the single-seed policy,
+   and the superseded Traffic end-to-end protocol.
+2. Freeze the exact meaning of raw-to-raw, including scales (expected
+   `(sum=1.0,residual=1.0)` unless explicitly changed), checkpoint selection,
+   Full R3D/No-Retrieval fairness, metrics, samples, seed, and test boundary.
+3. Audit which preserved artifacts from run `20260723T231750Z` are reusable
+   without validation selection or test-driven retuning.
+4. Prepare resource/time estimates and an exact confirmation-gated command.
+5. Do not access Traffic test until the new protocol is committed and
+   explicitly authorized.
 
 ## Current state
 
-`running_training`. Implementation commit `891961b`; canonical root
+`stopped_before_test`. Canonical root
 `r3ddiff_analysis/traffic_standard_benchmark/no_retrieval_end_to_end/seed_2021/20260723T231750Z/`;
-outer PID `1617953`; completion-monitor job
-`traffic-no-retrieval-20260723T231750Z`. Test access remains forbidden until
-the validation selection is atomically frozen.
+outer status `exit_code=143`, `phase=validation`, ended
+`2026-07-24T02:59:39Z`. Training and complete validation samples are
+preserved; no validation selection/freeze exists and Traffic test was not
+accessed. No related process remains.

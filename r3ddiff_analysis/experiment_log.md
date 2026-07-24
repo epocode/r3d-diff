@@ -4966,3 +4966,35 @@ Concurrent Weather state discovered during required handoff audit:
   test access remains forbidden and no validation/test sample artifact exists.
   Completion-monitor job `traffic-no-retrieval-20260723T231750Z` is bound to
   the exact PID, command, status file, and `COMPLETE` marker.
+
+## 2026-07-24: Traffic calibration flow intentionally stopped before test
+
+- The user stated that the training/evaluation flow has changed: validation
+  tuning/calibration is to be removed and evaluation should use raw-to-raw
+  metrics. The user then explicitly confirmed stopping the currently running
+  script.
+- Before stopping, training had completed normally after 12 epochs with
+  validation early stopping. Best epoch was 7, best validation loss was
+  `0.763455665301972`, checkpoint SHA256 was
+  `3d19a48ebf6e15ae1600050cae824dd2250dcab4e824933d3b9d054092637003`,
+  and model SHA256 was
+  `b674ea53e0145a81fc4a748194c78ca978b7876c391fcb849e9dad28fe0d754d`.
+- Validation sampling had completed all `1,565/1,565` queries in `392/392`
+  parts with 100 samples/query and `test_loaded=0`. The selector was actively
+  computing the 56-row calibration grid but had not written
+  `validation_selection.json` or `validation_freeze.json`.
+- After exact PID/command verification, outer PID `1617953` received `TERM`.
+  The authoritative outer status is `exit_code=143`,
+  `reason=failed_closed`, `phase=validation`, ended
+  `2026-07-24T02:59:39Z`. Selector and all related child/log processes exited,
+  all GPUs are free, and the completion monitor reported the expected failed
+  terminal outcome.
+- Traffic test was never opened; no test directory, sample part, score,
+  metrics, or completion marker exists. Approximately `100 GiB` of training
+  and complete validation-sample artifacts remain preserved and were not
+  moved, deleted, compressed, or overwritten.
+- The new raw-to-raw direction is not yet an immutable protocol and conflicts
+  with the still-current equal validation/calibration requirements in
+  `AGENTS.md` and the single-seed policy. No new test execution is authorized
+  until raw scales, checkpoint compatibility, Full R3D/No-Retrieval fairness,
+  metrics, resources, and test boundaries are explicitly frozen.
