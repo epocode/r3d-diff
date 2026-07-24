@@ -1,36 +1,37 @@
-# Next Task: Matched NsDiff feasibility and protocol package
+# Next Task: NsDiff no-test adapter smoke package
 
 ## Objective
 
-Determine whether NsDiff can produce a protocol-matched raw 100-sample
-ensemble for the frozen `seq_len=336`, `pred_len=192`, multivariate setting,
-and prepare a reproducible execution protocol and resource estimate.
+After explicit user authorization, implement and verify the first
+validation-only NsDiff adapter smoke package without download, long training,
+full-test sampling, or test access.
 
 ## Required work
 
-1. Inspect only the locally available repository, notes, and existing
-   artifacts first.
-2. Resolve the expected NsDiff source/version, dataset support, checkpoint or
-   training requirements, raw sample semantics, tensor shape, seed handling,
-   and compatibility with MSE, MAE, sample CRPS, and CRPS_SUM.
-3. Define train/validation/test boundaries, train-only normalization, test
-   access timing, recovery identity, disk/GPU/time budgets, and stopping
+1. Confirm the authorization boundary before starting: dependency installation,
+   local dataset exposure method, output root, GPU/time/disk budget, and stop
    conditions.
-4. Produce a GO/NO-GO feasibility report and an exact proposed command or
-   runner design.
-5. Before any download, long training, full-test sampling, or test access,
-   present the complete protocol and resource envelope to the user for
-   explicit confirmation.
+2. Build a minimal matched NsDiff runner/exporter skeleton that treats
+   `/root/coding/NsDiff@dd7b97a` as the source identity, disables stock
+   train-time `_test()` access, and records source/config/environment hashes.
+3. Use local R3D-Diff dataset files only; do not let NsDiff auto-download
+   datasets. Verify dataset mapping for ETTm1, Weather, ECL/Electricity, and
+   Traffic before any formal run.
+4. Run only import, loader, split/scaler, shape, and tiny validation-export
+   smoke checks. The smoke must keep `test_access=forbidden` and prove that a
+   raw `(B,S,192,C)` ensemble plus `(B,192,C)` target can be scored by the
+   existing R3D-Diff metrics.
+5. Produce a GO/NO-GO report for subsequent formal train/validation freeze.
 
 ## Explicit paper boundary
 
 Do not write, revise, review, compile, or rebuild anything under `paper/`.
-The stale manuscript PDF and pending result synchronization are informational
-only. Paper work begins only when the user explicitly requests it in the
-current task.
+Paper work begins only when the user explicitly requests it in the current
+task.
 
 ## Authorization boundary
 
-This next-task record does not authorize external repository download,
-baseline installation, training, sampling, test access, package installation,
-remote execution, or large-artifact relocation.
+This next-task record does not itself authorize external repository download,
+package installation, data copying/symlinking, long training, full validation
+sampling, full-test sampling, test access, remote execution, or large-artifact
+relocation. Stop and ask before any such action.

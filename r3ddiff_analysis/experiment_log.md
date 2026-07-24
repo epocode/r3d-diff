@@ -5472,3 +5472,98 @@ Concurrent Weather state discovered during required handoff audit:
   对 Full R3D 呈 CRPS/CRPS_SUM 一负一胜。
 - 本阶段只修改规则和轻量记忆文件；未修改 `paper/`，未运行实验，未访问
   test，未移动或删除大型产物。
+
+## 2026-07-24：matched NsDiff baseline 可行性审计与冻结协议设计
+
+### 启动核查
+
+- 按 `AGENTS.md` 顺序读取了 `AGENTS.md`、
+  `r3ddiff_analysis/CURRENT_STATE.md`、
+  `r3ddiff_analysis/NEXT_TASK.md` 和
+  `r3ddiff_analysis/WORKSPACE_POLICY.md`。
+- `git status --short --branch` 显示当前在 `main`，领先 `origin/main`
+  6 个提交；开始编辑前工作树干净。
+- 最近 5 个提交为：
+  - `8db7994` 记录论文仅按明确指令处理的边界
+  - `de4da59` 完成 Traffic 无检索原始测试结果登记
+  - `f264d09` 移除当前基线中的 MMPD 痕迹
+  - `453ffb5` 取消固定概率胜率目标
+  - `53ca45e` 记录 Traffic 原始测试同根恢复
+- `.venv/bin/python tools/check_r3ddiff_workspace.py` 通过，确认当前路径是
+  primary worktree，能看见 `r3ddiff_memory/`、`checkpoints/` 和关键
+  ECL sample cache。
+
+### 本地 NsDiff 身份与可用产物
+
+- 本仓库内只发现 NsDiff 论文 PDF、历史记录和 comparison registry 缺口；
+  没有 vendored NsDiff 源码。
+- 本地官方源码位于 `/root/coding/NsDiff`，`git status` 干净，当前提交
+  `dd7b97a`，最近提交说明为 `MSE/MAE Table 6`。
+- `/root/coding/NsDiff/README.md` 表明这是
+  *Non-stationary Diffusion For Probabilistic Time Series Forecasting* 的
+  official repo，并提示脚本会自动下载数据；本阶段未运行这些脚本。
+- 浅层只读检查未发现本地 NsDiff 数据、checkpoint、result、raw sample 或
+  metrics cache。R3D 项目 `.venv` 中不能 import `torch_timeseries`，因此
+  不安装依赖时无法实例化 NsDiff 数据层或跑 smoke。
+
+### 冻结协议适配结论
+
+- 代码层面支持：
+  - `windows` 对应 `seq_len`，可设为 `336`；
+  - `pred_len` 是运行参数，可设为 `192`；
+  - 模型参数固定 `features='M'`，使用 `dataset.num_features` 作为
+    `enc_in/dec_in/c_out`；
+  - 默认 `diffusion_steps=20`；
+  - `configs/nsdiff.yml` 中 `testing.n_z_samples=100`；
+  - `_process_val_batch` 返回 `(B,H,C,S)` 预测和 `(B,H,C)` target，并断言
+    `(H,C,S)==(pred_len,num_features,n_z_samples)`，可无损转为
+    `(B,S,H,C)`；
+  - 内置概率指标包括 CRPS、CRPS_SUM、PICP、ProbMSE、ProbMAE、ProbRMSE。
+- 现成脚本不匹配：
+  - `scripts/NSDiff/ETTm1.sh` 和 `ETTm2.sh` 使用 `pred_len=24`、
+    `windows=168`；
+  - `ETTh1/ETTh2` 使用 `pred_len=192` 但仍是 `windows=168`；
+  - 未发现 Weather、Electricity/ECL、Traffic 的 NsDiff 官方脚本；
+  - stock evaluation 只聚合指标，不保存 raw sample parts、query coverage
+    或 recovery/identity manifest。
+- 关键公平性冲突：`NsDiffForecast.run()` 在每个 epoch 内调用 `_test()`，
+  并在加载 best checkpoint 后再次 `_test()`。这会在 checkpoint 选择阶段
+  访问 test split，不符合 R3D-Diff 冻结规则。
+- 内置 CRPS_SUM 与项目正式 D3U-style CRPS_SUM 不完全等价；正式比较必须
+  导出 raw ensemble 后用 R3D-Diff scorer 计算 MSE、MAE、sample CRPS、
+  CRPS_SUM 和 PICP，不能直接采用 NsDiff 内置结果。
+
+### GO / NO-GO
+
+- Immediate formal execution: **NO-GO**。
+  原因是缺少依赖环境、脚本可能 auto-download、stock runner 训练期访问
+  test、无 raw export/manifest/recovery 包、无本地冻结协议产物。
+- Code-level feasibility after adaptation: **GO subject to explicit user
+  authorization**。
+  NsDiff 核心生成路径具备 `336/192/M/100 samples` 的必要张量语义，适合
+  通过一个 no-test adapter/exporter 进入 matched baseline 流程。
+
+### 拟执行协议
+
+- 下一步只能在用户明确授权后进行 validation-only smoke：
+  1. 安装或复用 NsDiff 依赖前先确认环境与预算；
+  2. 用本地 R3D-Diff 数据文件，禁止 NsDiff 自动下载；
+  3. 写 matched wrapper，禁用 stock train-time `_test()`；
+  4. 验证 ETTm1/Weather/ECL-or-Electricity/Traffic dataset mapping、split
+     boundary、train-only scaler identity；
+  5. 只做 import/loader/shape/tiny validation export smoke，保持
+     `test_access=forbidden`；
+  6. 导出 raw `(B,S,192,C)` samples 和 `(B,192,C)` target，并用现有
+     R3D-Diff metric/scorer 验证可计算五个指标。
+- Formal train/validation freeze 和 full-test export 必须是后续单独确认的
+  阶段；任何 test access 前都必须先汇报 freeze manifest、资源预算和停止条件。
+
+### 产物与验证
+
+- 新增报告：
+  `r3ddiff_analysis/nsdiff_feasibility_protocol_2026-07-24.md`。
+- 更新 `CURRENT_STATE.md` 与 `NEXT_TASK.md`，下一单一目标改为 NsDiff
+  no-test adapter smoke package，并明确该记录不授权下载、安装、长训练、
+  full-test sampling 或 test access。
+- 本阶段未修改 `paper/`，未下载、未安装、未训练、未采样、未访问 test，
+  未移动/删除/压缩大型产物。

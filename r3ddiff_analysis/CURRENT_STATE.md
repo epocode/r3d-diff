@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-24T23:15:51Z`
+Updated: `2026-07-24T23:58:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -74,6 +74,27 @@ the user's direction. TMDM, TSDiff, mr-Diff, Diffusion-TS, ARMD, MA-TSD,
 CN-Diff, TimeBridge, RDIT, and MiDDiR are not planned baselines. The frozen
 combination above is exhaustive unless the user explicitly changes
 `AGENTS.md`; no result-dependent addition or removal is permitted.
+
+The matched NsDiff feasibility audit is complete as a no-download/no-run
+protocol stage. Local source identity is `/root/coding/NsDiff` at commit
+`dd7b97a` on clean `main`; no local NsDiff data, checkpoints, results, or
+sample caches were found, and the R3D project `.venv` does not provide
+`torch_timeseries`. Code inspection shows NsDiff can parameterize
+`windows=336`, `pred_len=192`, multivariate `features='M'`, `20` diffusion
+steps, and `100` stochastic samples; its inference returns `(B,H,C,S)` plus
+`(B,H,C)` targets, convertible to the project raw ensemble shape
+`(B,S,H,C)`. However, stock scripts are not protocol matched: NsDiff scripts
+only cover ETT/Exchange examples, use `windows=168` and sometimes
+`pred_len=24`, do not provide Weather/ECL/Traffic NsDiff recipes, do not
+export raw sample parts or manifests, and the stock `NsDiffForecast.run()`
+calls `_test()` during every training epoch and after best-checkpoint load.
+Therefore immediate formal execution is **NO-GO**. Code-level adaptation is
+**GO subject to explicit user authorization**: implement a no-test matched
+runner/exporter, verify local dataset/split/scaler identity, run a
+validation-only smoke, freeze by validation only, and only later request
+separate confirmation before any full training, full-test sampling, or test
+access. Report:
+`r3ddiff_analysis/nsdiff_feasibility_protocol_2026-07-24.md`.
 
 The user has now set an explicit paper-work boundary: do not proactively
 write, revise, review, compile, or rebuild the manuscript, tables, figures,
@@ -722,11 +743,16 @@ Primary report: `main_table_336_192.md`.
 - ECL Full R3D beats matched No-Retrieval at q2048 under equal validation-only calibration budgets and beats matched D3U on the independently verified full test.
 - Matched D3U full-test baselines are complete for ETTm1, Weather, ECL, and
   Traffic. Traffic Full R3D is main-table eligible under the current policy.
+- Matched NsDiff is code-level feasible but not immediately runnable under
+  the frozen protocol; stock training uses test during training and no raw
+  export/recovery package exists. Next work must begin with a user-confirmed,
+  validation-only adapter smoke.
 - Under the then-current historical audit, the refreshed rate was
   `8/14=57.1%`; that old fixed-target interpretation is now superseded.
   Overall experiment completeness remains **NO-GO** until the missing primary
   controls/baselines improve coverage. The next single objective is the
-  matched NsDiff feasibility/protocol package; it does not authorize a
-  download, run, test access, or paper work.
+  NsDiff no-test adapter smoke and runner skeleton, pending explicit
+  authorization; it does not authorize a download, dependency installation,
+  long training, full-test sampling, test access, or paper work.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.
