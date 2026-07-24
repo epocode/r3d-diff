@@ -5309,3 +5309,28 @@ Concurrent Weather state discovered during required handoff audit:
 - 当前 `nvidia-smi` 同样返回 `Failed to initialize NVML: Unknown Error`。
 - 已保留 compact-cache shards `0--8`，共 `9` 个 shard、`1152/3317` queries；manifest 仍为 building，尚无 sample parts、completion marker 或正式 metrics。
 - 未进行 CPU fallback、自动重启、产物移动或协议修改。根据 CUDA/NVML 异常安全边界，恢复运行必须等待 GPU 健康恢复并取得用户明确确认。
+
+## 2026-07-24：冻结包含 2026 方法的最终 baseline 结构
+
+### 用户选择
+
+- 用户要求将讨论后的 baseline 组合写入项目长期记忆。
+- 概率主表冻结为：D3U、NsDiff、RATD、TEDM。
+- 内部控制/消融冻结为：PatchTST、Naive Retrieval、Residual Diffusion without Retrieval。
+- 点预测补充表冻结为：RAFT、SimDiff、SARAF。
+- R3D-Diff 是待比较的本文方法。
+
+### 角色与公平性边界
+
+- TEDM 是所选的 ICLR 2026 概率 diffusion baseline，用于提供 2026 年方法覆盖。
+- D3U、NsDiff、RATD 和 TEDM 只有在统一 `336→192`、raw 100 samples、同 split、同 sample CRPS/CRPS_SUM 实现下完成评估后，才能进入概率主表和 comparison-unit 分母。
+- RAFT、SimDiff 和 SARAF 当前按点预测方法处理，只进入 MSE/MAE 补充表；不得因能够产生多个输出就自动把这些输出解释成同协议概率样本。
+- PatchTST、Naive Retrieval 和 No-Retrieval 是内部证据，与外部方法分开汇总。
+- MMPD 继续保留为 `historical_excluded` 审计证据，不恢复到当前论文组合。
+- 该组合是在已有结果可见后冻结的，因此未来总体胜率只能作为描述性统计，不能追溯声称为预注册门槛。
+
+### 本阶段边界
+
+- 本阶段只修改长期记忆、当前状态、下一阶段边界和实验日志。
+- 未下载 TEDM/SARAF，未修改现有外部 baseline 仓库，未训练、采样、评分或访问新的 test。
+- 当前唯一执行目标仍是等待 NVML/CUDA 恢复和用户确认后，同根恢复 Traffic No-Retrieval raw full-test；baseline 执行继续禁止。

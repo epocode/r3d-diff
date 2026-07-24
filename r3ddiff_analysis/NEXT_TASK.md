@@ -60,6 +60,9 @@ the frozen configuration.
 
 The run is stopped. Automatic restart, CPU fallback, training, validation
 work, calibration/sweep, artifact relocation, baseline execution, and
-configuration changes remain prohibited. NsDiff is selected for later
-protocol work but must not start while this fail-closed recovery remains the
+configuration changes remain prohibited. The later paper baseline plan is
+frozen as probability main-table methods D3U/NsDiff/RATD/TEDM, internal
+controls PatchTST/Naive Retrieval/No-Retrieval, and point-only supplementary
+methods RAFT/SimDiff/SARAF. This records future scope only: none of these
+baseline tasks may start while this fail-closed Traffic recovery remains the
 single current objective.

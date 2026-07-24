@@ -49,15 +49,19 @@
 
 ## Baseline 范围
 
-主 baseline：
+当前冻结的论文 baseline 组合按证据角色分组：
 
-- PatchTST backbone；
-- Naive Retrieval；
-- Residual Diffusion without Retrieval；
-- D3U；
-- RATD；
-- NsDiff；
-- SimDiff。
+- 概率主表：D3U、NsDiff、RATD、TEDM；
+- 内部控制/消融：PatchTST backbone、Naive Retrieval、
+  Residual Diffusion without Retrieval；
+- 点预测补充表：RAFT、SimDiff、SARAF；
+- 待比较方法：R3D-Diff。
+
+概率主表方法只有在冻结协议下生成 raw 100-sample ensemble 后，才能进入
+CRPS、CRPS_SUM 和 probability comparison-unit 分母。RAFT、SimDiff 和
+SARAF 当前按点预测方法处理，只比较 MSE/MAE；除非其原始随机输出的概率
+语义与同协议评估被单独验证，否则不得进入概率分母。PatchTST、Naive
+Retrieval 和 No-Retrieval 是内部证据，必须与外部 baseline 分开汇总。
 
 MMPD 的既有完整结果保留为历史审计证据，但不再进入当前论文主表或
 当前 baseline 集的胜率分母。该变更发生在已观察 MMPD 结果之后，因此
@@ -70,7 +74,7 @@ Oracle Retrieval / Oracle Reliability 只作分析。
 - 第一梯队备选：TMDM（ICLR 2024）、TSDiff（NeurIPS 2023）、mr-Diff（ICLR 2024）；
 - 第二梯队备选：Diffusion-TS（ICLR 2024）、ARMD（AAAI 2025）；
 - 强竞争备选：MA-TSD（ICML 2025）、CN-Diff（ICML 2025）；
-- TimeBridge、RDIT 继续暂缓或仅作附录候选。
+- TimeBridge、RDIT、MiDDiR 继续暂缓或仅作附录候选。
 
 启用备选 baseline 是为了扩大可信的近年方法覆盖，不得根据 test 结果事后挑选容易击败的模型来制造胜率。候选一旦启用，必须先冻结数据切分、输入/输出长度、样本数、指标实现和 validation-only 选择预算；协议不匹配的论文值只能作为 target，不能计入正式比较单元。
 

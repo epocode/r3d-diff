@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-24T06:41:55Z`
+Updated: `2026-07-24T07:03:25Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -47,6 +47,20 @@ after MMPD results were observed and matched NsDiff remains unavailable, the
 pass. The historical registry including MMPD remains `9/14=64.3%` overall and
 `5/10=50.0%` external-only. All four Full R3D rows pass the 1% point
 non-regression gate.
+
+The user subsequently froze the intended final baseline structure for future
+paper completion. The probability main table is D3U, NsDiff, RATD, and TEDM;
+the internal-control block is PatchTST, Naive Retrieval, and
+Residual Diffusion without Retrieval; the point-only supplementary table is
+RAFT, SimDiff, and SARAF; R3D-Diff is the proposed method. TEDM supplies the
+selected ICLR-2026 probabilistic comparison. RAFT, SimDiff, and SARAF do not
+enter CRPS/CRPS_SUM or probability comparison-unit denominators unless their
+raw probabilistic sample semantics are separately verified under the frozen
+protocol. This selection is a reporting/execution plan only: no repository,
+download, adaptation, training, sampling, or test access was started, and the
+current manuscript/comparison registry has not yet been regenerated around
+the expanded set. As with the earlier MMPD-to-NsDiff change, future aggregate
+rates remain descriptive rather than retrospectively predeclared.
 
 ETTm1 No-Retrieval raw MSE/MAE/CRPS/CRPS_SUM/PICP90 are
 `0.330878196/0.368404809/0.301584099/0.602948335/0.542407`. Weather
