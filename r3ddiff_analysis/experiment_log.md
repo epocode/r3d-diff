@@ -5415,3 +5415,16 @@ Concurrent Weather state discovered during required handoff audit:
   pass/fail gate。
 - 历史审计文件中的旧胜率与旧 gate 记录保留为 provenance；本阶段没有训练、
   采样、评分、test access、baseline 下载或大型产物改动。
+
+## 2026-07-24：从当前长期规则移除 MMPD 痕迹
+
+- 用户指出既然当前 baseline 已经修改，就不要在 `AGENTS.md` 继续保留
+  MMPD 相关痕迹。
+- 从 `AGENTS.md` 的 Baseline 范围删除 MMPD 历史说明；长期规则现在只记录
+  当前冻结组合 D3U/NsDiff/RATD/TEDM、PatchTST/Naive Retrieval/No-Retrieval、
+  RAFT/SimDiff/SARAF 和 R3D-Diff。
+- `CURRENT_STATE.md` 当前阶段段落也去掉 MMPD 替换过程的点名描述，只保留
+  “旧 excluded baselines 仅在历史审计记录中”的概括，避免新 task 从当前状态
+  误读出 MMPD 仍是活跃 baseline。
+- 历史日志和旧审计文件中的 MMPD 记录保留为 provenance；本阶段没有训练、
+  采样、评分、test access、baseline 下载或大型产物改动。

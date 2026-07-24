@@ -41,17 +41,14 @@ passed exact checkpoint, shape, contiguous coverage, per-part sample hash,
 and target/backbone order checks against authoritative memory without
 retraining, resampling, calibration, or large-artifact rewrite.
 
-The user has replaced MMPD with NsDiff in the current paper baseline set.
-MMPD's observed matched ETTm1 result remains visible as
-`historical_excluded` evidence and is not deleted. The current displayed set
-contains four matched raw D3U comparisons and matched raw No-Retrieval on
-ETTm1 and Weather. Full R3D wins CRPS_SUM and loses marginal CRPS against D3U
-on all four datasets (`4/8=50.0%`) and wins all four available internal
-No-Retrieval units, giving `8/12=66.7%`. Because the baseline policy changed
-after MMPD results were observed and matched NsDiff remains unavailable, the
-`8/12` rate is descriptive and cannot be presented as a predeclared pass/fail
-gate. The historical registry including MMPD remains `9/14=64.3%` overall and
-`5/10=50.0%` external-only. All four Full R3D rows pass the 1% point
+The current paper baseline set is the frozen combination recorded in
+`AGENTS.md`; older excluded baselines remain only in historical audit records
+and are not part of the active rules. The current displayed set contains four
+matched raw D3U comparisons and matched raw No-Retrieval on ETTm1 and Weather.
+Full R3D wins CRPS_SUM and loses marginal CRPS against D3U on all four
+datasets (`4/8=50.0%`) and wins all four available internal No-Retrieval
+units, giving `8/12=66.7%`. This rate is descriptive and cannot be presented
+as a predeclared pass/fail gate. All four Full R3D rows pass the 1% point
 non-regression gate.
 
 The user subsequently froze the intended final baseline structure for future
@@ -65,11 +62,11 @@ raw probabilistic sample semantics are separately verified under the frozen
 protocol. This selection is a reporting/execution plan only: no repository,
 download, adaptation, training, sampling, or test access was started, and the
 current manuscript/comparison registry has not yet been regenerated around
-the expanded set. As with the earlier MMPD-to-NsDiff change, future aggregate
-rates remain descriptive rather than retrospectively predeclared. At the
-user's direction, the project no longer maintains a fixed probability-unit
-win-rate target or Codex goal-style threshold; optimization will proceed
-iteratively toward robustly outperforming as many baselines as possible.
+the expanded set. Future aggregate rates remain descriptive rather than
+retrospectively predeclared. At the user's direction, the project no longer
+maintains a fixed probability-unit win-rate target or Codex goal-style
+threshold; optimization will proceed iteratively toward robustly outperforming
+as many baselines as possible.
 
 The prior catch-all list of optional recent baselines has now been removed at
 the user's direction. TMDM, TSDiff, mr-Diff, Diffusion-TS, ARMD, MA-TSD,
@@ -135,9 +132,8 @@ main table, configuration table, architecture caption, related work,
 references, and author checklist now report the raw-to-raw policy, the
 current descriptive `8/12 = 66.7%` result, the D3U-only external
 `4/8 = 50.0%` result, the CRPS-versus-CRPS_SUM trade-off, and the available
-ETTm1/Weather raw No-Retrieval rows. MMPD has been removed from the active
-manuscript, while NsDiff is cited and selected as the replacement
-uncertainty-focused baseline. NsDiff is explicitly excluded from the table
+ETTm1/Weather raw No-Retrieval rows. NsDiff is cited as the selected
+uncertainty-focused baseline and is explicitly excluded from the table
 and denominator until a matched raw run is complete. RAFT remains a
 deterministic retrieval point-forecasting reference rather than a
 probabilistic comparison unit.
@@ -219,8 +215,8 @@ measurement with `100` samples/query and may enter the main table. Baseline
 coverage remains incomplete: PatchTST and D3U cover all four datasets, Weather
 latest-flow No-Retrieval is complete, ECL No-Retrieval is only q2048, Traffic
 latest-flow No-Retrieval is missing, Naive Retrieval is only an ETTm1
-diagnostic, MMPD is locally matched only on ETTm1, RATD values are
-protocol-mismatched paper averages, and SimDiff is absent.
+diagnostic, RATD values are protocol-mismatched paper averages, and SimDiff
+is absent.
 
 The next single experiment selected by the audit is Weather latest-flow No-Retrieval, and its training is **complete while the continuous outer flow is stopped before validation** under the user's complete authorization. Canonical run `20260723T090404Z` uses root `r3ddiff_analysis/weather_standard_benchmark/no_retrieval_end_to_end/seed_2021/20260723T090404Z/`, preparation Git `8c7e809242ecc11c9afaf1c7e54cc2da7b92b4ae`, and immutable protocol SHA256 `2d9820ec37da85af2e472035a513cd45aec11bdb9ec2f543c1818796959a9df5`. Same-root recovery training ended normally at `2026-07-23T09:29:33Z` with `exit_code=0`, `reason=full_training_complete`, epoch `36`, validation early stopping, best epoch `31`, and best validation loss `0.06129900941621203`. It completed `20,448` train and `2,880` validation batches with `test_access=forbidden` and `test_loaded=0`; best checkpoint SHA256 is `c7658d6390fc3c9c8ee2290996075d675f1573a472d9856ac18a9ecbce2177d4`.
 
@@ -442,7 +438,7 @@ test access, CPU fallback, other seed, or resource overrun occurred.
 - Exact target boundaries are train raw `0..12279`, validation `12280..14035`, and test `14036..17543`, producing `11753/1565/3317` windows.
 - q32/q64 target unions cover 3,448 of 3,508 test target hours; the two remaining edge fragments are 43 and 17 hours, both shorter than `H=192`. D3U already evaluated every test query.
 - No project-level untouched interval exists locally. The earlier prospective design requires 5,264 consecutive new hours through `2019-02-06 09:00`, keeping 1,756 hours as fresh validation and 3,508 as sealed test; it is now optional external confirmation rather than a standard-benchmark gate.
-- Changed-split formal work requires fresh PatchTST/R3D training, residual-memory export, and protocol-matched reruns of Naive Retrieval, No-Retrieval diffusion, D3U, RATD, MMPD, and SimDiff.
+- Changed-split formal work requires fresh PatchTST/R3D training, residual-memory export, and protocol-matched reruns of the active external baselines and internal controls.
 - Current full train construction has a conservative FFT-step lower bound of about 423.31 GiB and cannot fit safely in 337 GiB available/no-swap RAM. Required future hardening includes test-free selection, compact atomic shards, strong identities, lazy loading, four-GPU support, early stopping, durable resume, and fail-closed telemetry.
 - Current resources were idle and sufficient for future bounded preflight: four 2080 Ti cards at `29--32 C` and about `11010 MiB` free each, 337 GiB MemAvailable, and 35.2 TiB disk free.
 - No training, sampling, download, split rewrite, CUDA workload, or large-artifact mutation occurred.
@@ -670,7 +666,7 @@ The frozen query backbone has MSE `0.154789` and MAE `0.247953`; both point metr
 
 ### Current 336/192 readiness
 
-- ETTm1: legacy paper-level Full and No-Retrieval full tests exist. Full wins both internal probability units; against matched local MMPD and D3U it loses CRPS and wins CRPS_SUM.
+- ETTm1: legacy paper-level Full and No-Retrieval full tests exist. Full wins both internal probability units; against matched D3U it loses CRPS and wins CRPS_SUM.
 - Weather: latest-flow Full R3D and No-Retrieval complete standard tests are
   both available with validation-only selection/calibration, complete
   coverage, and `100` samples/query. They qualify for protocol-matched
@@ -682,9 +678,10 @@ The frozen query backbone has MSE `0.154789` and MAE `0.247953`; both point metr
   current main-table protocol audit. The old diagnostic name is metadata only.
   It loses CRPS and wins CRPS_SUM against D3U; latest-flow No-Retrieval is
   missing.
-- The legal all-baseline probability rate is `8/14=57.1%`; external-only is
-  `6/10=60.0%`.
-- Matched D3U is complete for all four datasets; matched SimDiff remains missing.
+- Aggregate probability rates are descriptive only under the current
+  no-fixed-threshold policy.
+- Matched D3U is complete for all four datasets; matched NsDiff, RATD, TEDM
+  and point-only supplementary methods still require active-protocol work.
 
 Primary report: `main_table_336_192.md`.
 
@@ -695,9 +692,8 @@ Primary report: `main_table_336_192.md`.
 2. ECL PICP90 is `0.739346`, so favorable CRPS must not be presented as nominal 90% interval calibration.
 3. Weather and Traffic satisfy the current standard-test reporting criteria,
    but Traffic still lacks latest-flow No-Retrieval.
-4. MMPD Electricity `0.191` is a paper-average target, not a fully protocol-matched local baseline.
-5. ETTm1/ECL use older heterogeneous execution flows. Their existing labels are preserved, but the weaker status/completion/protocol bindings and incomplete current-style No-Retrieval coverage create fairness and reproduction risk.
-6. Large ignored artifacts exist only in the canonical artifact workspace by default.
+4. ETTm1/ECL use older heterogeneous execution flows. Their existing labels are preserved, but the weaker status/completion/protocol bindings and incomplete current-style No-Retrieval coverage create fairness and reproduction risk.
+5. Large ignored artifacts exist only in the canonical artifact workspace by default.
 
 ## Decision Gate
 

@@ -63,10 +63,6 @@ SARAF 当前按点预测方法处理，只比较 MSE/MAE；除非其原始随机
 语义与同协议评估被单独验证，否则不得进入概率分母。PatchTST、Naive
 Retrieval 和 No-Retrieval 是内部证据，必须与外部 baseline 分开汇总。
 
-MMPD 的既有完整结果保留为历史审计证据，但不再进入当前论文主表或
-当前 baseline 集的胜负汇总分母。该变更发生在已观察 MMPD 结果之后，因此
-更换后的 baseline 集不得被描述为预注册或用于回溯性制造任何通过结论。
-
 Oracle Retrieval / Oracle Reliability 只作分析。
 
 除上述冻结组合外，不再保留或规划其他备选 baseline。未来只有用户明确
