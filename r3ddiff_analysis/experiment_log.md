@@ -5567,3 +5567,105 @@ Concurrent Weather state discovered during required handoff audit:
   full-test sampling 或 test access。
 - 本阶段未修改 `paper/`，未下载、未安装、未训练、未采样、未访问 test，
   未移动/删除/压缩大型产物。
+
+## 2026-07-24：NsDiff no-test adapter skeleton 与 synthetic validation smoke
+
+### 授权边界
+
+- 用户要求“开始执行”。根据长期规则和 `NEXT_TASK.md`，本阶段仅执行本地代码
+  实现、静态检查和 synthetic validation smoke。
+- 未下载、未安装依赖、未创建/修改环境、未复制/移动/新建数据 symlink、未训练、
+  未运行真实 NsDiff loader、未 full validation sampling、未访问 test、未修改
+  `paper/`、未移动或删除大型产物。
+
+### 实现
+
+- 新增 `tools/run_nsdiff_matched_336_192.py`：
+  - `preflight` 记录 `/root/coding/NsDiff` 源身份、frozen protocol、本地数据
+    文件 hash 和 stock runner test-access 风险；
+  - `synthetic-validation-export` 将 synthetic NsDiff 形状 `(B,H,C,S)` 转成
+    项目标准 `(B,S,H,C)`，写 validation-only part cache，并调用现有
+    R3D-Diff scorer 从同一个 raw ensemble 计算 MSE/MAE/sample CRPS/CRPS_SUM/PICP。
+  - 工具默认强制 `seq_len=336`、`pred_len=192`、`features=M`、`samples=100`、
+    `diffusion_steps=20`，任何漂移 fail closed。
+- 新增 `tests/test_nsdiff_matched_adapter.py` 覆盖：
+  - `(B,H,C,S)` 到 `(B,S,H,C)` 转置；
+  - raw ensemble shape/sample count 校验；
+  - frozen protocol 漂移拒绝；
+  - stock NsDiff runner 中 `_test()` 调用检测；
+  - synthetic validation export 能生成有限的五项指标。
+
+### Preflight 结果
+
+- 保存 manifest：
+  `r3ddiff_analysis/nsdiff_no_test_preflight_2026-07-24.json`。
+- NsDiff 身份：
+  - path `/root/coding/NsDiff`
+  - commit `dd7b97ae0c47629986f72ba01effbbdc1d44be2b`
+  - branch `main`
+  - status clean
+  - `requirements.txt` SHA256
+    `3287dcd85d743d3c9a3f89d5d91a915d1da676fb46f54f2b7511447a2a0e8206`
+  - `src/experiments/NsDiff.py` SHA256
+    `3c60b0b58e6df186523abe9b088e48c394fb17526401bc4b4155feff38db4820`
+  - `src/experiments/prob_forecast.py` SHA256
+    `37f95497271cc90e6fe002f159b275b27f9023c18ff1d0871a4a05907d019002`
+  - `configs/nsdiff.yml` SHA256
+    `6089f7881ba9e489460500ba3de4a80b49164a2d51f3d677fa7ef1e958612d6b`
+- 本地数据文件均存在于 `/root/coding/dataset`：
+  - ETTm1 -> `ETTm1`, SHA256
+    `6ce1759b1a18e3328421d5d75fadcb316c449fcd7cec32820c8dafda71986c9e`
+  - Weather -> `Weather`, SHA256
+    `34ee981d07313e51da2a50bb600072c8ae4a69cb4b0651f4cb93a069d7a2ba63`
+  - ECL -> `Electricity`, SHA256
+    `7e45845d54c5219bad0ae6bc1b5316cf8ff9cead5d33fa998a5a51c2e4a497ad`
+  - Traffic -> `Traffic`, SHA256
+    `cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16`
+- Static test-access audit 精确定位 stock NsDiff:
+  - `/root/coding/NsDiff/src/experiments/NsDiff.py:504`
+  - `/root/coding/NsDiff/src/experiments/NsDiff.py:519`
+  两处都在 `run()` 中调用 `_test()`，因此 stock execution 仍不可进入 matched
+  formal training。
+
+### Synthetic validation smoke
+
+- 命令：
+  `.venv/bin/python tools/run_nsdiff_matched_336_192.py synthetic-validation-export --output-root /tmp/nsdiff_synth.<temp> --rows 2 --channels 3 --seed 2021`
+- 仅生成 `/tmp` 下临时 synthetic part，不提交 sample array。
+- 形状：
+  - synthetic NsDiff prediction `(2,192,3,100)`
+  - R3D raw samples `(2,100,192,3)`
+  - target `(2,192,3)`
+- 同一 raw ensemble 上有限指标：
+  - sample-mean MSE `0.0006462271428770489`
+  - sample-mean MAE `0.020591937833362155`
+  - sample CRPS `0.05995330863528783`
+  - D3U-style CRPS_SUM `0.07420477425634589`
+  - PICP90 `1.0`
+- 这些数字只是 synthetic adapter diagnostics，不是 NsDiff baseline 结果。
+
+### 验证
+
+- `.venv/bin/python -m unittest -v tests.test_nsdiff_matched_adapter`：
+  `5/5` 通过。
+- `.venv/bin/python tools/run_nsdiff_matched_336_192.py preflight --output r3ddiff_analysis/nsdiff_no_test_preflight_2026-07-24.json`：
+  通过，`test_access=forbidden`，无 missing dataset。
+- `.venv/bin/python tools/check_r3ddiff_workspace.py`：
+  primary workspace 且关键 artifact roots 可见。
+
+### GO / NO-GO
+
+- Adapter skeleton 与 synthetic validation scoring path：**GO**。
+- 真实 NsDiff import/loader smoke：当前仍 **NO-GO**，因为 `torch_timeseries`
+  未安装且用户尚未明确授权安装/创建环境。
+- Formal train/validation freeze：**NO-GO**，需先完成真实 no-download、
+  no-test 的 loader/split/scaler smoke。
+- Full-test sampling 或任何 test access：**NO-GO**，必须等 validation freeze
+  manifest、资源预算和停止条件另行确认。
+
+### 下一步
+
+- `NEXT_TASK.md` 改为 real NsDiff validation-only loader smoke authorization：
+  先向用户汇报环境方案、依赖安装来源、local dataset policy、output root、
+  CPU/GPU/时间/磁盘预算和 fail-closed 条件，获得明确确认后才能安装依赖或跑
+  真实 import/loader smoke。

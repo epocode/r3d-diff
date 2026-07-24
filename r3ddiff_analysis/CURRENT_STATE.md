@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-24T23:58:00Z`
+Updated: `2026-07-24T23:59:30Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -95,6 +95,23 @@ validation-only smoke, freeze by validation only, and only later request
 separate confirmation before any full training, full-test sampling, or test
 access. Report:
 `r3ddiff_analysis/nsdiff_feasibility_protocol_2026-07-24.md`.
+
+The first NsDiff no-test adapter smoke package is now complete within a
+strict no-install/no-download/no-training/no-test boundary. New tool
+`tools/run_nsdiff_matched_336_192.py` records NsDiff source identity, local
+dataset hashes, frozen protocol settings, and static stock-runner test-access
+risk without importing NsDiff. It also performs a synthetic validation-only
+export smoke converting `(B,H,C,S)` to `(B,S,H,C)` and scoring the same raw
+ensemble with the existing R3D-Diff scorer. Preflight manifest:
+`r3ddiff_analysis/nsdiff_no_test_preflight_2026-07-24.json`; report:
+`r3ddiff_analysis/nsdiff_no_test_adapter_smoke_2026-07-24.md`.
+Verified local dataset files exist for ETTm1, Weather, ECL-as-Electricity,
+and Traffic under `/root/coding/dataset`. Static audit locates stock
+`_test()` calls at NsDiff `src/experiments/NsDiff.py:504` and `:519`, so
+stock execution remains NO-GO for matched training. The synthetic smoke is
+not baseline evidence. Real NsDiff import/loader smoke remains **NO-GO**
+until the user explicitly authorizes dependency installation/environment
+setup and a no-download validation-only loader audit.
 
 The user has now set an explicit paper-work boundary: do not proactively
 write, revise, review, compile, or rebuild the manuscript, tables, figures,
@@ -745,14 +762,16 @@ Primary report: `main_table_336_192.md`.
   Traffic. Traffic Full R3D is main-table eligible under the current policy.
 - Matched NsDiff is code-level feasible but not immediately runnable under
   the frozen protocol; stock training uses test during training and no raw
-  export/recovery package exists. Next work must begin with a user-confirmed,
-  validation-only adapter smoke.
+  export/recovery package exists. A no-test adapter skeleton and synthetic
+  validation export smoke now pass. Next work requires explicit authorization
+  for a dependency-contained real NsDiff import/loader smoke with no download,
+  no training, and no test access.
 - Under the then-current historical audit, the refreshed rate was
   `8/14=57.1%`; that old fixed-target interpretation is now superseded.
   Overall experiment completeness remains **NO-GO** until the missing primary
-  controls/baselines improve coverage. The next single objective is the
-  NsDiff no-test adapter smoke and runner skeleton, pending explicit
-  authorization; it does not authorize a download, dependency installation,
-  long training, full-test sampling, test access, or paper work.
+  controls/baselines improve coverage. The next single objective is an
+  explicitly authorized real NsDiff validation-only import/loader smoke; it
+  does not authorize a download, long training, full-test sampling, test
+  access, or paper work.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.
