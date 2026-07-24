@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-24T04:31:00Z`
+Updated: `2026-07-24T05:25:35Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -51,9 +51,9 @@ score matches the historical raw score within `2.4e-8`. Weather sample
 targets exactly equal `float32(mu+residual)` and differ from directly stored
 archive `y` only by float32 roundoff (`1.1920929e-7` maximum), with exact
 query indices, checkpoint, manifest, and sample-part identities preserved.
-ECL still lacks a complete raw NR cache and Traffic raw test sampling remains
-unstarted, so broad completeness remains **NO-GO** despite passing the
-aggregate rate.
+ECL still lacks a complete raw NR cache and Traffic raw test sampling is
+active but incomplete, so broad completeness remains **NO-GO** despite
+passing the aggregate rate.
 
 Traffic-336-192 latest-flow No-Retrieval run `20260723T231750Z` was
 **intentionally stopped at the user's request** at `2026-07-24T02:59:39Z`.
@@ -95,6 +95,22 @@ failure status exists; the run is active. A first plain `nohup` launcher was
 reaped by the execution session before it created an output root or accessed
 test; the same frozen command was then detached with an independent session
 under the canonical run ID above.
+
+The ICASSP manuscript has now been revised around the authoritative
+four-dataset raw Full R3D evidence. The abstract, method, experiment protocol,
+main table, configuration table, architecture caption, related work,
+references, and author checklist now report the raw-to-raw policy, the
+available `9/14 = 64.3%` registry result, the external-baseline
+`5/10 = 50.0%` result, the CRPS-versus-CRPS_SUM trade-off, and the available
+ETTm1/Weather raw No-Retrieval rows. RAFT is cited as a deterministic
+retrieval point-forecasting method rather than counted as a probabilistic
+comparison unit. No LaTeX compilation was requested or performed.
+
+A read-only snapshot at `2026-07-24T05:25:35Z` confirmed that outer PID
+`2250014` and sampler PID `2250249` were active. The cache manifest remained
+in `building` state with shards `0--2` and `384/3317` queries represented; no
+failure or completion status existed. The manuscript-only edits do not touch
+the code/config files bound by the frozen run manifest.
 
 ## Historical execution details
 

@@ -7,6 +7,10 @@ construction, immutable sampling, and raw scoring. On normal completion,
 verify all coverage and metrics, refresh comparison evidence, record the
 result, and commit the completed stage.
 
+The manuscript currently reports the pre-completion `9/14` registry and marks
+Traffic No-Retrieval as unavailable. On completion, refresh that row and all
+derived comparison rates before the final manuscript freeze.
+
 ## Frozen bindings
 
 - checkpoint SHA256

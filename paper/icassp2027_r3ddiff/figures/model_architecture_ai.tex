@@ -1,6 +1,6 @@
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/r3ddiff_architecture_ai.png}
-\caption{R3D-Diff architecture. The solid forecasting path combines a deterministic PatchTST anchor, train-only top-$K$ residual retrieval, disagreement-aware reliability shrink, and conditional residual diffusion. Sampled residuals are added to the point forecast, and their spread is calibrated using validation data only. The dashed OOF branch is used solely for the reliability diagnostic and is not part of deployed inference.}
+\caption{R3D-Diff architecture. The raw forecasting path combines a deterministic PatchTST anchor, train-only top-$K$ residual retrieval, disagreement-aware reliability shrink, and conditional residual diffusion. Sampled residuals are added to the point forecast and used directly in the primary evaluation. The shown validation calibration is optional supplementary analysis; the dashed OOF branch is diagnostic-only.}
 \label{fig:architecture}
 \end{figure*}

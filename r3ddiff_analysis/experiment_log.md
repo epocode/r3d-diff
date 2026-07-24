@@ -5182,3 +5182,40 @@ Concurrent Weather state discovered during required handoff audit:
   continuously authorized. The runner must stop on the frozen hardware,
   identity, leakage, configuration, `24 h`, `240 GiB`, memory, or disk
   conditions.
+
+## 2026-07-24: ICASSP manuscript revised for four-dataset raw evidence
+
+- Completed a paper-only revision while the separately authorized Traffic
+  No-Retrieval raw-test run remained active. No experiment code, frozen
+  protocol/configuration, checkpoint, sample part, cache, or other bound
+  artifact was modified.
+- Rewrote the abstract to 151 words and aligned the claims with the
+  authoritative raw-to-raw evidence: Full R3D is complete on ETTm1, Weather,
+  ECL, and Traffic; the available all-baseline registry is `9/14=64.3%`;
+  external-only evidence is `5/10=50.0%`; the recurring gain is on
+  CRPS_SUM while marginal CRPS remains weaker than matched external methods.
+- Added the raw ETTm1 and Weather No-Retrieval rows to the main table and
+  retained ECL/Traffic No-Retrieval as unavailable pending complete raw
+  evidence.
+- Expanded the configuration table to all four datasets. Corrected the method
+  text to disclose dataset-specific hidden sizes/layer counts, shrink modes,
+  common-head usage, training budgets, and raw `(1,1)` evaluation scales.
+- Added RAFT to related work and the bibliography as a deterministic
+  retrieval-augmented point forecaster. It is not counted as a CRPS or
+  CRPS_SUM comparison unit; a matched point-forecast RAFT row remains future
+  work.
+- Revised the architecture-figure caption so that direct raw sampling is the
+  primary evaluation path, validation-only calibration is optional
+  supplementary analysis, and OOF reliability is diagnostic only.
+- Added all four split sizes, pair budgets, the single-seed limitation,
+  protocol-exposure disclosure, and the currently missing matched baselines
+  to the experiment section and author checklist.
+- Static verification passed over 17 TeX sources: balanced braces, valid
+  active inputs/graphics, complete references/citations, authoritative metric
+  transcription, 151-word abstract, raw-to-raw table labeling, and
+  `git diff --check`. Per user instruction, no LaTeX compilation or PDF
+  rendering was performed.
+- At the read-only `2026-07-24T05:25:35Z` snapshot, Traffic No-Retrieval outer
+  PID `2250014` and sampler PID `2250249` remained active; the cache manifest
+  was `building` with shards `0--2` and `384/3317` represented queries, with
+  no failure or completion status.
