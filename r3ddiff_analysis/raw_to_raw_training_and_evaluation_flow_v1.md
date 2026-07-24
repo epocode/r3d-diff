@@ -41,7 +41,8 @@
   无需重新训练或重新采样。
 - 既有端到端 runner 仍代表旧协议，不作为新任务入口。后续 runner 必须创建新的
   raw 协议绑定，不能在旧协议 SHA 下改变阶段语义。
-- 历史 calibration 可保留为补充消融，但不能进入正式主表或 60% 胜率。
+- 历史 calibration 可保留为补充消融，但不能进入正式主表或 raw-to-raw
+  comparison-unit 汇总。
 
 ## 当前迁移顺序
 

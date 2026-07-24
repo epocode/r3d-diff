@@ -27,9 +27,9 @@ policy is now **raw-to-raw**. The authoritative policy is
 flow in `r3ddiff_analysis/raw_to_raw_training_and_evaluation_flow_v1.md`.
 Formal metrics use one 100-sample raw ensemble with
 `sum_scale=1.0,residual_scale=1.0`; post-hoc spread calibration and
-metric-specific configurations are excluded from the main table and the 60%
-comparison-unit rate. Historical protocols and calibrated artifacts remain
-immutable and may be reported only as supplementary evidence.
+metric-specific configurations are excluded from the main table and
+raw-to-raw comparison-unit summaries. Historical protocols and calibrated
+artifacts remain immutable and may be reported only as supplementary evidence.
 
 The previous calibrated-vs-raw rates `8/14=57.1%` and external
 `6/10=60.0%` are **superseded** and must not be used as paper conclusions.
@@ -49,8 +49,8 @@ ETTm1 and Weather. Full R3D wins CRPS_SUM and loses marginal CRPS against D3U
 on all four datasets (`4/8=50.0%`) and wins all four available internal
 No-Retrieval units, giving `8/12=66.7%`. Because the baseline policy changed
 after MMPD results were observed and matched NsDiff remains unavailable, the
-`8/12` rate is descriptive and cannot be presented as a predeclared 60% gate
-pass. The historical registry including MMPD remains `9/14=64.3%` overall and
+`8/12` rate is descriptive and cannot be presented as a predeclared pass/fail
+gate. The historical registry including MMPD remains `9/14=64.3%` overall and
 `5/10=50.0%` external-only. All four Full R3D rows pass the 1% point
 non-regression gate.
 
@@ -66,7 +66,10 @@ protocol. This selection is a reporting/execution plan only: no repository,
 download, adaptation, training, sampling, or test access was started, and the
 current manuscript/comparison registry has not yet been regenerated around
 the expanded set. As with the earlier MMPD-to-NsDiff change, future aggregate
-rates remain descriptive rather than retrospectively predeclared.
+rates remain descriptive rather than retrospectively predeclared. At the
+user's direction, the project no longer maintains a fixed probability-unit
+win-rate target or Codex goal-style threshold; optimization will proceed
+iteratively toward robustly outperforming as many baselines as possible.
 
 The prior catch-all list of optional recent baselines has now been removed at
 the user's direction. TMDM, TSDiff, mr-Diff, Diffusion-TS, ARMD, MA-TSD,
@@ -703,8 +706,10 @@ Primary report: `main_table_336_192.md`.
 - ECL Full R3D beats matched No-Retrieval at q2048 under equal validation-only calibration budgets and beats matched D3U on the independently verified full test.
 - Matched D3U full-test baselines are complete for ETTm1, Weather, ECL, and
   Traffic. Traffic Full R3D is main-table eligible under the current policy.
-- The refreshed rate is `8/14=57.1%`, below the 60% target. Overall experiment
-  completeness remains **NO-GO** until the missing primary controls/baselines
-  improve coverage; the next single gap is Traffic latest-flow No-Retrieval.
+- Under the then-current historical audit, the refreshed rate was
+  `8/14=57.1%`; that old fixed-target interpretation is now superseded.
+  Overall experiment completeness remains **NO-GO** until the missing primary
+  controls/baselines improve coverage; the next single gap is Traffic
+  latest-flow No-Retrieval.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.

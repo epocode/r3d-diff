@@ -45,7 +45,7 @@
 - CRPS_SUM 先对通道求和，使用 `0.05, 0.10, ..., 0.95` quantiles、pinball loss，并除以 `sum(abs(target_sum))`；
 - MSE/MAE 相比 PatchTST backbone 恶化不得超过 1%。
 
-主比较单位为 `(dataset, pred_len, metric in {CRPS, CRPS_SUM}, baseline)`，预定义目标是至少 60% probability comparison units 胜出。
+主比较单位为 `(dataset, pred_len, metric in {CRPS, CRPS_SUM}, baseline)`。该单位用于持续记录与分析相对各 baseline 的胜负面，不再设置固定胜率目标或 Codex goal-style 通过门槛。后续优化以稳健、可解释地超过尽可能多的 baseline 为方向。
 
 ## Baseline 范围
 
@@ -64,8 +64,8 @@ SARAF 当前按点预测方法处理，只比较 MSE/MAE；除非其原始随机
 Retrieval 和 No-Retrieval 是内部证据，必须与外部 baseline 分开汇总。
 
 MMPD 的既有完整结果保留为历史审计证据，但不再进入当前论文主表或
-当前 baseline 集的胜率分母。该变更发生在已观察 MMPD 结果之后，因此
-更换后的 baseline 集不得被描述为预注册或用于回溯性制造 60% 通过结论。
+当前 baseline 集的胜负汇总分母。该变更发生在已观察 MMPD 结果之后，因此
+更换后的 baseline 集不得被描述为预注册或用于回溯性制造任何通过结论。
 
 Oracle Retrieval / Oracle Reliability 只作分析。
 
@@ -88,7 +88,7 @@ Oracle Retrieval / Oracle Reliability 只作分析。
 - published paper-average 只能作为 target，不得冒充 protocol-matched baseline；
 - MSE、MAE、CRPS、CRPS_SUM 和 PICP 必须由同一个 raw ensemble 计算；
 - calibration 只允许作为单独标注的补充/消融分析，不能进入正式主表或
-  60% comparison-unit 胜率；若比较 calibration，所有被比较方法必须获得
+  raw-to-raw comparison-unit 汇总；若比较 calibration，所有被比较方法必须获得
   相同 validation-only 预算；
 - metric-specific calibration 不是单一可部署配置，必须分行显式标注，且
   不得暗示一套配置同时取得两个最优指标；

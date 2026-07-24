@@ -5400,3 +5400,18 @@ Concurrent Weather state discovered during required handoff audit:
   `ab246fe09d8392f38224543fa9a6f1c61d9f60fd7b78e5a6a891da736cea5a3c`，
   raw `(1,1)`、100 samples、20 steps、seed 2021 和全部 3,317 queries
   均未改变。
+
+## 2026-07-24：取消固定 probability-unit 胜率目标
+
+- 用户明确放弃使用 Codex goal 模式和固定 `60%` probability comparison-unit
+  通过门槛，后续将持续优化 R3D-Diff，目标是稳健、可解释地超过尽可能多的
+  baseline，而不是围绕单一固定阈值做阶段验收。
+- `AGENTS.md` 保留 comparison unit 定义
+  `(dataset, pred_len, metric in {CRPS, CRPS_SUM}, baseline)`，但删除
+  “至少 60% 胜出”的预定义目标，并将 calibration 排除范围改写为
+  raw-to-raw comparison-unit 汇总。
+- `CURRENT_STATE.md` 和 raw-to-raw 训练评估流程同步改写当前权威描述：
+  未来 aggregate rates 只作为描述性统计，不构成预注册或 goal-style
+  pass/fail gate。
+- 历史审计文件中的旧胜率与旧 gate 记录保留为 provenance；本阶段没有训练、
+  采样、评分、test access、baseline 下载或大型产物改动。
