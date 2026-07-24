@@ -1,32 +1,36 @@
-# Next Task: Rebuild and verify the updated manuscript PDF
+# Next Task: Matched NsDiff feasibility and protocol package
 
 ## Objective
 
-Rebuild `paper/icassp2027_r3ddiff/build/main.pdf` after the completed Traffic
-No-Retrieval row and narrative update, then verify page count, references,
-citations, layout warnings, size, and SHA256.
+Determine whether NsDiff can produce a protocol-matched raw 100-sample
+ensemble for the frozen `seq_len=336`, `pred_len=192`, multivariate setting,
+and prepare a reproducible execution protocol and resource estimate.
 
-## Current blocker
+## Required work
 
-The current environment no longer exposes `latexmk`, `pdflatex`, or `bibtex`
-on PATH, although the earlier pre-Traffic PDF remains present. Do not treat
-that stale PDF as containing the new Traffic No-Retrieval result.
+1. Inspect only the locally available repository, notes, and existing
+   artifacts first.
+2. Resolve the expected NsDiff source/version, dataset support, checkpoint or
+   training requirements, raw sample semantics, tensor shape, seed handling,
+   and compatibility with MSE, MAE, sample CRPS, and CRPS_SUM.
+3. Define train/validation/test boundaries, train-only normalization, test
+   access timing, recovery identity, disk/GPU/time budgets, and stopping
+   conditions.
+4. Produce a GO/NO-GO feasibility report and an exact proposed command or
+   runner design.
+5. Before any download, long training, full-test sampling, or test access,
+   present the complete protocol and resource envelope to the user for
+   explicit confirmation.
 
-## Required execution
+## Explicit paper boundary
 
-1. Use the existing TeX toolchain if it becomes available; do not silently
-   install packages or use an unapproved remote compiler.
-2. Run the frozen local build:
-   `latexmk -pdf -interaction=nonstopmode -halt-on-error -file-line-error
-   -outdir=build main.tex`.
-3. Require no fatal error, undefined citation/reference, or overfull box.
-4. Record the new PDF page count, byte size, SHA256, and any underfull
-   warnings.
-5. Update `CURRENT_STATE.md`, set the next single objective to the matched
-   NsDiff feasibility/protocol package, append `experiment_log.md`, and
-   commit the build handoff.
+Do not write, revise, review, compile, or rebuild anything under `paper/`.
+The stale manuscript PDF and pending result synchronization are informational
+only. Paper work begins only when the user explicitly requests it in the
+current task.
 
-## Explicit boundary
+## Authorization boundary
 
-No baseline download, training, sampling, test access, package installation,
-remote compilation, or large artifact relocation is authorized.
+This next-task record does not authorize external repository download,
+baseline installation, training, sampling, test access, package installation,
+remote execution, or large-artifact relocation.

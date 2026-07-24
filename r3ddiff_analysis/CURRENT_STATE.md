@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-24T23:08:10Z`
+Updated: `2026-07-24T23:15:51Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -74,6 +74,14 @@ the user's direction. TMDM, TSDiff, mr-Diff, Diffusion-TS, ARMD, MA-TSD,
 CN-Diff, TimeBridge, RDIT, and MiDDiR are not planned baselines. The frozen
 combination above is exhaustive unless the user explicitly changes
 `AGENTS.md`; no result-dependent addition or removal is permitted.
+
+The user has now set an explicit paper-work boundary: do not proactively
+write, revise, review, compile, or rebuild the manuscript, tables, figures,
+references, or PDF. Paper work is authorized only when the user explicitly
+requests it in the current task. Experiment completion may record stale or
+pending paper synchronization here, but must not turn that synchronization
+into the next task. The already completed source edits remain historical
+facts and are not being reverted by this policy update.
 
 ETTm1 No-Retrieval raw MSE/MAE/CRPS/CRPS_SUM/PICP90 are
 `0.330878196/0.368404809/0.301584099/0.602948335/0.542407`. Weather
@@ -151,7 +159,8 @@ package installation or remote compilation was not authorized. The updated
 TeX source passes lightweight checks, but a new PDF remains pending.
 Author/affiliation, funding, dataset-license, conflict, and final conference
 wording placeholders remain because their factual values are not present in
-the repository.
+the repository. This pending rebuild is informational only and must not be
+performed unless the user explicitly asks for paper work.
 
 The Traffic No-Retrieval run failed closed at `2026-07-24T06:21:38Z` with
 `exit_code=86`, `reason=failed_closed`, and phase
@@ -681,13 +690,13 @@ The frozen query backbone has MSE `0.154789` and MAE `0.247953`; both point metr
   both available with validation-only selection/calibration, complete
   coverage, and `100` samples/query. They qualify for protocol-matched
   single-seed paper reporting under the current policy. Full R3D loses CRPS
-  and wins CRPS_SUM against matched D3U; against No-Retrieval it loses both
-  probability metrics but wins MSE and MAE.
+  and wins CRPS_SUM against matched D3U; against raw No-Retrieval it wins both
+  probability metrics.
 - ECL: legacy paper-level R3D and matched D3U full tests are independently verified; R3D wins CRPS and CRPS_SUM, but has low PICP90. No-Retrieval is only q2048 fixed-query.
 - Traffic: latest compact/test-free standard test is complete and passes the
   current main-table protocol audit. The old diagnostic name is metadata only.
-  It loses CRPS and wins CRPS_SUM against D3U; latest-flow No-Retrieval is
-  missing.
+  It loses CRPS and wins CRPS_SUM against D3U. The direct raw No-Retrieval
+  full test is complete; Full R3D loses CRPS and wins CRPS_SUM against it.
 - Aggregate probability rates are descriptive only under the current
   no-fixed-threshold policy.
 - Matched D3U is complete for all four datasets; matched NsDiff, RATD, TEDM
@@ -700,8 +709,9 @@ Primary report: `main_table_336_192.md`.
 1. q512/q2048 are fixed-query subsets; they cannot replace complete full-test
    results or missing current-flow No-Retrieval controls.
 2. ECL PICP90 is `0.739346`, so favorable CRPS must not be presented as nominal 90% interval calibration.
-3. Weather and Traffic satisfy the current standard-test reporting criteria,
-   but Traffic still lacks latest-flow No-Retrieval.
+3. Weather and Traffic satisfy the current standard-test reporting criteria;
+   the remaining internal-control coverage gap is ECL full-test
+   No-Retrieval.
 4. ETTm1/ECL use older heterogeneous execution flows. Their existing labels are preserved, but the weaker status/completion/protocol bindings and incomplete current-style No-Retrieval coverage create fairness and reproduction risk.
 5. Large ignored artifacts exist only in the canonical artifact workspace by default.
 
@@ -715,7 +725,8 @@ Primary report: `main_table_336_192.md`.
 - Under the then-current historical audit, the refreshed rate was
   `8/14=57.1%`; that old fixed-target interpretation is now superseded.
   Overall experiment completeness remains **NO-GO** until the missing primary
-  controls/baselines improve coverage; the next single gap is Traffic
-  latest-flow No-Retrieval.
+  controls/baselines improve coverage. The next single objective is the
+  matched NsDiff feasibility/protocol package; it does not authorize a
+  download, run, test access, or paper work.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.

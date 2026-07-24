@@ -5456,3 +5456,19 @@ Concurrent Weather state discovered during required handoff audit:
   误读出 MMPD 仍是活跃 baseline。
 - 历史日志和旧审计文件中的 MMPD 记录保留为 provenance；本阶段没有训练、
   采样、评分、test access、baseline 下载或大型产物改动。
+
+## 2026-07-24：论文工作改为仅按用户明确指令执行
+
+- 用户明确要求：只有用户安排编写论文时才处理论文，不得在实验完成后主动
+  编写、同步或重编译论文。
+- `AGENTS.md` 新增长期论文写作边界：当前 task 没有明确论文指令时，不得
+  修改或编译 `paper/` 下的正文、表格、图片、参考文献或 PDF。
+- `CURRENT_STATE.md` 将缺失 TeX toolchain 和旧 PDF 保留为信息性状态，
+  不再把 PDF 重建视为待自动执行事项。
+- `NEXT_TASK.md` 从主动重建论文 PDF 改为 matched NsDiff 可行性与协议包；
+  该记录本身不授权下载、训练、采样、test access 或论文工作。
+- 同步修正当前状态中两处已过时的内部控制描述：Weather Full R3D 对 raw
+  No-Retrieval 赢两个概率指标；Traffic raw No-Retrieval full test 已完成且
+  对 Full R3D 呈 CRPS/CRPS_SUM 一负一胜。
+- 本阶段只修改规则和轻量记忆文件；未修改 `paper/`，未运行实验，未访问
+  test，未移动或删除大型产物。
