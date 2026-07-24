@@ -18,9 +18,11 @@ measures element-wise neighbor disagreement. We also measure retrieval concentra
 \subsection{Reliability-constrained prior}
 Directly using $\bar{\mathbf r}$ assumes that similar histories have transferable residuals. \method instead considers three nested reliability maps:
 \begin{equation}
-\boldsymbol\rho_{\rm g}=\mathbf 1,\quad
-\rho_{\rm q}=e^{-\langle\mathbf u\rangle/\tau}(0.25+0.75c),\quad
-\boldsymbol\rho_{\rm e}=e^{-\mathbf u/\tau}(0.25+0.75c),
+\begin{aligned}
+\boldsymbol\rho_{\rm g}&=\mathbf 1,\quad
+\rho_{\rm q}=e^{-\langle\mathbf u\rangle/\tau}(0.25+0.75c),\\
+\boldsymbol\rho_{\rm e}&=e^{-\mathbf u/\tau}(0.25+0.75c),
+\end{aligned}
 \label{eq:reliability}
 \end{equation}
 where $\langle\mathbf u\rangle$ averages horizon and channels. They yield global, query-adaptive, and element-adaptive shrink, respectively. The residual prior is

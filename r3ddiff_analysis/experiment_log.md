@@ -5219,3 +5219,32 @@ Concurrent Weather state discovered during required handoff audit:
   PID `2250014` and sampler PID `2250249` remained active; the cache manifest
   was `building` with shards `0--2` and `384/3317` represented queries, with
   no failure or completion status.
+
+## 2026-07-24: ICASSP manuscript compiled and layout-checked
+
+- Installed the system LaTeX build dependencies because the workspace had no
+  LaTeX engine: `latexmk`, TeX Live LaTeX base/recommended/extra packages,
+  recommended fonts, and `poppler-utils`. The first package download exposed
+  stale Ubuntu indices and returned 404 for six TeX binary packages; after
+  `apt-get update`, the same installation completed normally.
+- Built from `paper/icassp2027_r3ddiff/` with
+  `latexmk -pdf -interaction=nonstopmode -halt-on-error -file-line-error
+  -outdir=build main.tex`, including BibTeX and the required repeated
+  pdfLaTeX passes.
+- Split the reliability-map display across two lines and rephrased the
+  dataset-count and dense result sentences without changing claims or
+  numbers. This removed all three initial overfull-box warnings.
+- Final output is `paper/icassp2027_r3ddiff/build/main.pdf`: five pages,
+  Letter size, `1,301,205` bytes, SHA256
+  `df80736049ec0673dbb14ee6144aabe1dac5b7f46b30723e65c7ab22e283998a`.
+  No fatal error, undefined citation/reference, multiply defined label, or
+  overfull box remains. One harmless underfull bibliography line remains.
+- Extracted text and rasterized all five pages for inspection. The
+  architecture figure, equations, tables, bibliography, and page geometry
+  render correctly. Author/affiliation, funding, dataset-license, conflict,
+  and final conference wording placeholders remain unresolved because their
+  factual values are unavailable.
+- Compilation did not modify experiment code or artifacts. At
+  `2026-07-24T06:19:43Z`, the separate Traffic No-Retrieval run remained
+  active under PIDs `2250014/2250249`, with compact-cache shards `0--8`,
+  `1152/3317` represented queries, and no failure/completion status.

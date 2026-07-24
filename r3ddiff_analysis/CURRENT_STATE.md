@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-24T05:25:35Z`
+Updated: `2026-07-24T06:19:43Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -104,11 +104,21 @@ available `9/14 = 64.3%` registry result, the external-baseline
 `5/10 = 50.0%` result, the CRPS-versus-CRPS_SUM trade-off, and the available
 ETTm1/Weather raw No-Retrieval rows. RAFT is cited as a deterministic
 retrieval point-forecasting method rather than counted as a probabilistic
-comparison unit. No LaTeX compilation was requested or performed.
+comparison unit.
 
-A read-only snapshot at `2026-07-24T05:25:35Z` confirmed that outer PID
+A complete `latexmk`/pdfLaTeX/BibTeX build is now available at
+`paper/icassp2027_r3ddiff/build/main.pdf`. The final artifact is a five-page,
+Letter-size PDF of `1,301,205` bytes with SHA256
+`df80736049ec0673dbb14ee6144aabe1dac5b7f46b30723e65c7ab22e283998a`.
+There are no fatal errors, undefined citations/references, or overfull boxes.
+The only remaining layout warning is an underfull bibliography line.
+Author/affiliation, funding, dataset-license, conflict, and final conference
+wording placeholders remain because their factual values are not present in
+the repository.
+
+A read-only snapshot at `2026-07-24T06:19:43Z` confirmed that outer PID
 `2250014` and sampler PID `2250249` were active. The cache manifest remained
-in `building` state with shards `0--2` and `384/3317` queries represented; no
+in `building` state with shards `0--8` and `1152/3317` queries represented; no
 failure or completion status existed. The manuscript-only edits do not touch
 the code/config files bound by the frozen run manifest.
 

@@ -9,7 +9,8 @@ result, and commit the completed stage.
 
 The manuscript currently reports the pre-completion `9/14` registry and marks
 Traffic No-Retrieval as unavailable. On completion, refresh that row and all
-derived comparison rates before the final manuscript freeze.
+derived comparison rates, then rebuild
+`paper/icassp2027_r3ddiff/build/main.pdf` before the final manuscript freeze.
 
 ## Frozen bindings
 
