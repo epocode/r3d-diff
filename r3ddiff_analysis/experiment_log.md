@@ -5152,3 +5152,33 @@ Concurrent Weather state discovered during required handoff audit:
   `traffic_no_retrieval_raw_test_launch_package_2026-07-24.md`. The next
   action is immediate launch only after the user confirms the new protocol
   SHA and its resource/test-access boundary.
+
+## 2026-07-24: Traffic No-Retrieval direct raw full-test started
+
+- The user explicitly confirmed protocol SHA256
+  `ab246fe09d8392f38224543fa9a6f1c61d9f60fd7b78e5a6a891da736cea5a3c`,
+  four exclusive RTX 2080 Ti cards, `24 h` / `240 GiB` hard limits, test
+  access, same-root recovery, and the frozen stop conditions.
+- Started canonical run `20260724T043008Z` from launch implementation commit
+  `05cc33eb30cf0281b0396dc5d68b148a089b2eb3`. Root:
+  `r3ddiff_analysis/traffic_standard_benchmark/no_retrieval_raw_test/seed_2021/20260724T043008Z/`.
+  Outer PID is `2250014`; initial sampler PID is `2250249`.
+- A first plain `nohup` launcher PID was reaped by the command session before
+  it created any canonical output, opened test, or used CUDA. The exact same
+  frozen run ID and command were then detached successfully with an
+  independent session; this caused no partial artifact or protocol change.
+- The successful runner passed the clean-worktree, protocol/contract,
+  checkpoint/model, train-only cache, source archive, implementation,
+  workspace, four-device CUDA, GPU idle/cool, memory, and disk gates. Its
+  immutable manifest binds Git `05cc33e`, checkpoint `3d19a48e...7003`,
+  model `b674ea53...754d`, raw `(1,1)`, power `1`, seed `2021`, 100 samples,
+  20 steps, 3,317 queries, and expected 830 parts.
+- At `2026-07-24T04:30:57Z`, phase `test_cache_and_sampling` was active.
+  GPU temperatures were `29/29/31/29 C`, used memory `3 MiB` each while the
+  CPU-side cache builder initialized, utilization `0%`, and thermal slowdown
+  inactive. MemAvailable was `349,044,004 KiB`; disk free was
+  `36,890,755,072 KiB`. No fail-closed status existed.
+- Normal transition into four-GPU sampling and then raw scoring remains
+  continuously authorized. The runner must stop on the frozen hardware,
+  identity, leakage, configuration, `24 h`, `240 GiB`, memory, or disk
+  conditions.

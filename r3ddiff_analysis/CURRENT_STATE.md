@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-24T04:35:00Z`
+Updated: `2026-07-24T04:31:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -72,7 +72,7 @@ Traffic test access never began and test parts remain zero. Approximately
 `100 GiB` of checkpoint/validation artifacts remain preserved in place.
 
 The direct Traffic No-Retrieval raw-test launch package is now frozen but
-**not launched**. Protocol SHA256 is
+has now been **confirmed and launched**. Protocol SHA256 is
 `ab246fe09d8392f38224543fa9a6f1c61d9f60fd7b78e5a6a891da736cea5a3c`;
 it binds checkpoint/model SHA256 `3d19a48e...7003` / `b674ea53...754d`,
 the complete train-only cache identity `6c108575...8f43`, noise power `1.0`,
@@ -81,10 +81,20 @@ ordered test queries, and one-ensemble MSE/MAE/sample CRPS/CRPS_SUM/PICP90.
 Validation calibration, validation metric selection, and test-driven changes
 are disabled. Expected use is `14--17 h` and `208--220 GiB`; hard limits are
 four RTX 2080 Ti, `24 h`, and `240 GiB`. Same-root recovery reuses verified
-immutable parts. The package passed `37/37` related tests and dry-run checks;
-Traffic test remains unopened by this new flow. The only next action is fresh
-explicit confirmation of this exact protocol and resource/test boundary,
-after which the committed runner may launch immediately.
+immutable parts. The package passed `37/37` related tests and dry-run checks.
+The user confirmed the exact protocol and resource/test boundary, and run
+`20260724T043008Z` started from launch commit
+`05cc33eb30cf0281b0396dc5d68b148a089b2eb3`. Canonical root:
+`r3ddiff_analysis/traffic_standard_benchmark/no_retrieval_raw_test/seed_2021/20260724T043008Z/`.
+Outer PID is `2250014`; initial sampler PID is `2250249`. All identity,
+workspace, clean-tree, four-card CUDA, idle/cool GPU, memory, and disk gates
+passed. At `2026-07-24T04:30:57Z` the phase was
+`test_cache_and_sampling`, with GPU temperatures `29/29/31/29 C`, no thermal
+slowdown, about `333 GiB` MemAvailable, and about `35 TiB` free disk. No
+failure status exists; the run is active. A first plain `nohup` launcher was
+reaped by the execution session before it created an output root or accessed
+test; the same frozen command was then detached with an independent session
+under the canonical run ID above.
 
 ## Historical execution details
 

@@ -1,11 +1,11 @@
-# Next Task: Launch Traffic No-Retrieval direct raw full-test after confirmation
+# Next Task: Monitor and complete Traffic No-Retrieval direct raw full-test
 
 ## Objective
 
-After the user explicitly confirms protocol SHA256
-`ab246fe09d8392f38224543fa9a6f1c61d9f60fd7b78e5a6a891da736cea5a3c`,
-launch the prepared Traffic-336-192 latest-flow No-Retrieval direct raw
-full-test runner immediately.
+Monitor canonical run `20260724T043008Z` through compact test-cache
+construction, immutable sampling, and raw scoring. On normal completion,
+verify all coverage and metrics, refresh comparison evidence, record the
+result, and commit the completed stage.
 
 ## Frozen bindings
 
@@ -19,16 +19,27 @@ full-test runner immediately.
 - MSE, MAE, sample CRPS, D3U-style CRPS_SUM, and PICP90 from one ensemble;
 - no validation calibration/sweep and no test-driven configuration change.
 
-## Authorized execution after exact confirmation
+## Active execution
 
-1. Use one new UTC `RUN_ID`/`ATTEMPT_ID` and the exact command in
-   `traffic_no_retrieval_raw_test_launch_package_2026-07-24.md`.
-2. Verify the runner starts, records PID/status/monitor/manifest, and enters
-   test-cache construction or sampling without fail-closed error.
-3. Report the canonical root, PID, initial phase, resource snapshot, and
-   recovery command.
-4. Continue the confirmed sampling and scoring flow without another normal
-   phase-transition prompt.
+1. Canonical root:
+   `r3ddiff_analysis/traffic_standard_benchmark/no_retrieval_raw_test/seed_2021/20260724T043008Z/`.
+2. Outer PID `2250014`; initial sampler PID `2250249`.
+3. Protocol SHA256:
+   `ab246fe09d8392f38224543fa9a6f1c61d9f60fd7b78e5a6a891da736cea5a3c`.
+4. The normal sampling-to-scoring transition is already authorized and does
+   not require another prompt.
+
+## Completion checks
+
+1. Require `26/26` compact test-cache shards, `3,317/3,317` ordered queries,
+   `830/830` immutable parts, and `100` samples/query.
+2. Verify checkpoint/model/protocol/contract/sample-manifest/completion
+   identities and no validation reselection.
+3. Require raw MSE, MAE, sample CRPS, CRPS_SUM, and PICP90 from the same
+   `(1.0,1.0)` ensemble.
+4. Refresh the raw comparison registry/audit and point non-regression gate.
+5. Update `CURRENT_STATE.md`, set one next objective, append
+   `experiment_log.md`, and commit tracked metrics/reports only.
 
 ## Stop conditions
 
@@ -39,7 +50,6 @@ the frozen configuration.
 
 ## Explicit boundary
 
-Before the exact confirmation, no Traffic test access or long process is
-authorized. After it, the single direct raw test cache/sampling/scoring flow
-is authorized; training, validation work, calibration/sweep, artifact
-relocation, baseline work, and configuration changes remain prohibited.
+The confirmed single direct raw test cache/sampling/scoring flow is active.
+Training, validation work, calibration/sweep, artifact relocation, baseline
+work, and configuration changes remain prohibited.
