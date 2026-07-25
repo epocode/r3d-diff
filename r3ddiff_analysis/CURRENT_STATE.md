@@ -223,6 +223,24 @@ no test access, and no numeric temperature stop line. This is code/protocol
 support only; no long training was restarted. Relaunch still requires fresh
 explicit confirmation of the revised four-GPU resource envelope.
 
+The user then explicitly requested execution. Four-GPU ETTm1 no-test
+train/validation run `20260725T024742Z` is now **running** from the primary
+worktree. Canonical root:
+`/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T024742Z/`.
+Outer PID, session, and process group are `996840`; command is recorded in
+`launch_command.sh`, and logs are `train_val.stdout.log` and
+`train_val.stderr.log`. Preflight, loader smoke, clean Git/workspace, NsDiff
+source identity, disk, CUDA allocation on all four GPUs, and NVML checks
+passed before launch. The run manifest records `device=cuda:0,1,2,3`,
+`parallel_mode=torch.nn.DataParallel`, `parallel_device_ids=[0,1,2,3]`,
+`test_access=forbidden`, `train steps=34033`, `val steps=11329`, and `test
+steps=forbidden`. First health check showed all four GPUs active and no new
+run directory under `/root/coding/NsDiff/r3ddiff_analysis`. No validation
+freeze, checkpoint, sample array, part cache, or test artifact had been
+produced at launch-record time. The next task is to monitor this running job
+to validation freeze or fail-closed stop; do not start test export/scoring
+without a separate confirmation after validation freeze.
+
 The user has now set an explicit paper-work boundary: do not proactively
 write, revise, review, compile, or rebuild the manuscript, tables, figures,
 references, or PDF. Paper work is authorized only when the user explicitly

@@ -6116,3 +6116,83 @@ envelope 发生变化，必须再次取得用户明确确认后才能重启长�
 四卡 DataParallel runner/protocol 支持已就绪，但正式长训练仍未启动。下一步
 必须向用户呈现四卡协议、预算和停止条件，并等待明确确认后再启动
 ETTm1 no-test train/validation 长跑。
+
+## 2026-07-25：NsDiff ETTm1 四卡 no-test train/validation 启动
+
+### 用户确认
+
+- 用户回复：“执行训练”。
+- 按上一阶段已确认的四卡协议执行；没有设置数值 GPU 温度硬停止线。
+- Test access 仍然 forbidden。
+
+### 启动前门禁
+
+- `git status --short --branch`：clean，`main...origin/main [ahead 14]`。
+- 最近提交：
+  - `79524c3 支持 NsDiff 四卡训练协议`
+  - `49f7a99 记录 NsDiff 绝对路径重启高温停止`
+  - `5660aef 修复 NsDiff 训练输出路径守门`
+  - `c290c59 实现 NsDiff 无测试训练验证循环`
+  - `5ddded3 实现 NsDiff 本地无测试启动协议`
+- `.venv/bin/python tools/check_r3ddiff_workspace.py`：primary worktree OK。
+- NsDiff source: `/root/coding/NsDiff` clean `main` at
+  `dd7b97ae0c47629986f72ba01effbbdc1d44be2b`。
+- `nvidia-smi`：4 张 RTX 2080 Ti 可见且空闲。
+- `.venv` CUDA allocation on `cuda:0`, `cuda:1`, `cuda:2`, `cuda:3` passed。
+- `/root` disk: about `35T` available。
+- No existing `run_nsdiff_matched_336_192` training process was active.
+
+### Run identity
+
+- Run ID: `20260725T024742Z`。
+- Canonical root:
+  `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T024742Z/`。
+- Outer PID / session / process group: `996840`。
+- Command file: `launch_command.sh`。
+- Logs:
+  - `train_val.stdout.log`
+  - `train_val.stderr.log`
+- Launch record: `launch_record.json`。
+
+### Command
+
+```bash
+PYTHONPATH=/root/coding/NsDiff .venv/bin/python tools/run_nsdiff_matched_336_192.py train-val \
+  --dataset ETTm1 \
+  --output-root /root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T024742Z \
+  --seed 2021 \
+  --epochs 50 \
+  --patience 10 \
+  --batch-size 32 \
+  --num-worker 0 \
+  --device cuda:0,1,2,3 \
+  --confirm-long-run
+```
+
+### First health check
+
+- Process group `996840` was alive.
+- GPU check showed all four GPUs active:
+  - GPU0: about `1257 MiB`, utilization `38%`
+  - GPU1: about `1161 MiB`, utilization `38%`
+  - GPU2: about `1161 MiB`, utilization `38%`
+  - GPU3: about `1161 MiB`, utilization `37%`
+- stdout confirmed:
+  - `train steps: 34033`
+  - `val steps: 11329`
+  - `test steps: forbidden`
+  - run dir under the canonical primary worktree.
+- `/root/coding/NsDiff/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/`
+  still contained only old failed run `20260725T021844Z`; no new NsDiff-side
+  output-root leak.
+- Run root size at first check: `130K`。
+- No checkpoint-like files, `validation_history.jsonl`, `validation_freeze.json`,
+  sample arrays, part caches, or test artifacts had been produced at
+  launch-record time.
+
+### Current status
+
+Run `20260725T024742Z` is running. Next action is monitoring to validation
+freeze or fail-closed stop. Do not start test loader/export/scoring until
+validation freeze is complete and the user separately confirms the test
+protocol and budget.
