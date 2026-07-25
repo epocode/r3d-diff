@@ -6196,3 +6196,64 @@ Run `20260725T024742Z` is running. Next action is monitoring to validation
 freeze or fail-closed stop. Do not start test loader/export/scoring until
 validation freeze is complete and the user separately confirms the test
 protocol and budget.
+
+## 2026-07-25：NsDiff ETTm1 四卡 no-test train/validation 进度检查失败
+
+### User request
+
+- 用户要求：“检查进度”。
+
+### Observed status
+
+- Former process group `996840` has no remaining processes.
+- GPUs are idle again:
+  - GPU0: about `1 MiB` used, `0%` util
+  - GPU1: about `1 MiB` used, `0%` util
+  - GPU2: about `1 MiB` used, `0%` util
+  - GPU3: about `1 MiB` used, `0%` util
+- Run root:
+  `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T024742Z/`
+  is about `170K`.
+- No checkpoint-like files were found:
+  - no `*.pth`;
+  - no `validation_history.jsonl`;
+  - no `validation_freeze.json`.
+- No sample arrays, part caches, full validation output, or test artifacts
+  were produced.
+
+### Failure details
+
+- The run completed training epoch 0 and entered validation.
+- stdout confirms:
+  - `train steps: 34033`
+  - `val steps: 11329`
+  - `test steps: forbidden`
+  - `Validating ....`
+- stderr traceback:
+
+```text
+RuntimeError: The size of tensor a (32) must match the size of tensor b (8) at non-singleton dimension 0
+```
+
+- Stack:
+  - `tools/run_nsdiff_matched_336_192.py`, `run_train_val_no_test`
+  - `/root/coding/NsDiff/src/experiments/prob_forecast.py`, `_evaluate`
+  - `/root/coding/NsDiff/src/experiments/NsDiff.py`, `_process_val_batch`
+  - `/root/coding/NsDiff/src/layer/nsdiff_utils.py`, `p_sample`
+
+### Interpretation
+
+The current four-GPU `torch.nn.DataParallel` wrapper is not valid for NsDiff
+validation sampling. Training forward/backward completed, but validation
+sampling calls helper functions that directly combine full-batch tensors with
+DataParallel-split model outputs. With `batch_size=32` and four GPUs, the
+per-GPU chunk is `8`, causing a `32` vs `8` mismatch inside `p_sample`.
+
+### Decision
+
+Run `20260725T024742Z` is failed closed and not a valid validation freeze.
+No test access occurred. Next step is to fix or redesign DataParallel
+validation. The preferred candidate is to use DataParallel only for training
+and run validation sampling on the unwrapped primary-device model, with tests
+for checkpoint/state-dict compatibility, then request fresh confirmation
+before relaunch.

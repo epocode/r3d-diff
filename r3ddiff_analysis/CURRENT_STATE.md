@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-25T03:12:00Z`
+Updated: `2026-07-25T02:52:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -224,8 +224,8 @@ support only; no long training was restarted. Relaunch still requires fresh
 explicit confirmation of the revised four-GPU resource envelope.
 
 The user then explicitly requested execution. Four-GPU ETTm1 no-test
-train/validation run `20260725T024742Z` is now **running** from the primary
-worktree. Canonical root:
+train/validation run `20260725T024742Z` launched from the primary worktree
+and is now **failed closed**. Canonical root:
 `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T024742Z/`.
 Outer PID, session, and process group are `996840`; command is recorded in
 `launch_command.sh`, and logs are `train_val.stdout.log` and
@@ -235,11 +235,21 @@ passed before launch. The run manifest records `device=cuda:0,1,2,3`,
 `parallel_mode=torch.nn.DataParallel`, `parallel_device_ids=[0,1,2,3]`,
 `test_access=forbidden`, `train steps=34033`, `val steps=11329`, and `test
 steps=forbidden`. First health check showed all four GPUs active and no new
-run directory under `/root/coding/NsDiff/r3ddiff_analysis`. No validation
-freeze, checkpoint, sample array, part cache, or test artifact had been
-produced at launch-record time. The next task is to monitor this running job
-to validation freeze or fail-closed stop; do not start test export/scoring
-without a separate confirmation after validation freeze.
+run directory under `/root/coding/NsDiff/r3ddiff_analysis`. The first training
+epoch completed and validation started, then crashed at the first validation
+batch with `RuntimeError: The size of tensor a (32) must match the size of
+tensor b (8) at non-singleton dimension 0` inside NsDiff
+`src/layer/nsdiff_utils.py:p_sample`. This shows the current DataParallel
+wrapper is compatible with training forward/backward, but not with NsDiff's
+validation sampling helper, which directly mixes model-internal tensors and
+DataParallel-split outputs. Process group `996840` has exited, all GPUs are
+idle, the run root is only `170K`, and no checkpoint, `validation_history`,
+`validation_freeze`, sample array, part cache, or test artifact was produced.
+The next task is to fix or redesign four-GPU execution, most likely by
+keeping training DataParallel while running validation sampling against an
+unwrapped primary-device model, or by using a more deliberate multi-process
+validation design. Do not start test export/scoring without a separate
+confirmation after a valid validation freeze.
 
 The user has now set an explicit paper-work boundary: do not proactively
 write, revise, review, compile, or rebuild the manuscript, tables, figures,
