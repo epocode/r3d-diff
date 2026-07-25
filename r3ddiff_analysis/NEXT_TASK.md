@@ -1,11 +1,12 @@
-# Next Task: Prepare NsDiff ETTm1 frozen test protocol from validation freeze
+# Next Task: Execute NsDiff ETTm1 frozen test/export/scoring
 
 ## Objective
 
-Prepare the frozen NsDiff ETTm1 test/export/scoring protocol from the completed
-no-test validation freeze. Present command, resource budget, recovery plan,
-identity checks, metrics, output paths, and stop conditions for user
-confirmation. Do not access test until confirmed.
+Execute the frozen NsDiff ETTm1 test/export/scoring protocol from the completed
+no-test validation freeze. The user explicitly authorized preparing the
+protocol and executing directly without another confirmation. Stop only for
+fail-closed protocol, leakage, identity, CUDA/NVML, non-finite, coverage, or
+resource errors.
 
 ## Completed Validation Freeze
 
@@ -26,7 +27,31 @@ confirmation. Do not access test until confirmed.
 - Early stop: true, patience reached `10/10`.
 - Test access: forbidden.
 
-## Protocol
+## Authorized Test Protocol
+
+- Protocol file:
+  `r3ddiff_analysis/nsdiff_ettm1_frozen_test_protocol_2026-07-25.json`.
+- Test access scope: ETTm1 only, frozen checkpoint selected by validation
+  `val.crps`.
+- Output root:
+  `r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T030021Z/`.
+- Raw output shape before conversion: NsDiff `(B,H,C,S)`.
+- Frozen cache shape: `(B,S,H,C)`.
+- Split: full ETTm1 test, expected `11329` rows.
+- Samples: `100`.
+- Device: primary `cuda:0`.
+- Batch size: `32`.
+- Part rows: `128`, atomic compressed `.npz` parts under
+  `sample_part_cache/test_sample_parts/`.
+- Metrics from the same raw ensemble:
+  MSE, MAE, sample CRPS, D3U-style CRPS_SUM, PICP90.
+- Scales: raw-to-raw only, `sum_scale=1.0`, `residual_scale=1.0`.
+- Budget: approximately `45--90 min` sampling plus scoring, approximately
+  `6--12 GiB` compressed raw test part cache.
+- Recovery: existing complete parts are shape-checked and skipped; metrics are
+  written only after full coverage succeeds.
+
+## Frozen Train/Validation Protocol
 
 - Dataset: ETTm1.
 - Frozen protocol: `seq_len=336`, `pred_len=192`, `features=M`,
@@ -49,7 +74,22 @@ confirmation. Do not access test until confirmed.
   validation sampling, approximately `4--14 h` subject to validation overhead,
   approximately `10--40 GiB` before any test export.
 
-## Command
+## Frozen Test Command
+
+```bash
+PYTHONPATH=/root/coding/NsDiff .venv/bin/python tools/run_nsdiff_matched_336_192.py frozen-test \
+  --dataset ETTm1 \
+  --output-root /root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T030021Z \
+  --validation-freeze /root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T030021Z/validation_freeze.json \
+  --seed 2021 \
+  --batch-size 32 \
+  --part-rows 128 \
+  --score-chunk-size 64 \
+  --device cuda:0 \
+  --confirm-test-access
+```
+
+## Previous Train/Validation Command
 
 ```bash
 PYTHONPATH=/root/coding/NsDiff .venv/bin/python tools/run_nsdiff_matched_336_192.py train-val \
@@ -106,8 +146,6 @@ PYTHONPATH=/root/coding/NsDiff .venv/bin/python tools/run_nsdiff_matched_336_192
 
 ## Authorization Boundary
 
-Do not start full-test sampling, test loader/export/scoring, post-hoc
-calibration, remote execution, dependency downgrades, additional long training,
-or artifact relocation without fresh user confirmation. Validation checkpoint
-freeze alone does not authorize test access. Do not modify, review, or compile
-`paper/`.
+Do not start post-hoc calibration, remote execution, dependency downgrades,
+additional long training, other datasets, or artifact relocation without fresh
+user confirmation. Do not modify, review, or compile `paper/`.

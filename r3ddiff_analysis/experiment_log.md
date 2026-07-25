@@ -6426,3 +6426,75 @@ action is to prepare a frozen test/export/scoring protocol with command,
 identity checks, recovery, metrics, resource budget, and stop conditions for
 fresh user confirmation. Do not start test loader/export/scoring until the user
 confirms that protocol.
+
+## 2026-07-25：NsDiff ETTm1 frozen test 协议与 runner 准备
+
+### User request
+
+- 用户要求：“准备协议后直接执行，不要再询问我”。
+- 本条作为对 NsDiff ETTm1 validation freeze 后 frozen test/export/scoring
+  的明确连续执行授权。
+
+### Implementation
+
+- `tools/run_nsdiff_matched_336_192.py`:
+  - added train-stat-only test loader construction;
+  - added `frozen-test` subcommand;
+  - added frozen checkpoint loading from `validation_freeze.json`;
+  - exports NsDiff raw `(B,H,C,S)` predictions as frozen `(B,S,H,C)` test
+    sample parts;
+  - writes compressed atomic test parts under
+    `sample_part_cache/test_sample_parts/`;
+  - computes MSE, MAE, sample CRPS, D3U-style CRPS_SUM, and PICP90 from the
+    same raw ensemble with `sum_scale=1.0`, `residual_scale=1.0`;
+  - writes `frozen_test_manifest.json` before test execution and
+    `test_metrics.json` only after full coverage succeeds.
+- `tests/test_nsdiff_matched_adapter.py`:
+  - covers test loader split/scaler identity;
+  - covers atomic part shape validation;
+  - covers frozen-test dry protocol guard.
+- Dry protocol generated:
+  `r3ddiff_analysis/nsdiff_ettm1_frozen_test_protocol_2026-07-25.json`.
+
+### Protocol
+
+- Dataset: ETTm1.
+- Checkpoint selection: validation-only `val.crps`, best
+  `0.40991148352622986`.
+- Test rows: expected `11329`.
+- Samples: `100`.
+- Raw ensemble shape: `(B,S,H,C)`.
+- Device: `cuda:0`.
+- Batch size: `32`.
+- Part rows: `128`.
+- Score chunk size: `64`.
+- Budget: approximately `45--90 min` sampling plus scoring, approximately
+  `6--12 GiB` compressed raw part cache.
+- Recovery: atomic `.npz` part writes; existing complete parts are
+  shape-checked and skipped on resume; final metrics are written only after
+  full coverage.
+
+### Validation
+
+- `.venv/bin/python -m py_compile tools/run_nsdiff_matched_336_192.py tests/test_nsdiff_matched_adapter.py`:
+  passed.
+- `.venv/bin/python -m unittest -v tests.test_nsdiff_matched_adapter`:
+  `16/16` passed.
+
+### Stop conditions
+
+- Source identity, dataset hash, frozen args, or checkpoint path mismatch.
+- Auto-download attempt.
+- CUDA/NVML failure; no CPU fallback.
+- Raw output shape not convertible to `(B,S,H,C)`.
+- Non-finite samples, targets, or metrics.
+- Coverage mismatch.
+- Test-time calibration or parameter change.
+
+### Decision
+
+Protocol and runner are ready. Because the user explicitly authorized direct
+execution after protocol preparation, the next action is to start detached
+frozen test/export/scoring for run `20260725T030021Z`. This does not authorize
+downloads, further long training, post-hoc calibration, other datasets, or
+paper work.

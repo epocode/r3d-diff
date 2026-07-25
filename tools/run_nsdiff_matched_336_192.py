@@ -301,6 +301,52 @@ def build_train_val_only_loaders(
     }
 
 
+def build_test_loader_with_train_scaler(
+    dataset_name,
+    data_root,
+    window=336,
+    horizon=1,
+    steps=192,
+    batch_size=32,
+    num_workers=0,
+    train_ratio=0.7,
+    test_ratio=0.2,
+):
+    from torch.utils.data import DataLoader
+    from torch_timeseries.core import TimeseriesSubset
+    from torch_timeseries.dataloader.wrapper import MultiStepTimeFeatureSet
+    from torch_timeseries.scaler import StandardScaler
+
+    dataset = load_local_dataset(dataset_name, data_root)
+    ranges = split_ranges(dataset_name, len(dataset), window, horizon, steps, train_ratio, test_ratio)
+    train_subset = TimeseriesSubset(dataset, range(ranges["train"][0], ranges["train"][1]))
+    test_subset = TimeseriesSubset(dataset, range(ranges["test_boundary_only"][0], ranges["test_boundary_only"][1]))
+
+    scaler = StandardScaler()
+    scaler.fit(train_subset.data)
+    test_dataset = MultiStepTimeFeatureSet(
+        test_subset,
+        scaler=scaler,
+        time_enc=3,
+        window=window,
+        horizon=horizon,
+        steps=steps,
+        freq=dataset.freq,
+        single_variate=False,
+        scaler_fit=False,
+    )
+    test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False, num_workers=num_workers)
+    return {
+        "dataset": dataset,
+        "ranges": ranges,
+        "scaler": scaler,
+        "train_subset": train_subset,
+        "test_subset": test_subset,
+        "test_dataset": test_dataset,
+        "test_loader": test_loader,
+    }
+
+
 def hash_array(array):
     arr = np.ascontiguousarray(array)
     return hashlib.sha256(arr.view(np.uint8)).hexdigest()
@@ -451,6 +497,47 @@ def export_synthetic_validation(args):
     write_json(out_root / "validation_smoke_manifest.json", manifest)
     print(json.dumps(manifest, indent=2, sort_keys=True), flush=True)
     return 0
+
+
+def write_sample_part(part_path, *, samples, target, mu, prior_y, split_name, query_indices, metadata=None):
+    part_path = Path(part_path)
+    part_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = part_path.with_name(part_path.name + ".tmp")
+    payload = {
+        "samples": samples.astype(np.float32, copy=False),
+        "target": target.astype(np.float32, copy=False),
+        "mu": mu.astype(np.float32, copy=False),
+        "prior_y": prior_y.astype(np.float32, copy=False),
+        "split_name": np.array(split_name),
+        "query_indices": np.asarray(query_indices, dtype=np.int64),
+    }
+    if metadata:
+        for key, value in metadata.items():
+            payload[key] = np.array(value)
+    with open(tmp_path, "wb") as handle:
+        np.savez_compressed(handle, **payload)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(tmp_path, part_path)
+
+
+def existing_part_rows(part_path, expected_samples, expected_horizon, expected_channels):
+    part_path = Path(part_path)
+    if not part_path.exists():
+        return None
+    try:
+        with np.load(part_path, allow_pickle=False) as loaded:
+            samples = loaded["samples"]
+            target = loaded["target"]
+            if samples.ndim != 4 or target.ndim != 3:
+                return None
+            if samples.shape[1:] != (expected_samples, expected_horizon, expected_channels):
+                return None
+            if target.shape != (samples.shape[0], expected_horizon, expected_channels):
+                return None
+            return int(samples.shape[0])
+    except Exception:
+        return None
 
 
 def tensor_shape(value):
@@ -899,6 +986,296 @@ def run_train_val(args):
     return 0
 
 
+def load_validation_freeze(path):
+    freeze_path = Path(path).resolve()
+    if not freeze_path.exists():
+        raise FileNotFoundError(freeze_path)
+    with open(freeze_path, encoding="utf-8") as handle:
+        freeze = json.load(handle)
+    if freeze.get("status") != "validation_freeze_complete":
+        raise RuntimeError(f"validation freeze is not complete: {freeze.get('status')}")
+    if freeze.get("test_access") != "forbidden":
+        raise RuntimeError(f"unexpected validation freeze test_access: {freeze.get('test_access')}")
+    for key in ("model", "cond_pred_model", "cond_pred_model_g"):
+        path_value = freeze.get("best_checkpoints", {}).get(key)
+        if not path_value or not Path(path_value).exists():
+            raise FileNotFoundError(f"missing frozen checkpoint {key}: {path_value}")
+    return freeze
+
+
+def test_protocol(args):
+    ensure_frozen_args(args)
+    freeze = load_validation_freeze(args.validation_freeze)
+    identity = nsdiff_identity(args.nsdiff_root)
+    data = local_dataset_manifest(args.data_root)
+    output_root = Path(args.output_root).resolve()
+    dataset_identity = data["datasets"].get(args.dataset)
+    if dataset_identity is None:
+        raise RuntimeError(f"missing dataset identity for {args.dataset}")
+    protocol = {
+        "status": "frozen_test_protocol_authorized" if args.confirm_test_access else "frozen_test_protocol_requires_confirmation",
+        "test_access_authorized": bool(args.confirm_test_access),
+        "dataset": args.dataset,
+        "frozen_protocol": FROZEN,
+        "source_identity": identity,
+        "data_identity": dataset_identity,
+        "validation_freeze": {
+            "path": str(Path(args.validation_freeze).resolve()),
+            "best_val_crps": freeze.get("best_val_crps"),
+            "selection_metric": freeze.get("selection_metric"),
+            "best_checkpoints": freeze.get("best_checkpoints"),
+        },
+        "test_export": {
+            "output_root": str(output_root),
+            "split": "test",
+            "raw_samples_shape": "(B,S,H,C)",
+            "nsdiff_raw_shape_before_conversion": "(B,H,C,S)",
+            "part_rows": args.part_rows,
+            "batch_size": args.batch_size,
+            "device": args.device,
+            "primary_device": primary_cuda_device(args.device),
+            "num_worker": args.num_worker,
+            "metrics_from_same_raw_ensemble": [
+                "MSE",
+                "MAE",
+                "sample CRPS",
+                "D3U-style CRPS_SUM",
+                "PICP90",
+            ],
+        },
+        "budget_estimate": {
+            "gpu": "primary CUDA device for frozen test sampling",
+            "wall_time": "45--90 minutes for ETTm1 sampling plus scoring on RTX 2080 Ti class GPU",
+            "disk": "approximately 6--12 GiB raw compressed part cache for ETTm1",
+        },
+        "recovery": [
+            "sample parts are written atomically under sample_part_cache/test_sample_parts",
+            "existing complete parts are shape-checked and skipped on resume",
+            "test_metrics.json is written only after full coverage scoring succeeds",
+        ],
+        "stop_conditions": [
+            "source identity, dataset hash, frozen args, or checkpoint path mismatch",
+            "auto-download attempt",
+            "CUDA/NVML failure; no CPU fallback",
+            "raw output shape not convertible to (B,S,H,C)",
+            "non-finite samples, targets, or metrics",
+            "coverage mismatch",
+            "test-time calibration or parameter change",
+        ],
+    }
+    if args.output:
+        write_json(args.output, protocol)
+    print(json.dumps(protocol, indent=2, sort_keys=True), flush=True)
+    return 0
+
+
+def run_frozen_test(args):
+    ensure_frozen_args(args)
+    if not args.confirm_test_access:
+        return test_protocol(args)
+    assert_cuda_available_for_long_run(args.device)
+    freeze = load_validation_freeze(args.validation_freeze)
+    identity = nsdiff_identity(args.nsdiff_root)
+    output_root = Path(args.output_root).resolve()
+    args.output_root = str(output_root)
+    args.device = canonical_device_request(args.device)
+    output_root.mkdir(parents=True, exist_ok=True)
+
+    built = build_test_loader_with_train_scaler(
+        args.dataset,
+        args.data_root,
+        window=args.seq_len,
+        horizon=args.horizon,
+        steps=args.pred_len,
+        batch_size=args.batch_size,
+        num_workers=args.num_worker,
+        train_ratio=args.train_ratio,
+        test_ratio=args.test_ratio,
+    )
+    dataset = built["dataset"]
+    scaler = built["scaler"]
+    loader_identity = {
+        "test_access": "authorized_by_user_current_task",
+        "test_dataset_instantiated": True,
+        "test_loader_instantiated": True,
+        "data_path": dataset.file_path,
+        "data_sha256": sha256_file(dataset.file_path),
+        "num_rows": dataset.length,
+        "num_features": dataset.num_features,
+        "freq": dataset.freq,
+        "split_ranges": built["ranges"],
+        "window_counts": {"test": len(built["test_dataset"])},
+        "scaler": {
+            "fit_source": "train_subset_only",
+            "mean_shape": tensor_shape(scaler.mean),
+            "std_shape": tensor_shape(scaler.std),
+            "mean_sha256": hash_array(scaler.mean),
+            "std_sha256": hash_array(scaler.std),
+        },
+    }
+    manifest = {
+        "status": "frozen_test_export_started",
+        "test_access": "authorized_by_user_current_task",
+        "dataset": args.dataset,
+        "frozen_protocol": FROZEN,
+        "source_identity": identity,
+        "validation_freeze": {
+            "path": str(Path(args.validation_freeze).resolve()),
+            "best_val_crps": freeze.get("best_val_crps"),
+            "selection_metric": freeze.get("selection_metric"),
+            "best_checkpoints": freeze.get("best_checkpoints"),
+        },
+        "loader_identity": loader_identity,
+        "export_request": {
+            "seed": args.seed,
+            "batch_size": args.batch_size,
+            "part_rows": args.part_rows,
+            "device": args.device,
+            "primary_device": primary_cuda_device(args.device),
+            "num_worker": args.num_worker,
+        },
+    }
+    write_json(output_root / "frozen_test_manifest.json", manifest)
+
+    import torch
+    from torch_timeseries.utils.reproduce import reproducible
+
+    reproducible(args.seed)
+    with temporary_cwd(Path(args.nsdiff_root).resolve()):
+        exp = build_train_val_forecast(args)
+        exp.scaler = scaler
+        exp.dataset = dataset
+        exp.test_loader = built["test_loader"]
+        exp.test_steps = len(built["test_dataset"])
+        exp.model.load_state_dict(torch.load(freeze["best_checkpoints"]["model"], map_location=exp.device))
+        exp.cond_pred_model.load_state_dict(torch.load(freeze["best_checkpoints"]["cond_pred_model"], map_location=exp.device))
+        exp.cond_pred_model_g.load_state_dict(torch.load(freeze["best_checkpoints"]["cond_pred_model_g"], map_location=exp.device))
+        exp.model.eval()
+        exp.cond_pred_model.eval()
+        exp.cond_pred_model_g.eval()
+
+        part_dir = output_root / "sample_part_cache" / "test_sample_parts"
+        part_dir.mkdir(parents=True, exist_ok=True)
+        buffered_samples = []
+        buffered_target = []
+        buffered_mu = []
+        buffered_prior_y = []
+        buffered_indices = []
+        part_index = 0
+        total_rows = 0
+        skipped_rows = 0
+
+        def flush_part(force=False):
+            nonlocal buffered_samples, buffered_target, buffered_mu, buffered_prior_y, buffered_indices, part_index, total_rows, skipped_rows
+            if not buffered_samples:
+                return
+            rows = sum(item.shape[0] for item in buffered_samples)
+            if rows < args.part_rows and not force:
+                return
+            samples = np.concatenate(buffered_samples, axis=0)
+            target = np.concatenate(buffered_target, axis=0)
+            mu = np.concatenate(buffered_mu, axis=0)
+            prior_y = np.concatenate(buffered_prior_y, axis=0)
+            query_indices = np.concatenate(buffered_indices, axis=0)
+            validate_raw_ensemble(samples, target, args.samples, args.pred_len)
+            if not np.isfinite(samples).all() or not np.isfinite(target).all():
+                raise RuntimeError(f"non-finite values before writing part {part_index}")
+            part_path = part_dir / f"part_{part_index:05d}.npz"
+            existing_rows = existing_part_rows(part_path, args.samples, args.pred_len, dataset.num_features)
+            if existing_rows is None:
+                write_sample_part(
+                    part_path,
+                    samples=samples,
+                    target=target,
+                    mu=mu,
+                    prior_y=prior_y,
+                    split_name="test",
+                    query_indices=query_indices,
+                    metadata={
+                        "test_access": "authorized_by_user_current_task",
+                        "raw_protocol": "raw_to_raw",
+                    },
+                )
+            elif existing_rows != rows:
+                raise RuntimeError(f"existing part row mismatch for {part_path}: {existing_rows} vs {rows}")
+            else:
+                skipped_rows += existing_rows
+            total_rows += rows
+            part_index += 1
+            buffered_samples, buffered_target, buffered_mu, buffered_prior_y, buffered_indices = [], [], [], [], []
+
+        row_offset = 0
+        with torch.no_grad(), exp._validation_models_unwrapped():
+            for batch in built["test_loader"]:
+                batch_x, batch_y, _origin_x, origin_y, batch_x_date_enc, batch_y_date_enc = batch
+                batch_x = batch_x.to(exp.device).float()
+                batch_y = batch_y.to(exp.device).float()
+                batch_x_date_enc = batch_x_date_enc.to(exp.device).float()
+                batch_y_date_enc = batch_y_date_enc.to(exp.device).float()
+                pred_bhcs, target_tensor = exp._process_val_batch(batch_x, batch_y, batch_x_date_enc, batch_y_date_enc)
+                samples = nsdiff_to_r3d_samples(pred_bhcs.detach().cpu().numpy())
+                target = target_tensor.detach().cpu().numpy().astype(np.float32)
+                if args.inverse_transform:
+                    samples_shape = samples.shape
+                    flat_samples = samples.transpose(0, 2, 1, 3).reshape(-1, dataset.num_features)
+                    flat_target = target.reshape(-1, dataset.num_features)
+                    samples = scaler.inverse_transform(flat_samples).reshape(
+                        samples_shape[0], samples_shape[2], samples_shape[1], samples_shape[3]
+                    ).transpose(0, 2, 1, 3).astype(np.float32)
+                    target = scaler.inverse_transform(flat_target).reshape(target.shape).astype(np.float32)
+                validate_raw_ensemble(samples, target, args.samples, args.pred_len)
+                mu = samples.mean(axis=1).astype(np.float32)
+                prior_y = mu.copy()
+                n = samples.shape[0]
+                buffered_samples.append(samples)
+                buffered_target.append(target)
+                buffered_mu.append(mu)
+                buffered_prior_y.append(prior_y)
+                buffered_indices.append(np.arange(row_offset, row_offset + n, dtype=np.int64))
+                row_offset += n
+                flush_part(force=False)
+            flush_part(force=True)
+
+    expected_rows = len(built["test_dataset"])
+    if total_rows != expected_rows:
+        raise RuntimeError(f"coverage mismatch: wrote {total_rows}, expected {expected_rows}")
+    cache = load_cache_from_parts(str(output_root), "test")
+    metrics = evaluate_scaled(cache, 1.0, 1.0, chunk_size=args.score_chunk_size)
+    for key, value in metrics.items():
+        if not np.isfinite(float(value)):
+            raise RuntimeError(f"non-finite metric {key}={value}")
+    result = {
+        "status": "frozen_test_complete",
+        "test_access": "authorized_by_user_current_task",
+        "raw_to_raw": True,
+        "dataset": args.dataset,
+        "frozen_protocol": FROZEN,
+        "coverage": {
+            "expected_rows": expected_rows,
+            "exported_rows": total_rows,
+            "skipped_existing_rows": skipped_rows,
+            "part_count": part_index,
+        },
+        "metrics_from_same_raw_ensemble": {
+            "mse": metrics["sample_mean_mse"],
+            "mae": metrics["sample_mean_mae"],
+            "crps": metrics["crps_sample"],
+            "crps_sum": metrics["crps_sum_quantile_d3u"],
+            "picp90": metrics["picp90"],
+            "sample_std_mean": metrics["sample_std_mean"],
+        },
+        "metric_detail": metrics,
+        "validation_freeze": manifest["validation_freeze"],
+        "loader_identity": loader_identity,
+        "part_dir": str(output_root / "sample_part_cache" / "test_sample_parts"),
+    }
+    write_json(output_root / "test_metrics.json", result)
+    if args.output:
+        write_json(args.output, result)
+    print(json.dumps(result, indent=2, sort_keys=True), flush=True)
+    return 0
+
+
 def train_val_guard(args):
     ensure_frozen_args(args)
     if args.confirm_long_run:
@@ -1036,6 +1413,26 @@ def main(argv=None):
     train_val_parser.add_argument("--test-ratio", type=float, default=0.2)
     train_val_parser.add_argument("--confirm-long-run", action="store_true")
     train_val_parser.set_defaults(func=train_val_guard)
+
+    frozen_test_parser = subparsers.add_parser("frozen-test")
+    frozen_test_parser.add_argument("--dataset", choices=list(DATASET_FILES), default="ETTm1")
+    frozen_test_parser.add_argument("--nsdiff-root", default="/root/coding/NsDiff")
+    frozen_test_parser.add_argument("--data-root", default=str(REPO_ROOT / "dataset"))
+    frozen_test_parser.add_argument("--output-root", required=True)
+    frozen_test_parser.add_argument("--validation-freeze", required=True)
+    frozen_test_parser.add_argument("--output")
+    frozen_test_parser.add_argument("--seed", type=int, default=2021)
+    frozen_test_parser.add_argument("--batch-size", type=int, default=32)
+    frozen_test_parser.add_argument("--horizon", type=int, default=1)
+    frozen_test_parser.add_argument("--num-worker", type=int, default=0)
+    frozen_test_parser.add_argument("--device", default="cuda:0")
+    frozen_test_parser.add_argument("--train-ratio", type=float, default=0.7)
+    frozen_test_parser.add_argument("--test-ratio", type=float, default=0.2)
+    frozen_test_parser.add_argument("--part-rows", type=int, default=128)
+    frozen_test_parser.add_argument("--score-chunk-size", type=int, default=64)
+    frozen_test_parser.add_argument("--inverse-transform", action=argparse.BooleanOptionalAction, default=True)
+    frozen_test_parser.add_argument("--confirm-test-access", action="store_true")
+    frozen_test_parser.set_defaults(func=run_frozen_test)
 
     args = parser.parse_args(argv)
     return args.func(args)

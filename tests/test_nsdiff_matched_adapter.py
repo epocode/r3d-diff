@@ -118,6 +118,76 @@ class NsDiffMatchedAdapterTest(unittest.TestCase):
             self.assertEqual(payload["window_counts"]["train"], 34033)
             self.assertTrue(os.path.exists(os.path.join(output_root, "train_val_guard.json")))
 
+    def test_test_loader_uses_train_scaler_and_expected_ettm1_count(self):
+        built = adapter.build_test_loader_with_train_scaler("ETTm1", adapter.REPO_ROOT / "dataset", batch_size=2, num_workers=0)
+        self.assertEqual(len(built["test_dataset"]), 11329)
+        self.assertEqual(built["ranges"]["test_boundary_only"], [45744, 57600])
+        batch = next(iter(built["test_loader"]))
+        self.assertEqual(adapter.tensor_shape(batch[0]), [2, 336, 7])
+        self.assertEqual(adapter.tensor_shape(batch[1]), [2, 192, 7])
+        self.assertEqual(adapter.tensor_shape(built["scaler"].mean), [7])
+
+    def test_write_sample_part_and_existing_part_rows_validate_shape(self):
+        with tempfile.TemporaryDirectory() as root:
+            part = os.path.join(root, "part_00000.npz")
+            samples = np.zeros((2, 100, 192, 7), dtype=np.float32)
+            target = np.zeros((2, 192, 7), dtype=np.float32)
+            center = samples.mean(axis=1)
+            adapter.write_sample_part(
+                part,
+                samples=samples,
+                target=target,
+                mu=center,
+                prior_y=center,
+                split_name="test",
+                query_indices=np.arange(2),
+                metadata={"test_access": "unit"},
+            )
+            self.assertEqual(adapter.existing_part_rows(part, 100, 192, 7), 2)
+            self.assertIsNone(adapter.existing_part_rows(part, 99, 192, 7))
+
+    def test_frozen_test_protocol_without_confirm_does_not_access_test(self):
+        with tempfile.TemporaryDirectory() as root:
+            freeze_path = os.path.join(root, "validation_freeze.json")
+            ckpts = {
+                "model": os.path.join(root, "model.pth"),
+                "cond_pred_model": os.path.join(root, "cond_pred_model.pth"),
+                "cond_pred_model_g": os.path.join(root, "cond_pred_model_g.pth"),
+            }
+            for path in ckpts.values():
+                open(path, "wb").close()
+            with open(freeze_path, "w", encoding="utf-8") as handle:
+                json.dump(
+                    {
+                        "status": "validation_freeze_complete",
+                        "test_access": "forbidden",
+                        "selection_metric": "val.crps",
+                        "best_val_crps": 0.4,
+                        "best_checkpoints": ckpts,
+                    },
+                    handle,
+                )
+            output = os.path.join(root, "protocol.json")
+            rc = adapter.main(
+                [
+                    "frozen-test",
+                    "--dataset",
+                    "ETTm1",
+                    "--validation-freeze",
+                    freeze_path,
+                    "--output-root",
+                    os.path.join(root, "out"),
+                    "--output",
+                    output,
+                ]
+            )
+            self.assertEqual(rc, 0)
+            with open(output, encoding="utf-8") as handle:
+                protocol = json.load(handle)
+            self.assertFalse(protocol["test_access_authorized"])
+            self.assertEqual(protocol["status"], "frozen_test_protocol_requires_confirmation")
+            self.assertEqual(protocol["test_export"]["raw_samples_shape"], "(B,S,H,C)")
+
     def test_no_test_forecast_blocks_test_method(self):
         cls = adapter.build_no_test_nsdiff_forecast_class("/root/coding/NsDiff")
         exp = cls()

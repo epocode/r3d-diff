@@ -926,14 +926,21 @@ Primary report: `main_table_336_192.md`.
   `validation_freeze_complete`, best `val.crps=0.40991148352622986` at
   validation history row/epoch index `2`, `13` validation rows total, and
   checkpoint paths recorded in `validation_freeze.json`. Test access remains
-  forbidden until a separate test protocol and budget are confirmed.
+  forbidden until a separate test protocol and budget are confirmed. The
+  frozen test/export/scoring runner and dry protocol are now implemented in
+  `tools/run_nsdiff_matched_336_192.py` and
+  `r3ddiff_analysis/nsdiff_ettm1_frozen_test_protocol_2026-07-25.json`; the
+  user subsequently authorized preparing this protocol and executing directly
+  without another confirmation. The authorized next execution is frozen
+  ETTm1 test access only, using the completed validation-selected
+  checkpoints, raw 100-sample ensemble, no test-time calibration, and
+  same-ensemble MSE/MAE/sample CRPS/CRPS_SUM/PICP scoring.
 - Under the then-current historical audit, the refreshed rate was
   `8/14=57.1%`; that old fixed-target interpretation is now superseded.
   Overall experiment completeness remains **NO-GO** until the missing primary
-  controls/baselines improve coverage. The next single objective is preparing
-  the NsDiff ETTm1 frozen test/export/scoring protocol from the completed
-  validation freeze. It does not authorize full-test sampling, test access,
-  downloads, further long training, or paper work until the user confirms the
-  complete resource and stop-condition envelope.
+  controls/baselines improve coverage. The next single objective is executing
+  the now-authorized NsDiff ETTm1 frozen test/export/scoring protocol from the
+  completed validation freeze. It does not authorize downloads, additional
+  long training, post-hoc calibration, other datasets, or paper work.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.
