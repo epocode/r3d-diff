@@ -6257,3 +6257,44 @@ validation. The preferred candidate is to use DataParallel only for training
 and run validation sampling on the unwrapped primary-device model, with tests
 for checkpoint/state-dict compatibility, then request fresh confirmation
 before relaunch.
+
+## 2026-07-25：NsDiff DataParallel validation 修复
+
+### 目标
+
+- 继续处理 `20260725T024742Z` 的四卡 DataParallel validation failure。
+- 本阶段只修改 runner/protocol/test，不重启长训练，不访问 test。
+
+### 修改
+
+- `tools/run_nsdiff_matched_336_192.py`:
+  - 保留训练阶段 `torch.nn.DataParallel`；
+  - 新增 `_validation_models_unwrapped()` context manager；
+  - `_val()` 中临时将 diffusion model、conditional prediction model、sigma
+    model 解包为 `.module`；
+  - validation sampling 在 primary device `cuda:0` 上使用完整未切分 batch；
+  - validation 后恢复 DataParallel wrapper；
+  - manifest/protocol 记录
+    `validation_sampling_mode=primary_device_unwrapped`。
+- `tests/test_nsdiff_matched_adapter.py`:
+  - 新增 validation unwrapping/restoration 测试；
+  - launch protocol 测试检查 `validation_sampling_mode`。
+- 重新生成：
+  `r3ddiff_analysis/nsdiff_ettm1_launch_protocol_2026-07-25.json`。
+
+### 验证
+
+- `.venv/bin/python -m unittest -v tests.test_nsdiff_matched_adapter`:
+  `13/13` passed。
+- `.venv/bin/python -m py_compile tools/run_nsdiff_matched_336_192.py tests/test_nsdiff_matched_adapter.py`:
+  passed。
+- `.venv/bin/python tools/run_nsdiff_matched_336_192.py launch-protocol --dataset ETTm1 --output /tmp/nsdiff_validation_unwrap_protocol.json`:
+  passed，输出 `torch.nn.DataParallel primary_device_unwrapped`。
+- `.venv/bin/python tools/run_nsdiff_matched_336_192.py launch-protocol --dataset ETTm1 --output r3ddiff_analysis/nsdiff_ettm1_launch_protocol_2026-07-25.json`:
+  passed。
+
+### Decision
+
+修复已就绪，但未重启长训练。由于上一 run 在 validation 前失败，下一次
+relaunch 仍需向用户明确呈现修复后的资源预算、验证路径和停止条件，并等待
+用户确认。

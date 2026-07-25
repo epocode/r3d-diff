@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-25T02:52:00Z`
+Updated: `2026-07-25T02:56:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -250,6 +250,20 @@ keeping training DataParallel while running validation sampling against an
 unwrapped primary-device model, or by using a more deliberate multi-process
 validation design. Do not start test export/scoring without a separate
 confirmation after a valid validation freeze.
+
+The DataParallel validation failure has now been patched in the matched
+runner, but no long training was restarted. The no-test subclass keeps the
+three NsDiff submodels wrapped with `torch.nn.DataParallel` for training, and
+temporarily unwraps them to the primary-device modules for `_val()` so NsDiff's
+diffusion sampling helper sees a full unsplit validation batch. The wrapper
+still delegates `state_dict()` and `load_state_dict()` to the underlying
+module to preserve checkpoint compatibility. The regenerated ETTm1 launch
+protocol records `validation_sampling_mode=primary_device_unwrapped`. Focused
+tests cover CUDA device parsing, protocol metadata, DataParallel state
+compatibility behavior, and validation unwrapping/restoration; full adapter
+unit tests now pass `13/13`. Relaunch still requires fresh explicit
+confirmation of the revised protocol because the previous run failed before
+any validation freeze.
 
 The user has now set an explicit paper-work boundary: do not proactively
 write, revise, review, compile, or rebuild the manuscript, tables, figures,

@@ -125,6 +125,29 @@ class NsDiffMatchedAdapterTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "forbids _test"):
             exp._test()
 
+    def test_validation_context_unwraps_dataparallel_models_and_restores(self):
+        class Wrapper:
+            def __init__(self, module):
+                self.module = module
+
+        cls = adapter.build_no_test_nsdiff_forecast_class("/root/coding/NsDiff")
+        exp = cls()
+        model = object()
+        cond = object()
+        cond_g = object()
+        wrapped = (Wrapper(model), Wrapper(cond), Wrapper(cond_g))
+        exp.model, exp.cond_pred_model, exp.cond_pred_model_g = wrapped
+        exp._matched_parallel = {"enabled": True, "mode": "torch.nn.DataParallel"}
+
+        with exp._validation_models_unwrapped():
+            self.assertIs(exp.model, model)
+            self.assertIs(exp.cond_pred_model, cond)
+            self.assertIs(exp.cond_pred_model_g, cond_g)
+
+        self.assertIs(exp.model, wrapped[0])
+        self.assertIs(exp.cond_pred_model, wrapped[1])
+        self.assertIs(exp.cond_pred_model_g, wrapped[2])
+
     def test_launch_protocol_train_command_uses_guarded_no_test_entrypoint(self):
         with tempfile.TemporaryDirectory() as root:
             output = os.path.join(root, "protocol.json")
@@ -139,6 +162,7 @@ class NsDiffMatchedAdapterTest(unittest.TestCase):
             self.assertIn("--device cuda:0,1,2,3", train_command)
             self.assertEqual(payload["training"]["parallel_device_ids"], [0, 1, 2, 3])
             self.assertEqual(payload["training"]["parallel_mode"], "torch.nn.DataParallel")
+            self.assertEqual(payload["training"]["validation_sampling_mode"], "primary_device_unwrapped")
             self.assertFalse(payload["formal_execution_authorized"])
 
     def test_run_train_val_normalizes_relative_output_root_before_chdir(self):

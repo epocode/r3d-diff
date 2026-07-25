@@ -554,6 +554,7 @@ def launch_protocol(args):
             "primary_device": primary_cuda_device(device_request),
             "parallel_device_ids": device_ids,
             "parallel_mode": "torch.nn.DataParallel" if len(device_ids) > 1 else "single_device",
+            "validation_sampling_mode": "primary_device_unwrapped" if len(device_ids) > 1 else "single_device",
             "validation_selection_metric": "raw validation sample CRPS",
             "stock_test_calls_disabled": True,
             "loader": "local-data no-download train/val-only",
@@ -650,7 +651,23 @@ def build_no_test_nsdiff_forecast_class(nsdiff_root):
                 "device_ids": device_ids,
                 "mode": "torch.nn.DataParallel",
                 "primary_device": self.device,
+                "validation_sampling_mode": "primary_device_unwrapped",
             }
+
+        @contextmanager
+        def _validation_models_unwrapped(self):
+            parallel = getattr(self, "_matched_parallel", {})
+            if not parallel.get("enabled"):
+                yield
+                return
+            wrapped = (self.model, self.cond_pred_model, self.cond_pred_model_g)
+            try:
+                self.model = self.model.module
+                self.cond_pred_model = self.cond_pred_model.module
+                self.cond_pred_model_g = self.cond_pred_model_g.module
+                yield
+            finally:
+                self.model, self.cond_pred_model, self.cond_pred_model_g = wrapped
 
         def _init_data_loader(self, shuffle=True, fast_test=True, fast_val=True):
             built = build_train_val_only_loaders(
@@ -702,6 +719,10 @@ def build_no_test_nsdiff_forecast_class(nsdiff_root):
 
             with torch.no_grad():
                 return super()._evaluate(dataloader)
+
+        def _val(self):
+            with self._validation_models_unwrapped():
+                return super()._val()
 
         def _test(self):
             raise RuntimeError("Matched NsDiff no-test runner forbids _test() before explicit test access.")
@@ -854,6 +875,7 @@ def run_train_val(args):
             "primary_device": primary_cuda_device(args.device),
             "parallel_device_ids": device_ids,
             "parallel_mode": "torch.nn.DataParallel" if len(device_ids) > 1 else "single_device",
+            "validation_sampling_mode": "primary_device_unwrapped" if len(device_ids) > 1 else "single_device",
             "selection_metric": "val.crps",
         },
         "stop_conditions": [
@@ -914,6 +936,9 @@ def train_val_guard(args):
             "primary_device": primary_cuda_device(args.device),
             "parallel_device_ids": parse_cuda_device_ids(args.device),
             "parallel_mode": "torch.nn.DataParallel" if len(parse_cuda_device_ids(args.device)) > 1 else "single_device",
+            "validation_sampling_mode": (
+                "primary_device_unwrapped" if len(parse_cuda_device_ids(args.device)) > 1 else "single_device"
+            ),
         },
         "data_identity": {
             "path": dataset.file_path,

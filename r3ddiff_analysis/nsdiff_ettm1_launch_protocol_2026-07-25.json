@@ -73,6 +73,7 @@
     "patience": 10,
     "primary_device": "cuda:0",
     "stock_test_calls_disabled": true,
+    "validation_sampling_mode": "primary_device_unwrapped",
     "validation_selection_metric": "raw validation sample CRPS"
   }
 }
