@@ -1,9 +1,18 @@
-# Next Task: Confirm and launch NsDiff ETTm1 no-test train/validation
+# Next Task: Reconfirm and relaunch NsDiff ETTm1 no-test train/validation
 
 ## Objective
 
 Present the final ETTm1 matched NsDiff no-test train/validation protocol and,
 only after explicit user confirmation, launch the guarded long run.
+
+## Current interruption
+
+The first confirmed launch attempt `20260725T021844Z` was stopped fail-closed
+after detecting that relative output-root handling would place NsDiff run files
+under `/root/coding/NsDiff/r3ddiff_analysis` instead of the canonical primary
+worktree. No checkpoint or test access occurred. The runner has been patched
+to normalize the output root to an absolute path before changing cwd into the
+NsDiff source tree. Relaunch needs fresh explicit user confirmation.
 
 ## Launch protocol to confirm
 
@@ -39,7 +48,7 @@ only after explicit user confirmation, launch the guarded long run.
 RUN_ID=$(date -u +%Y%m%dT%H%M%SZ)
 PYTHONPATH=/root/coding/NsDiff .venv/bin/python tools/run_nsdiff_matched_336_192.py train-val \
   --dataset ETTm1 \
-  --output-root r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/${RUN_ID} \
+  --output-root /root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/${RUN_ID} \
   --seed 2021 \
   --epochs 50 \
   --patience 10 \
@@ -53,9 +62,12 @@ PYTHONPATH=/root/coding/NsDiff .venv/bin/python tools/run_nsdiff_matched_336_192
 
 - `tools/run_nsdiff_matched_336_192.py` now implements the guarded no-test
   train/validation loop.
-- The command above has not been launched.
-- The current stage created no sample arrays, checkpoints, memory banks, part
-  caches, full validation sampling outputs, or test outputs.
+- The command above is patched to use an absolute canonical output root.
+- No valid train/validation run is currently active.
+- The failed launch created only small preflight/log files in the primary
+  worktree and two small NsDiff-side metadata/log files; no checkpoint, sample
+  array, memory bank, part cache, full validation sampling output, or test
+  output was produced.
 
 ## Explicit paper boundary
 

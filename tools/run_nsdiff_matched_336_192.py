@@ -759,6 +759,7 @@ def run_train_val(args):
     assert_cuda_available_for_long_run(args.device)
     identity = nsdiff_identity(args.nsdiff_root)
     output_root = Path(args.output_root).resolve()
+    args.output_root = str(output_root)
     output_root.mkdir(parents=True, exist_ok=True)
     launch_manifest = {
         "status": "train_val_launch_started",

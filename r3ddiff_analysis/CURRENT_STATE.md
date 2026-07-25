@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-25T01:45:00Z`
+Updated: `2026-07-25T02:30:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -162,7 +162,7 @@ sampling, or any test access remains **NO-GO** until the user confirms the
 complete protocol, budget, recovery plan, and stop conditions.
 
 The real matched NsDiff ETTm1 train/validation loop is now implemented but
-still **not started**. The runner creates a subclass of local
+its first launch attempt was **failed closed and stopped**. The runner creates a subclass of local
 `NsDiffForecast` that overrides `_init_data_loader()` to use only the committed
 local train/validation loaders, overrides `_test()` to raise immediately, and
 adds `run_train_val_no_test()` for train-only epochs plus validation-only
@@ -178,6 +178,24 @@ ran only as guard/smoke tests; no long training, full validation sampling,
 checkpoint artifact, or test access has begun. The next action is to present
 the launch protocol and wait for the user's explicit confirmation before
 executing the ETTm1 train/validation command.
+
+After the user explicitly confirmed the ETTm1 no-test train/validation
+protocol, run `20260725T021844Z` was launched and immediately monitored. It
+passed preflight, loader smoke, CUDA allocation, NVML, disk, and clean-worktree
+gates, and entered the no-test train loop with `train steps: 34033`, `val
+steps: 11329`, and `test steps: forbidden`. The outer PID was `944133`, child
+Python PID `944135`, session/process group `944133`. During the first epoch,
+before any checkpoint was written, a protocol identity issue was detected:
+because NsDiff model setup temporarily changes cwd to `/root/coding/NsDiff`,
+the relative output root resolved under `/root/coding/NsDiff/r3ddiff_analysis`
+instead of the canonical primary worktree. The process group was stopped with
+TERM under the fail-closed identity/protocol-mismatch rule. No test access
+occurred and no checkpoint was produced. Preserved small NsDiff-side files:
+`/root/coding/NsDiff/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T021844Z/runs/NsDiff4/ETTm1/w336h1s192/d744b53f4f6b0e39ec61ecf7ecee4a2a/args.json`
+and `output.log`; these were not moved or deleted. The runner is now patched
+to normalize `args.output_root` to an absolute path before the temporary cwd
+change, with a regression test. Relaunch requires a fresh explicit user
+confirmation of the same protocol.
 
 The user has now set an explicit paper-work boundary: do not proactively
 write, revise, review, compile, or rebuild the manuscript, tables, figures,

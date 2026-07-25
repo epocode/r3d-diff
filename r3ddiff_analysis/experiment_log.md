@@ -5915,3 +5915,71 @@ ETTm1 正式启动协议。
 
 本阶段没有新增 sample arrays、memory banks、checkpoints、part caches、full
 validation outputs 或 test outputs；没有修改 `paper/`。
+
+## 2026-07-25：NsDiff ETTm1 首次 no-test 训练启动 fail-closed
+
+### 确认与启动
+
+- 用户明确回复：“确认按上述协议启动 NsDiff ETTm1 no-test train/validation
+  长训练”。
+- 启动前门禁通过：
+  - `git status --short --branch` clean，`main` ahead origin by 11；
+  - `.venv/bin/python tools/check_r3ddiff_workspace.py` 通过，当前为 primary
+    worktree；
+  - `nvidia-smi` 正常，4 张 RTX 2080 Ti 可见，GPU0 free memory 约
+    `11010 MiB`；
+  - `.venv` CUDA allocation on `cuda:0` 通过；
+  - `/root` 可用磁盘约 `35T`。
+- Run ID: `20260725T021844Z`。
+- Canonical primary root:
+  `r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T021844Z/`。
+- Outer PID: `944133`；Python child PID: `944135`；session/process group:
+  `944133`。
+- Preflight and ETTm1 loader smoke completed before launch.
+
+### Fail-closed reason
+
+- The process entered the intended no-test loop:
+  - `train steps: 34033`
+  - `val steps: 11329`
+  - `test steps: forbidden`
+  - `_test()` was not called.
+- During the first epoch, before any checkpoint was written, monitoring found
+  that NsDiff run files were being created under:
+  `/root/coding/NsDiff/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T021844Z/...`
+  rather than the canonical primary worktree.
+- Cause: `run_train_val()` computed a primary-worktree `output_root` for
+  launch manifests, but `build_train_val_forecast()` later resolved the
+  relative `args.output_root` after `temporary_cwd('/root/coding/NsDiff')`.
+- This is an output-root identity/protocol mismatch. The process group was
+  stopped with TERM under fail-closed rules.
+
+### Preserved artifacts
+
+- Primary-worktree small launch files remain under:
+  `r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T021844Z/`.
+- NsDiff-side small files remain preserved and were not moved or deleted:
+  - `/root/coding/NsDiff/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T021844Z/runs/NsDiff4/ETTm1/w336h1s192/d744b53f4f6b0e39ec61ecf7ecee4a2a/args.json`
+  - `/root/coding/NsDiff/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T021844Z/runs/NsDiff4/ETTm1/w336h1s192/d744b53f4f6b0e39ec61ecf7ecee4a2a/output.log`
+- No checkpoint, sample array, memory bank, part cache, full validation output,
+  or test output was produced.
+
+### Fix and verification
+
+- Patched `tools/run_nsdiff_matched_336_192.py` so `run_train_val()` assigns
+  `args.output_root = str(Path(args.output_root).resolve())` before any
+  temporary cwd change.
+- Added regression test:
+  `test_run_train_val_normalizes_relative_output_root_before_chdir`.
+- Verification:
+  - `.venv/bin/python -m unittest -v tests.test_nsdiff_matched_adapter`:
+    `11/11` passed.
+  - `.venv/bin/python -m py_compile tools/run_nsdiff_matched_336_192.py tests/test_nsdiff_matched_adapter.py`:
+    passed.
+  - Process group `944133` has no remaining processes.
+
+### Decision
+
+The original launch is stopped and not valid. Relaunch should use the same
+confirmed protocol but an absolute canonical output root, and requires fresh
+explicit user confirmation because a fail-closed identity mismatch occurred.

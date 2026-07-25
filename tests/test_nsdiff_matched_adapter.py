@@ -2,6 +2,7 @@ import json
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 import numpy as np
 
@@ -130,6 +131,36 @@ class NsDiffMatchedAdapterTest(unittest.TestCase):
             self.assertIn("--num-worker 0", train_command)
             self.assertIn("--device cuda:0", train_command)
             self.assertFalse(payload["formal_execution_authorized"])
+
+    def test_run_train_val_normalizes_relative_output_root_before_chdir(self):
+        class Args:
+            seq_len = 336
+            pred_len = 192
+            features = "M"
+            samples = 100
+            diffusion_steps = 20
+            device = "cuda:0"
+            nsdiff_root = "/root/coding/NsDiff"
+            output_root = "r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/unit"
+            dataset = "ETTm1"
+            seed = 2021
+            epochs = 1
+            patience = 1
+            batch_size = 2
+            horizon = 1
+            num_worker = 0
+
+        expected = os.path.abspath(Args.output_root)
+
+        def stop_before_training(_args):
+            self.assertEqual(_args.output_root, expected)
+            raise RuntimeError("stop before training")
+
+        with mock.patch.object(adapter, "assert_cuda_available_for_long_run"), \
+            mock.patch.object(adapter, "nsdiff_identity", return_value={"status": "mock"}), \
+            mock.patch.object(adapter, "build_train_val_forecast", side_effect=stop_before_training):
+            with self.assertRaisesRegex(RuntimeError, "stop before training"):
+                adapter.run_train_val(Args())
 
 
 if __name__ == "__main__":
