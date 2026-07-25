@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-25T02:30:00Z`
+Updated: `2026-07-25T02:42:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -196,6 +196,24 @@ and `output.log`; these were not moved or deleted. The runner is now patched
 to normalize `args.output_root` to an absolute path before the temporary cwd
 change, with a regression test. Relaunch requires a fresh explicit user
 confirmation of the same protocol.
+
+After the user explicitly confirmed the repaired absolute-output-root
+protocol, run `20260725T022448Z` was launched and then stopped fail-closed
+under the resource-safety rule. The absolute output-root fix worked: NsDiff
+created its run directory under the canonical primary worktree
+`/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T022448Z/runs/NsDiff4/ETTm1/w336h1s192/d744b53f4f6b0e39ec61ecf7ecee4a2a`,
+and no matching new run appeared under `/root/coding/NsDiff`. The process
+entered the no-test train loop with `train steps: 34033`, `val steps: 11329`,
+and `test steps: forbidden`, but GPU0 reached `86C` during epoch 0 before any
+validation pass or checkpoint/freeze write. The process group `954161` was
+terminated with TERM; follow-up checks showed no remaining processes, GPU0
+back at `49C`, and no checkpoint-like files under the run root. The run root
+size is only `170K` and contains launch manifests/logs. No test access,
+sample array, memory bank, part cache, checkpoint, validation history, or
+validation freeze was produced. The next relaunch must use a revised
+low-thermal protocol, for example lower batch size and an explicit hard GPU
+temperature stop line, and requires fresh user confirmation because the
+resource envelope would change.
 
 The user has now set an explicit paper-work boundary: do not proactively
 write, revise, review, compile, or rebuild the manuscript, tables, figures,

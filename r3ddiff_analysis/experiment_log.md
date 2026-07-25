@@ -5983,3 +5983,73 @@ validation outputs 或 test outputs；没有修改 `paper/`。
 The original launch is stopped and not valid. Relaunch should use the same
 confirmed protocol but an absolute canonical output root, and requires fresh
 explicit user confirmation because a fail-closed identity mismatch occurred.
+
+## 2026-07-25：NsDiff ETTm1 绝对 output root 重启高温停止
+
+### 确认与启动
+
+- 用户明确回复：“确认按修复后的绝对 output root 协议重新启动 NsDiff ETTm1
+  no-test train/validation 长训练”。
+- Run ID: `20260725T022448Z`。
+- Absolute canonical root:
+  `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T022448Z/`。
+- 启动命令：
+
+```bash
+PYTHONPATH=/root/coding/NsDiff .venv/bin/python tools/run_nsdiff_matched_336_192.py train-val \
+  --dataset ETTm1 \
+  --output-root /root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T022448Z \
+  --seed 2021 \
+  --epochs 50 \
+  --patience 10 \
+  --batch-size 32 \
+  --num-worker 0 \
+  --device cuda:0 \
+  --confirm-long-run
+```
+
+- Outer PID: `954161`；Python child PID: `954165`；session/process group:
+  `954161`。
+- 启动前门禁通过：clean worktree、primary workspace check、NsDiff clean
+  source identity、ETTm1 loader smoke、CUDA allocation on `cuda:0`、NVML 和
+  磁盘检查。
+
+### 结果
+
+- 绝对 output root 修复生效。NsDiff 创建 run dir：
+  `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T022448Z/runs/NsDiff4/ETTm1/w336h1s192/d744b53f4f6b0e39ec61ecf7ecee4a2a`。
+- `/root/coding/NsDiff/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/`
+  下没有新增 `20260725T022448Z` 目录。
+- 训练进入 no-test loop：
+  - `train steps: 34033`
+  - `val steps: 11329`
+  - `test steps: forbidden`
+- 进度到 epoch 0 约 `79%`，尚未进入 validation。
+- 监控发现 GPU0 温度升至 `86C`。虽然原协议只写了“resource envelope
+  exceeded”而没有数值温度阈值，但出于 GPU 安全，按资源超限 fail-closed
+  处理并向 process group `954161` 发送 TERM。
+
+### 停止后核查
+
+- `ps -o pid,ppid,sid,pgid,stat,etime,cmd --forest -g 954161`：无剩余进程。
+- `nvidia-smi --query-gpu=index,temperature.gpu,memory.used,memory.free,utilization.gpu`：
+  GPU0 回落到 `49C`、`1 MiB` used、`0%` util；其余 GPU idle。
+- `find ... -name '*.pth' -o -name 'validation_history.jsonl' -o -name 'validation_freeze.json'`：
+  未发现 checkpoint-like files。
+- Run root size: `170K`。
+
+### 产物与边界
+
+- Primary-worktree 小型 launch/log files 保留在：
+  `r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T022448Z/`。
+- 没有 checkpoint、sample array、memory bank、part cache、validation history、
+  validation freeze、full validation sampling output 或 test output。
+- 没有 test access。
+- 没有修改、审阅或编译 `paper/`。
+
+### Decision
+
+本次 run 不可作为有效 train/validation 结果，但它验证了绝对 output root
+修复。下一次启动需要改成低热负载协议，例如 `batch_size=16`、选择启动时最冷
+空闲 GPU，并把 `GPU temperature >=84C` 写成硬停止条件。由于 resource
+envelope 发生变化，必须再次取得用户明确确认后才能重启长训练。
