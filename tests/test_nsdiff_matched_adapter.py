@@ -228,6 +228,70 @@ class NsDiffMatchedAdapterTest(unittest.TestCase):
             self.assertEqual(parsed_args.epochs, 50)
             self.assertEqual(parsed_args.patience, 10)
 
+    def test_confirmed_frozen_test_initializes_experiment_before_loading(self):
+        class FakeScaler:
+            mean = np.zeros(7, dtype=np.float32)
+            std = np.ones(7, dtype=np.float32)
+
+        class FakeExp:
+            def _setup_run(self, seed):
+                raise RuntimeError(f"setup called {seed}")
+
+        with tempfile.TemporaryDirectory() as root:
+            freeze_path = os.path.join(root, "validation_freeze.json")
+            ckpts = {
+                "model": os.path.join(root, "model.pth"),
+                "cond_pred_model": os.path.join(root, "cond_pred_model.pth"),
+                "cond_pred_model_g": os.path.join(root, "cond_pred_model_g.pth"),
+            }
+            for path in ckpts.values():
+                open(path, "wb").close()
+            with open(freeze_path, "w", encoding="utf-8") as handle:
+                json.dump(
+                    {
+                        "status": "validation_freeze_complete",
+                        "test_access": "forbidden",
+                        "selection_metric": "val.crps",
+                        "best_val_crps": 0.4,
+                        "best_checkpoints": ckpts,
+                    },
+                    handle,
+                )
+            fake_built = {
+                "scaler": FakeScaler(),
+                "ranges": {"train": [0, 1], "val": [1, 2], "test_boundary_only": [2, 3]},
+                "test_dataset": [0],
+                "test_loader": [],
+            }
+            fake_csv = os.path.join(root, "fake.csv")
+            with open(fake_csv, "wb") as handle:
+                handle.write(b"date,a\n2020-01-01,1\n")
+
+            class FakeDataset:
+                file_path = fake_csv
+                length = 10
+                num_features = 7
+                freq = "yt"
+
+            fake_built["dataset"] = FakeDataset()
+            with mock.patch.object(adapter, "assert_cuda_available_for_long_run"), \
+                mock.patch.object(adapter, "nsdiff_identity", return_value={"status": "mock"}), \
+                mock.patch.object(adapter, "build_test_loader_with_train_scaler", return_value=fake_built), \
+                mock.patch.object(adapter, "build_train_val_forecast", return_value=FakeExp()):
+                with self.assertRaisesRegex(RuntimeError, "setup called 2021"):
+                    adapter.main(
+                        [
+                            "frozen-test",
+                            "--dataset",
+                            "ETTm1",
+                            "--validation-freeze",
+                            freeze_path,
+                            "--output-root",
+                            os.path.join(root, "out"),
+                            "--confirm-test-access",
+                        ]
+                    )
+
     def test_no_test_forecast_blocks_test_method(self):
         cls = adapter.build_no_test_nsdiff_forecast_class("/root/coding/NsDiff")
         exp = cls()

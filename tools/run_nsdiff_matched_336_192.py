@@ -1143,6 +1143,7 @@ def run_frozen_test(args):
     reproducible(args.seed)
     with temporary_cwd(Path(args.nsdiff_root).resolve()):
         exp = build_train_val_forecast(args)
+        exp._setup_run(args.seed)
         exp.scaler = scaler
         exp.dataset = dataset
         exp.test_loader = built["test_loader"]
