@@ -1,28 +1,22 @@
-# Next Task: Confirm repaired NsDiff ETTm1 four-GPU train/primary-validation relaunch
+# Next Task: Monitor NsDiff ETTm1 four-GPU no-test train/validation run
 
 ## Objective
 
-Present the repaired matched NsDiff ETTm1 no-test train/validation protocol
-and, only after explicit user confirmation, relaunch long training.
+Monitor the repaired matched NsDiff ETTm1 no-test train/validation run to
+validation freeze or fail-closed stop. Do not access test.
 
-## Repair Summary
+## Active Run
 
-- Previous run `20260725T024742Z` failed after training epoch 0 at the first
-  validation batch because `torch.nn.DataParallel` split the validation batch,
-  while NsDiff sampling helpers expected full-batch tensors.
-- The runner now keeps `torch.nn.DataParallel` for training forward/backward.
-- During `_val()`, the no-test subclass temporarily unwraps:
-  - diffusion model;
-  - conditional prediction model;
-  - sigma model.
-- Validation sampling therefore runs on primary device `cuda:0` using the
-  unsplit validation batch.
-- After validation, the wrapped DataParallel modules are restored for the next
-  training epoch.
-- `state_dict()` and `load_state_dict()` remain delegated to the underlying
-  module to avoid `module.` checkpoint-key drift.
+- Run ID: `20260725T030021Z`.
+- Root:
+  `r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T030021Z/`.
+- PID/PGID: `1177431`.
+- Command file: `launch_command.sh`.
+- Logs: `train_val.stdout.log`, `train_val.stderr.log`.
+- Launch record: `launch_record.json`.
+- Manifest: `train_val_launch_manifest.json`.
 
-## Protocol To Confirm
+## Protocol
 
 - Dataset: ETTm1.
 - Frozen protocol: `seq_len=336`, `pred_len=192`, `features=M`,
@@ -45,13 +39,12 @@ and, only after explicit user confirmation, relaunch long training.
   validation sampling, approximately `4--14 h` subject to validation overhead,
   approximately `10--40 GiB` before any test export.
 
-## Command After Confirmation
+## Command
 
 ```bash
-RUN_ID=$(date -u +%Y%m%dT%H%M%SZ)
 PYTHONPATH=/root/coding/NsDiff .venv/bin/python tools/run_nsdiff_matched_336_192.py train-val \
   --dataset ETTm1 \
-  --output-root /root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/${RUN_ID} \
+  --output-root /root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T030021Z \
   --seed 2021 \
   --epochs 50 \
   --patience 10 \
@@ -60,6 +53,20 @@ PYTHONPATH=/root/coding/NsDiff .venv/bin/python tools/run_nsdiff_matched_336_192
   --device cuda:0,1,2,3 \
   --confirm-long-run
 ```
+
+## First Health Check
+
+- Process group `1177431` is alive.
+- stdout confirms `train steps: 34033`, `val steps: 11329`, and
+  `test steps: forbidden`.
+- The run directory is under the canonical primary worktree.
+- Four GPUs are active during training; first sustained check showed about
+  `1161--1257 MiB` used per GPU and nonzero utilization on all GPUs.
+- The run completed epoch 0 training and entered validation. It has progressed
+  past the former first-validation-batch crash point to at least `320/11329`
+  validation rows without the previous `32` vs `8` DataParallel mismatch.
+- No new output-root leak appeared under `/root/coding/NsDiff`; only old failed
+  run `20260725T021844Z` remains there.
 
 ## Validation Completed For Repair
 
@@ -87,4 +94,5 @@ PYTHONPATH=/root/coding/NsDiff .venv/bin/python tools/run_nsdiff_matched_336_192
 Do not start long training, full validation export outside the train/validation
 loop, full-test sampling, test loader/export/scoring, post-hoc calibration,
 remote execution, dependency downgrades, or artifact relocation without fresh
-user confirmation. Do not modify, review, or compile `paper/`.
+user confirmation. Validation checkpoint freeze alone does not authorize test
+access. Do not modify, review, or compile `paper/`.

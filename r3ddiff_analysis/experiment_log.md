@@ -6298,3 +6298,83 @@ before relaunch.
 修复已就绪，但未重启长训练。由于上一 run 在 validation 前失败，下一次
 relaunch 仍需向用户明确呈现修复后的资源预算、验证路径和停止条件，并等待
 用户确认。
+
+## 2026-07-25：NsDiff ETTm1 修复后四卡 no-test train/validation 重启
+
+### User request
+
+- 用户要求“重启训练”，即按已确认的修复后绝对 output root 协议重新启动
+  NsDiff ETTm1 no-test train/validation 长训练。
+- 本次不启动 test loader、test export/scoring、full-test sampling、下载或
+  paper 工作。
+
+### Preflight
+
+- 主仓库：`/root/coding/Time-Series-Library`，`main` ahead of origin by 17
+  commits，最新提交 `64f68a7 修复 NsDiff 四卡验证采样`。
+- Workspace check:
+  `.venv/bin/python tools/check_r3ddiff_workspace.py` passed。
+- NsDiff source:
+  `/root/coding/NsDiff` clean `main` at
+  `dd7b97ae0c47629986f72ba01effbbdc1d44be2b`。
+- GPU preflight: four RTX 2080 Ti GPUs were idle before launch.
+- No existing real `run_nsdiff_matched_336_192` training process was active.
+
+### Run identity
+
+- Run ID: `20260725T030021Z`。
+- Root:
+  `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T030021Z/`。
+- PID/PGID: `1177431`。
+- Command file: `launch_command.sh`。
+- Logs: `train_val.stdout.log`, `train_val.stderr.log`。
+- Launch record: `launch_record.json`。
+- Manifest: `train_val_launch_manifest.json`。
+
+### Command
+
+```bash
+PYTHONPATH=/root/coding/NsDiff .venv/bin/python tools/run_nsdiff_matched_336_192.py train-val \
+  --dataset ETTm1 \
+  --output-root /root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T030021Z \
+  --seed 2021 \
+  --epochs 50 \
+  --patience 10 \
+  --batch-size 32 \
+  --num-worker 0 \
+  --device cuda:0,1,2,3 \
+  --confirm-long-run
+```
+
+### First health check
+
+- Process group `1177431` was alive after detached launch.
+- Manifest records:
+  - `parallel_mode=torch.nn.DataParallel`;
+  - `validation_sampling_mode=primary_device_unwrapped`;
+  - `test_access=forbidden`.
+- stdout confirms:
+  - `train steps: 34033`;
+  - `val steps: 11329`;
+  - `test steps: forbidden`;
+  - running result directory under the canonical primary worktree.
+- A sustained GPU check showed all four GPUs active:
+  - GPU0: about `1257 MiB`, utilization `40%`;
+  - GPU1: about `1161 MiB`, utilization `37%`;
+  - GPU2: about `1161 MiB`, utilization `38%`;
+  - GPU3: about `1161 MiB`, utilization `39%`.
+- stderr contains expected pandas/torch warnings and the training progress bar;
+  no traceback at first health check.
+- A follow-up check showed epoch 0 training completed and validation progressed
+  to at least `320/11329` rows. This passes the former first-validation-batch
+  `32` vs `8` DataParallel mismatch failure point.
+- `/root/coding/NsDiff/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/`
+  still contained only old failed run `20260725T021844Z`; no new NsDiff-side
+  output-root leak was observed.
+
+### Current status
+
+Run `20260725T030021Z` is running. Next action is monitoring to validation
+freeze or fail-closed stop. Do not start test loader/export/scoring until
+validation freeze is complete and the user separately confirms the test
+protocol and budget.
