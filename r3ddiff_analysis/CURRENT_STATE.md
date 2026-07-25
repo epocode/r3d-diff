@@ -934,7 +934,11 @@ Primary report: `main_table_336_192.md`.
   without another confirmation. The authorized next execution is frozen
   ETTm1 test access only, using the completed validation-selected
   checkpoints, raw 100-sample ensemble, no test-time calibration, and
-  same-ensemble MSE/MAE/sample CRPS/CRPS_SUM/PICP scoring.
+  same-ensemble MSE/MAE/sample CRPS/CRPS_SUM/PICP scoring. Frozen test attempt
+  `20260725T181119Z` is currently running under PID/PGID `3247801` with
+  python child `3247806`; it has passed the previous startup failures and
+  written initial test sample parts under
+  `sample_part_cache/test_sample_parts/`.
 - Under the then-current historical audit, the refreshed rate was
   `8/14=57.1%`; that old fixed-target interpretation is now superseded.
   Overall experiment completeness remains **NO-GO** until the missing primary

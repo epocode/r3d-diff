@@ -6498,3 +6498,48 @@ execution after protocol preparation, the next action is to start detached
 frozen test/export/scoring for run `20260725T030021Z`. This does not authorize
 downloads, further long training, post-hoc calibration, other datasets, or
 paper work.
+
+## 2026-07-25：NsDiff ETTm1 frozen test 启动与早期健康检查
+
+### Startup attempts
+
+- Unsuffixed `frozen_test.stderr.log` attempt:
+  - PID/PGID `3234609`;
+  - failed before any sample part was written;
+  - reason: `Namespace` lacked `epochs`, because the initial `frozen-test`
+    parser omitted training-object default fields.
+- Attempt `20260725T180741Z`:
+  - PID/PGID `3240488`;
+  - failed before any sample part was written;
+  - reason: `MatchedNoTestNsDiffForecast` object lacked `model`, because the
+    frozen-test path had not called `_setup_run(seed)` before loading frozen
+    checkpoints.
+- Fix commits:
+  - `cd2535d 修复 NsDiff 冻结测试启动参数`;
+  - `8564103 修复 NsDiff 冻结测试模型初始化`.
+
+### Active attempt
+
+- Attempt ID: `20260725T181119Z`.
+- PID/PGID: `3247801`; python child PID `3247806`.
+- Command file:
+  `r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T030021Z/frozen_test_20260725T181119Z_command.sh`.
+- Logs:
+  - `frozen_test_20260725T181119Z.stdout.log`;
+  - `frozen_test_20260725T181119Z.stderr.log`.
+- Runner commit recorded in launch record: `8564103`.
+
+### First health check
+
+- Process is alive after model setup/checkpoint load.
+- GPU0 is active, about `1173 MiB` used at the check; GPUs 1--3 are idle.
+- At least `3` test sample parts were written under
+  `sample_part_cache/test_sample_parts/`.
+- Test sample cache size at the check: about `184M`.
+- No final `test_metrics.json` yet.
+
+### Current status
+
+Frozen test/export/scoring is running. Continue monitoring to full coverage and
+metrics, or fail closed on protocol, identity, CUDA/NVML, non-finite, coverage,
+or resource errors.

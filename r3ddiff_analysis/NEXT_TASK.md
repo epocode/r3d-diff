@@ -31,6 +31,16 @@ resource errors.
 
 - Protocol file:
   `r3ddiff_analysis/nsdiff_ettm1_frozen_test_protocol_2026-07-25.json`.
+- Active attempt: `20260725T181119Z`.
+- Active PID/PGID: `3247801`; python child PID `3247806`.
+- Active logs:
+  - `frozen_test_20260725T181119Z.stdout.log`;
+  - `frozen_test_20260725T181119Z.stderr.log`.
+- Previous startup attempts:
+  - unsuffixed `frozen_test.stderr.log`: failed before sampling because
+    `frozen-test` lacked `epochs/patience` parser defaults;
+  - `20260725T180741Z`: failed before sampling because the NsDiff experiment
+    object had not called `_setup_run(seed)` before checkpoint loading.
 - Test access scope: ETTm1 only, frozen checkpoint selected by validation
   `val.crps`.
 - Output root:
@@ -50,6 +60,8 @@ resource errors.
   `6--12 GiB` compressed raw test part cache.
 - Recovery: existing complete parts are shape-checked and skipped; metrics are
   written only after full coverage succeeds.
+- First active health check: process alive, GPU0 active, and at least `3`
+  test sample parts written. No final metrics yet.
 
 ## Frozen Train/Validation Protocol
 
