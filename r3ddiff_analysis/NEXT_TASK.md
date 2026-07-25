@@ -1,46 +1,51 @@
-# Next Task: NsDiff local-data no-test runner and launch protocol
+# Next Task: NsDiff no-test train/validation loop implementation and launch confirmation
 
 ## Objective
 
-Implement a local-data, no-download, no-test NsDiff train/validation wrapper
-and prepare the complete formal train/test launch protocol for user
-confirmation.
+Implement the real matched NsDiff train/validation loop for ETTm1 without
+stock test access, then present the final launch protocol for explicit user
+confirmation before starting any long run.
 
 ## Required work
 
-1. Preserve the current uv environment: do not downgrade numpy, pandas, torch,
-   or torchmetrics unless the user explicitly approves a separate environment
-   rebuild.
-2. Add local dataset adapters for ETTm1, Weather, ECL/Electricity, and Traffic
-   that read existing files under `/root/coding/dataset` and never call
-   `download()`.
-3. Add train/validation-only loader construction. Do not instantiate
-   `test_dataset` or `test_loader` during training, checkpoint selection, or
-   validation freeze.
-4. Patch or wrap NsDiff so stock train-time `_test()` calls are unreachable.
-5. Verify train-only scaler fit, split boundaries, tensor shapes, and
-   `test_access=forbidden` with unit tests and tiny no-training loader checks.
-6. Prepare a formal one-dataset launch package, preferably ETTm1 first,
-   including:
-   - exact command;
-   - seed, samples, diffusion steps, epochs, patience, batch size;
-   - output root and identity hashes;
-   - GPU/time/disk budget;
-   - recovery/resume design;
-   - validation freeze rule;
-   - separate test-access request;
-   - fail-closed stop conditions.
+1. Preserve the current `uv`/`.venv` environment: do not downgrade numpy,
+   pandas, torch, or torchmetrics unless the user explicitly approves a
+   separate environment rebuild.
+2. Reuse the committed local-data loader layer in
+   `tools/run_nsdiff_matched_336_192.py`; do not instantiate stock
+   `torch_timeseries` loaders that create test objects or call `download()`.
+3. Implement a controlled NsDiff train/validation loop that does not call
+   `NsDiffForecast.run()`, because stock `run()` calls `_test()` after each
+   epoch and again after best-checkpoint load.
+4. Ensure checkpoint selection uses validation only. Proposed first selection
+   metric: raw validation sample CRPS from the same 100-sample ensemble used
+   for MSE, MAE, sample CRPS, CRPS_SUM, and PICP.
+5. Add or extend tests/dry-runs proving:
+   - no stock `_test()` call is reachable;
+   - no test dataset/loader is instantiated;
+   - no auto-download path is reachable;
+   - train-only scaler and split hashes match the current smoke manifest;
+   - raw prediction export shape is convertible to `(B,S,H,C)`.
+6. Prepare the final ETTm1 launch package using
+   `r3ddiff_analysis/nsdiff_ettm1_launch_protocol_2026-07-25.json` as the base:
+   exact command, seed, samples, diffusion steps, epochs, patience, batch size,
+   output root, identity hashes, GPU/time/disk budget, recovery/resume design,
+   validation freeze rule, and fail-closed stop conditions.
 7. Stop and ask the user for explicit confirmation before starting any long
    training, full validation sampling, full-test sampling, or test access.
 
-## Current environment facts
+## Current confirmed facts
 
-The current `uv`/`.venv` can import NsDiff after the dependency install
-recorded in
-`r3ddiff_analysis/nsdiff_uv_dependency_install_2026-07-25.md`.
-`uv pip check` still reports incompatibilities involving `timesfm`,
-`torch-timeseries`, and `pytorchts`; do not force-resolve these by downgrading
-the active R3D stack.
+- NsDiff local source is `/root/coding/NsDiff` at commit
+  `dd7b97ae0c47629986f72ba01effbbdc1d44be2b` on clean `main`.
+- The current `.venv` can import `NsDiffForecast`.
+- `uv pip check` still reports incompatibilities involving `timesfm`,
+  `torch-timeseries`, and `pytorchts`; do not force-resolve these by
+  downgrading the active R3D stack.
+- Four-dataset local loader smoke passed and is recorded in
+  `r3ddiff_analysis/nsdiff_local_loader_smoke_2026-07-25.json`.
+- ETTm1 protocol package is recorded in
+  `r3ddiff_analysis/nsdiff_ettm1_launch_protocol_2026-07-25.json`.
 
 ## Explicit paper boundary
 

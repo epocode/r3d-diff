@@ -18,6 +18,7 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -41,12 +42,45 @@ DATASET_FILES = {
     "Traffic": Path("traffic/traffic.csv"),
 }
 
+DATASET_SPECS = {
+    "ETTm1": {"name": "ETTm1", "num_features": 7, "freq": "yt", "length": 69680},
+    "Weather": {"name": "weather", "num_features": 21, "freq": "h", "length": 52696},
+    "ECL": {"name": "electricity", "num_features": 321, "freq": "yt", "length": 26304},
+    "Traffic": {"name": "traffic", "num_features": 862, "freq": "h", "length": 17544},
+}
+
 NSDIFF_DATASET_NAMES = {
     "ETTm1": "ETTm1",
     "Weather": "Weather",
     "ECL": "Electricity",
     "Traffic": "Traffic",
 }
+
+
+class LocalTimeSeriesDataset:
+    def __init__(self, dataset_name, csv_path):
+        if dataset_name not in DATASET_SPECS:
+            raise ValueError(f"unsupported dataset: {dataset_name}")
+        spec = DATASET_SPECS[dataset_name]
+        self.r3d_dataset_name = dataset_name
+        self.name = spec["name"]
+        self.num_features = int(spec["num_features"])
+        self.freq = spec["freq"]
+        self.expected_length = int(spec["length"])
+        self.file_path = str(Path(csv_path).resolve())
+        self.df = pd.read_csv(self.file_path, parse_dates=["date"])
+        self.dates = pd.DataFrame({"date": self.df["date"]})
+        self.data = self.df.drop("date", axis=1).to_numpy(dtype=np.float32)
+        self.length = int(self.data.shape[0])
+        if self.data.shape[1] != self.num_features:
+            raise RuntimeError(
+                f"{dataset_name} feature mismatch: expected {self.num_features}, got {self.data.shape[1]}"
+            )
+        if self.length != self.expected_length:
+            raise RuntimeError(f"{dataset_name} length mismatch: expected {self.expected_length}, got {self.length}")
+
+    def __len__(self):
+        return self.length
 
 
 def sha256_file(path, chunk_size=1024 * 1024):
@@ -127,6 +161,120 @@ def local_dataset_manifest(data_root):
             "sha256": sha256_file(path),
         }
     return {"root": str(root), "datasets": rows, "missing": missing}
+
+
+def dataset_csv_path(dataset_name, data_root):
+    rel_path = DATASET_FILES[dataset_name]
+    return Path(data_root).resolve() / rel_path
+
+
+def load_local_dataset(dataset_name, data_root):
+    path = dataset_csv_path(dataset_name, data_root)
+    if not path.exists():
+        raise FileNotFoundError(path)
+    return LocalTimeSeriesDataset(dataset_name, path)
+
+
+def split_ranges(dataset_name, length, window, horizon, steps, train_ratio=0.7, test_ratio=0.2, uniform_eval=True):
+    if dataset_name == "ETTm1":
+        train_start, train_end = 0, 12 * 30 * 24 * 4
+        val_start = 12 * 30 * 24 * 4 - window - horizon + 1
+        val_end = 12 * 30 * 24 * 4 + 4 * 30 * 24 * 4
+        test_start = 12 * 30 * 24 * 4 + 4 * 30 * 24 * 4 - window - horizon + 1
+        test_end = 12 * 30 * 24 * 4 + 8 * 30 * 24 * 4
+        if test_end > length:
+            raise RuntimeError(f"ETTm1 split exceeds length: test_end={test_end}, length={length}")
+        return {
+            "train": [train_start, train_end],
+            "val": [val_start, val_end],
+            "test_boundary_only": [test_start, test_end],
+        }
+
+    train_size = int(train_ratio * length)
+    test_size = int(test_ratio * length)
+    val_size = length - train_size - test_size
+    if uniform_eval:
+        val_start = train_size - window - horizon + 1
+        val_end = val_size + train_size
+        test_start = length - test_size - window - horizon + 1
+        test_end = length
+    else:
+        val_start = train_size
+        val_end = val_size + train_size
+        test_start = length - test_size
+        test_end = length
+    if min(val_start, test_start) < 0:
+        raise RuntimeError(f"{dataset_name} split start is negative")
+    return {
+        "train": [0, train_size],
+        "val": [val_start, val_end],
+        "test_boundary_only": [test_start, test_end],
+    }
+
+
+def build_train_val_only_loaders(
+    dataset_name,
+    data_root,
+    window=336,
+    horizon=1,
+    steps=192,
+    batch_size=32,
+    num_workers=0,
+    train_ratio=0.7,
+    test_ratio=0.2,
+):
+    from torch.utils.data import DataLoader
+    from torch_timeseries.core import TimeseriesSubset
+    from torch_timeseries.dataloader.wrapper import MultiStepTimeFeatureSet
+    from torch_timeseries.scaler import StandardScaler
+
+    dataset = load_local_dataset(dataset_name, data_root)
+    ranges = split_ranges(dataset_name, len(dataset), window, horizon, steps, train_ratio, test_ratio)
+    train_subset = TimeseriesSubset(dataset, range(ranges["train"][0], ranges["train"][1]))
+    val_subset = TimeseriesSubset(dataset, range(ranges["val"][0], ranges["val"][1]))
+
+    scaler = StandardScaler()
+    scaler.fit(train_subset.data)
+    train_dataset = MultiStepTimeFeatureSet(
+        train_subset,
+        scaler=scaler,
+        time_enc=3,
+        window=window,
+        horizon=horizon,
+        steps=steps,
+        freq=dataset.freq,
+        single_variate=False,
+        scaler_fit=False,
+    )
+    val_dataset = MultiStepTimeFeatureSet(
+        val_subset,
+        scaler=scaler,
+        time_enc=3,
+        window=window,
+        horizon=horizon,
+        steps=steps,
+        freq=dataset.freq,
+        single_variate=False,
+        scaler_fit=False,
+    )
+    train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True, num_workers=num_workers)
+    val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False, num_workers=num_workers)
+    return {
+        "dataset": dataset,
+        "ranges": ranges,
+        "scaler": scaler,
+        "train_subset": train_subset,
+        "val_subset": val_subset,
+        "train_dataset": train_dataset,
+        "val_dataset": val_dataset,
+        "train_loader": train_loader,
+        "val_loader": val_loader,
+    }
+
+
+def hash_array(array):
+    arr = np.ascontiguousarray(array)
+    return hashlib.sha256(arr.view(np.uint8)).hexdigest()
 
 
 def ensure_frozen_args(args):
@@ -266,6 +414,223 @@ def export_synthetic_validation(args):
     return 0
 
 
+def tensor_shape(value):
+    return [int(dim) for dim in value.shape]
+
+
+def loader_smoke(args):
+    ensure_frozen_args(args)
+    datasets = list(DATASET_FILES) if args.dataset == "all" else [args.dataset]
+    results = {}
+    for dataset_name in datasets:
+        built = build_train_val_only_loaders(
+            dataset_name,
+            args.data_root,
+            window=args.seq_len,
+            horizon=args.horizon,
+            steps=args.pred_len,
+            batch_size=args.batch_size,
+            num_workers=0,
+            train_ratio=args.train_ratio,
+            test_ratio=args.test_ratio,
+        )
+        train_batch = next(iter(built["train_loader"]))
+        val_batch = next(iter(built["val_loader"]))
+        scaler = built["scaler"]
+        dataset = built["dataset"]
+        results[dataset_name] = {
+            "status": "loader_smoke_complete",
+            "test_access": "forbidden",
+            "test_dataset_instantiated": False,
+            "test_loader_instantiated": False,
+            "data_path": dataset.file_path,
+            "data_sha256": sha256_file(dataset.file_path),
+            "num_rows": dataset.length,
+            "num_features": dataset.num_features,
+            "freq": dataset.freq,
+            "split_ranges": built["ranges"],
+            "subset_lengths": {
+                "train": len(built["train_subset"]),
+                "val": len(built["val_subset"]),
+                "test_boundary_only": built["ranges"]["test_boundary_only"][1] - built["ranges"]["test_boundary_only"][0],
+            },
+            "window_counts": {
+                "train": len(built["train_dataset"]),
+                "val": len(built["val_dataset"]),
+            },
+            "train_batch_shapes": [tensor_shape(item) for item in train_batch],
+            "val_batch_shapes": [tensor_shape(item) for item in val_batch],
+            "scaler": {
+                "fit_source": "train_subset_only",
+                "mean_shape": tensor_shape(scaler.mean),
+                "std_shape": tensor_shape(scaler.std),
+                "mean_sha256": hash_array(scaler.mean),
+                "std_sha256": hash_array(scaler.std),
+            },
+        }
+    payload = {
+        "status": "all_loader_smokes_complete",
+        "test_access": "forbidden",
+        "frozen_protocol": FROZEN,
+        "datasets": results,
+        "runner": {
+            "path": str(Path(__file__).resolve()),
+            "sha256": sha256_file(Path(__file__).resolve()),
+            "argv": sys.argv,
+        },
+    }
+    if args.output:
+        write_json(args.output, payload)
+    print(json.dumps(payload, indent=2, sort_keys=True), flush=True)
+    return 0
+
+
+def launch_protocol(args):
+    ensure_frozen_args(args)
+    identity = nsdiff_identity(args.nsdiff_root)
+    data = local_dataset_manifest(args.data_root)
+    run_id = args.run_id or "<RUN_ID>"
+    output_root = (
+        Path("r3ddiff_analysis")
+        / "nsdiff_matched_336_192"
+        / args.dataset
+        / f"seed_{args.seed}"
+        / run_id
+    )
+    payload = {
+        "status": "launch_protocol_requires_user_confirmation",
+        "formal_execution_authorized": False,
+        "test_access_authorized": False,
+        "dataset": args.dataset,
+        "frozen_protocol": FROZEN,
+        "seed": args.seed,
+        "training": {
+            "epochs": args.epochs,
+            "patience": args.patience,
+            "batch_size": args.batch_size,
+            "horizon": args.horizon,
+            "validation_selection_metric": "raw validation sample CRPS",
+            "stock_test_calls_disabled": True,
+            "loader": "local-data no-download train/val-only",
+        },
+        "source_identity": identity,
+        "data_identity": data["datasets"].get(args.dataset),
+        "output_root": str(output_root),
+        "commands": {
+            "preflight": (
+                ".venv/bin/python tools/run_nsdiff_matched_336_192.py preflight "
+                f"--output {output_root}/preflight.json"
+            ),
+            "loader_smoke": (
+                ".venv/bin/python tools/run_nsdiff_matched_336_192.py loader-smoke "
+                f"--dataset {args.dataset} --output {output_root}/loader_smoke.json"
+            ),
+            "train_val": (
+                "PYTHONPATH=/root/coding/NsDiff .venv/bin/python "
+                "tools/run_nsdiff_matched_336_192.py train-val "
+                f"--dataset {args.dataset} --output-root {output_root} "
+                f"--seed {args.seed} --epochs {args.epochs} --patience {args.patience} "
+                f"--batch-size {args.batch_size} --confirm-long-run"
+            ),
+        },
+        "budget_estimate": {
+            "gpu": "one RTX 2080 Ti for ETTm1 initial run",
+            "wall_time": "6--18 h for ETTm1 train/validation package",
+            "disk": "10--40 GiB before any full-test raw sample export",
+            "test_export_extra": "requires separate confirmation; estimate 10--60 GiB for ETTm1",
+        },
+        "recovery_design": [
+            "write immutable manifests before each phase",
+            "save checkpoint and optimizer state after each epoch",
+            "validation sample/export parts must be atomic and resumable",
+            "same-root resume must verify source, data, config, checkpoint, and completed part hashes",
+        ],
+        "stop_conditions": [
+            "any test dataset or loader instantiation before explicit test confirmation",
+            "any auto-download attempt",
+            "dataset hash or split/scaler mismatch",
+            "stock NsDiff run loop reached",
+            "CUDA/NVML failure; no CPU fallback",
+            "resource envelope exceeded",
+            "non-finite loss or metrics",
+            "raw output shape not convertible to (B,S,H,C)",
+        ],
+        "separate_test_access_request": (
+            "After validation freeze, present checkpoint/config/data hashes, validation metrics, "
+            "full test budget, and stop conditions before any test loader/export/scoring."
+        ),
+    }
+    if args.output:
+        write_json(args.output, payload)
+    print(json.dumps(payload, indent=2, sort_keys=True), flush=True)
+    return 0
+
+
+def train_val_guard(args):
+    ensure_frozen_args(args)
+    built = build_train_val_only_loaders(
+        args.dataset,
+        args.data_root,
+        window=args.seq_len,
+        horizon=args.horizon,
+        steps=args.pred_len,
+        batch_size=args.batch_size,
+        num_workers=0,
+        train_ratio=args.train_ratio,
+        test_ratio=args.test_ratio,
+    )
+    dataset = built["dataset"]
+    scaler = built["scaler"]
+    output_root = Path(args.output_root)
+    manifest = {
+        "status": "train_val_guard_complete",
+        "long_training_started": False,
+        "formal_execution_authorized_by_flag": bool(args.confirm_long_run),
+        "test_access": "forbidden",
+        "test_dataset_instantiated": False,
+        "test_loader_instantiated": False,
+        "dataset": args.dataset,
+        "frozen_protocol": FROZEN,
+        "training_request": {
+            "seed": args.seed,
+            "epochs": args.epochs,
+            "patience": args.patience,
+            "batch_size": args.batch_size,
+            "horizon": args.horizon,
+        },
+        "data_identity": {
+            "path": dataset.file_path,
+            "sha256": sha256_file(dataset.file_path),
+            "num_rows": dataset.length,
+            "num_features": dataset.num_features,
+            "freq": dataset.freq,
+        },
+        "split_ranges": built["ranges"],
+        "window_counts": {
+            "train": len(built["train_dataset"]),
+            "val": len(built["val_dataset"]),
+        },
+        "scaler": {
+            "fit_source": "train_subset_only",
+            "mean_shape": tensor_shape(scaler.mean),
+            "std_shape": tensor_shape(scaler.std),
+            "mean_sha256": hash_array(scaler.mean),
+            "std_sha256": hash_array(scaler.std),
+        },
+        "output_root": str(output_root),
+        "blocked_reason": (
+            "Long NsDiff training is not implemented or started by this guard. "
+            "Use this manifest as the final pre-launch check, then implement/run the confirmed "
+            "no-test training loop in the next authorized stage."
+        ),
+    }
+    write_json(output_root / "train_val_guard.json", manifest)
+    if args.output:
+        write_json(args.output, manifest)
+    print(json.dumps(manifest, indent=2, sort_keys=True), flush=True)
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seq-len", dest="seq_len", type=int, default=336)
@@ -287,6 +652,44 @@ def main(argv=None):
     synth_parser.add_argument("--channels", type=int, default=3)
     synth_parser.add_argument("--seed", type=int, default=2021)
     synth_parser.set_defaults(func=export_synthetic_validation)
+
+    loader_parser = subparsers.add_parser("loader-smoke")
+    loader_parser.add_argument("--dataset", choices=list(DATASET_FILES) + ["all"], default="ETTm1")
+    loader_parser.add_argument("--data-root", default=str(REPO_ROOT / "dataset"))
+    loader_parser.add_argument("--batch-size", type=int, default=2)
+    loader_parser.add_argument("--horizon", type=int, default=1)
+    loader_parser.add_argument("--train-ratio", type=float, default=0.7)
+    loader_parser.add_argument("--test-ratio", type=float, default=0.2)
+    loader_parser.add_argument("--output")
+    loader_parser.set_defaults(func=loader_smoke)
+
+    protocol_parser = subparsers.add_parser("launch-protocol")
+    protocol_parser.add_argument("--dataset", choices=list(DATASET_FILES), default="ETTm1")
+    protocol_parser.add_argument("--nsdiff-root", default="/root/coding/NsDiff")
+    protocol_parser.add_argument("--data-root", default=str(REPO_ROOT / "dataset"))
+    protocol_parser.add_argument("--seed", type=int, default=2021)
+    protocol_parser.add_argument("--epochs", type=int, default=50)
+    protocol_parser.add_argument("--patience", type=int, default=10)
+    protocol_parser.add_argument("--batch-size", type=int, default=32)
+    protocol_parser.add_argument("--horizon", type=int, default=1)
+    protocol_parser.add_argument("--run-id")
+    protocol_parser.add_argument("--output")
+    protocol_parser.set_defaults(func=launch_protocol)
+
+    train_val_parser = subparsers.add_parser("train-val")
+    train_val_parser.add_argument("--dataset", choices=list(DATASET_FILES), default="ETTm1")
+    train_val_parser.add_argument("--data-root", default=str(REPO_ROOT / "dataset"))
+    train_val_parser.add_argument("--output-root", required=True)
+    train_val_parser.add_argument("--output")
+    train_val_parser.add_argument("--seed", type=int, default=2021)
+    train_val_parser.add_argument("--epochs", type=int, default=50)
+    train_val_parser.add_argument("--patience", type=int, default=10)
+    train_val_parser.add_argument("--batch-size", type=int, default=32)
+    train_val_parser.add_argument("--horizon", type=int, default=1)
+    train_val_parser.add_argument("--train-ratio", type=float, default=0.7)
+    train_val_parser.add_argument("--test-ratio", type=float, default=0.2)
+    train_val_parser.add_argument("--confirm-long-run", action="store_true")
+    train_val_parser.set_defaults(func=train_val_guard)
 
     args = parser.parse_args(argv)
     return args.func(args)

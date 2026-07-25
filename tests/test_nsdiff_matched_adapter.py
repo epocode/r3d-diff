@@ -63,6 +63,53 @@ class NsDiffMatchedAdapterTest(unittest.TestCase):
                 self.assertIn(key, metrics)
                 self.assertTrue(np.isfinite(metrics[key]), key)
 
+    def test_ettm1_split_matches_calendar_boundaries_without_test_object(self):
+        ranges = adapter.split_ranges("ETTm1", 69680, window=336, horizon=1, steps=192)
+        self.assertEqual(ranges["train"], [0, 34560])
+        self.assertEqual(ranges["val"], [34224, 46080])
+        self.assertEqual(ranges["test_boundary_only"], [45744, 57600])
+
+    def test_loader_smoke_uses_local_data_and_forbids_test_loader(self):
+        with tempfile.TemporaryDirectory() as root:
+            rc = adapter.main(["loader-smoke", "--dataset", "ETTm1", "--batch-size", "2", "--output", os.path.join(root, "out.json")])
+            self.assertEqual(rc, 0)
+            with open(os.path.join(root, "out.json"), encoding="utf-8") as handle:
+                payload = json.load(handle)
+            row = payload["datasets"]["ETTm1"]
+            self.assertEqual(row["test_access"], "forbidden")
+            self.assertFalse(row["test_dataset_instantiated"])
+            self.assertFalse(row["test_loader_instantiated"])
+            self.assertEqual(row["train_batch_shapes"][0], [2, 336, 7])
+            self.assertEqual(row["train_batch_shapes"][1], [2, 192, 7])
+            self.assertEqual(row["val_batch_shapes"][0], [2, 336, 7])
+            self.assertEqual(row["val_batch_shapes"][1], [2, 192, 7])
+            self.assertEqual(row["scaler"]["fit_source"], "train_subset_only")
+
+    def test_train_val_guard_does_not_start_training_or_touch_test(self):
+        with tempfile.TemporaryDirectory() as root:
+            output_root = os.path.join(root, "run")
+            rc = adapter.main([
+                "train-val",
+                "--dataset",
+                "ETTm1",
+                "--batch-size",
+                "2",
+                "--output-root",
+                output_root,
+                "--output",
+                os.path.join(root, "guard.json"),
+            ])
+            self.assertEqual(rc, 0)
+            with open(os.path.join(root, "guard.json"), encoding="utf-8") as handle:
+                payload = json.load(handle)
+            self.assertFalse(payload["long_training_started"])
+            self.assertFalse(payload["formal_execution_authorized_by_flag"])
+            self.assertEqual(payload["test_access"], "forbidden")
+            self.assertFalse(payload["test_dataset_instantiated"])
+            self.assertFalse(payload["test_loader_instantiated"])
+            self.assertEqual(payload["window_counts"]["train"], 34033)
+            self.assertTrue(os.path.exists(os.path.join(output_root, "train_val_guard.json")))
+
 
 if __name__ == "__main__":
     unittest.main()

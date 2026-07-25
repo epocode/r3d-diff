@@ -1,0 +1,463 @@
+{
+  "datasets": {
+    "ECL": {
+      "data_path": "/root/coding/dataset/electricity/electricity.csv",
+      "data_sha256": "7e45845d54c5219bad0ae6bc1b5316cf8ff9cead5d33fa998a5a51c2e4a497ad",
+      "freq": "yt",
+      "num_features": 321,
+      "num_rows": 26304,
+      "scaler": {
+        "fit_source": "train_subset_only",
+        "mean_sha256": "d99420f8d697ed9d0190fbad376eeb6a96d74f9d4d365850ab62fa89a915be9e",
+        "mean_shape": [
+          321
+        ],
+        "std_sha256": "e3fced87a54dfdd45f8a0d85c5ef58f518b039f2ea8ec0c70823173538456cd5",
+        "std_shape": [
+          321
+        ]
+      },
+      "split_ranges": {
+        "test_boundary_only": [
+          20708,
+          26304
+        ],
+        "train": [
+          0,
+          18412
+        ],
+        "val": [
+          18076,
+          21044
+        ]
+      },
+      "status": "loader_smoke_complete",
+      "subset_lengths": {
+        "test_boundary_only": 5596,
+        "train": 18412,
+        "val": 2968
+      },
+      "test_access": "forbidden",
+      "test_dataset_instantiated": false,
+      "test_loader_instantiated": false,
+      "train_batch_shapes": [
+        [
+          1,
+          336,
+          321
+        ],
+        [
+          1,
+          192,
+          321
+        ],
+        [
+          1,
+          336,
+          321
+        ],
+        [
+          1,
+          192,
+          321
+        ],
+        [
+          1,
+          336,
+          6
+        ],
+        [
+          1,
+          192,
+          6
+        ]
+      ],
+      "val_batch_shapes": [
+        [
+          1,
+          336,
+          321
+        ],
+        [
+          1,
+          192,
+          321
+        ],
+        [
+          1,
+          336,
+          321
+        ],
+        [
+          1,
+          192,
+          321
+        ],
+        [
+          1,
+          336,
+          6
+        ],
+        [
+          1,
+          192,
+          6
+        ]
+      ],
+      "window_counts": {
+        "train": 17885,
+        "val": 2441
+      }
+    },
+    "ETTm1": {
+      "data_path": "/root/coding/dataset/ETT-small/ETTm1.csv",
+      "data_sha256": "6ce1759b1a18e3328421d5d75fadcb316c449fcd7cec32820c8dafda71986c9e",
+      "freq": "yt",
+      "num_features": 7,
+      "num_rows": 69680,
+      "scaler": {
+        "fit_source": "train_subset_only",
+        "mean_sha256": "712c99a937abfb9b357767fb13e64f77037f6664eff552617adfd1395cded6fd",
+        "mean_shape": [
+          7
+        ],
+        "std_sha256": "b364ba47743601035d6badfd3dbb0401618660c868a3f4870504341e51bd234a",
+        "std_shape": [
+          7
+        ]
+      },
+      "split_ranges": {
+        "test_boundary_only": [
+          45744,
+          57600
+        ],
+        "train": [
+          0,
+          34560
+        ],
+        "val": [
+          34224,
+          46080
+        ]
+      },
+      "status": "loader_smoke_complete",
+      "subset_lengths": {
+        "test_boundary_only": 11856,
+        "train": 34560,
+        "val": 11856
+      },
+      "test_access": "forbidden",
+      "test_dataset_instantiated": false,
+      "test_loader_instantiated": false,
+      "train_batch_shapes": [
+        [
+          1,
+          336,
+          7
+        ],
+        [
+          1,
+          192,
+          7
+        ],
+        [
+          1,
+          336,
+          7
+        ],
+        [
+          1,
+          192,
+          7
+        ],
+        [
+          1,
+          336,
+          6
+        ],
+        [
+          1,
+          192,
+          6
+        ]
+      ],
+      "val_batch_shapes": [
+        [
+          1,
+          336,
+          7
+        ],
+        [
+          1,
+          192,
+          7
+        ],
+        [
+          1,
+          336,
+          7
+        ],
+        [
+          1,
+          192,
+          7
+        ],
+        [
+          1,
+          336,
+          6
+        ],
+        [
+          1,
+          192,
+          6
+        ]
+      ],
+      "window_counts": {
+        "train": 34033,
+        "val": 11329
+      }
+    },
+    "Traffic": {
+      "data_path": "/root/coding/dataset/traffic/traffic.csv",
+      "data_sha256": "cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16",
+      "freq": "h",
+      "num_features": 862,
+      "num_rows": 17544,
+      "scaler": {
+        "fit_source": "train_subset_only",
+        "mean_sha256": "aa220e7b96c38ba6b4780e9326e3a7623a581c35fc0480ae637d3d6f320a9968",
+        "mean_shape": [
+          862
+        ],
+        "std_sha256": "9398e2310791b2e483149e65245e47c53f4f0ba09a48788b2d84588d0212d1d4",
+        "std_shape": [
+          862
+        ]
+      },
+      "split_ranges": {
+        "test_boundary_only": [
+          13700,
+          17544
+        ],
+        "train": [
+          0,
+          12280
+        ],
+        "val": [
+          11944,
+          14036
+        ]
+      },
+      "status": "loader_smoke_complete",
+      "subset_lengths": {
+        "test_boundary_only": 3844,
+        "train": 12280,
+        "val": 2092
+      },
+      "test_access": "forbidden",
+      "test_dataset_instantiated": false,
+      "test_loader_instantiated": false,
+      "train_batch_shapes": [
+        [
+          1,
+          336,
+          862
+        ],
+        [
+          1,
+          192,
+          862
+        ],
+        [
+          1,
+          336,
+          862
+        ],
+        [
+          1,
+          192,
+          862
+        ],
+        [
+          1,
+          336,
+          4
+        ],
+        [
+          1,
+          192,
+          4
+        ]
+      ],
+      "val_batch_shapes": [
+        [
+          1,
+          336,
+          862
+        ],
+        [
+          1,
+          192,
+          862
+        ],
+        [
+          1,
+          336,
+          862
+        ],
+        [
+          1,
+          192,
+          862
+        ],
+        [
+          1,
+          336,
+          4
+        ],
+        [
+          1,
+          192,
+          4
+        ]
+      ],
+      "window_counts": {
+        "train": 11753,
+        "val": 1565
+      }
+    },
+    "Weather": {
+      "data_path": "/root/coding/dataset/weather/weather.csv",
+      "data_sha256": "34ee981d07313e51da2a50bb600072c8ae4a69cb4b0651f4cb93a069d7a2ba63",
+      "freq": "h",
+      "num_features": 21,
+      "num_rows": 52696,
+      "scaler": {
+        "fit_source": "train_subset_only",
+        "mean_sha256": "14ceb9d6e98eb520dd1e1348a419eb122e828eb505615a9b31fd030332bb337e",
+        "mean_shape": [
+          21
+        ],
+        "std_sha256": "f7ca3c64e7514182755ec9109bad4290764f91cc7227643906e432a7c492ffd0",
+        "std_shape": [
+          21
+        ]
+      },
+      "split_ranges": {
+        "test_boundary_only": [
+          41821,
+          52696
+        ],
+        "train": [
+          0,
+          36887
+        ],
+        "val": [
+          36551,
+          42157
+        ]
+      },
+      "status": "loader_smoke_complete",
+      "subset_lengths": {
+        "test_boundary_only": 10875,
+        "train": 36887,
+        "val": 5606
+      },
+      "test_access": "forbidden",
+      "test_dataset_instantiated": false,
+      "test_loader_instantiated": false,
+      "train_batch_shapes": [
+        [
+          1,
+          336,
+          21
+        ],
+        [
+          1,
+          192,
+          21
+        ],
+        [
+          1,
+          336,
+          21
+        ],
+        [
+          1,
+          192,
+          21
+        ],
+        [
+          1,
+          336,
+          4
+        ],
+        [
+          1,
+          192,
+          4
+        ]
+      ],
+      "val_batch_shapes": [
+        [
+          1,
+          336,
+          21
+        ],
+        [
+          1,
+          192,
+          21
+        ],
+        [
+          1,
+          336,
+          21
+        ],
+        [
+          1,
+          192,
+          21
+        ],
+        [
+          1,
+          336,
+          4
+        ],
+        [
+          1,
+          192,
+          4
+        ]
+      ],
+      "window_counts": {
+        "train": 36360,
+        "val": 5079
+      }
+    }
+  },
+  "frozen_protocol": {
+    "diffusion_steps": 20,
+    "features": "M",
+    "pred_len": 192,
+    "samples": 100,
+    "seq_len": 336
+  },
+  "runner": {
+    "argv": [
+      "tools/run_nsdiff_matched_336_192.py",
+      "loader-smoke",
+      "--dataset",
+      "all",
+      "--batch-size",
+      "1",
+      "--output",
+      "r3ddiff_analysis/nsdiff_local_loader_smoke_2026-07-25.json"
+    ],
+    "path": "/root/coding/Time-Series-Library/tools/run_nsdiff_matched_336_192.py",
+    "sha256": "abeba4fcf6687b32189ce0d7612ba82b555ef136441cccc72a923441f7cdd4b5"
+  },
+  "status": "all_loader_smokes_complete",
+  "test_access": "forbidden"
+}

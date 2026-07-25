@@ -5748,3 +5748,96 @@ Concurrent Weather state discovered during required handoff audit:
   `r3ddiff_analysis/nsdiff_uv_dependency_install_2026-07-25.md`。
 - 更新 `CURRENT_STATE.md`、`NEXT_TASK.md` 和本日志。
 - 本阶段没有新增 sample array、checkpoint、memory bank 或 part cache。
+
+## 2026-07-25：NsDiff 本地无下载无测试 loader 与 ETTm1 启动协议
+
+### 目标
+
+在不启动训练、不采样、不访问 test 的前提下，为 matched NsDiff baseline
+实现本地数据、无下载、无测试对象的 train/validation loader，并准备首个
+ETTm1 正式启动协议。
+
+### 实现
+
+- 扩展 `tools/run_nsdiff_matched_336_192.py`：
+  - 新增 ETTm1、Weather、ECL-as-Electricity、Traffic 的本地 CSV adapter；
+  - 直接读取 `/root/coding/dataset` 既有文件，不调用
+    `torch_timeseries` dataset constructor，因此不会触发 `download()`；
+  - 使用 `TimeseriesSubset`、`MultiStepTimeFeatureSet` 和 train-only
+    `StandardScaler` 构造 train/validation loaders；
+  - 不实例化 `test_dataset` 或 `test_loader`，只记录 test 边界范围作为身份；
+  - 新增 `loader-smoke`、`launch-protocol` 和受控 `train-val` guard。
+- `train-val` 当前只是 pre-launch guard：写出 split/scaler/data 身份和
+  `long_training_started=false`，不执行长训练。真实训练 loop 仍需下一阶段
+  实现，且不得调用 stock `NsDiffForecast.run()`。
+- 扩展 `tests/test_nsdiff_matched_adapter.py`，覆盖 ETTm1 split、local loader
+  smoke 和 `train-val` guard 不训练/不访问 test。
+
+### 四数据集 loader smoke
+
+命令：
+`.venv/bin/python tools/run_nsdiff_matched_336_192.py loader-smoke --dataset all --batch-size 1 --output r3ddiff_analysis/nsdiff_local_loader_smoke_2026-07-25.json`
+
+结果：四个数据集均通过，`test_access=forbidden`，且
+`test_dataset_instantiated=false`、`test_loader_instantiated=false`。
+
+- ETTm1: data SHA256
+  `6ce1759b1a18e3328421d5d75fadcb316c449fcd7cec32820c8dafda71986c9e`,
+  train/val windows `34033/11329`。
+- Weather: data SHA256
+  `34ee981d07313e51da2a50bb600072c8ae4a69cb4b0651f4cb93a069d7a2ba63`,
+  train/val windows `36360/5079`。
+- ECL: data SHA256
+  `7e45845d54c5219bad0ae6bc1b5316cf8ff9cead5d33fa998a5a51c2e4a497ad`,
+  train/val windows `17885/2441`。
+- Traffic: data SHA256
+  `cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16`,
+  train/val windows `11753/1565`。
+
+### ETTm1 启动协议
+
+命令：
+`.venv/bin/python tools/run_nsdiff_matched_336_192.py launch-protocol --dataset ETTm1 --output r3ddiff_analysis/nsdiff_ettm1_launch_protocol_2026-07-25.json`
+
+协议记录：
+`r3ddiff_analysis/nsdiff_ettm1_launch_protocol_2026-07-25.json`。
+
+核心设置：
+
+- `seq_len=336`、`pred_len=192`、`features=M`、`samples=100`、
+  `diffusion_steps=20`；
+- seed `2021`；
+- proposed epochs `50`、patience `10`、batch size `32`；
+- ETTm1 初跑预算：1 张 RTX 2080 Ti，约 `6--18 h`，test 前约
+  `10--40 GiB`；full-test export 需单独确认，预计额外 `10--60 GiB`。
+
+### 当前结论
+
+- GO：进入下一阶段实现真实 no-test NsDiff train/validation loop。
+- NO-GO：直接调用 stock `NsDiffForecast.run()` 或从当前 guard 启动正式训练。
+  本地源码再次确认 stock `run()` 每个 epoch 后调用 `_test()`，best checkpoint
+  后再次调用 `_test()`。
+- NO-GO：任何 test access、full validation sampling、full-test sampling 或长
+  training，直到用户确认完整协议、资源预算、恢复设计和停止条件。
+
+### 验证
+
+- `.venv/bin/python -m unittest -v tests.test_nsdiff_matched_adapter`：
+  `8/8` passed。
+- `.venv/bin/python -m py_compile tools/run_nsdiff_matched_336_192.py tests/test_nsdiff_matched_adapter.py`：
+  passed。
+- `.venv/bin/python tools/run_nsdiff_matched_336_192.py loader-smoke --dataset all --batch-size 1 --output r3ddiff_analysis/nsdiff_local_loader_smoke_2026-07-25.json`：
+  passed。
+- `.venv/bin/python tools/run_nsdiff_matched_336_192.py launch-protocol --dataset ETTm1 --output r3ddiff_analysis/nsdiff_ettm1_launch_protocol_2026-07-25.json`：
+  passed。
+- `torch_timeseries` 在 time feature 构造时输出 pandas `FutureWarning`，未影响
+  smoke/test 通过。
+
+### 产物
+
+- `r3ddiff_analysis/nsdiff_local_no_test_runner_2026-07-25.md`
+- `r3ddiff_analysis/nsdiff_local_loader_smoke_2026-07-25.json`
+- `r3ddiff_analysis/nsdiff_ettm1_launch_protocol_2026-07-25.json`
+
+本阶段没有新增 sample arrays、memory banks、checkpoints 或 part caches；没有
+修改 `paper/`。

@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-25T00:20:00Z`
+Updated: `2026-07-25T01:05:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -141,6 +141,25 @@ dataset classes call `download()` in `__init__`, and their expected directory
 layout differs from existing `/root/coding/dataset` files. A local-data,
 no-download, no-test NsDiff dataset/loader and training wrapper is therefore
 required before any train/validation freeze.
+
+The local-data, no-download, no-test NsDiff loader layer and ETTm1 launch
+protocol package are now complete, but formal training remains **not
+started**. `tools/run_nsdiff_matched_336_192.py` now reads existing local CSVs
+for ETTm1, Weather, ECL-as-Electricity, and Traffic; builds train/validation
+only `MultiStepTimeFeatureSet` loaders; fits `StandardScaler` on the train
+subset only; and records `test_access=forbidden` with no `test_dataset` or
+`test_loader` instantiation. Four-dataset loader smoke passed and is recorded
+in `r3ddiff_analysis/nsdiff_local_loader_smoke_2026-07-25.json`; the ETTm1
+pre-launch protocol is
+`r3ddiff_analysis/nsdiff_ettm1_launch_protocol_2026-07-25.json`; report:
+`r3ddiff_analysis/nsdiff_local_no_test_runner_2026-07-25.md`. A guarded
+`train-val` entrypoint exists only to write pre-launch identity manifests and
+exits with `long_training_started=false`. Real NsDiff training still requires
+a controlled train/validation loop that does not call stock
+`NsDiffForecast.run()`, because the stock run loop calls `_test()` during each
+epoch and after best-checkpoint load. Starting long training, full validation
+sampling, or any test access remains **NO-GO** until the user confirms the
+complete protocol, budget, recovery plan, and stop conditions.
 
 The user has now set an explicit paper-work boundary: do not proactively
 write, revise, review, compile, or rebuild the manuscript, tables, figures,
