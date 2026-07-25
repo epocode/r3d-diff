@@ -6378,3 +6378,51 @@ Run `20260725T030021Z` is running. Next action is monitoring to validation
 freeze or fail-closed stop. Do not start test loader/export/scoring until
 validation freeze is complete and the user separately confirms the test
 protocol and budget.
+
+## 2026-07-25：NsDiff ETTm1 no-test train/validation freeze 完成
+
+### User request
+
+- 用户要求“简查进度”。
+
+### Observed status
+
+- Former PID/PGID `1177431` has exited.
+- GPUs are idle:
+  - GPU0: about `1 MiB`, `0%`;
+  - GPU1: about `1 MiB`, `0%`;
+  - GPU2: about `1 MiB`, `0%`;
+  - GPU3: about `1 MiB`, `0%`.
+- Run root size: about `175M`.
+- `validation_freeze.json` exists and reports
+  `status=validation_freeze_complete`.
+- `validation_history.jsonl` contains `13` rows.
+- No `Traceback`, `RuntimeError`, `Error`, or `Exception` was found in stdout
+  or stderr by lightweight scan.
+- No test/sample artifacts were found by the lightweight filename scan.
+
+### Freeze summary
+
+- Selection metric: `val.crps`.
+- Best `val.crps`: `0.40991148352622986`.
+- Best validation history row/epoch index: `2`.
+- Early stop: true; patience reached `10/10`.
+- Final validation row metrics:
+  - CRPS `0.4436362683773041`;
+  - CRPS_SUM `1.768957495689392`;
+  - MSE `0.6489214301109314`;
+  - MAE `0.5478329658508301`.
+- Best checkpoint paths recorded in `validation_freeze.json`:
+  - `model.pth`;
+  - `cond_pred_model.pth`;
+  - `cond_pred_model_g.pth`.
+- Test access remains `forbidden`.
+
+### Decision
+
+The repaired four-GPU train/primary-validation run completed normally and is a
+valid validation-only freeze candidate for the next protocol step. The next
+action is to prepare a frozen test/export/scoring protocol with command,
+identity checks, recovery, metrics, resource budget, and stop conditions for
+fresh user confirmation. Do not start test loader/export/scoring until the user
+confirms that protocol.

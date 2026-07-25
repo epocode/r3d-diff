@@ -917,22 +917,23 @@ Primary report: `main_table_336_192.md`.
   export/recovery package exists. A no-test adapter skeleton and synthetic
   validation export smoke now pass, and current uv now imports NsDiff after a
   conservative dependency install. A local-data, no-download, no-test
-  train/validation wrapper is running for ETTm1 with four-GPU training and
+  train/validation wrapper completed for ETTm1 with four-GPU training and
   primary-device validation sampling after the DataParallel validation fix.
-  Current run:
+  Run:
   `r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T030021Z/`,
-  PID/PGID `1177431`, source `/root/coding/NsDiff` at
-  `dd7b97ae0c47629986f72ba01effbbdc1d44be2b`, command
-  `launch_command.sh`, logs `train_val.stdout.log` and
-  `train_val.stderr.log`. Test access remains forbidden until validation
-  freeze completes and a separate test protocol is confirmed.
+  former PID/PGID `1177431`, source `/root/coding/NsDiff` at
+  `dd7b97ae0c47629986f72ba01effbbdc1d44be2b`. It early-stopped with
+  `validation_freeze_complete`, best `val.crps=0.40991148352622986` at
+  validation history row/epoch index `2`, `13` validation rows total, and
+  checkpoint paths recorded in `validation_freeze.json`. Test access remains
+  forbidden until a separate test protocol and budget are confirmed.
 - Under the then-current historical audit, the refreshed rate was
   `8/14=57.1%`; that old fixed-target interpretation is now superseded.
   Overall experiment completeness remains **NO-GO** until the missing primary
-  controls/baselines improve coverage. The next single objective is a
-  local-data no-test NsDiff runner plus full formal train/test launch
-  protocol; it does not authorize a download, long training, full-test
-  sampling, test access, or paper work until the user confirms the complete
-  resource and stop-condition envelope.
+  controls/baselines improve coverage. The next single objective is preparing
+  the NsDiff ETTm1 frozen test/export/scoring protocol from the completed
+  validation freeze. It does not authorize full-test sampling, test access,
+  downloads, further long training, or paper work until the user confirms the
+  complete resource and stop-condition envelope.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.
