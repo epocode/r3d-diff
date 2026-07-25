@@ -8,7 +8,7 @@
   "commands": {
     "loader_smoke": ".venv/bin/python tools/run_nsdiff_matched_336_192.py loader-smoke --dataset ETTm1 --output r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/<RUN_ID>/loader_smoke.json",
     "preflight": ".venv/bin/python tools/run_nsdiff_matched_336_192.py preflight --output r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/<RUN_ID>/preflight.json",
-    "train_val": "PYTHONPATH=/root/coding/NsDiff .venv/bin/python tools/run_nsdiff_matched_336_192.py train-val --dataset ETTm1 --output-root r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/<RUN_ID> --seed 2021 --epochs 50 --patience 10 --batch-size 32 --confirm-long-run"
+    "train_val": "PYTHONPATH=/root/coding/NsDiff .venv/bin/python tools/run_nsdiff_matched_336_192.py train-val --dataset ETTm1 --output-root r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/<RUN_ID> --seed 2021 --epochs 50 --patience 10 --batch-size 32 --num-worker 0 --device cuda:0 --confirm-long-run"
   },
   "data_identity": {
     "nsdiff_dataset_type": "ETTm1",

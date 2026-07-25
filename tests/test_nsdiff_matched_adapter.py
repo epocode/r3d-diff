@@ -110,6 +110,27 @@ class NsDiffMatchedAdapterTest(unittest.TestCase):
             self.assertEqual(payload["window_counts"]["train"], 34033)
             self.assertTrue(os.path.exists(os.path.join(output_root, "train_val_guard.json")))
 
+    def test_no_test_forecast_blocks_test_method(self):
+        cls = adapter.build_no_test_nsdiff_forecast_class("/root/coding/NsDiff")
+        exp = cls()
+        self.assertTrue(hasattr(exp, "run_train_val_no_test"))
+        with self.assertRaisesRegex(RuntimeError, "forbids _test"):
+            exp._test()
+
+    def test_launch_protocol_train_command_uses_guarded_no_test_entrypoint(self):
+        with tempfile.TemporaryDirectory() as root:
+            output = os.path.join(root, "protocol.json")
+            rc = adapter.main(["launch-protocol", "--dataset", "ETTm1", "--output", output])
+            self.assertEqual(rc, 0)
+            with open(output, encoding="utf-8") as handle:
+                payload = json.load(handle)
+            train_command = payload["commands"]["train_val"]
+            self.assertIn("train-val", train_command)
+            self.assertIn("--confirm-long-run", train_command)
+            self.assertIn("--num-worker 0", train_command)
+            self.assertIn("--device cuda:0", train_command)
+            self.assertFalse(payload["formal_execution_authorized"])
+
 
 if __name__ == "__main__":
     unittest.main()

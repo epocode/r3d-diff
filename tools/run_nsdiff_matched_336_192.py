@@ -15,6 +15,8 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -277,6 +279,16 @@ def hash_array(array):
     return hashlib.sha256(arr.view(np.uint8)).hexdigest()
 
 
+@contextmanager
+def temporary_cwd(path):
+    previous = os.getcwd()
+    os.chdir(path)
+    try:
+        yield
+    finally:
+        os.chdir(previous)
+
+
 def ensure_frozen_args(args):
     mismatches = {}
     for key in ("seq_len", "pred_len", "features", "samples", "diffusion_steps"):
@@ -530,7 +542,7 @@ def launch_protocol(args):
                 "tools/run_nsdiff_matched_336_192.py train-val "
                 f"--dataset {args.dataset} --output-root {output_root} "
                 f"--seed {args.seed} --epochs {args.epochs} --patience {args.patience} "
-                f"--batch-size {args.batch_size} --confirm-long-run"
+                f"--batch-size {args.batch_size} --num-worker 0 --device cuda:0 --confirm-long-run"
             ),
         },
         "budget_estimate": {
@@ -566,8 +578,229 @@ def launch_protocol(args):
     return 0
 
 
+def build_no_test_nsdiff_forecast_class(nsdiff_root):
+    nsdiff_root = Path(nsdiff_root).resolve()
+    if str(nsdiff_root) not in sys.path:
+        sys.path.insert(0, str(nsdiff_root))
+    from src.experiments.NsDiff import NsDiffForecast
+
+    class MatchedNoTestNsDiffForecast(NsDiffForecast):
+        def _init_data_loader(self, shuffle=True, fast_test=True, fast_val=True):
+            built = build_train_val_only_loaders(
+                self._matched_dataset_name,
+                self._matched_data_root,
+                window=self.windows,
+                horizon=self.horizon,
+                steps=self.pred_len,
+                batch_size=self.batch_size,
+                num_workers=self.num_worker,
+                train_ratio=self.train_ratio,
+                test_ratio=self.test_ratio,
+            )
+            self.dataset = built["dataset"]
+            self.scaler = built["scaler"]
+            self.train_loader = built["train_loader"]
+            self.val_loader = built["val_loader"]
+            self.train_steps = len(built["train_dataset"])
+            self.val_steps = len(built["val_dataset"])
+            self.test_steps = 0
+            self._matched_loader_identity = {
+                "test_access": "forbidden",
+                "test_dataset_instantiated": False,
+                "test_loader_instantiated": False,
+                "data_path": self.dataset.file_path,
+                "data_sha256": sha256_file(self.dataset.file_path),
+                "num_rows": self.dataset.length,
+                "num_features": self.dataset.num_features,
+                "freq": self.dataset.freq,
+                "split_ranges": built["ranges"],
+                "window_counts": {
+                    "train": self.train_steps,
+                    "val": self.val_steps,
+                },
+                "scaler": {
+                    "fit_source": "train_subset_only",
+                    "mean_shape": tensor_shape(self.scaler.mean),
+                    "std_shape": tensor_shape(self.scaler.std),
+                    "mean_sha256": hash_array(self.scaler.mean),
+                    "std_sha256": hash_array(self.scaler.std),
+                },
+            }
+            print(f"train steps: {self.train_steps}")
+            print(f"val steps: {self.val_steps}")
+            print("test steps: forbidden")
+
+        def _evaluate(self, dataloader):
+            import torch
+
+            with torch.no_grad():
+                return super()._evaluate(dataloader)
+
+        def _test(self):
+            raise RuntimeError("Matched NsDiff no-test runner forbids _test() before explicit test access.")
+
+        def run_train_val_no_test(self, seed):
+            import numpy as _np
+            import torch
+            from torch_timeseries.utils.model_stats import count_parameters
+            from torch_timeseries.utils.reproduce import reproducible
+
+            self._setup_run(seed)
+            if self._check_run_exist(seed):
+                self._resume_run(seed)
+
+            self._run_print(f"no-test run : {self.current_run} in seed: {seed}")
+            parameter_tables, model_parameters_num = count_parameters(self.model)
+            self._run_print(f"parameter_tables: {parameter_tables}")
+            self._run_print(f"model parameters: {model_parameters_num}")
+            epoch_history = []
+
+            while self.current_epoch < self.epochs:
+                epoch_start_time = time.time()
+                if self.early_stopper.early_stop is True:
+                    self._run_print(
+                        f"val crps no decreased for patience={self.patience} epochs, early stopping ...."
+                    )
+                    break
+
+                reproducible(seed + self.current_epoch)
+                train_losses = self._train()
+                train_loss = float(_np.mean(train_losses))
+                if not _np.isfinite(train_loss):
+                    raise RuntimeError(f"non-finite train loss at epoch {self.current_epoch + 1}: {train_loss}")
+
+                val_result = self._val()
+                if "crps" not in val_result:
+                    raise RuntimeError(f"validation result lacks crps: {val_result}")
+                for key, value in val_result.items():
+                    if not _np.isfinite(float(value)):
+                        raise RuntimeError(f"non-finite validation metric {key}={value}")
+
+                self.current_epoch = self.current_epoch + 1
+                self.early_stopper(
+                    val_result["crps"],
+                    model={
+                        "model": self.model,
+                        "cond_pred_model": self.cond_pred_model,
+                        "cond_pred_model_g": self.cond_pred_model_g,
+                    },
+                )
+                self._save_run_check_point(seed)
+                row = {
+                    "epoch": self.current_epoch,
+                    "seconds": time.time() - epoch_start_time,
+                    "train_loss": train_loss,
+                    "val": {key: float(value) for key, value in val_result.items()},
+                    "selection_metric": "val.crps",
+                    "test_access": "forbidden",
+                }
+                epoch_history.append(row)
+                with open(os.path.join(self.run_save_dir, "validation_history.jsonl"), "a", encoding="utf-8") as handle:
+                    handle.write(json.dumps(row, sort_keys=True) + "\n")
+
+            self._load_best_model()
+            freeze = {
+                "status": "validation_freeze_complete",
+                "test_access": "forbidden",
+                "selection_metric": "val.crps",
+                "best_val_crps": float(self.early_stopper.val_loss_min),
+                "epochs_completed": int(self.current_epoch),
+                "early_stop": bool(self.early_stopper.early_stop),
+                "run_save_dir": self.run_save_dir,
+                "best_checkpoints": {
+                    "model": self.best_checkpoint_filepath,
+                    "cond_pred_model": self.best_cond_checkpoint_filepath,
+                    "cond_pred_model_g": self.best_cond_g_checkpoint_filepath,
+                },
+                "loader_identity": self._matched_loader_identity,
+                "epoch_history": epoch_history,
+            }
+            return freeze
+
+    return MatchedNoTestNsDiffForecast
+
+
+def build_train_val_forecast(args):
+    ForecastClass = build_no_test_nsdiff_forecast_class(args.nsdiff_root)
+    exp = ForecastClass(
+        dataset_type=NSDIFF_DATASET_NAMES[args.dataset],
+        data_path=str(Path(args.data_root).resolve()),
+        windows=args.seq_len,
+        pred_len=args.pred_len,
+        horizon=args.horizon,
+        batch_size=args.batch_size,
+        num_worker=args.num_worker,
+        save_dir=str(Path(args.output_root).resolve()),
+        epochs=args.epochs,
+        patience=args.patience,
+        device=args.device,
+        diffusion_steps=args.diffusion_steps,
+        num_samples=args.samples,
+        train_ratio=args.train_ratio,
+        test_ratio=args.test_ratio,
+        invtrans_loss=False,
+    )
+    exp._matched_dataset_name = args.dataset
+    exp._matched_data_root = str(Path(args.data_root).resolve())
+    return exp
+
+
+def assert_cuda_available_for_long_run(device):
+    if not str(device).startswith("cuda"):
+        raise RuntimeError(f"long NsDiff training requires CUDA device, got {device}; CPU fallback is forbidden")
+    import torch
+
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA is not available; CPU fallback is forbidden")
+
+
+def run_train_val(args):
+    ensure_frozen_args(args)
+    assert_cuda_available_for_long_run(args.device)
+    identity = nsdiff_identity(args.nsdiff_root)
+    output_root = Path(args.output_root).resolve()
+    output_root.mkdir(parents=True, exist_ok=True)
+    launch_manifest = {
+        "status": "train_val_launch_started",
+        "test_access": "forbidden",
+        "dataset": args.dataset,
+        "frozen_protocol": FROZEN,
+        "source_identity": identity,
+        "training_request": {
+            "seed": args.seed,
+            "epochs": args.epochs,
+            "patience": args.patience,
+            "batch_size": args.batch_size,
+            "horizon": args.horizon,
+            "num_worker": args.num_worker,
+            "device": args.device,
+            "selection_metric": "val.crps",
+        },
+        "stop_conditions": [
+            "any _test() call",
+            "any test dataset or loader instantiation before explicit test confirmation",
+            "any auto-download attempt",
+            "dataset hash or split/scaler mismatch",
+            "CUDA/NVML failure; no CPU fallback",
+            "resource envelope exceeded",
+            "non-finite loss or metrics",
+        ],
+    }
+    write_json(output_root / "train_val_launch_manifest.json", launch_manifest)
+    with temporary_cwd(Path(args.nsdiff_root).resolve()):
+        exp = build_train_val_forecast(args)
+        freeze = exp.run_train_val_no_test(args.seed)
+    write_json(output_root / "validation_freeze.json", freeze)
+    if args.output:
+        write_json(args.output, freeze)
+    print(json.dumps(freeze, indent=2, sort_keys=True), flush=True)
+    return 0
+
+
 def train_val_guard(args):
     ensure_frozen_args(args)
+    if args.confirm_long_run:
+        return run_train_val(args)
     built = build_train_val_only_loaders(
         args.dataset,
         args.data_root,
@@ -619,9 +852,9 @@ def train_val_guard(args):
         },
         "output_root": str(output_root),
         "blocked_reason": (
-            "Long NsDiff training is not implemented or started by this guard. "
-            "Use this manifest as the final pre-launch check, then implement/run the confirmed "
-            "no-test training loop in the next authorized stage."
+            "Long NsDiff training was not started because --confirm-long-run was not provided. "
+            "After explicit user confirmation of the protocol and resource envelope, rerun with "
+            "--confirm-long-run to execute the no-test train/validation loop."
         ),
     }
     write_json(output_root / "train_val_guard.json", manifest)
@@ -678,6 +911,7 @@ def main(argv=None):
 
     train_val_parser = subparsers.add_parser("train-val")
     train_val_parser.add_argument("--dataset", choices=list(DATASET_FILES), default="ETTm1")
+    train_val_parser.add_argument("--nsdiff-root", default="/root/coding/NsDiff")
     train_val_parser.add_argument("--data-root", default=str(REPO_ROOT / "dataset"))
     train_val_parser.add_argument("--output-root", required=True)
     train_val_parser.add_argument("--output")
@@ -686,6 +920,8 @@ def main(argv=None):
     train_val_parser.add_argument("--patience", type=int, default=10)
     train_val_parser.add_argument("--batch-size", type=int, default=32)
     train_val_parser.add_argument("--horizon", type=int, default=1)
+    train_val_parser.add_argument("--num-worker", type=int, default=0)
+    train_val_parser.add_argument("--device", default="cuda:0")
     train_val_parser.add_argument("--train-ratio", type=float, default=0.7)
     train_val_parser.add_argument("--test-ratio", type=float, default=0.2)
     train_val_parser.add_argument("--confirm-long-run", action="store_true")

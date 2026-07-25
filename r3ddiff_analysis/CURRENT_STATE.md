@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-25T01:05:00Z`
+Updated: `2026-07-25T01:45:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -160,6 +160,24 @@ a controlled train/validation loop that does not call stock
 epoch and after best-checkpoint load. Starting long training, full validation
 sampling, or any test access remains **NO-GO** until the user confirms the
 complete protocol, budget, recovery plan, and stop conditions.
+
+The real matched NsDiff ETTm1 train/validation loop is now implemented but
+still **not started**. The runner creates a subclass of local
+`NsDiffForecast` that overrides `_init_data_loader()` to use only the committed
+local train/validation loaders, overrides `_test()` to raise immediately, and
+adds `run_train_val_no_test()` for train-only epochs plus validation-only
+checkpoint selection by `val.crps`. It writes per-epoch checkpoint state,
+`validation_history.jsonl`, and `validation_freeze.json` after the best
+validation checkpoint is loaded. The command is guarded by
+`--confirm-long-run` and requires a CUDA device; a `--device cpu
+--confirm-long-run` check failed closed before training with `CPU fallback is
+forbidden`. Updated protocol:
+`r3ddiff_analysis/nsdiff_ettm1_launch_protocol_2026-07-25.json`; report:
+`r3ddiff_analysis/nsdiff_no_test_train_val_loop_2026-07-25.md`. Validation
+ran only as guard/smoke tests; no long training, full validation sampling,
+checkpoint artifact, or test access has begun. The next action is to present
+the launch protocol and wait for the user's explicit confirmation before
+executing the ETTm1 train/validation command.
 
 The user has now set an explicit paper-work boundary: do not proactively
 write, revise, review, compile, or rebuild the manuscript, tables, figures,

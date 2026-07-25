@@ -5841,3 +5841,77 @@ ETTm1 正式启动协议。
 
 本阶段没有新增 sample arrays、memory banks、checkpoints 或 part caches；没有
 修改 `paper/`。
+
+## 2026-07-25：实现 NsDiff no-test train/validation loop，未启动长训练
+
+### 用户请求与边界
+
+- 用户要求“开始训练，然后验证选参”。
+- 按 `AGENTS.md`，长训练和 full validation sampling 必须先汇报完整协议、
+  GPU/时间/磁盘预算、恢复方案和停止条件，并等待明确确认。
+- 因此本阶段先实现真实 no-test train/validation loop，并未启动长训练、未
+  full validation sampling、未访问 test。
+
+### 实现
+
+- 扩展 `tools/run_nsdiff_matched_336_192.py`：
+  - 新增 `build_no_test_nsdiff_forecast_class()`，创建本地 NsDiff 子类；
+  - 覆写 `_init_data_loader()`，只使用本仓库本地 CSV train/validation loader；
+  - 覆写 `_test()`，任何调用都会立即 `RuntimeError`；
+  - 新增 `run_train_val_no_test()`，只执行 train epoch 和 validation-only
+    checkpoint selection；
+  - validation selection metric 固定为 `val.crps`；
+  - 每 epoch 保存 run checkpoint 和 `validation_history.jsonl`；
+  - 结束后加载 best validation checkpoint 并写 `validation_freeze.json`；
+  - `--confirm-long-run` 才进入真实训练；
+  - 长训练必须使用 CUDA，CPU 设备 fail-closed。
+- 更新 `launch-protocol` 中的 ETTm1 命令，显式包含
+  `--num-worker 0 --device cuda:0 --confirm-long-run`。
+- 扩展 `tests/test_nsdiff_matched_adapter.py`：
+  - 覆盖 no-test 子类 `_test()` hard block；
+  - 覆盖 launch command 的 guarded no-test 参数；
+  - 原有 loader/guard/synthetic scorer 测试继续通过。
+
+### 当前 ETTm1 待确认协议
+
+- Dataset: ETTm1。
+- Frozen protocol: `seq_len=336`, `pred_len=192`, `features=M`,
+  `samples=100`, `diffusion_steps=20`。
+- Source: `/root/coding/NsDiff` commit
+  `dd7b97ae0c47629986f72ba01effbbdc1d44be2b`，clean `main`。
+- Data: `/root/coding/dataset/ETT-small/ETTm1.csv`，SHA256
+  `6ce1759b1a18e3328421d5d75fadcb316c449fcd7cec32820c8dafda71986c9e`。
+- Seed `2021`。
+- Training: `epochs=50`, `patience=10`, `batch_size=32`, `num_worker=0`,
+  `device=cuda:0`。
+- Budget: one RTX 2080 Ti，约 `6--18 h`，test 前约 `10--40 GiB`。
+- Test access: forbidden；test export/scoring 需要 validation freeze 后单独确认。
+- Stop conditions: `_test()` 调用、test dataset/loader 实例化、auto-download、
+  hash/split/scaler mismatch、CUDA/NVML failure、资源超限、非有限 loss/metric。
+
+### 验证
+
+- `.venv/bin/python -m unittest -v tests.test_nsdiff_matched_adapter`：
+  `10/10` passed。
+- `.venv/bin/python -m py_compile tools/run_nsdiff_matched_336_192.py tests/test_nsdiff_matched_adapter.py`：
+  passed。
+- `.venv/bin/python tools/run_nsdiff_matched_336_192.py train-val --dataset ETTm1 --batch-size 2 --output-root /tmp/nsdiff_train_val_guard_check --output /tmp/nsdiff_train_val_guard_check.json`：
+  passed，manifest 记录 `long_training_started=false`。
+- `.venv/bin/python tools/run_nsdiff_matched_336_192.py train-val --dataset ETTm1 --output-root /tmp/nsdiff_cpu_forbidden_check --confirm-long-run --device cpu`：
+  fail-closed，报错 `CPU fallback is forbidden`。
+- `.venv/bin/python tools/run_nsdiff_matched_336_192.py loader-smoke --dataset all --batch-size 1 --output r3ddiff_analysis/nsdiff_local_loader_smoke_2026-07-25.json`：
+  passed。
+- `.venv/bin/python tools/run_nsdiff_matched_336_192.py launch-protocol --dataset ETTm1 --output r3ddiff_analysis/nsdiff_ettm1_launch_protocol_2026-07-25.json`：
+  passed。
+
+### 产物
+
+- 新增报告：
+  `r3ddiff_analysis/nsdiff_no_test_train_val_loop_2026-07-25.md`。
+- 更新：
+  `r3ddiff_analysis/nsdiff_ettm1_launch_protocol_2026-07-25.json`、
+  `r3ddiff_analysis/nsdiff_local_loader_smoke_2026-07-25.json`、
+  `CURRENT_STATE.md`、`NEXT_TASK.md`。
+
+本阶段没有新增 sample arrays、memory banks、checkpoints、part caches、full
+validation outputs 或 test outputs；没有修改 `paper/`。

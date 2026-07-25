@@ -1,51 +1,61 @@
-# Next Task: NsDiff no-test train/validation loop implementation and launch confirmation
+# Next Task: Confirm and launch NsDiff ETTm1 no-test train/validation
 
 ## Objective
 
-Implement the real matched NsDiff train/validation loop for ETTm1 without
-stock test access, then present the final launch protocol for explicit user
-confirmation before starting any long run.
+Present the final ETTm1 matched NsDiff no-test train/validation protocol and,
+only after explicit user confirmation, launch the guarded long run.
 
-## Required work
+## Launch protocol to confirm
 
-1. Preserve the current `uv`/`.venv` environment: do not downgrade numpy,
-   pandas, torch, or torchmetrics unless the user explicitly approves a
-   separate environment rebuild.
-2. Reuse the committed local-data loader layer in
-   `tools/run_nsdiff_matched_336_192.py`; do not instantiate stock
-   `torch_timeseries` loaders that create test objects or call `download()`.
-3. Implement a controlled NsDiff train/validation loop that does not call
-   `NsDiffForecast.run()`, because stock `run()` calls `_test()` after each
-   epoch and again after best-checkpoint load.
-4. Ensure checkpoint selection uses validation only. Proposed first selection
-   metric: raw validation sample CRPS from the same 100-sample ensemble used
-   for MSE, MAE, sample CRPS, CRPS_SUM, and PICP.
-5. Add or extend tests/dry-runs proving:
-   - no stock `_test()` call is reachable;
-   - no test dataset/loader is instantiated;
-   - no auto-download path is reachable;
-   - train-only scaler and split hashes match the current smoke manifest;
-   - raw prediction export shape is convertible to `(B,S,H,C)`.
-6. Prepare the final ETTm1 launch package using
-   `r3ddiff_analysis/nsdiff_ettm1_launch_protocol_2026-07-25.json` as the base:
-   exact command, seed, samples, diffusion steps, epochs, patience, batch size,
-   output root, identity hashes, GPU/time/disk budget, recovery/resume design,
-   validation freeze rule, and fail-closed stop conditions.
-7. Stop and ask the user for explicit confirmation before starting any long
-   training, full validation sampling, full-test sampling, or test access.
-
-## Current confirmed facts
-
-- NsDiff local source is `/root/coding/NsDiff` at commit
+- Dataset: ETTm1.
+- Frozen protocol: `seq_len=336`, `pred_len=192`, `features=M`,
+  `samples=100`, `diffusion_steps=20`.
+- Source: `/root/coding/NsDiff` at commit
   `dd7b97ae0c47629986f72ba01effbbdc1d44be2b` on clean `main`.
-- The current `.venv` can import `NsDiffForecast`.
-- `uv pip check` still reports incompatibilities involving `timesfm`,
-  `torch-timeseries`, and `pytorchts`; do not force-resolve these by
-  downgrading the active R3D stack.
-- Four-dataset local loader smoke passed and is recorded in
-  `r3ddiff_analysis/nsdiff_local_loader_smoke_2026-07-25.json`.
-- ETTm1 protocol package is recorded in
-  `r3ddiff_analysis/nsdiff_ettm1_launch_protocol_2026-07-25.json`.
+- Data: `/root/coding/dataset/ETT-small/ETTm1.csv`, SHA256
+  `6ce1759b1a18e3328421d5d75fadcb316c449fcd7cec32820c8dafda71986c9e`.
+- Seed: `2021`.
+- Training: `epochs=50`, `patience=10`, `batch_size=32`, `num_worker=0`,
+  `device=cuda:0`.
+- Loader: local CSV train/validation only; no stock download path and no test
+  dataset/loader.
+- Selection: validation-only checkpoint selection by `val.crps`.
+- Test access: forbidden in this stage; test export/scoring requires a later
+  separate confirmation after validation freeze.
+- Budget: one RTX 2080 Ti, approximately `6--18 h`, approximately `10--40 GiB`
+  before any test export.
+- Stop conditions:
+  - any `_test()` call;
+  - any test dataset or loader instantiation;
+  - any auto-download attempt;
+  - dataset hash or split/scaler mismatch;
+  - CUDA/NVML failure, with no CPU fallback;
+  - resource envelope exceeded;
+  - non-finite loss or metrics.
+
+## Command after confirmation
+
+```bash
+RUN_ID=$(date -u +%Y%m%dT%H%M%SZ)
+PYTHONPATH=/root/coding/NsDiff .venv/bin/python tools/run_nsdiff_matched_336_192.py train-val \
+  --dataset ETTm1 \
+  --output-root r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/${RUN_ID} \
+  --seed 2021 \
+  --epochs 50 \
+  --patience 10 \
+  --batch-size 32 \
+  --num-worker 0 \
+  --device cuda:0 \
+  --confirm-long-run
+```
+
+## Current implementation facts
+
+- `tools/run_nsdiff_matched_336_192.py` now implements the guarded no-test
+  train/validation loop.
+- The command above has not been launched.
+- The current stage created no sample arrays, checkpoints, memory banks, part
+  caches, full validation sampling outputs, or test outputs.
 
 ## Explicit paper boundary
 
@@ -57,5 +67,6 @@ task.
 
 This next-task record does not itself authorize long training, full validation
 sampling, full-test sampling, test access, remote execution, data
-copying/symlinking, large-artifact relocation, or dependency downgrades. Stop
-and ask before any such action.
+copying/symlinking, large-artifact relocation, or dependency downgrades.
+Start the command only after the user explicitly confirms this exact
+protocol/resource/stop-condition package.
