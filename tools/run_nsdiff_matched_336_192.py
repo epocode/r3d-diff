@@ -59,6 +59,33 @@ NSDIFF_DATASET_NAMES = {
 }
 
 
+def parse_cuda_device_ids(device):
+    text = str(device)
+    if not text.startswith("cuda"):
+        return []
+    if text == "cuda":
+        return [0]
+    spec = text.split(":", 1)[1] if ":" in text else "0"
+    ids = []
+    for item in spec.split(","):
+        item = item.strip()
+        if item.startswith("cuda:"):
+            item = item.split(":", 1)[1]
+        if item:
+            ids.append(int(item))
+    return ids or [0]
+
+
+def primary_cuda_device(device):
+    ids = parse_cuda_device_ids(device)
+    return f"cuda:{ids[0]}" if ids else str(device)
+
+
+def canonical_device_request(device):
+    ids = parse_cuda_device_ids(device)
+    return "cuda:" + ",".join(str(idx) for idx in ids) if ids else str(device)
+
+
 class LocalTimeSeriesDataset:
     def __init__(self, dataset_name, csv_path):
         if dataset_name not in DATASET_SPECS:
@@ -502,6 +529,8 @@ def launch_protocol(args):
     identity = nsdiff_identity(args.nsdiff_root)
     data = local_dataset_manifest(args.data_root)
     run_id = args.run_id or "<RUN_ID>"
+    device_request = canonical_device_request(args.device)
+    device_ids = parse_cuda_device_ids(device_request)
     output_root = (
         Path("r3ddiff_analysis")
         / "nsdiff_matched_336_192"
@@ -521,6 +550,10 @@ def launch_protocol(args):
             "patience": args.patience,
             "batch_size": args.batch_size,
             "horizon": args.horizon,
+            "device": device_request,
+            "primary_device": primary_cuda_device(device_request),
+            "parallel_device_ids": device_ids,
+            "parallel_mode": "torch.nn.DataParallel" if len(device_ids) > 1 else "single_device",
             "validation_selection_metric": "raw validation sample CRPS",
             "stock_test_calls_disabled": True,
             "loader": "local-data no-download train/val-only",
@@ -542,12 +575,12 @@ def launch_protocol(args):
                 "tools/run_nsdiff_matched_336_192.py train-val "
                 f"--dataset {args.dataset} --output-root {output_root} "
                 f"--seed {args.seed} --epochs {args.epochs} --patience {args.patience} "
-                f"--batch-size {args.batch_size} --num-worker 0 --device cuda:0 --confirm-long-run"
+                f"--batch-size {args.batch_size} --num-worker 0 --device {device_request} --confirm-long-run"
             ),
         },
         "budget_estimate": {
-            "gpu": "one RTX 2080 Ti for ETTm1 initial run",
-            "wall_time": "6--18 h for ETTm1 train/validation package",
+            "gpu": "four RTX 2080 Ti via torch.nn.DataParallel for ETTm1 initial run",
+            "wall_time": "4--14 h for ETTm1 train/validation package, subject to DataParallel overhead",
             "disk": "10--40 GiB before any full-test raw sample export",
             "test_export_extra": "requires separate confirmation; estimate 10--60 GiB for ETTm1",
         },
@@ -583,8 +616,42 @@ def build_no_test_nsdiff_forecast_class(nsdiff_root):
     if str(nsdiff_root) not in sys.path:
         sys.path.insert(0, str(nsdiff_root))
     from src.experiments.NsDiff import NsDiffForecast
+    import torch
+
+    class AttributeForwardingDataParallel(torch.nn.DataParallel):
+        def __getattr__(self, name):
+            try:
+                return super().__getattr__(name)
+            except AttributeError:
+                return getattr(self.module, name)
+
+        def state_dict(self, *args, **kwargs):
+            return self.module.state_dict(*args, **kwargs)
+
+        def load_state_dict(self, state_dict, strict=True):
+            return self.module.load_state_dict(state_dict, strict=strict)
 
     class MatchedNoTestNsDiffForecast(NsDiffForecast):
+        def _init_model(self):
+            super()._init_model()
+            device_ids = list(getattr(self, "_matched_parallel_device_ids", []))
+            if len(device_ids) <= 1:
+                self._matched_parallel = {
+                    "enabled": False,
+                    "device_ids": device_ids,
+                    "mode": "single_device",
+                }
+                return
+            self.model = AttributeForwardingDataParallel(self.model, device_ids=device_ids)
+            self.cond_pred_model = AttributeForwardingDataParallel(self.cond_pred_model, device_ids=device_ids)
+            self.cond_pred_model_g = AttributeForwardingDataParallel(self.cond_pred_model_g, device_ids=device_ids)
+            self._matched_parallel = {
+                "enabled": True,
+                "device_ids": device_ids,
+                "mode": "torch.nn.DataParallel",
+                "primary_device": self.device,
+            }
+
         def _init_data_loader(self, shuffle=True, fast_test=True, fast_val=True):
             built = build_train_val_only_loaders(
                 self._matched_dataset_name,
@@ -722,6 +789,7 @@ def build_no_test_nsdiff_forecast_class(nsdiff_root):
 
 def build_train_val_forecast(args):
     ForecastClass = build_no_test_nsdiff_forecast_class(args.nsdiff_root)
+    device_ids = parse_cuda_device_ids(args.device)
     exp = ForecastClass(
         dataset_type=NSDIFF_DATASET_NAMES[args.dataset],
         data_path=str(Path(args.data_root).resolve()),
@@ -733,7 +801,7 @@ def build_train_val_forecast(args):
         save_dir=str(Path(args.output_root).resolve()),
         epochs=args.epochs,
         patience=args.patience,
-        device=args.device,
+        device=primary_cuda_device(args.device),
         diffusion_steps=args.diffusion_steps,
         num_samples=args.samples,
         train_ratio=args.train_ratio,
@@ -742,6 +810,7 @@ def build_train_val_forecast(args):
     )
     exp._matched_dataset_name = args.dataset
     exp._matched_data_root = str(Path(args.data_root).resolve())
+    exp._matched_parallel_device_ids = device_ids
     return exp
 
 
@@ -752,6 +821,11 @@ def assert_cuda_available_for_long_run(device):
 
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA is not available; CPU fallback is forbidden")
+    device_ids = parse_cuda_device_ids(device)
+    count = torch.cuda.device_count()
+    missing = [idx for idx in device_ids if idx < 0 or idx >= count]
+    if missing:
+        raise RuntimeError(f"requested CUDA device ids are unavailable: {missing}; visible CUDA device count={count}")
 
 
 def run_train_val(args):
@@ -760,6 +834,8 @@ def run_train_val(args):
     identity = nsdiff_identity(args.nsdiff_root)
     output_root = Path(args.output_root).resolve()
     args.output_root = str(output_root)
+    args.device = canonical_device_request(args.device)
+    device_ids = parse_cuda_device_ids(args.device)
     output_root.mkdir(parents=True, exist_ok=True)
     launch_manifest = {
         "status": "train_val_launch_started",
@@ -775,6 +851,9 @@ def run_train_val(args):
             "horizon": args.horizon,
             "num_worker": args.num_worker,
             "device": args.device,
+            "primary_device": primary_cuda_device(args.device),
+            "parallel_device_ids": device_ids,
+            "parallel_mode": "torch.nn.DataParallel" if len(device_ids) > 1 else "single_device",
             "selection_metric": "val.crps",
         },
         "stop_conditions": [
@@ -831,6 +910,10 @@ def train_val_guard(args):
             "patience": args.patience,
             "batch_size": args.batch_size,
             "horizon": args.horizon,
+            "device": canonical_device_request(args.device),
+            "primary_device": primary_cuda_device(args.device),
+            "parallel_device_ids": parse_cuda_device_ids(args.device),
+            "parallel_mode": "torch.nn.DataParallel" if len(parse_cuda_device_ids(args.device)) > 1 else "single_device",
         },
         "data_identity": {
             "path": dataset.file_path,
@@ -906,6 +989,7 @@ def main(argv=None):
     protocol_parser.add_argument("--patience", type=int, default=10)
     protocol_parser.add_argument("--batch-size", type=int, default=32)
     protocol_parser.add_argument("--horizon", type=int, default=1)
+    protocol_parser.add_argument("--device", default="cuda:0,1,2,3")
     protocol_parser.add_argument("--run-id")
     protocol_parser.add_argument("--output")
     protocol_parser.set_defaults(func=launch_protocol)
@@ -922,7 +1006,7 @@ def main(argv=None):
     train_val_parser.add_argument("--batch-size", type=int, default=32)
     train_val_parser.add_argument("--horizon", type=int, default=1)
     train_val_parser.add_argument("--num-worker", type=int, default=0)
-    train_val_parser.add_argument("--device", default="cuda:0")
+    train_val_parser.add_argument("--device", default="cuda:0,1,2,3")
     train_val_parser.add_argument("--train-ratio", type=float, default=0.7)
     train_val_parser.add_argument("--test-ratio", type=float, default=0.2)
     train_val_parser.add_argument("--confirm-long-run", action="store_true")

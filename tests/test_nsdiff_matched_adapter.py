@@ -33,6 +33,11 @@ class NsDiffMatchedAdapterTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Frozen protocol mismatch"):
             adapter.ensure_frozen_args(Args())
 
+    def test_cuda_device_request_supports_four_gpu_dataparallel_form(self):
+        self.assertEqual(adapter.parse_cuda_device_ids("cuda:0,1,2,3"), [0, 1, 2, 3])
+        self.assertEqual(adapter.primary_cuda_device("cuda:0,1,2,3"), "cuda:0")
+        self.assertEqual(adapter.canonical_device_request("cuda:0,cuda:2"), "cuda:0,2")
+
     def test_stock_nsdiff_runner_test_calls_are_detected(self):
         calls = adapter.audit_stock_test_calls("/root/coding/NsDiff")
         self.assertTrue(calls)
@@ -108,6 +113,8 @@ class NsDiffMatchedAdapterTest(unittest.TestCase):
             self.assertEqual(payload["test_access"], "forbidden")
             self.assertFalse(payload["test_dataset_instantiated"])
             self.assertFalse(payload["test_loader_instantiated"])
+            self.assertEqual(payload["training_request"]["device"], "cuda:0,1,2,3")
+            self.assertEqual(payload["training_request"]["parallel_mode"], "torch.nn.DataParallel")
             self.assertEqual(payload["window_counts"]["train"], 34033)
             self.assertTrue(os.path.exists(os.path.join(output_root, "train_val_guard.json")))
 
@@ -129,7 +136,9 @@ class NsDiffMatchedAdapterTest(unittest.TestCase):
             self.assertIn("train-val", train_command)
             self.assertIn("--confirm-long-run", train_command)
             self.assertIn("--num-worker 0", train_command)
-            self.assertIn("--device cuda:0", train_command)
+            self.assertIn("--device cuda:0,1,2,3", train_command)
+            self.assertEqual(payload["training"]["parallel_device_ids"], [0, 1, 2, 3])
+            self.assertEqual(payload["training"]["parallel_mode"], "torch.nn.DataParallel")
             self.assertFalse(payload["formal_execution_authorized"])
 
     def test_run_train_val_normalizes_relative_output_root_before_chdir(self):

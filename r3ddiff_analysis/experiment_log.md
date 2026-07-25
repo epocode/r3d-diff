@@ -6053,3 +6053,66 @@ PYTHONPATH=/root/coding/NsDiff .venv/bin/python tools/run_nsdiff_matched_336_192
 修复。下一次启动需要改成低热负载协议，例如 `batch_size=16`、选择启动时最冷
 空闲 GPU，并把 `GPU temperature >=84C` 写成硬停止条件。由于 resource
 envelope 发生变化，必须再次取得用户明确确认后才能重启长训练。
+
+## 2026-07-25：NsDiff ETTm1 四卡 DataParallel 协议更新
+
+### 用户修正
+
+- 用户要求：不要设置温度上限限制；服务器有四块 GPU，可以将训练分布在四张卡上。
+- 本次仅修改 runner/protocol 并做轻量验证；没有启动长训练、validation
+  sampling 或 test access。
+
+### 实现
+
+- `tools/run_nsdiff_matched_336_192.py` 新增 CUDA device request 解析：
+  - 默认 `--device cuda:0,1,2,3`；
+  - primary device 为 `cuda:0`；
+  - manifest 记录 `parallel_device_ids=[0,1,2,3]` 和
+    `parallel_mode=torch.nn.DataParallel`。
+- no-test NsDiff 子类在 `_init_model()` 后对三个子模型包装
+  `torch.nn.DataParallel`：
+  - diffusion model；
+  - conditional prediction model；
+  - sigma model。
+- 使用 attribute-forwarding wrapper 保持 `self.model.num_timesteps` 等属性可见。
+- wrapper 的 `state_dict()` 和 `load_state_dict()` 委托到底层 module，避免
+  `module.` 前缀破坏 best checkpoint、run checkpoint 和单/多卡恢复兼容性。
+- 重新生成：
+  `r3ddiff_analysis/nsdiff_ettm1_launch_protocol_2026-07-25.json`。
+
+### Revised protocol
+
+- Dataset: ETTm1。
+- Frozen protocol: `seq_len=336`, `pred_len=192`, `features=M`,
+  `samples=100`, `diffusion_steps=20`。
+- Training: `epochs=50`, `patience=10`, `batch_size=32`, `num_worker=0`。
+- Device: `cuda:0,1,2,3` via `torch.nn.DataParallel`。
+- Budget: four RTX 2080 Ti，约 `4--14 h`，test 前约 `10--40 GiB`。
+- Test access: forbidden；validation freeze 后再单独确认 test export/scoring。
+- Stop conditions:
+  - `_test()` 调用；
+  - test dataset/loader 实例化；
+  - auto-download；
+  - hash/split/scaler mismatch；
+  - CUDA/NVML failure，且不回退 CPU；
+  - resource envelope exceeded，但不包含数值温度硬上限；
+  - 非有限 loss/metric；
+  - raw output shape 不可转为 `(B,S,H,C)`。
+
+### 验证
+
+- `.venv/bin/python -m unittest -v tests.test_nsdiff_matched_adapter`：
+  `12/12` passed。
+- `.venv/bin/python -m py_compile tools/run_nsdiff_matched_336_192.py tests/test_nsdiff_matched_adapter.py`：
+  passed。
+- `.venv/bin/python tools/run_nsdiff_matched_336_192.py launch-protocol --dataset ETTm1 --output /tmp/nsdiff_four_gpu_protocol.json`：
+  passed，命令包含 `--device cuda:0,1,2,3`，manifest 记录
+  `torch.nn.DataParallel [0, 1, 2, 3]`。
+- `.venv/bin/python tools/run_nsdiff_matched_336_192.py launch-protocol --dataset ETTm1 --output r3ddiff_analysis/nsdiff_ettm1_launch_protocol_2026-07-25.json`：
+  passed。
+
+### Decision
+
+四卡 DataParallel runner/protocol 支持已就绪，但正式长训练仍未启动。下一步
+必须向用户呈现四卡协议、预算和停止条件，并等待明确确认后再启动
+ETTm1 no-test train/validation 长跑。

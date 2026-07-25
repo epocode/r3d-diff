@@ -1,14 +1,14 @@
 {
   "budget_estimate": {
     "disk": "10--40 GiB before any full-test raw sample export",
-    "gpu": "one RTX 2080 Ti for ETTm1 initial run",
+    "gpu": "four RTX 2080 Ti via torch.nn.DataParallel for ETTm1 initial run",
     "test_export_extra": "requires separate confirmation; estimate 10--60 GiB for ETTm1",
-    "wall_time": "6--18 h for ETTm1 train/validation package"
+    "wall_time": "4--14 h for ETTm1 train/validation package, subject to DataParallel overhead"
   },
   "commands": {
     "loader_smoke": ".venv/bin/python tools/run_nsdiff_matched_336_192.py loader-smoke --dataset ETTm1 --output r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/<RUN_ID>/loader_smoke.json",
     "preflight": ".venv/bin/python tools/run_nsdiff_matched_336_192.py preflight --output r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/<RUN_ID>/preflight.json",
-    "train_val": "PYTHONPATH=/root/coding/NsDiff .venv/bin/python tools/run_nsdiff_matched_336_192.py train-val --dataset ETTm1 --output-root r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/<RUN_ID> --seed 2021 --epochs 50 --patience 10 --batch-size 32 --num-worker 0 --device cuda:0 --confirm-long-run"
+    "train_val": "PYTHONPATH=/root/coding/NsDiff .venv/bin/python tools/run_nsdiff_matched_336_192.py train-val --dataset ETTm1 --output-root r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/<RUN_ID> --seed 2021 --epochs 50 --patience 10 --batch-size 32 --num-worker 0 --device cuda:0,1,2,3 --confirm-long-run"
   },
   "data_identity": {
     "nsdiff_dataset_type": "ETTm1",
@@ -59,10 +59,19 @@
   "test_access_authorized": false,
   "training": {
     "batch_size": 32,
+    "device": "cuda:0,1,2,3",
     "epochs": 50,
     "horizon": 1,
     "loader": "local-data no-download train/val-only",
+    "parallel_device_ids": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "parallel_mode": "torch.nn.DataParallel",
     "patience": 10,
+    "primary_device": "cuda:0",
     "stock_test_calls_disabled": true,
     "validation_selection_metric": "raw validation sample CRPS"
   }

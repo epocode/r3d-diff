@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-25T02:42:00Z`
+Updated: `2026-07-25T03:12:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -210,10 +210,18 @@ terminated with TERM; follow-up checks showed no remaining processes, GPU0
 back at `49C`, and no checkpoint-like files under the run root. The run root
 size is only `170K` and contains launch manifests/logs. No test access,
 sample array, memory bank, part cache, checkpoint, validation history, or
-validation freeze was produced. The next relaunch must use a revised
-low-thermal protocol, for example lower batch size and an explicit hard GPU
-temperature stop line, and requires fresh user confirmation because the
-resource envelope would change.
+validation freeze was produced.
+
+The user subsequently clarified that the server has four GPUs and should not
+use a hard temperature-limit stop condition. The runner now supports explicit
+four-GPU execution with `--device cuda:0,1,2,3` via
+`torch.nn.DataParallel` over the three NsDiff submodels, while preserving
+attribute access and checkpoint key compatibility for validation freeze and
+resume. The regenerated ETTm1 launch protocol records four RTX 2080 Ti GPUs,
+`batch_size=32`, `parallel_device_ids=[0,1,2,3]`, primary device `cuda:0`,
+no test access, and no numeric temperature stop line. This is code/protocol
+support only; no long training was restarted. Relaunch still requires fresh
+explicit confirmation of the revised four-GPU resource envelope.
 
 The user has now set an explicit paper-work boundary: do not proactively
 write, revise, review, compile, or rebuild the manuscript, tables, figures,
