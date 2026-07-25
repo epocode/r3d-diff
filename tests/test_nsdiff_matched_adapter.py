@@ -188,6 +188,46 @@ class NsDiffMatchedAdapterTest(unittest.TestCase):
             self.assertEqual(protocol["status"], "frozen_test_protocol_requires_confirmation")
             self.assertEqual(protocol["test_export"]["raw_samples_shape"], "(B,S,H,C)")
 
+    def test_frozen_test_parser_supplies_train_object_defaults(self):
+        parser_exit = adapter.main
+        with tempfile.TemporaryDirectory() as root:
+            freeze_path = os.path.join(root, "validation_freeze.json")
+            ckpts = {
+                "model": os.path.join(root, "model.pth"),
+                "cond_pred_model": os.path.join(root, "cond_pred_model.pth"),
+                "cond_pred_model_g": os.path.join(root, "cond_pred_model_g.pth"),
+            }
+            for path in ckpts.values():
+                open(path, "wb").close()
+            with open(freeze_path, "w", encoding="utf-8") as handle:
+                json.dump(
+                    {
+                        "status": "validation_freeze_complete",
+                        "test_access": "forbidden",
+                        "selection_metric": "val.crps",
+                        "best_val_crps": 0.4,
+                        "best_checkpoints": ckpts,
+                    },
+                    handle,
+                )
+            with mock.patch.object(adapter, "test_protocol") as mocked:
+                mocked.return_value = 0
+                rc = parser_exit(
+                    [
+                        "frozen-test",
+                        "--dataset",
+                        "ETTm1",
+                        "--validation-freeze",
+                        freeze_path,
+                        "--output-root",
+                        os.path.join(root, "out"),
+                    ]
+                )
+            self.assertEqual(rc, 0)
+            parsed_args = mocked.call_args.args[0]
+            self.assertEqual(parsed_args.epochs, 50)
+            self.assertEqual(parsed_args.patience, 10)
+
     def test_no_test_forecast_blocks_test_method(self):
         cls = adapter.build_no_test_nsdiff_forecast_class("/root/coding/NsDiff")
         exp = cls()

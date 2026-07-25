@@ -1422,6 +1422,8 @@ def main(argv=None):
     frozen_test_parser.add_argument("--validation-freeze", required=True)
     frozen_test_parser.add_argument("--output")
     frozen_test_parser.add_argument("--seed", type=int, default=2021)
+    frozen_test_parser.add_argument("--epochs", type=int, default=50)
+    frozen_test_parser.add_argument("--patience", type=int, default=10)
     frozen_test_parser.add_argument("--batch-size", type=int, default=32)
     frozen_test_parser.add_argument("--horizon", type=int, default=1)
     frozen_test_parser.add_argument("--num-worker", type=int, default=0)
