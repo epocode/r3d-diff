@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-24T23:59:30Z`
+Updated: `2026-07-25T00:20:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -112,6 +112,35 @@ stock execution remains NO-GO for matched training. The synthetic smoke is
 not baseline evidence. Real NsDiff import/loader smoke remains **NO-GO**
 until the user explicitly authorizes dependency installation/environment
 setup and a no-download validation-only loader audit.
+
+On `2026-07-25`, the user authorized installing NsDiff dependencies into the
+current `uv`/`.venv` environment and asked not to stop at smoke. Dependency
+installation was performed conservatively with `uv pip install --no-deps` to
+avoid downgrading the active R3D numpy/pandas/torch stack. The environment now
+imports `torch_timeseries`, `fire`, `linear_attention_transformer`, `pts`,
+`ema_pytorch`, `pykeops`, `keopscore`, and
+`PYTHONPATH=/root/coding/NsDiff src.experiments.NsDiff.NsDiffForecast`.
+Core packages remain `torch==2.11.0+cu128`, `numpy==2.1.2`, and
+`pandas==2.3.3`. The first unconstrained install attempt failed because the
+resolver tried to build/downgrade `pandas==1.5.3`; this was not applied.
+`uv pip check` still reports incompatibilities from `timesfm` requiring
+Python `<3.12`, `torch-timeseries` declaring `torchmetrics==1.1.1`, and
+`pytorchts` declaring old numpy/pandas requirements. These were not force
+resolved because downgrades would endanger the active R3D environment, and
+NsDiff's main import path currently succeeds. `pykeops` emitted CUDA/NVRTC
+JIT warnings (`cannot find -lnvrtc`) during import, but NsDiff import
+succeeded. Report:
+`r3ddiff_analysis/nsdiff_uv_dependency_install_2026-07-25.md`.
+
+Despite the user's broad training/test intent, formal long training and any
+test access still require the project-mandated full protocol, resource
+budget, recovery plan, and stop-condition confirmation. Additional blockers
+remain before matched NsDiff training can safely start: `torch_timeseries`
+standard loaders construct test datasets/loaders during initialization, its
+dataset classes call `download()` in `__init__`, and their expected directory
+layout differs from existing `/root/coding/dataset` files. A local-data,
+no-download, no-test NsDiff dataset/loader and training wrapper is therefore
+required before any train/validation freeze.
 
 The user has now set an explicit paper-work boundary: do not proactively
 write, revise, review, compile, or rebuild the manuscript, tables, figures,
@@ -763,15 +792,17 @@ Primary report: `main_table_336_192.md`.
 - Matched NsDiff is code-level feasible but not immediately runnable under
   the frozen protocol; stock training uses test during training and no raw
   export/recovery package exists. A no-test adapter skeleton and synthetic
-  validation export smoke now pass. Next work requires explicit authorization
-  for a dependency-contained real NsDiff import/loader smoke with no download,
-  no training, and no test access.
+  validation export smoke now pass, and current uv now imports NsDiff after a
+  conservative dependency install. Next work is implementation of a
+  local-data, no-download, no-test NsDiff loader/training wrapper plus a full
+  resource/test-access protocol for user confirmation.
 - Under the then-current historical audit, the refreshed rate was
   `8/14=57.1%`; that old fixed-target interpretation is now superseded.
   Overall experiment completeness remains **NO-GO** until the missing primary
-  controls/baselines improve coverage. The next single objective is an
-  explicitly authorized real NsDiff validation-only import/loader smoke; it
-  does not authorize a download, long training, full-test sampling, test
-  access, or paper work.
+  controls/baselines improve coverage. The next single objective is a
+  local-data no-test NsDiff runner plus full formal train/test launch
+  protocol; it does not authorize a download, long training, full-test
+  sampling, test access, or paper work until the user confirms the complete
+  resource and stop-condition envelope.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.

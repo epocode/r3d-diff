@@ -5669,3 +5669,82 @@ Concurrent Weather state discovered during required handoff audit:
   先向用户汇报环境方案、依赖安装来源、local dataset policy、output root、
   CPU/GPU/时间/磁盘预算和 fail-closed 条件，获得明确确认后才能安装依赖或跑
   真实 import/loader smoke。
+
+## 2026-07-25：当前 uv 环境安装 NsDiff 依赖并确认 import 可用
+
+### 用户授权与边界
+
+- 用户问是否无法使用当前 uv 环境执行，并随后要求“帮我安装依赖，不要限定
+  smoke，可以直接接着训练测试”。
+- 本阶段按用户授权安装依赖；但根据 `AGENTS.md`，长训练、full validation
+  sampling、full-test sampling 和任何 test access 仍必须先汇报完整协议、
+  GPU/时间/磁盘预算、恢复方案和停止条件，并等待明确确认。
+- 本阶段未训练、未采样、未访问 test、未复制/移动/新建数据 symlink、未修改
+  `paper/`，未移动或删除大型产物。
+
+### 环境事实
+
+- `uv` 可用：`uv 0.11.14`。
+- 当前 Python：`/root/coding/Time-Series-Library/.venv/bin/python`，
+  version `3.14.5`。
+- 当前核心栈保留：
+  - `torch==2.11.0+cu128`
+  - `numpy==2.1.2`
+  - `pandas==2.3.3`
+  - `gluonts==0.16.2`
+  - `CRPS` importable
+
+### 安装过程
+
+- 第一条命令：
+  `uv pip install torch_timeseries==0.1.10 fire linear_attention_transformer pytorchts ema-pytorch pykeops cmake opt-einsum`
+  失败，因为 resolver 试图构建/降级 `pandas==1.5.3`。该降级未应用。
+- 随后采用保守 no-deps 安装，避免破坏 R3D 当前环境：
+  - `uv pip install --no-deps torch_timeseries==0.1.10 fire linear_attention_transformer pytorchts ema-pytorch pykeops cmake opt-einsum`
+  - `uv pip install --no-deps prettytable termcolor linformer keopscore==2.3`
+  - `uv pip install --no-deps holidays pybind11`
+- 新增/确认包包括：
+  `torch-timeseries==0.1.10`、`fire==0.7.1`、
+  `linear-attention-transformer==0.19.1`、`linformer==0.2.3`、
+  `pytorchts==0.6.0`、`ema-pytorch==0.8.2`、`pykeops==2.3`、
+  `keopscore==2.3`、`cmake==4.4.0`、`prettytable==3.18.0`、
+  `termcolor==3.3.0`、`holidays==0.101`、`pybind11==3.0.4`。
+
+### Import 与环境检查
+
+- 成功 import：
+  `torch_timeseries`、`fire`、`linear_attention_transformer`、`pts`、
+  `ema_pytorch`、`pykeops`、`keopscore`。
+- 成功执行：
+  `PYTHONPATH=/root/coding/NsDiff .venv/bin/python -c 'import src.experiments.NsDiff'`，
+  并能访问 `NsDiffForecast`。
+- `pykeops` import 时出现 CUDA/NVRTC JIT warning，包括
+  `cannot find -lnvrtc`；NsDiff import 本身不受阻。若后续代码路径实际需要
+  pykeops CUDA JIT，应 fail closed 并重新审计。
+- `uv pip check` 仍有 4 个不兼容：
+  - `timesfm` 声明 Python `<3.12`，当前是 `3.14.5`；
+  - `torch-timeseries==0.1.10` 声明 `torchmetrics==1.1.1`，当前是
+    `torchmetrics==1.9.0`；
+  - `pytorchts==0.6.0` 声明 `numpy~=1.16`，当前是 `numpy==2.1.2`；
+  - `pytorchts==0.6.0` 声明 `pandas~=1.1`，当前是 `pandas==2.3.3`。
+- 没有强制解决这些不兼容，因为降级 numpy/pandas/torchmetrics 会危及当前
+  R3D 环境；NsDiff 主 import 路径已经可用。
+
+### Loader/training 风险
+
+- 读取 `torch_timeseries` 源码确认：
+  - `TimeSeriesDataset.__init__` 会调用 `download()`；
+  - `SlidingWindowTS`、`ETTMLoader`、`ETTHLoader` 初始化会创建
+    `test_subset/test_dataset/test_loader`；
+  - 因此不能直接用 stock loader 进入 train/validation-only 阶段。
+- `torch_timeseries` dataset 类期望的数据目录与当前 `/root/coding/dataset`
+  布局不完全一致；直接实例化可能找错路径或触发下载。
+- 下一步必须实现 local-data、no-download、no-test dataset/loader wrapper，
+  并绕开 stock NsDiff `run()` 中训练期 `_test()` 调用。
+
+### 产物
+
+- 新增记录：
+  `r3ddiff_analysis/nsdiff_uv_dependency_install_2026-07-25.md`。
+- 更新 `CURRENT_STATE.md`、`NEXT_TASK.md` 和本日志。
+- 本阶段没有新增 sample array、checkpoint、memory bank 或 part cache。

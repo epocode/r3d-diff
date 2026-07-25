@@ -1,42 +1,46 @@
-# Next Task: Real NsDiff validation-only loader smoke authorization
+# Next Task: NsDiff local-data no-test runner and launch protocol
 
 ## Objective
 
-Obtain explicit authorization for, then run if authorized, a dependency-contained
-real NsDiff import/loader smoke that verifies local-data loading, split/scaler
-identity, and validation-only raw export shape without download, training, or
-test access.
+Implement a local-data, no-download, no-test NsDiff train/validation wrapper
+and prepare the complete formal train/test launch protocol for user
+confirmation.
 
-## Required pre-authorization package
+## Required work
 
-Before any package installation or environment change, present the user with:
+1. Preserve the current uv environment: do not downgrade numpy, pandas, torch,
+   or torchmetrics unless the user explicitly approves a separate environment
+   rebuild.
+2. Add local dataset adapters for ETTm1, Weather, ECL/Electricity, and Traffic
+   that read existing files under `/root/coding/dataset` and never call
+   `download()`.
+3. Add train/validation-only loader construction. Do not instantiate
+   `test_dataset` or `test_loader` during training, checkpoint selection, or
+   validation freeze.
+4. Patch or wrap NsDiff so stock train-time `_test()` calls are unreachable.
+5. Verify train-only scaler fit, split boundaries, tensor shapes, and
+   `test_access=forbidden` with unit tests and tiny no-training loader checks.
+6. Prepare a formal one-dataset launch package, preferably ETTm1 first,
+   including:
+   - exact command;
+   - seed, samples, diffusion steps, epochs, patience, batch size;
+   - output root and identity hashes;
+   - GPU/time/disk budget;
+   - recovery/resume design;
+   - validation freeze rule;
+   - separate test-access request;
+   - fail-closed stop conditions.
+7. Stop and ask the user for explicit confirmation before starting any long
+   training, full validation sampling, full-test sampling, or test access.
 
-1. Proposed environment method, such as a dedicated `.venv` or conda env for
-   `/root/coding/NsDiff`, with no changes to the existing R3D `.venv` unless
-   explicitly approved.
-2. Dependency source and expected installs from
-   `/root/coding/NsDiff/requirements.txt`; no network download starts until
-   the user confirms.
-3. Dataset policy: use existing local files under `/root/coding/dataset`;
-   do not auto-download, copy, move, or symlink data.
-4. Output root for tiny validation-only smoke artifacts.
-5. Resource budget: CPU/GPU use, wall time, and disk cap.
-6. Stop conditions: any attempted test loader construction/iteration,
-   auto-download, split/scaler mismatch, dependency failure, CUDA/NVML error,
-   or shape mismatch.
+## Current environment facts
 
-## If authorized
-
-1. Install or activate the approved isolated environment.
-2. Import NsDiff and `torch_timeseries` from the approved environment.
-3. Verify dataset class mapping for ETTm1, Weather, ECL/Electricity, and
-   Traffic using local files only.
-4. Instantiate train/validation-only loaders or a guarded equivalent that
-   proves `test_access=forbidden`.
-5. Verify scaler fit is train-only or fail closed if this cannot be proven.
-6. Run at most a tiny validation-only forward/export shape smoke if feasible;
-   do not train.
-7. Update the GO/NO-GO report for formal train/validation freeze.
+The current `uv`/`.venv` can import NsDiff after the dependency install
+recorded in
+`r3ddiff_analysis/nsdiff_uv_dependency_install_2026-07-25.md`.
+`uv pip check` still reports incompatibilities involving `timesfm`,
+`torch-timeseries`, and `pytorchts`; do not force-resolve these by downgrading
+the active R3D stack.
 
 ## Explicit paper boundary
 
@@ -46,7 +50,7 @@ task.
 
 ## Authorization boundary
 
-This next-task record does not itself authorize package installation, network
-download, data copying/symlinking, long training, full validation sampling,
-full-test sampling, test access, remote execution, or large-artifact
-relocation. Stop and ask before any such action.
+This next-task record does not itself authorize long training, full validation
+sampling, full-test sampling, test access, remote execution, data
+copying/symlinking, large-artifact relocation, or dependency downgrades. Stop
+and ask before any such action.
