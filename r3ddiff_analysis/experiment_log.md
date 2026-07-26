@@ -6543,3 +6543,68 @@ paper work.
 Frozen test/export/scoring is running. Continue monitoring to full coverage and
 metrics, or fail closed on protocol, identity, CUDA/NVML, non-finite, coverage,
 or resource errors.
+
+## 2026-07-26：NsDiff ETTm1 frozen test 完成与尺度修正
+
+### User report
+
+- 用户报告“运行报错了”。
+
+### Diagnosis
+
+- The visible error came from earlier startup attempts:
+  - missing `epochs/patience` parser defaults;
+  - missing `_setup_run(seed)` before checkpoint loading.
+- Both failed before any sample part was written.
+- Latest attempt `20260725T181119Z` completed:
+  - no live frozen-test process remains;
+  - GPUs are idle;
+  - no traceback/error string was found in the latest attempt logs.
+
+### Completed original export
+
+- Attempt: `20260725T181119Z`.
+- Coverage: `89` parts, `11329/11329` rows.
+- Output:
+  `r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T030021Z/test_metrics.json`.
+- Original file metrics:
+  - MSE `9.215728679337724`;
+  - MAE `1.5913526317457145`;
+  - sample CRPS `1.218215057178519`;
+  - CRPS_SUM `0.22119268559488434`;
+  - PICP90 `0.8057952962056921`.
+
+### Scale correction
+
+The original export had applied inverse transform before writing parts. This
+made `test_metrics.json` an original-scale diagnostic, not comparable with the
+existing matched ETTm1 D3U/R3D table. The same exported raw ensemble was
+rescored in train-standardized space, using the train-only scaler:
+
+- mean hash `712c99a937abfb9b357767fb13e64f77037f6664eff552617adfd1395cded6fd`;
+- std hash `b364ba47743601035d6badfd3dbb0401618660c868a3f4870504341e51bd234a`.
+
+No re-sampling or test-time calibration was performed.
+
+### Formal candidate metrics
+
+Output:
+`r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T030021Z/test_metrics_standardized.json`.
+
+- Coverage: `89` parts, `11329/11329` rows.
+- MSE `0.4303633092271083`.
+- MAE `0.4277945608049062`.
+- sample CRPS `0.3236970471450523`.
+- CRPS_SUM `0.6294181708825443`.
+- PICP90 `0.8057952962056921`.
+- sample std mean `0.41883756493192653`.
+
+### Decision
+
+The ETTm1 matched NsDiff test is complete, but only
+`test_metrics_standardized.json` is protocol-comparable. `test_metrics.json`
+must remain clearly labeled as original-scale diagnostic. Against the existing
+matched ETTm1 table, NsDiff is worse than Full R3D and D3U on both formal
+probability metrics. Next work is preparing the next matched NsDiff dataset
+protocol; do not start new long training or test access without a separate
+confirmed budget.

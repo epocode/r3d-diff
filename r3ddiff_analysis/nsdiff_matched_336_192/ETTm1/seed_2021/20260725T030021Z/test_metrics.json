@@ -1,0 +1,89 @@
+{
+  "coverage": {
+    "expected_rows": 11329,
+    "exported_rows": 11329,
+    "part_count": 89,
+    "skipped_existing_rows": 0
+  },
+  "dataset": "ETTm1",
+  "frozen_protocol": {
+    "diffusion_steps": 20,
+    "features": "M",
+    "pred_len": 192,
+    "samples": 100,
+    "seq_len": 336
+  },
+  "loader_identity": {
+    "data_path": "/root/coding/dataset/ETT-small/ETTm1.csv",
+    "data_sha256": "6ce1759b1a18e3328421d5d75fadcb316c449fcd7cec32820c8dafda71986c9e",
+    "freq": "yt",
+    "num_features": 7,
+    "num_rows": 69680,
+    "scaler": {
+      "fit_source": "train_subset_only",
+      "mean_sha256": "712c99a937abfb9b357767fb13e64f77037f6664eff552617adfd1395cded6fd",
+      "mean_shape": [
+        7
+      ],
+      "std_sha256": "b364ba47743601035d6badfd3dbb0401618660c868a3f4870504341e51bd234a",
+      "std_shape": [
+        7
+      ]
+    },
+    "split_ranges": {
+      "test_boundary_only": [
+        45744,
+        57600
+      ],
+      "train": [
+        0,
+        34560
+      ],
+      "val": [
+        34224,
+        46080
+      ]
+    },
+    "test_access": "authorized_by_user_current_task",
+    "test_dataset_instantiated": true,
+    "test_loader_instantiated": true,
+    "window_counts": {
+      "test": 11329
+    }
+  },
+  "metric_detail": {
+    "base_mae": 1.5913526409814545,
+    "base_mse": 9.215728666766855,
+    "crps_quantile_d3u": 0.274211725188172,
+    "crps_sample": 1.218215057178519,
+    "crps_sum_quantile_d3u": 0.22119268559488434,
+    "crps_sum_sample": 6.005334663825483,
+    "picp90": 0.8057952962056921,
+    "sample_mean_mae": 1.5913526317457145,
+    "sample_mean_mse": 9.215728679337724,
+    "sample_mean_rmse": 3.035741866387477,
+    "sample_std_mean": 1.4444081432434774
+  },
+  "metrics_from_same_raw_ensemble": {
+    "crps": 1.218215057178519,
+    "crps_sum": 0.22119268559488434,
+    "mae": 1.5913526317457145,
+    "mse": 9.215728679337724,
+    "picp90": 0.8057952962056921,
+    "sample_std_mean": 1.4444081432434774
+  },
+  "part_dir": "/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T030021Z/sample_part_cache/test_sample_parts",
+  "raw_to_raw": true,
+  "status": "frozen_test_complete",
+  "test_access": "authorized_by_user_current_task",
+  "validation_freeze": {
+    "best_checkpoints": {
+      "cond_pred_model": "/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T030021Z/runs/NsDiff4/ETTm1/w336h1s192/d744b53f4f6b0e39ec61ecf7ecee4a2a/cond_pred_model.pth",
+      "cond_pred_model_g": "/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T030021Z/runs/NsDiff4/ETTm1/w336h1s192/d744b53f4f6b0e39ec61ecf7ecee4a2a/cond_pred_model_g.pth",
+      "model": "/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T030021Z/runs/NsDiff4/ETTm1/w336h1s192/d744b53f4f6b0e39ec61ecf7ecee4a2a/model.pth"
+    },
+    "best_val_crps": 0.40991148352622986,
+    "path": "/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T030021Z/validation_freeze.json",
+    "selection_metric": "val.crps"
+  }
+}

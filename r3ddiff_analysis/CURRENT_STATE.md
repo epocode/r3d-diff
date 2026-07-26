@@ -935,16 +935,18 @@ Primary report: `main_table_336_192.md`.
   ETTm1 test access only, using the completed validation-selected
   checkpoints, raw 100-sample ensemble, no test-time calibration, and
   same-ensemble MSE/MAE/sample CRPS/CRPS_SUM/PICP scoring. Frozen test attempt
-  `20260725T181119Z` is currently running under PID/PGID `3247801` with
-  python child `3247806`; it has passed the previous startup failures and
-  written initial test sample parts under
-  `sample_part_cache/test_sample_parts/`.
+  `20260725T181119Z` completed with `89` parts and `11329/11329` rows. The
+  first `test_metrics.json` used inverse-transformed original-scale values and
+  is diagnostic only. The formal train-standardized rescore from the same raw
+  ensemble is `test_metrics_standardized.json`: MSE `0.4303633092271083`, MAE
+  `0.4277945608049062`, sample CRPS `0.3236970471450523`, CRPS_SUM
+  `0.6294181708825443`, PICP90 `0.8057952962056921`.
 - Under the then-current historical audit, the refreshed rate was
   `8/14=57.1%`; that old fixed-target interpretation is now superseded.
   Overall experiment completeness remains **NO-GO** until the missing primary
-  controls/baselines improve coverage. The next single objective is executing
-  the now-authorized NsDiff ETTm1 frozen test/export/scoring protocol from the
-  completed validation freeze. It does not authorize downloads, additional
-  long training, post-hoc calibration, other datasets, or paper work.
+  controls/baselines improve coverage. The next single objective is preparing
+  the next matched NsDiff dataset protocol from the completed ETTm1 result,
+  without starting new long training, downloads, post-hoc calibration, or paper
+  work until the user confirms that separate dataset budget.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.

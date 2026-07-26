@@ -1,0 +1,49 @@
+{
+  "coverage": {
+    "expected_rows": 11329,
+    "part_count": 89,
+    "rescored_rows": 11329
+  },
+  "dataset": "ETTm1",
+  "formal_matched_baseline_candidate": true,
+  "frozen_protocol": {
+    "diffusion_steps": 20,
+    "features": "M",
+    "pred_len": 192,
+    "samples": 100,
+    "seq_len": 336
+  },
+  "metric_detail": {
+    "base_mae": 0.42779455862424537,
+    "base_mse": 0.4303633082650521,
+    "crps_quantile_d3u": 0.426241077232562,
+    "crps_sample": 0.3236970471450523,
+    "crps_sum_quantile_d3u": 0.6294181708825443,
+    "crps_sum_sample": 1.4868029706024317,
+    "picp90": 0.8057952962056921,
+    "sample_mean_mae": 0.4277945608049062,
+    "sample_mean_mse": 0.4303633092271083,
+    "sample_mean_rmse": 0.656020814629466,
+    "sample_std_mean": 0.41883756493192653
+  },
+  "metrics_from_same_raw_ensemble": {
+    "crps": 0.3236970471450523,
+    "crps_sum": 0.6294181708825443,
+    "mae": 0.4277945608049062,
+    "mse": 0.4303633092271083,
+    "picp90": 0.8057952962056921,
+    "sample_std_mean": 0.41883756493192653
+  },
+  "original_scale_metrics_file": "/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ETTm1/seed_2021/20260725T030021Z/test_metrics.json",
+  "raw_to_raw": true,
+  "rescore_from_existing_parts": true,
+  "residual_scale": 1.0,
+  "scale": "train_standardized",
+  "scaler": {
+    "fit_source": "train_subset_only",
+    "mean_sha256": "712c99a937abfb9b357767fb13e64f77037f6664eff552617adfd1395cded6fd",
+    "std_sha256": "b364ba47743601035d6badfd3dbb0401618660c868a3f4870504341e51bd234a"
+  },
+  "status": "frozen_test_standardized_rescore_complete",
+  "sum_scale": 1.0
+}

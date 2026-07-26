@@ -1,12 +1,10 @@
-# Next Task: Execute NsDiff ETTm1 frozen test/export/scoring
+# Next Task: Prepare next matched NsDiff dataset protocol
 
 ## Objective
 
-Execute the frozen NsDiff ETTm1 test/export/scoring protocol from the completed
-no-test validation freeze. The user explicitly authorized preparing the
-protocol and executing directly without another confirmation. Stop only for
-fail-closed protocol, leakage, identity, CUDA/NVML, non-finite, coverage, or
-resource errors.
+Prepare the next matched NsDiff dataset protocol after the completed ETTm1
+result. Do not start new long training, downloads, post-hoc calibration, other
+dataset test access, or paper work until the user confirms the separate budget.
 
 ## Completed Validation Freeze
 
@@ -31,8 +29,8 @@ resource errors.
 
 - Protocol file:
   `r3ddiff_analysis/nsdiff_ettm1_frozen_test_protocol_2026-07-25.json`.
-- Active attempt: `20260725T181119Z`.
-- Active PID/PGID: `3247801`; python child PID `3247806`.
+- Completed attempt: `20260725T181119Z`.
+- Former PID/PGID: `3247801`; python child PID `3247806`.
 - Active logs:
   - `frozen_test_20260725T181119Z.stdout.log`;
   - `frozen_test_20260725T181119Z.stderr.log`.
@@ -60,8 +58,15 @@ resource errors.
   `6--12 GiB` compressed raw test part cache.
 - Recovery: existing complete parts are shape-checked and skipped; metrics are
   written only after full coverage succeeds.
-- First active health check: process alive, GPU0 active, and at least `3`
-  test sample parts written. No final metrics yet.
+- Final coverage: `89` test sample parts, `11329/11329` rows.
+- Diagnostic original-scale file: `test_metrics.json`.
+- Formal train-standardized result file: `test_metrics_standardized.json`.
+- Formal ETTm1 metrics:
+  - MSE `0.4303633092271083`;
+  - MAE `0.4277945608049062`;
+  - sample CRPS `0.3236970471450523`;
+  - CRPS_SUM `0.6294181708825443`;
+  - PICP90 `0.8057952962056921`.
 
 ## Frozen Train/Validation Protocol
 
@@ -159,5 +164,6 @@ PYTHONPATH=/root/coding/NsDiff .venv/bin/python tools/run_nsdiff_matched_336_192
 ## Authorization Boundary
 
 Do not start post-hoc calibration, remote execution, dependency downgrades,
-additional long training, other datasets, or artifact relocation without fresh
-user confirmation. Do not modify, review, or compile `paper/`.
+additional long training, other datasets, other test access, or artifact
+relocation without fresh user confirmation. Do not modify, review, or compile
+`paper/`.
