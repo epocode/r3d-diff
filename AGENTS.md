@@ -140,6 +140,12 @@ file 和 completion marker；注册失败、daemon 不存在、QQ 发送入口�
 运行的实时追踪命令，至少同时展示训练 stdout/stderr、监控状态、进程状态和
 GPU 状态；命令应绑定本次实际 run directory、PID 或 monitor job，避免使用
 模糊路径。
+实时追踪命令不能只显示任务是否存活；必须从日志或状态文件中提取当前阶段的
+具体进度。训练阶段至少显示当前 epoch、最近/最佳 validation metric、early
+stopping counter、当前 train/validation batch 进度；测试或采样阶段至少显示
+已完成 part/batch/query/sample 数、总数、覆盖率和最近写出的 part 文件。若脚本
+日志格式不便解析，启动时必须同时说明可用的 fallback tail 命令和缺失的结构化
+进度字段。
 
 ## 论文写作边界
 
