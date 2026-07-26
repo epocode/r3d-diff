@@ -6639,3 +6639,21 @@ confirmed budget.
 - Future launch records must include the monitor job name, registration command
   or config path, daemon status, and the status/completion files used to
   trigger failure or completion notification.
+
+## 2026-07-26：Git 提交节奏规则更新
+
+### User instruction
+
+- 用户指出当前 Git 提交过于频繁，要求只有完成阶段性任务之后再提交，例如
+  完成一个数据集训练/验证/测试阶段后再提交。
+
+### Rule update
+
+- `AGENTS.md` now treats commits as stage-level closure, not routine progress
+  bookkeeping.
+- Intermediate fixes, monitor registration, status checks, and progress updates
+  should remain uncommitted until the enclosing stage reaches a clear completion
+  definition, unless the user explicitly requests a commit or an independent
+  protocol/audit package has itself completed.
+- Completed stage outcomes still must be committed before mixing with the next
+  unrelated stage, using a Chinese commit message.

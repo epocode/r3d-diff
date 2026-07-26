@@ -8,6 +8,12 @@ Updated: `2026-07-26T00:00:00Z`
 
 - Canonical artifact workspace: `/root/coding/Time-Series-Library`
 - Main branch: `main`
+- Git commit cadence: commit only after a clear stage-level outcome, such as a
+  completed dataset training/validation/test result or a standalone
+  protocol/audit package. Intermediate fixes, status checks, monitor
+  registrations, and progress notes should not trigger frequent commits by
+  themselves; they may remain uncommitted until the enclosing stage is complete,
+  with provenance recorded in state/log files.
 - Authoritative D3U execution commits: `dc52d6f` (durable evaluation), `7633f48` (generic matched runner), and `88b7b81` (memory-safe recovery mode).
 - Four-GPU ECL Stage B execution support is committed at `e5e6f9c`.
 - Independent full-part verifier support is committed at `1937907`.
