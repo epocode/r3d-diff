@@ -147,6 +147,38 @@ A Weather frozen-test protocol has been prepared at
 explicitly confirms Weather test access, the `1--3 h` / `40 GiB` budget, and
 the stop conditions.
 
+The user then explicitly confirmed "确认执行 Weather NsDiff frozen test。".
+Frozen-test attempt `20260726T064000Z` failed before sampling because the
+generated outer wrapper double-quoted absolute paths and could not resolve
+`validation_freeze.json`; no test parts, metrics, or lingering process were
+created. Corrected same-protocol attempt `20260726T064105Z` completed Weather
+test export/scoring under the same Weather root. Outer PID/session/process
+group: `1598312`; script: `frozen_test_20260726T064105Z_launch.sh`;
+stdout/stderr: `frozen_test_20260726T064105Z.stdout.log` and
+`frozen_test_20260726T064105Z.stderr.log`; status file:
+`frozen_test_20260726T064105Z_status.env`; completion marker:
+`test_metrics_standardized.json`. The wrapper initially wrote
+`exit_code=90` / `missing_test_metrics_after_success` because
+`run_frozen_test` produced only the original-scale diagnostic
+`test_metrics.json`; the sample export itself had already completed with
+`81` parts and `10348/10348` rows. The same cached raw ensemble was then
+rescored in train-standardized space with
+`tools/rescore_nsdiff_frozen_test_standardized.py`, without resampling or
+instantiating a test loader, and `test_metrics_standardized.json` was written.
+The corrected status is `exit_code=0`,
+`reason=frozen_test_complete_after_standardized_rescore`, and QQ monitor job
+`nsdiff-weather-frozentest-20260726T064105Z` is `complete` with notification
+outcome `complete`. Formal Weather NsDiff train-standardized metrics are MSE
+`0.23170585196274557`, MAE `0.2877276140291504`, sample CRPS
+`0.2360228066607038`, D3U-style CRPS_SUM `0.3012089478114434`, and PICP90
+`0.8474969139424228`. The original-scale diagnostic metrics in
+`test_metrics.json` are MSE `3196.7521988759427`, MAE `18.955540841896447`,
+sample CRPS `17.423604502547462`, CRPS_SUM `0.06122112783044391`, and PICP90
+`0.8474968660073874`; they must not be mixed with standardized matched
+comparisons. No post-hoc calibration, other dataset test access, download,
+CPU fallback, artifact relocation, or `paper/` work occurred. Report:
+`r3ddiff_analysis/nsdiff_weather_frozen_test_result_2026-07-26.md`.
+
 The matched NsDiff feasibility audit is complete as a no-download/no-run
 protocol stage. Local source identity is `/root/coding/NsDiff` at commit
 `dd7b97a` on clean `main`; no local NsDiff data, checkpoints, results, or

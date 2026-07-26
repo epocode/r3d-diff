@@ -6840,3 +6840,124 @@ confirmed budget.
   with proposed hard stops `3 h` and `40 GiB`。
 - Next step is to wait for explicit user confirmation before Weather
   frozen-test sampling/scoring。
+
+## 2026-07-26：Weather matched NsDiff frozen test 启动
+
+### User confirmation
+
+- 用户明确回复：“确认执行 Weather NsDiff frozen test。”
+- Scope: Weather only, validation-frozen checkpoint, raw-to-raw metrics,
+  `100` samples, `10348` test rows, expected `81` parts at `part_rows=128`。
+- Still forbidden: post-hoc calibration, other dataset test access,
+  downloads, CPU fallback, configuration drift, and `paper/` work。
+
+### Pre-launch checks
+
+- Git status was clean on `main` before launch, ahead of `origin/main`。
+- Primary workspace check passed。
+- NsDiff source was clean `/root/coding/NsDiff` `main` commit
+  `dd7b97ae0c47629986f72ba01effbbdc1d44be2b`。
+- Frozen checkpoint files existed and matched recorded SHA256 values:
+  - `model.pth`
+    `19dcb2a13d8d5c126e83bd43d9e27658b1d5978fb2bed538a714881ffa627adf`;
+  - `cond_pred_model.pth`
+    `47c7c728beed0c626deb7864ac0d9378739fadfde9ec8e1fc94384ca45716a6b`;
+  - `cond_pred_model_g.pth`
+    `d7ce984513abb32a4aae6b29f1a4824d906ebdb273eed31ab2e03cf7dda8a22c`。
+- No prior Weather test parts or metrics were present before launch。
+- CUDA allocation on `cuda:0`, NVML, memory, and disk checks passed。
+
+### Attempts
+
+- Attempt `20260726T064000Z` failed before sampling due a wrapper-generation
+  path quoting error. It did not create test parts, metrics, or a lingering
+  process; status was recorded as
+  `startup_wrapper_path_quote_error_before_sampling`。
+- Corrected same-protocol attempt `20260726T064105Z` started successfully。
+- Outer PID / session / process group: `1598312`。
+- Script: `frozen_test_20260726T064105Z_launch.sh`。
+- stdout/stderr: `frozen_test_20260726T064105Z.stdout.log`,
+  `frozen_test_20260726T064105Z.stderr.log`。
+- Status file: `frozen_test_20260726T064105Z_status.env`。
+- Completion marker: `test_metrics_standardized.json`。
+- QQ monitor job:
+  `nsdiff-weather-frozentest-20260726T064105Z`。
+- First monitor check classified the job as `running`。
+- First concise progress check: `test parts: 0/81`, `test rows: 0/10348`,
+  `metrics complete: False`。
+
+### Default progress command
+
+```bash
+RUN=/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Weather/seed_2021/20260726T003405Z
+while true; do
+  clear
+  /root/coding/Time-Series-Library/.venv/bin/python - "$RUN" <<'PY'
+from pathlib import Path
+import sys
+import numpy as np
+run = Path(sys.argv[1])
+part_dir = run / "sample_part_cache" / "test_sample_parts"
+parts = sorted(part_dir.glob("part_*.npz")) if part_dir.exists() else []
+rows = 0
+for part in parts:
+    try:
+        with np.load(part) as data:
+            rows += int(data["samples"].shape[0])
+    except Exception:
+        pass
+print(f"test parts: {len(parts)}/81")
+print(f"test rows: {rows}/10348")
+print("metrics complete:", (run / "test_metrics_standardized.json").exists())
+PY
+  sleep 10
+done
+```
+
+### Completion and false-failure correction
+
+- Corrected attempt `20260726T064105Z` completed sample export and original
+  scoring, but the outer wrapper initially marked the run failed:
+  `exit_code=90`, `missing_test_metrics_after_success`。
+- Investigation showed this was a false failure. The run had already exported
+  all expected Weather test rows (`10348/10348`) across `81` part files and
+  had written original-scale diagnostic metrics to `test_metrics.json`。
+- Root cause: the frozen-test runner wrote only `test_metrics.json` after
+  `inverse_transform=True`, while the wrapper and formal matched protocol
+  expected `test_metrics_standardized.json` as the completion marker。
+- Resolution command:
+
+```bash
+.venv/bin/python tools/rescore_nsdiff_frozen_test_standardized.py \
+  --dataset Weather \
+  --output-root /root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Weather/seed_2021/20260726T003405Z \
+  --expected-rows 10348 \
+  --score-chunk-size 64
+```
+
+- The rescore streamed the existing part cache, reconstructed the train-only
+  Weather scaler from the train subset, transformed samples/targets back to
+  train-standardized space, and wrote `test_metrics_standardized.json`。
+- Rescore did not resample, instantiate a test loader, start training, access
+  another dataset, download data, perform post-hoc calibration, fall back to
+  CPU after CUDA failure, relocate large artifacts, or touch `paper/`。
+- Corrected wrapper status:
+  `exit_code=0`, `reason=frozen_test_complete_after_standardized_rescore`,
+  `ended_at=2026-07-26T08:23:19Z`。
+- QQ monitor job `nsdiff-weather-frozentest-20260726T064105Z` reached
+  `complete` with notification outcome `complete`。
+
+Formal Weather NsDiff matched metrics from `test_metrics_standardized.json`:
+
+| MSE | MAE | sample CRPS | CRPS_SUM | PICP90 |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.23170585196274557 | 0.2877276140291504 | 0.2360228066607038 | 0.3012089478114434 | 0.8474969139424228 |
+
+Original-scale `test_metrics.json` remains diagnostic only:
+
+| MSE | MAE | sample CRPS | CRPS_SUM | PICP90 |
+| ---: | ---: | ---: | ---: | ---: |
+| 3196.7521988759427 | 18.955540841896447 | 17.423604502547462 | 0.06122112783044391 | 0.8474968660073874 |
+
+- Report:
+  `r3ddiff_analysis/nsdiff_weather_frozen_test_result_2026-07-26.md`。
