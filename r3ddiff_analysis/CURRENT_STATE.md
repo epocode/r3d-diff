@@ -81,6 +81,35 @@ CN-Diff, TimeBridge, RDIT, and MiDDiR are not planned baselines. The frozen
 combination above is exhaustive unless the user explicitly changes
 `AGENTS.md`; no result-dependent addition or removal is permitted.
 
+The next matched NsDiff dataset protocol preparation is complete. Under a
+strict no-training/no-download/no-test/no-calibration/no-paper boundary, local
+audit selected **Weather** as the next candidate after ETTm1 because it has
+complete local R3D/D3U/No-Retrieval context, only 21 channels, and passed the
+current local train/validation-only NsDiff loader smoke; ECL and Traffic are
+feasible but higher-risk immediate choices due to 321 and 862 channels,
+respectively. Current audit files are
+`r3ddiff_analysis/nsdiff_next_dataset_preflight_2026-07-26.json`,
+`r3ddiff_analysis/nsdiff_next_dataset_loader_audit_2026-07-26.json`,
+`r3ddiff_analysis/nsdiff_weather_launch_protocol_2026-07-26.json`, and
+`r3ddiff_analysis/nsdiff_weather_protocol_preparation_2026-07-26.md`.
+Weather binds `/root/coding/dataset/weather/weather.csv` SHA256
+`34ee981d07313e51da2a50bb600072c8ae4a69cb4b0651f4cb93a069d7a2ba63`,
+`52696` rows, `21` channels, train range `[0,36887]`, validation range
+`[36551,42157]`, train windows `36360`, validation windows `5079`,
+train-only scaler mean/std SHA256
+`14ceb9d6e98eb520dd1e1348a419eb122e828eb505615a9b31fd030332bb337e` /
+`f7ca3c64e7514182755ec9109bad4290764f91cc7227643906e432a7c492ffd0`,
+and NsDiff source `/root/coding/NsDiff` clean `main` commit
+`dd7b97ae0c47629986f72ba01effbbdc1d44be2b`. The proposed Weather no-test
+train/validation command uses `seq_len=336`, `pred_len=192`, `features=M`,
+`samples=100`, seed `2021`, `epochs=50`, `patience=10`, `batch_size=32`,
+`num_worker=0`, device `cuda:0,1,2,3`, DataParallel training, primary-device
+unwrapped validation sampling, and validation-only checkpoint selection by
+`val.crps`. Execution remains **NO-GO** until the user confirms the full
+Weather resource envelope and QQ completion monitor registration plan; any
+Weather test access requires a later separate confirmation after validation
+freeze.
+
 The matched NsDiff feasibility audit is complete as a no-download/no-run
 protocol stage. Local source identity is `/root/coding/NsDiff` at commit
 `dd7b97a` on clean `main`; no local NsDiff data, checkpoints, results, or

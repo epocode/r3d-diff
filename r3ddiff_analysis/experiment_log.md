@@ -6657,3 +6657,76 @@ confirmed budget.
   protocol/audit package has itself completed.
 - Completed stage outcomes still must be committed before mixing with the next
   unrelated stage, using a Chinese commit message.
+
+## 2026-07-26：Weather matched NsDiff 协议准备
+
+### Scope
+
+- 本阶段只做本地审计和协议准备。
+- 未启动长训练、下载、post-hoc calibration、任何新的 test access 或
+  `paper/` 工作。
+
+### Bootstrap
+
+- 按顺序读取 `AGENTS.md`、`CURRENT_STATE.md`、`NEXT_TASK.md` 和
+  `WORKSPACE_POLICY.md`。
+- `git status --short --branch` 显示当前在 `main`，领先 `origin/main`
+  `27` 个提交。
+- 最近 5 个提交为 `fd03dad`、`c90cb5e`、`2c2fab3`、`e427699`、
+  `8564103`。
+- `.venv/bin/python tools/check_r3ddiff_workspace.py` 通过，当前目录是
+  primary artifact worktree。
+
+### Candidate selection
+
+- 选择 Weather 作为 ETTm1 之后的下一个 matched NsDiff 数据集。
+- 理由：Weather 只有 `21` 个通道，资源风险显著低于 ECL `321` 通道和
+  Traffic `862` 通道；同时 Weather 已有完整本地 R3D-Diff、D3U 和 raw
+  No-Retrieval 上下文，补齐 NsDiff 后能立即增强当前概率 baseline 表。
+- ECL 与 Traffic 均具备本地数据和 loader 支持，但不作为立即下一步。
+
+### Audit artifacts
+
+- `r3ddiff_analysis/nsdiff_next_dataset_preflight_2026-07-26.json`：
+  no-test preflight 通过，四个本地数据文件均存在，NsDiff source 为干净
+  `/root/coding/NsDiff` `main` commit
+  `dd7b97ae0c47629986f72ba01effbbdc1d44be2b`。原始 stock `run()` 仍在
+  line `504` 和 `519` 调用 `_test()`，因此正式执行必须继续使用 matched
+  no-test subclass。
+- `r3ddiff_analysis/nsdiff_next_dataset_loader_audit_2026-07-26.json`：
+  四数据集 train/validation-only loader smoke 通过，`test_access=forbidden`，
+  未实例化 test dataset 或 test loader。
+- `r3ddiff_analysis/nsdiff_weather_launch_protocol_2026-07-26.json`：
+  Weather launch protocol 已生成，并将预算文字修正为 Weather-specific。
+- `r3ddiff_analysis/nsdiff_weather_protocol_preparation_2026-07-26.md`：
+  本阶段完整报告。
+
+### Weather identity and protocol
+
+- CSV: `/root/coding/dataset/weather/weather.csv`。
+- CSV SHA256:
+  `34ee981d07313e51da2a50bb600072c8ae4a69cb4b0651f4cb93a069d7a2ba63`。
+- Rows/channels: `52696` / `21`。
+- Train range `[0,36887]`；validation range `[36551,42157]`；
+  boundary-only future test range `[41821,52696]`。
+- Train windows `36360`；validation windows `5079`。
+- Train-only scaler mean/std SHA256:
+  `14ceb9d6e98eb520dd1e1348a419eb122e828eb505615a9b31fd030332bb337e` /
+  `f7ca3c64e7514182755ec9109bad4290764f91cc7227643906e432a7c492ffd0`。
+- Frozen settings: `seq_len=336`, `pred_len=192`, `features=M`,
+  `samples=100`, `diffusion_steps=20`, seed `2021`。
+- Proposed training: `epochs=50`, `patience=10`, `batch_size=32`,
+  `num_worker=0`, `cuda:0,1,2,3`, `torch.nn.DataParallel` training,
+  primary-device unwrapped validation sampling, selection by validation-only
+  `val.crps`。
+
+### Budget and boundary
+
+- Expected Weather no-test train/validation budget: four RTX 2080 Ti,
+  `3--10 h` expected with `14 h` proposed hard stop, `8--30 GiB` expected with
+  `40 GiB` proposed hard stop before any test export。
+- QQ completion monitor status/registration must be confirmed at launch;
+  registration failure is a launch blocker。
+- Current conclusion: **GO** for Weather no-test train/validation only after
+  fresh user confirmation of the complete resource envelope and monitor plan；
+  **NO-GO** for starting training or any test access in this stage。
