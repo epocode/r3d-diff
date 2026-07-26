@@ -110,6 +110,43 @@ Weather resource envelope and QQ completion monitor registration plan; any
 Weather test access requires a later separate confirmation after validation
 freeze.
 
+After the user explicitly said "开始训练", Weather matched NsDiff no-test
+train/validation run `20260726T003405Z` was launched from the primary worktree
+and then completed normally with a validation freeze. Canonical root:
+`/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Weather/seed_2021/20260726T003405Z/`.
+Former outer PID/session/process group: `3373767`; child Python PID observed:
+`3373771`; launch script: `launch_train_val.sh`; stdout/stderr:
+`train_val.stdout.log` and `train_val.stderr.log`; outer status file:
+`outer_status.env`; completion marker: `validation_freeze.json`. Final status
+is `exit_code=0`, `reason=validation_freeze_complete`, ended
+`2026-07-26T06:32:34Z`. Fresh
+loader smoke and preflight in the run root passed before launch, with
+`test_access=forbidden`, no test dataset/loader instantiation, Weather train
+windows `36360`, validation windows `5079`, and NsDiff source still clean
+`dd7b97ae0c47629986f72ba01effbbdc1d44be2b`. CUDA allocation and NVML checks
+passed on all four RTX 2080 Ti GPUs. The QQ completion monitor tmux daemon
+was restarted/confirmed, and job
+`nsdiff-weather-trainval-20260726T003405Z` was registered with actual target
+PID `3373767`, command fragment `launch_train_val.sh`, run directory above,
+status file `outer_status.env`, and completion marker `validation_freeze.json`;
+the final monitor outcome is `complete` with notification outcome `complete`.
+The run completed `15` validation rows/epochs, early stopped at patience
+`10/10`, and selected epoch `5` by validation-only `val.crps=0.2912599742412567`.
+Frozen checkpoint SHA256 values are model
+`19dcb2a13d8d5c126e83bd43d9e27658b1d5978fb2bed538a714881ffa627adf`,
+condition predictor
+`47c7c728beed0c626deb7864ac0d9378739fadfde9ec8e1fc94384ca45716a6b`,
+and global condition predictor
+`d7ce984513abb32a4aae6b29f1a4824d906ebdb273eed31ab2e03cf7dda8a22c`.
+No Weather test access, post-hoc calibration, download, CPU fallback, artifact
+relocation, or `paper/` work occurred. Report:
+`r3ddiff_analysis/nsdiff_weather_train_val_result_2026-07-26.md`.
+A Weather frozen-test protocol has been prepared at
+`r3ddiff_analysis/nsdiff_weather_frozen_test_protocol_2026-07-26.json` with
+`test_access_authorized=false`; execution remains **NO-GO** until the user
+explicitly confirms Weather test access, the `1--3 h` / `40 GiB` budget, and
+the stop conditions.
+
 The matched NsDiff feasibility audit is complete as a no-download/no-run
 protocol stage. Local source identity is `/root/coding/NsDiff` at commit
 `dd7b97a` on clean `main`; no local NsDiff data, checkpoints, results, or

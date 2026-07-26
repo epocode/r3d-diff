@@ -6730,3 +6730,113 @@ confirmed budget.
 - Current conclusion: **GO** for Weather no-test train/validation only after
   fresh user confirmation of the complete resource envelope and monitor plan；
   **NO-GO** for starting training or any test access in this stage。
+
+## 2026-07-26：Weather matched NsDiff no-test train/validation 启动
+
+### User confirmation
+
+- 用户明确说“开始训练”，视为确认启动 Weather matched NsDiff no-test
+  train/validation。
+- 边界仍然是不下载、不做 post-hoc calibration、不打开 Weather test 或其他
+  test、不处理 `paper/`。
+
+### Launch facts
+
+- Run ID: `20260726T003405Z`。
+- Root:
+  `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Weather/seed_2021/20260726T003405Z/`。
+- Outer PID / session / process group: `3373767`。
+- Python child PID observed: `3373771`。
+- Launch script: `launch_train_val.sh`。
+- Command record: `launch_command.sh`。
+- Launch record: `launch_record.json`。
+- stdout/stderr: `train_val.stdout.log`, `train_val.stderr.log`。
+- Status file: `outer_status.env`。
+- Completion marker: `validation_freeze.json`。
+
+### Pre-launch checks
+
+- `git status --short --branch`: clean `main`, ahead `origin/main` by `28`。
+- `.venv/bin/python tools/check_r3ddiff_workspace.py`: passed, primary
+  worktree。
+- NsDiff source: clean `/root/coding/NsDiff` `main` commit
+  `dd7b97ae0c47629986f72ba01effbbdc1d44be2b`。
+- Fresh loader smoke in the run root passed:
+  - Weather train windows `36360`;
+  - validation windows `5079`;
+  - train-only scaler mean/std
+    `14ceb9d6e98eb520dd1e1348a419eb122e828eb505615a9b31fd030332bb337e` /
+    `f7ca3c64e7514182755ec9109bad4290764f91cc7227643906e432a7c492ffd0`;
+  - `test_dataset_instantiated=false`;
+  - `test_loader_instantiated=false`。
+- Fresh preflight passed with no missing datasets. Stock NsDiff `run()` still
+  contains `_test()` calls at lines `504` and `519`, so this run uses the
+  matched no-test subclass and must not fall back to stock `run()`。
+- CUDA allocation and NVML checks passed on all four RTX 2080 Ti cards。
+- Disk free was about `35T`; MemAvailable about `334Gi`。
+
+### Monitor registration
+
+- The tmux session `training-completion-monitor` was absent at first, so it
+  was restarted with
+  `/root/.local/bin/training-completion-monitor daemon --interval-seconds 30 --retry-seconds 300`。
+- Registered monitor job:
+  `nsdiff-weather-trainval-20260726T003405Z`。
+- Config path:
+  `/root/.config/qqbot-training-monitor/jobs/nsdiff-weather-trainval-20260726T003405Z.json`。
+- Registration binds actual PID `3373767`, command fragment
+  `launch_train_val.sh`, run directory above, status file
+  `outer_status.env`, and completion marker `validation_freeze.json`。
+- `training-completion-monitor daemon --once` classified the new job as
+  `running` at `2026-07-26T00:36:50Z`。
+
+### First health check
+
+- stdout confirms:
+  - `train steps: 36360`;
+  - `val steps: 5079`;
+  - `test steps: forbidden`。
+- First GPU check after training began showed all four GPUs active:
+  `1163--1259 MiB` used, `37--38%` utilization, `40--45 C`。
+- No traceback or forbidden test access was observed in the first log check。
+- Current status: **running**. This is not a stage-completion commit; the
+  status/log edits remain working-tree provenance until the Weather validation
+  freeze succeeds or the run fails closed。
+
+### Completion
+
+- The run completed normally at `2026-07-26T06:32:34Z` with
+  `exit_code=0` and `reason=validation_freeze_complete`。
+- Monitor job `nsdiff-weather-trainval-20260726T003405Z` reached outcome
+  `complete` and notification outcome `complete`。
+- `validation_freeze.json` reports `status=validation_freeze_complete`,
+  `test_access=forbidden`, `epochs_completed=15`, `early_stop=true`, and
+  best `val.crps=0.2912599742412567`。
+- Best validation epoch is `5`; validation history contains `15` rows and
+  early stopping reached `10/10`。
+- Best checkpoint hashes:
+  - `model.pth`:
+    `19dcb2a13d8d5c126e83bd43d9e27658b1d5978fb2bed538a714881ffa627adf`;
+  - `cond_pred_model.pth`:
+    `47c7c728beed0c626deb7864ac0d9378739fadfde9ec8e1fc94384ca45716a6b`;
+  - `cond_pred_model_g.pth`:
+    `d7ce984513abb32a4aae6b29f1a4824d906ebdb273eed31ab2e03cf7dda8a22c`。
+- Lightweight log scan found no traceback, runtime error, exception, or
+  forbidden test-loader construction; logs confirm `test steps: forbidden`。
+- Run root size after train/validation is about `176M`。
+- Report:
+  `r3ddiff_analysis/nsdiff_weather_train_val_result_2026-07-26.md`。
+
+### Weather frozen-test protocol prepared, not executed
+
+- Prepared protocol file:
+  `r3ddiff_analysis/nsdiff_weather_frozen_test_protocol_2026-07-26.json`。
+- Protocol status: `frozen_test_protocol_requires_confirmation`。
+- `test_access_authorized=false`；the command was run without
+  `--confirm-test-access`, so no Weather test loader/export/scoring occurred。
+- Expected frozen-test coverage is `10348` rows and `81` parts at
+  `part_rows=128`。
+- Estimated frozen-test budget for confirmation is `1--3 h` and `18--36 GiB`
+  with proposed hard stops `3 h` and `40 GiB`。
+- Next step is to wait for explicit user confirmation before Weather
+  frozen-test sampling/scoring。

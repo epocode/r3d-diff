@@ -1,0 +1,78 @@
+{
+  "budget_estimate": {
+    "disk": "approximately 18--36 GiB compressed raw Weather test part cache; hard stop proposal 40 GiB",
+    "gpu": "primary CUDA device for frozen test sampling",
+    "wall_time": "approximately 1--3 hours for Weather sampling plus scoring on RTX 2080 Ti class GPU"
+  },
+  "data_identity": {
+    "nsdiff_dataset_type": "Weather",
+    "path": "/root/coding/dataset/weather/weather.csv",
+    "r3d_dataset": "Weather",
+    "sha256": "34ee981d07313e51da2a50bb600072c8ae4a69cb4b0651f4cb93a069d7a2ba63",
+    "size_bytes": 7235425
+  },
+  "dataset": "Weather",
+  "frozen_protocol": {
+    "diffusion_steps": 20,
+    "features": "M",
+    "pred_len": 192,
+    "samples": 100,
+    "seq_len": 336
+  },
+  "recovery": [
+    "sample parts are written atomically under sample_part_cache/test_sample_parts",
+    "existing complete parts are shape-checked and skipped on resume",
+    "test_metrics.json is written only after full coverage scoring succeeds"
+  ],
+  "source_identity": {
+    "branch": "main",
+    "commit": "dd7b97ae0c47629986f72ba01effbbdc1d44be2b",
+    "config_sha256": "6089f7881ba9e489460500ba3de4a80b49164a2d51f3d677fa7ef1e958612d6b",
+    "nsdiff_py_sha256": "3c60b0b58e6df186523abe9b088e48c394fb17526401bc4b4155feff38db4820",
+    "path": "/root/coding/NsDiff",
+    "prob_forecast_py_sha256": "37f95497271cc90e6fe002f159b275b27f9023c18ff1d0871a4a05907d019002",
+    "requirements_sha256": "3287dcd85d743d3c9a3f89d5d91a915d1da676fb46f54f2b7511447a2a0e8206",
+    "status_short": ""
+  },
+  "status": "frozen_test_protocol_requires_confirmation",
+  "stop_conditions": [
+    "source identity, dataset hash, frozen args, or checkpoint path mismatch",
+    "auto-download attempt",
+    "CUDA/NVML failure; no CPU fallback",
+    "raw output shape not convertible to (B,S,H,C)",
+    "non-finite samples, targets, or metrics",
+    "coverage mismatch",
+    "test-time calibration or parameter change"
+  ],
+  "test_access_authorized": false,
+  "test_export": {
+    "batch_size": 32,
+    "device": "cuda:0",
+    "metrics_from_same_raw_ensemble": [
+      "MSE",
+      "MAE",
+      "sample CRPS",
+      "D3U-style CRPS_SUM",
+      "PICP90"
+    ],
+    "nsdiff_raw_shape_before_conversion": "(B,H,C,S)",
+    "num_worker": 0,
+    "output_root": "/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Weather/seed_2021/20260726T003405Z",
+    "part_rows": 128,
+    "primary_device": "cuda:0",
+    "raw_samples_shape": "(B,S,H,C)",
+    "split": "test",
+    "expected_parts": 81,
+    "expected_rows": 10348
+  },
+  "validation_freeze": {
+    "best_checkpoints": {
+      "cond_pred_model": "/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Weather/seed_2021/20260726T003405Z/runs/NsDiff4/Weather/w336h1s192/75ba9fc71da7be76d0ce5165b7725c35/cond_pred_model.pth",
+      "cond_pred_model_g": "/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Weather/seed_2021/20260726T003405Z/runs/NsDiff4/Weather/w336h1s192/75ba9fc71da7be76d0ce5165b7725c35/cond_pred_model_g.pth",
+      "model": "/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Weather/seed_2021/20260726T003405Z/runs/NsDiff4/Weather/w336h1s192/75ba9fc71da7be76d0ce5165b7725c35/model.pth"
+    },
+    "best_val_crps": 0.2912599742412567,
+    "path": "/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Weather/seed_2021/20260726T003405Z/validation_freeze.json",
+    "selection_metric": "val.crps"
+  }
+}
