@@ -146,6 +146,11 @@ stopping counter、当前 train/validation batch 进度；测试或采样阶段�
 已完成 part/batch/query/sample 数、总数、覆盖率和最近写出的 part 文件。若脚本
 日志格式不便解析，启动时必须同时说明可用的 fallback tail 命令和缺失的结构化
 进度字段。
+用户默认想看的实时追踪是“当前执行到多少批/多少 part”的简洁进度，而不是 GPU
+或进程健康信息。除非用户要求排障或确认资源状态，汇报中的首选实时追踪命令
+应只打印训练 epoch、当前 train/validation batch、early stopping counter，
+或测试/采样的 part/query/sample 覆盖；GPU、进程、监控状态命令可作为单独的
+诊断命令提供，不要混进默认进度命令里。
 
 ## 论文写作边界
 
