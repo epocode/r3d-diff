@@ -179,6 +179,36 @@ comparisons. No post-hoc calibration, other dataset test access, download,
 CPU fallback, artifact relocation, or `paper/` work occurred. Report:
 `r3ddiff_analysis/nsdiff_weather_frozen_test_result_2026-07-26.md`.
 
+The next matched NsDiff dataset protocol preparation is complete under a
+strict no-training/no-download/no-test/no-calibration/no-paper boundary. Fresh
+preflight and loader audits found local ECL and Traffic data present and
+confirmed train/validation-only loader construction with no test dataset or
+test loader instantiation. ECL was selected as the next candidate because it
+is the smaller high-dimensional step after Weather: `321` channels versus
+Traffic's `862`, with estimated full-test raw tensor volume about `116.4 GiB`
+versus Traffic's `204.5 GiB`. ECL audit facts: data file
+`/root/coding/dataset/electricity/electricity.csv`, SHA256
+`7e45845d54c5219bad0ae6bc1b5316cf8ff9cead5d33fa998a5a51c2e4a497ad`, `26304`
+rows, `321` channels, train range `[0,18412]`, validation range
+`[18076,21044]`, boundary-only test range `[20708,26304]`, train windows
+`17885`, validation windows `2441`, expected future test windows `5069`, and
+train-only scaler mean/std SHA256
+`d99420f8d697ed9d0190fbad376eeb6a96d74f9d4d365850ab62fa89a915be9e` /
+`e3fced87a54dfdd45f8a0d85c5ef58f518b039f2ea8ec0c70823173538456cd5`.
+NsDiff source remains clean `/root/coding/NsDiff` `main` commit
+`dd7b97ae0c47629986f72ba01effbbdc1d44be2b`. ECL no-test train/validation is
+prepared with `seq_len=336`, `pred_len=192`, `features=M`, `samples=100`,
+seed `2021`, `epochs=50`, `patience=10`, `batch_size=8`, `num_worker=0`,
+device `cuda:0,1,2,3`, DataParallel training, primary-device unwrapped
+validation, and checkpoint selection by validation-only `val.crps`. Expected
+budget is `8--24 h` with hard stop `30 h`, and up to `40 GiB` before any
+frozen-test export. Execution remains **NO-GO** until the user explicitly
+confirms the ECL resource envelope, the conservative `batch_size=8`
+configuration, recovery/stop conditions, and QQ monitor registration plan.
+ECL frozen test and all Traffic execution require later separate
+confirmation. Report:
+`r3ddiff_analysis/nsdiff_ecl_next_protocol_preparation_2026-07-26.md`.
+
 The matched NsDiff feasibility audit is complete as a no-download/no-run
 protocol stage. Local source identity is `/root/coding/NsDiff` at commit
 `dd7b97a` on clean `main`; no local NsDiff data, checkpoints, results, or

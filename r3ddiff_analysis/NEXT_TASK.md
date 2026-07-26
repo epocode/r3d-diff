@@ -1,59 +1,56 @@
-# Next Task: Prepare Next Matched NsDiff Baseline Step
+# Next Task: Confirm Or Launch ECL Matched NsDiff No-Test Train/Validation
 
 ## Objective
 
-Use the completed ETTm1 and Weather matched NsDiff results to choose the next
-single NsDiff action under the frozen R3D-Diff protocol. Do not start training,
-downloads, post-hoc calibration, additional dataset test access, or `paper/`
-work until the user explicitly confirms the next resource envelope.
+The next single action is user decision on the prepared ECL matched NsDiff
+train/validation-only protocol. Do not start training, downloads, post-hoc
+calibration, ECL/Traffic test access, or `paper/` work until the user
+explicitly confirms the ECL resource envelope and launch plan.
 
-## Completed NsDiff Matched Results
+## Prepared Candidate
 
-- ETTm1 train/validation freeze and frozen test are complete.
-- Weather train/validation freeze and frozen test are complete.
-- Weather frozen-test run:
-  `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Weather/seed_2021/20260726T003405Z/`.
-- Weather frozen-test attempt `20260726T064105Z` exported all expected test
-  rows: `10348/10348`, `81` parts.
-- The initial wrapper failure was a false failure:
-  `missing_test_metrics_after_success`. The runner wrote original-scale
-  `test_metrics.json`; the wrapper expected
-  `test_metrics_standardized.json`.
-- Formal Weather metrics were produced from the same cached raw ensemble by
-  `tools/rescore_nsdiff_frozen_test_standardized.py`, without resampling or
-  test-loader instantiation during rescore.
-
-## Weather Formal Metrics
-
-`test_metrics_standardized.json`:
-
-- MSE: `0.23170585196274557`
-- MAE: `0.2877276140291504`
-- sample CRPS: `0.2360228066607038`
-- D3U-style CRPS_SUM: `0.3012089478114434`
-- PICP90: `0.8474969139424228`
-- Coverage: `10348/10348`, `81` parts
-- Data hash:
-  `34ee981d07313e51da2a50bb600072c8ae4a69cb4b0651f4cb93a069d7a2ba63`
+- Dataset: ECL / NsDiff `Electricity`.
+- Protocol file:
+  `r3ddiff_analysis/nsdiff_ecl_launch_protocol_2026-07-26.json`.
+- Preparation report:
+  `r3ddiff_analysis/nsdiff_ecl_next_protocol_preparation_2026-07-26.md`.
+- Data file: `/root/coding/dataset/electricity/electricity.csv`.
+- Data SHA256:
+  `7e45845d54c5219bad0ae6bc1b5316cf8ff9cead5d33fa998a5a51c2e4a497ad`.
 - Train-only scaler hashes:
-  `14ceb9d6e98eb520dd1e1348a419eb122e828eb505615a9b31fd030332bb337e` /
-  `f7ca3c64e7514182755ec9109bad4290764f91cc7227643906e432a7c492ffd0`
+  `d99420f8d697ed9d0190fbad376eeb6a96d74f9d4d365850ab62fa89a915be9e` /
+  `e3fced87a54dfdd45f8a0d85c5ef58f518b039f2ea8ec0c70823173538456cd5`.
+- NsDiff source: clean `/root/coding/NsDiff` `main`
+  `dd7b97ae0c47629986f72ba01effbbdc1d44be2b`.
 
-Original-scale `test_metrics.json` is diagnostic only and must not be mixed
-with train-standardized matched comparisons.
+## Frozen No-Test Train/Validation Plan
 
-## Next Candidate Boundary
+- `seq_len=336`, `pred_len=192`, `features=M`, `samples=100`,
+  `diffusion_steps=20`.
+- Seed `2021`.
+- `epochs=50`, `patience=10`, `batch_size=8`, `num_worker=0`.
+- Four GPUs: `cuda:0,1,2,3`.
+- Training mode: `torch.nn.DataParallel`.
+- Validation mode: primary-device unwrapped sampling on `cuda:0`.
+- Checkpoint selection: validation-only raw `val.crps`.
+- Test dataset, test loader, test sampling, test scoring, and calibration:
+  forbidden.
 
-The likely next NsDiff candidates are ECL or Traffic. Before any execution,
-perform a no-download/no-test-access local audit covering:
+## Confirmation Boundary
 
-- data file path and SHA256;
-- split ranges and expected train/val/test windows;
-- train-only scaler hashes;
-- NsDiff source identity;
-- channel count and memory risk;
-- expected four-GPU train/validation budget;
-- expected frozen-test part count, disk budget, and stop conditions.
+Before launch, obtain explicit confirmation for:
+
+- ECL no-test train/validation start;
+- four RTX 2080 Ti GPUs;
+- expected `8--24 h`, hard stop `30 h`;
+- train/validation disk hard stop `40 GiB`;
+- seed `2021`, `samples=100`, `batch_size=8`;
+- resume behavior and stop conditions;
+- QQ completion monitor daemon confirmation and exact job registration.
+
+Any ECL frozen test after validation freeze requires a separate later
+confirmation. Traffic training/test access also requires a separate later
+confirmation.
 
 ## Default Progress Command Rule
 

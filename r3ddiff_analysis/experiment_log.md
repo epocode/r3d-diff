@@ -6961,3 +6961,122 @@ Original-scale `test_metrics.json` remains diagnostic only:
 
 - Report:
   `r3ddiff_analysis/nsdiff_weather_frozen_test_result_2026-07-26.md`。
+
+## 2026-07-26 - ECL NsDiff next-candidate protocol preparation
+
+### Scope
+
+- User requested a new independent R3D-Diff stage based on completed ETTm1 and
+  Weather matched NsDiff results.
+- Boundaries: no training, no downloads, no post-hoc calibration, no extra
+  dataset test access, and no `paper/` work.
+- Required bootstrap was completed in order:
+  `AGENTS.md`, `CURRENT_STATE.md`, `NEXT_TASK.md`, `WORKSPACE_POLICY.md`,
+  Git status/recent commits, and
+  `.venv/bin/python tools/check_r3ddiff_workspace.py`.
+
+### Commands
+
+```bash
+git status --short --branch
+git log -5 --oneline
+.venv/bin/python tools/check_r3ddiff_workspace.py
+
+.venv/bin/python tools/run_nsdiff_matched_336_192.py loader-smoke \
+  --dataset ECL \
+  --batch-size 1 \
+  --output r3ddiff_analysis/nsdiff_ecl_candidate_loader_audit_2026-07-26.json
+
+.venv/bin/python tools/run_nsdiff_matched_336_192.py loader-smoke \
+  --dataset Traffic \
+  --batch-size 1 \
+  --output r3ddiff_analysis/nsdiff_traffic_candidate_loader_audit_2026-07-26.json
+
+.venv/bin/python tools/run_nsdiff_matched_336_192.py preflight \
+  --output r3ddiff_analysis/nsdiff_ecl_traffic_preflight_2026-07-26.json
+
+.venv/bin/python tools/run_nsdiff_matched_336_192.py launch-protocol \
+  --dataset ECL \
+  --seed 2021 \
+  --epochs 50 \
+  --patience 10 \
+  --batch-size 8 \
+  --device cuda:0,1,2,3 \
+  --output r3ddiff_analysis/nsdiff_ecl_launch_protocol_2026-07-26.json
+```
+
+An initial `launch-protocol` attempt included unsupported subcommand argument
+`--num-worker 0` and exited with argparse code `2`; no training or artifact
+execution was started. The corrected command above generated the protocol.
+
+### Audit outcome
+
+- Recommended next matched NsDiff candidate: ECL.
+- Rationale: ECL is the safer high-dimensional bridge after Weather:
+  `321` channels versus Traffic `862`, and estimated full-test raw tensor
+  volume about `116.4 GiB` versus Traffic `204.5 GiB`.
+- Fresh ECL and Traffic loader smokes passed with `test_access=forbidden`,
+  `test_dataset_instantiated=false`, and `test_loader_instantiated=false`.
+- NsDiff source remained clean `/root/coding/NsDiff` `main`
+  `dd7b97ae0c47629986f72ba01effbbdc1d44be2b`.
+
+ECL identity:
+
+- Data: `/root/coding/dataset/electricity/electricity.csv`.
+- SHA256:
+  `7e45845d54c5219bad0ae6bc1b5316cf8ff9cead5d33fa998a5a51c2e4a497ad`.
+- Rows/channels: `26304` / `321`.
+- Split ranges: train `[0,18412]`, validation `[18076,21044]`,
+  boundary-only test `[20708,26304]`.
+- Window counts: train `17885`, validation `2441`, expected future test
+  `5069`.
+- Train-only scaler mean/std SHA256:
+  `d99420f8d697ed9d0190fbad376eeb6a96d74f9d4d365850ab62fa89a915be9e` /
+  `e3fced87a54dfdd45f8a0d85c5ef58f518b039f2ea8ec0c70823173538456cd5`.
+
+Traffic comparison:
+
+- Data: `/root/coding/dataset/traffic/traffic.csv`.
+- SHA256:
+  `cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16`.
+- Rows/channels: `17544` / `862`.
+- Window counts: train `11753`, validation `1565`, expected future test
+  `3317`.
+- Train-only scaler mean/std SHA256:
+  `aa220e7b96c38ba6b4780e9326e3a7623a581c35fc0480ae637d3d6f320a9968` /
+  `9398e2310791b2e483149e65245e47c53f4f0ba09a48788b2d84588d0212d1d4`.
+
+### Prepared ECL protocol
+
+- `seq_len=336`, `pred_len=192`, `features=M`, `samples=100`,
+  `diffusion_steps=20`, seed `2021`.
+- `epochs=50`, `patience=10`, `batch_size=8`, `num_worker=0`.
+- Four-card command uses `cuda:0,1,2,3` with DataParallel training and
+  primary-device unwrapped validation.
+- Checkpoint selection is validation-only `val.crps`.
+- Test dataset/loader/test access are forbidden before a later explicit test
+  confirmation.
+- Expected no-test train/validation budget: `8--24 h`, hard stop `30 h`;
+  disk hard stop `40 GiB`.
+- Future ECL frozen test, not authorized now: about `5069` rows, `40` parts at
+  `part_rows=128`, raw tensor volume about `116.4 GiB`, proposed disk hard
+  stop `180 GiB`.
+
+### Artifacts
+
+- `r3ddiff_analysis/nsdiff_ecl_next_protocol_preparation_2026-07-26.md`
+- `r3ddiff_analysis/nsdiff_ecl_traffic_preflight_2026-07-26.json`
+- `r3ddiff_analysis/nsdiff_ecl_candidate_loader_audit_2026-07-26.json`
+- `r3ddiff_analysis/nsdiff_traffic_candidate_loader_audit_2026-07-26.json`
+- `r3ddiff_analysis/nsdiff_ecl_launch_protocol_2026-07-26.json`
+
+### GO/NO-GO
+
+- Protocol preparation result: GO for ECL no-test train/validation after fresh
+  user confirmation of resources, configuration, recovery, stop conditions,
+  and QQ monitor registration.
+- Current execution status: NO-GO to start training or any test access in
+  this stage.
+- No protocol conflict, data absence, NsDiff source mismatch, or leakage was
+  found. Main remaining risk is ECL validation memory on an 11 GiB primary
+  GPU.

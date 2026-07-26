@@ -1,0 +1,136 @@
+{
+  "datasets": {
+    "ECL": {
+      "data_path": "/root/coding/dataset/electricity/electricity.csv",
+      "data_sha256": "7e45845d54c5219bad0ae6bc1b5316cf8ff9cead5d33fa998a5a51c2e4a497ad",
+      "freq": "yt",
+      "num_features": 321,
+      "num_rows": 26304,
+      "scaler": {
+        "fit_source": "train_subset_only",
+        "mean_sha256": "d99420f8d697ed9d0190fbad376eeb6a96d74f9d4d365850ab62fa89a915be9e",
+        "mean_shape": [
+          321
+        ],
+        "std_sha256": "e3fced87a54dfdd45f8a0d85c5ef58f518b039f2ea8ec0c70823173538456cd5",
+        "std_shape": [
+          321
+        ]
+      },
+      "split_ranges": {
+        "test_boundary_only": [
+          20708,
+          26304
+        ],
+        "train": [
+          0,
+          18412
+        ],
+        "val": [
+          18076,
+          21044
+        ]
+      },
+      "status": "loader_smoke_complete",
+      "subset_lengths": {
+        "test_boundary_only": 5596,
+        "train": 18412,
+        "val": 2968
+      },
+      "test_access": "forbidden",
+      "test_dataset_instantiated": false,
+      "test_loader_instantiated": false,
+      "train_batch_shapes": [
+        [
+          1,
+          336,
+          321
+        ],
+        [
+          1,
+          192,
+          321
+        ],
+        [
+          1,
+          336,
+          321
+        ],
+        [
+          1,
+          192,
+          321
+        ],
+        [
+          1,
+          336,
+          6
+        ],
+        [
+          1,
+          192,
+          6
+        ]
+      ],
+      "val_batch_shapes": [
+        [
+          1,
+          336,
+          321
+        ],
+        [
+          1,
+          192,
+          321
+        ],
+        [
+          1,
+          336,
+          321
+        ],
+        [
+          1,
+          192,
+          321
+        ],
+        [
+          1,
+          336,
+          6
+        ],
+        [
+          1,
+          192,
+          6
+        ]
+      ],
+      "window_counts": {
+        "train": 17885,
+        "val": 2441
+      }
+    }
+  },
+  "frozen_protocol": {
+    "diffusion_steps": 20,
+    "features": "M",
+    "pred_len": 192,
+    "samples": 100,
+    "seq_len": 336
+  },
+  "runner": {
+    "argv": [
+      "tools/run_nsdiff_matched_336_192.py",
+      "loader-smoke",
+      "--dataset",
+      "ECL",
+      "--batch-size",
+      "1",
+      "--output",
+      "r3ddiff_analysis/nsdiff_ecl_candidate_loader_audit_2026-07-26.json"
+    ],
+    "path": "/root/coding/Time-Series-Library/tools/run_nsdiff_matched_336_192.py",
+    "sha256": "bf96c2912ac7366e0fa99d5a395b43b2c6761ed0d40f337d72deb65bedb5320f"
+  },
+  "status": "all_loader_smokes_complete",
+  "test_access": "forbidden"
+}

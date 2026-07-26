@@ -1,0 +1,136 @@
+{
+  "datasets": {
+    "Traffic": {
+      "data_path": "/root/coding/dataset/traffic/traffic.csv",
+      "data_sha256": "cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16",
+      "freq": "h",
+      "num_features": 862,
+      "num_rows": 17544,
+      "scaler": {
+        "fit_source": "train_subset_only",
+        "mean_sha256": "aa220e7b96c38ba6b4780e9326e3a7623a581c35fc0480ae637d3d6f320a9968",
+        "mean_shape": [
+          862
+        ],
+        "std_sha256": "9398e2310791b2e483149e65245e47c53f4f0ba09a48788b2d84588d0212d1d4",
+        "std_shape": [
+          862
+        ]
+      },
+      "split_ranges": {
+        "test_boundary_only": [
+          13700,
+          17544
+        ],
+        "train": [
+          0,
+          12280
+        ],
+        "val": [
+          11944,
+          14036
+        ]
+      },
+      "status": "loader_smoke_complete",
+      "subset_lengths": {
+        "test_boundary_only": 3844,
+        "train": 12280,
+        "val": 2092
+      },
+      "test_access": "forbidden",
+      "test_dataset_instantiated": false,
+      "test_loader_instantiated": false,
+      "train_batch_shapes": [
+        [
+          1,
+          336,
+          862
+        ],
+        [
+          1,
+          192,
+          862
+        ],
+        [
+          1,
+          336,
+          862
+        ],
+        [
+          1,
+          192,
+          862
+        ],
+        [
+          1,
+          336,
+          4
+        ],
+        [
+          1,
+          192,
+          4
+        ]
+      ],
+      "val_batch_shapes": [
+        [
+          1,
+          336,
+          862
+        ],
+        [
+          1,
+          192,
+          862
+        ],
+        [
+          1,
+          336,
+          862
+        ],
+        [
+          1,
+          192,
+          862
+        ],
+        [
+          1,
+          336,
+          4
+        ],
+        [
+          1,
+          192,
+          4
+        ]
+      ],
+      "window_counts": {
+        "train": 11753,
+        "val": 1565
+      }
+    }
+  },
+  "frozen_protocol": {
+    "diffusion_steps": 20,
+    "features": "M",
+    "pred_len": 192,
+    "samples": 100,
+    "seq_len": 336
+  },
+  "runner": {
+    "argv": [
+      "tools/run_nsdiff_matched_336_192.py",
+      "loader-smoke",
+      "--dataset",
+      "Traffic",
+      "--batch-size",
+      "1",
+      "--output",
+      "r3ddiff_analysis/nsdiff_traffic_candidate_loader_audit_2026-07-26.json"
+    ],
+    "path": "/root/coding/Time-Series-Library/tools/run_nsdiff_matched_336_192.py",
+    "sha256": "bf96c2912ac7366e0fa99d5a395b43b2c6761ed0d40f337d72deb65bedb5320f"
+  },
+  "status": "all_loader_smokes_complete",
+  "test_access": "forbidden"
+}
