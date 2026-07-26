@@ -136,6 +136,10 @@ validation sampling、full-test sampling 或其他需要无人值守的实验脚
 file 和 completion marker；注册失败、daemon 不存在、QQ 发送入口不可用或无法
 确认监控已接管时，不得把长任务视为已妥善启动。启动记录和阶段日志必须写明
 监控 job 名称、注册命令或配置路径、daemon 状态，以及失败/完成通知将如何触发。
+每次成功启动训练或其他长时间实验脚本后，必须在汇报中额外给出一段可直接
+运行的实时追踪命令，至少同时展示训练 stdout/stderr、监控状态、进程状态和
+GPU 状态；命令应绑定本次实际 run directory、PID 或 monitor job，避免使用
+模糊路径。
 
 ## 论文写作边界
 
