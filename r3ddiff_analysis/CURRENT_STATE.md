@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-25T02:56:00Z`
+Updated: `2026-07-26T00:00:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -465,7 +465,18 @@ test access, CPU fallback, other seed, or resource overrun occurred.
 - Validation-frozen CRPS calibration `(sum=3.0,residual=0.5)` gives test sample CRPS `0.1985570374` and PICP90 `0.7738612`. Separately, CRPS_SUM calibration `(sum=1.5,residual=0.75)` gives D3U-style CRPS_SUM `0.2631095840` and PICP90 `0.7176214`; these are metric-specific configurations and cannot be presented as one joint optimum.
 - Sample-mean MSE/MAE are `0.1937339907/0.2415351763` versus backbone `0.1953742229/0.2418370368`, improving about `0.840%/0.125%`; the 1% non-regression gate passes. Undercoverage remains material.
 - Conservative launch-to-end wall time was about `1 h 33 m 21 s`; final root size is `18,368,427,278 B` (about `17.11 GiB`), within `8 h / 32 GiB`. GPU maxima were `70/56/58/56 C`, used memory `591/485/485/485 MiB`, utilization `40/38/37/35%`, and no thermal slowdown was recorded.
-- A verified completion summary was delivered through the bound QQ bot. The persistent completion daemon runs in tmux session `training-completion-monitor`, polls registered exact task identities every `30 s`, retries failed QQ delivery every `300 s`, and records state under `/root/.local/state/qqbot-training-monitor/`. New tasks still require exact registration at launch; the container has no working systemd/cron, so tmux services stop on machine restart.
+- A verified completion summary was delivered through the bound QQ bot. The
+  persistent completion daemon runs in tmux session
+  `training-completion-monitor`, polls registered exact task identities every
+  `30 s`, retries failed QQ delivery every `300 s`, and records state under
+  `/root/.local/state/qqbot-training-monitor/`. New long training, long
+  validation sampling, full-test sampling, or other unattended experiment
+  launches must register exact task identity through
+  `/root/.local/bin/training-completion-monitor` at launch. Registration must
+  bind the actual target PID, command fragment, run directory, status file,
+  and completion marker; daemon or registration failure is a launch blocker.
+  The container has no working systemd/cron, so tmux services stop on machine
+  restart.
 - Report: `r3ddiff_analysis/weather_single_seed_standard_test_result_2026-07-23.md`.
 
 ### Completed Weather seed-2021 standard-test launch audit

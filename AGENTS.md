@@ -123,6 +123,20 @@ Oracle Retrieval / Oracle Reliability 只作分析。
 
 这项偏好不扩大已有授权：如果既有确认明确禁止 test、只授权某一阶段，或没有覆盖下一阶段的资源预算，仍须在越界前取得新确认。执行中只有发生 fail-closed 错误、CUDA/NVML 异常、数据泄漏或公平性风险、身份/协议不匹配、资源即将超限，或需要改变已确认配置时才暂停。
 
+## 训练完成通知监控
+
+当前服务器已有 QQ 机器人完成/失败通知监控。每次启动长时间训练、长时间
+validation sampling、full-test sampling 或其他需要无人值守的实验脚本时，
+必须同时启动或确认该监控服务，并为本次运行注册准确任务身份。默认入口是
+`/root/.local/bin/training-completion-monitor`，持久 tmux session 名称为
+`training-completion-monitor`，状态目录为
+`/root/.local/state/qqbot-training-monitor/`。
+
+注册必须绑定实际运行 PID、PID start ticks、命令片段、run directory、status
+file 和 completion marker；注册失败、daemon 不存在、QQ 发送入口不可用或无法
+确认监控已接管时，不得把长任务视为已妥善启动。启动记录和阶段日志必须写明
+监控 job 名称、注册命令或配置路径、daemon 状态，以及失败/完成通知将如何触发。
+
 ## 论文写作边界
 
 只有用户在当前 task 明确要求编写、修改、编译或审阅论文时，才能处理

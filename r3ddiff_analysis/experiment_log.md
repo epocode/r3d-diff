@@ -6608,3 +6608,34 @@ matched ETTm1 table, NsDiff is worse than Full R3D and D3U on both formal
 probability metrics. Next work is preparing the next matched NsDiff dataset
 protocol; do not start new long training or test access without a separate
 confirmed budget.
+
+## 2026-07-26：训练完成 QQ 通知监控规则固化
+
+### User instruction
+
+- 用户要求修改长期记忆：当前服务器存在训练失败/完成监控脚本，可通过 QQ
+  机器人发送通知；以后每次启动训练脚本时也要启动这些监控脚本。
+
+### Local monitor facts
+
+- Existing entrypoint:
+  `/root/.local/bin/training-completion-monitor`.
+- Persistent tmux session name:
+  `training-completion-monitor`.
+- State directory:
+  `/root/.local/state/qqbot-training-monitor/`.
+- The monitor supports `daemon`, `register`, and `status`; registration binds
+  target PID identity, command fragment, run directory, status file, and
+  completion marker.
+- Existing job state confirms prior Weather and Traffic jobs were registered
+  and classified for QQ completion/failure notifications.
+
+### Rule update
+
+- `AGENTS.md` now requires every long training, long validation sampling,
+  full-test sampling, or other unattended experiment launch to start or confirm
+  the QQ completion monitor and register exact task identity at launch.
+- Registration or daemon failure is a launch blocker for unattended long jobs.
+- Future launch records must include the monitor job name, registration command
+  or config path, daemon status, and the status/completion files used to
+  trigger failure or completion notification.
