@@ -86,6 +86,18 @@ def canonical_device_request(device):
     return "cuda:" + ",".join(str(idx) for idx in ids) if ids else str(device)
 
 
+def shard_ranges(total, num_shards):
+    if num_shards <= 0:
+        raise ValueError("num_shards must be positive")
+    ranges = []
+    for shard_idx in range(num_shards):
+        start = (total * shard_idx) // num_shards
+        end = (total * (shard_idx + 1)) // num_shards
+        if start < end:
+            ranges.append((start, end))
+    return ranges
+
+
 class LocalTimeSeriesDataset:
     def __init__(self, dataset_name, csv_path):
         if dataset_name not in DATASET_SPECS:
@@ -808,8 +820,129 @@ def build_no_test_nsdiff_forecast_class(nsdiff_root):
                 return super()._evaluate(dataloader)
 
         def _val(self):
+            validation_ids = list(getattr(self, "_matched_validation_device_ids", []))
+            if len(validation_ids) > 1:
+                return self._distributed_val(validation_ids)
             with self._validation_models_unwrapped():
                 return super()._val()
+
+        def _distributed_val(self, validation_ids):
+            import torch
+
+            epoch_number = int(self.current_epoch) + 1
+            shard_root = Path(self.run_save_dir) / "validation_shards" / f"epoch_{epoch_number:05d}"
+            checkpoint_dir = shard_root / "checkpoint"
+            checkpoint_dir.mkdir(parents=True, exist_ok=True)
+            torch.save(self.model.state_dict(), checkpoint_dir / "model.pth")
+            torch.save(self.cond_pred_model.state_dict(), checkpoint_dir / "cond_pred_model.pth")
+            torch.save(self.cond_pred_model_g.state_dict(), checkpoint_dir / "cond_pred_model_g.pth")
+
+            ranges = shard_ranges(len(self.val_loader.dataset), len(validation_ids))
+            if len(ranges) != len(validation_ids):
+                raise RuntimeError(f"validation shard range mismatch: ranges={ranges}, devices={validation_ids}")
+            self._run_print(
+                f"Distributed validating epoch {epoch_number}: "
+                f"{len(self.val_loader.dataset)} validation windows across devices {validation_ids}"
+            )
+
+            env = os.environ.copy()
+            nsdiff_root = str(Path(getattr(self, "_matched_nsdiff_root", "/root/coding/NsDiff")).resolve())
+            env["PYTHONPATH"] = nsdiff_root + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+            processes = []
+            script = str(Path(__file__).resolve())
+            for shard_idx, ((start, end), device_id) in enumerate(zip(ranges, validation_ids)):
+                output_path = shard_root / f"shard_{shard_idx:02d}.json"
+                stdout_path = shard_root / f"shard_{shard_idx:02d}.stdout.log"
+                stderr_path = shard_root / f"shard_{shard_idx:02d}.stderr.log"
+                cmd = [
+                    sys.executable,
+                    script,
+                    "--seq-len",
+                    str(self.windows),
+                    "--pred-len",
+                    str(self.pred_len),
+                    "--features",
+                    str(self.args.features),
+                    "--samples",
+                    str(self.diffusion_config.testing.n_z_samples),
+                    "--diffusion-steps",
+                    str(self.diffusion_steps),
+                    "validation-shard",
+                    "--dataset",
+                    self._matched_dataset_name,
+                    "--nsdiff-root",
+                    nsdiff_root,
+                    "--data-root",
+                    self._matched_data_root,
+                    "--checkpoint-dir",
+                    str(checkpoint_dir),
+                    "--output-root",
+                    str(getattr(self, "_matched_output_root", Path(self.run_save_dir).parents[4])),
+                    "--output",
+                    str(output_path),
+                    "--seed",
+                    str(getattr(self, "_matched_seed", 2021)),
+                    "--batch-size",
+                    str(self.batch_size),
+                    "--num-worker",
+                    str(self.num_worker),
+                    "--device",
+                    f"cuda:{device_id}",
+                    "--val-start",
+                    str(start),
+                    "--val-end",
+                    str(end),
+                    "--shard-index",
+                    str(shard_idx),
+                    "--train-ratio",
+                    str(self.train_ratio),
+                    "--test-ratio",
+                    str(self.test_ratio),
+                ]
+                with open(stdout_path, "wb") as stdout_handle, open(stderr_path, "wb") as stderr_handle:
+                    proc = subprocess.Popen(cmd, stdout=stdout_handle, stderr=stderr_handle, env=env, cwd=str(REPO_ROOT))
+                processes.append(
+                    {
+                        "process": proc,
+                        "cmd": cmd,
+                        "output": output_path,
+                        "stdout": stdout_path,
+                        "stderr": stderr_path,
+                        "range": [start, end],
+                        "device": f"cuda:{device_id}",
+                        "shard_index": shard_idx,
+                    }
+                )
+
+            shard_rows = []
+            for item in processes:
+                rc = item["process"].wait()
+                if rc != 0:
+                    raise RuntimeError(
+                        f"validation shard {item['shard_index']} failed rc={rc}; "
+                        f"stdout={item['stdout']} stderr={item['stderr']}"
+                    )
+                with open(item["output"], encoding="utf-8") as handle:
+                    payload = json.load(handle)
+                if payload.get("status") != "validation_shard_complete":
+                    raise RuntimeError(f"validation shard {item['shard_index']} incomplete: {payload.get('status')}")
+                if payload.get("test_access") != "forbidden":
+                    raise RuntimeError(f"validation shard {item['shard_index']} touched test access")
+                shard_rows.append(payload)
+
+            result = aggregate_validation_shards(shard_rows)
+            summary = {
+                "status": "distributed_validation_complete",
+                "test_access": "forbidden",
+                "epoch": epoch_number,
+                "device_ids": validation_ids,
+                "ranges": ranges,
+                "metrics": result,
+                "shards": shard_rows,
+            }
+            write_json(shard_root / "summary.json", summary)
+            self._run_print(f"distributed_vali_results: {result}")
+            return result
 
         def _test(self):
             raise RuntimeError("Matched NsDiff no-test runner forbids _test() before explicit test access.")
@@ -919,6 +1052,11 @@ def build_train_val_forecast(args):
     exp._matched_dataset_name = args.dataset
     exp._matched_data_root = str(Path(args.data_root).resolve())
     exp._matched_parallel_device_ids = device_ids
+    validation_device = getattr(args, "validation_device", "")
+    exp._matched_validation_device_ids = parse_cuda_device_ids(validation_device) if validation_device else []
+    exp._matched_nsdiff_root = str(Path(args.nsdiff_root).resolve())
+    exp._matched_output_root = str(Path(args.output_root).resolve())
+    exp._matched_seed = int(args.seed)
     return exp
 
 
@@ -962,7 +1100,12 @@ def run_train_val(args):
             "primary_device": primary_cuda_device(args.device),
             "parallel_device_ids": device_ids,
             "parallel_mode": "torch.nn.DataParallel" if len(device_ids) > 1 else "single_device",
-            "validation_sampling_mode": "primary_device_unwrapped" if len(device_ids) > 1 else "single_device",
+            "validation_sampling_mode": (
+                "query_sharded_single_gpu_workers"
+                if len(parse_cuda_device_ids(getattr(args, "validation_device", ""))) > 1
+                else ("primary_device_unwrapped" if len(device_ids) > 1 else "single_device")
+            ),
+            "validation_device": getattr(args, "validation_device", ""),
             "selection_metric": "val.crps",
         },
         "stop_conditions": [
@@ -983,6 +1126,112 @@ def run_train_val(args):
     if args.output:
         write_json(args.output, freeze)
     print(json.dumps(freeze, indent=2, sort_keys=True), flush=True)
+    return 0
+
+
+def aggregate_validation_shards(shards):
+    if not shards:
+        raise RuntimeError("no validation shards to aggregate")
+    total_rows = sum(int(item["rows"]) for item in shards)
+    if total_rows <= 0:
+        raise RuntimeError("validation shards contain no rows")
+    total_elements = sum(int(item["weights"]["element_count"]) for item in shards)
+    total_sum_elements = sum(int(item["weights"]["sum_count"]) for item in shards)
+    if total_elements <= 0 or total_sum_elements <= 0:
+        raise RuntimeError("invalid validation shard weights")
+    result = {}
+    for key in ("crps", "mae", "mse", "picp", "qice"):
+        weight_name = "element_count"
+        denom = total_elements
+        result[key] = sum(float(item["metrics"][key]) * int(item["weights"][weight_name]) for item in shards) / denom
+    result["crps_sum"] = (
+        sum(float(item["metrics"]["crps_sum"]) * int(item["weights"]["sum_count"]) for item in shards)
+        / total_sum_elements
+    )
+    mse_for_rmse = sum((float(item["metrics"]["rmse"]) ** 2) * int(item["weights"]["element_count"]) for item in shards)
+    result["rmse"] = float(np.sqrt(mse_for_rmse / total_elements))
+    return {key: float(value) for key, value in result.items()}
+
+
+def validation_shard(args):
+    ensure_frozen_args(args)
+    assert_cuda_available_for_long_run(args.device)
+    if args.val_start < 0 or args.val_end <= args.val_start:
+        raise RuntimeError(f"invalid validation shard range: [{args.val_start}, {args.val_end})")
+    output_path = Path(args.output).resolve()
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    import torch
+    from torch.utils.data import DataLoader, Subset
+    from torch_timeseries.utils.reproduce import reproducible
+
+    reproducible(args.seed + int(args.shard_index))
+    built = build_train_val_only_loaders(
+        args.dataset,
+        args.data_root,
+        window=args.seq_len,
+        horizon=args.horizon,
+        steps=args.pred_len,
+        batch_size=args.batch_size,
+        num_workers=args.num_worker,
+        train_ratio=args.train_ratio,
+        test_ratio=args.test_ratio,
+    )
+    dataset = built["dataset"]
+    val_dataset = built["val_dataset"]
+    if args.val_end > len(val_dataset):
+        raise RuntimeError(f"validation shard end exceeds val dataset length: {args.val_end} > {len(val_dataset)}")
+    shard_dataset = Subset(val_dataset, range(args.val_start, args.val_end))
+    shard_loader = DataLoader(shard_dataset, batch_size=args.batch_size, shuffle=False, num_workers=args.num_worker)
+
+    with temporary_cwd(Path(args.nsdiff_root).resolve()):
+        exp = build_train_val_forecast(args)
+        exp._setup_run(args.seed)
+        exp.val_loader = shard_loader
+        exp.val_steps = len(shard_dataset)
+        exp.test_steps = 0
+        checkpoint_dir = Path(args.checkpoint_dir).resolve()
+        exp.model.load_state_dict(torch.load(checkpoint_dir / "model.pth", map_location=exp.device))
+        exp.cond_pred_model.load_state_dict(torch.load(checkpoint_dir / "cond_pred_model.pth", map_location=exp.device))
+        exp.cond_pred_model_g.load_state_dict(torch.load(checkpoint_dir / "cond_pred_model_g.pth", map_location=exp.device))
+        exp.model.eval()
+        exp.cond_pred_model.eval()
+        exp.cond_pred_model_g.eval()
+        with torch.no_grad(), exp._validation_models_unwrapped():
+            metrics = exp._evaluate(shard_loader)
+
+    rows = len(shard_dataset)
+    payload = {
+        "status": "validation_shard_complete",
+        "test_access": "forbidden",
+        "test_dataset_instantiated": False,
+        "test_loader_instantiated": False,
+        "dataset": args.dataset,
+        "shard_index": int(args.shard_index),
+        "device": args.device,
+        "range": [int(args.val_start), int(args.val_end)],
+        "rows": int(rows),
+        "frozen_protocol": FROZEN,
+        "data_identity": {
+            "path": dataset.file_path,
+            "sha256": sha256_file(dataset.file_path),
+            "num_rows": dataset.length,
+            "num_features": dataset.num_features,
+        },
+        "split_ranges": built["ranges"],
+        "scaler": {
+            "fit_source": "train_subset_only",
+            "mean_sha256": hash_array(built["scaler"].mean),
+            "std_sha256": hash_array(built["scaler"].std),
+        },
+        "weights": {
+            "element_count": int(rows * args.pred_len * dataset.num_features),
+            "sum_count": int(rows * args.pred_len),
+        },
+        "metrics": {key: float(value) for key, value in metrics.items()},
+    }
+    write_json(output_path, payload)
+    print(json.dumps(payload, indent=2, sort_keys=True), flush=True)
     return 0
 
 
@@ -1315,8 +1564,11 @@ def train_val_guard(args):
             "parallel_device_ids": parse_cuda_device_ids(args.device),
             "parallel_mode": "torch.nn.DataParallel" if len(parse_cuda_device_ids(args.device)) > 1 else "single_device",
             "validation_sampling_mode": (
-                "primary_device_unwrapped" if len(parse_cuda_device_ids(args.device)) > 1 else "single_device"
+                "query_sharded_single_gpu_workers"
+                if len(parse_cuda_device_ids(getattr(args, "validation_device", ""))) > 1
+                else ("primary_device_unwrapped" if len(parse_cuda_device_ids(args.device)) > 1 else "single_device")
             ),
+            "validation_device": getattr(args, "validation_device", ""),
         },
         "data_identity": {
             "path": dataset.file_path,
@@ -1410,10 +1662,36 @@ def main(argv=None):
     train_val_parser.add_argument("--horizon", type=int, default=1)
     train_val_parser.add_argument("--num-worker", type=int, default=0)
     train_val_parser.add_argument("--device", default="cuda:0,1,2,3")
+    train_val_parser.add_argument(
+        "--validation-device",
+        default="",
+        help="Optional comma-separated CUDA validation devices, e.g. cuda:0,1,2,3, for query-sharded validation.",
+    )
     train_val_parser.add_argument("--train-ratio", type=float, default=0.7)
     train_val_parser.add_argument("--test-ratio", type=float, default=0.2)
     train_val_parser.add_argument("--confirm-long-run", action="store_true")
     train_val_parser.set_defaults(func=train_val_guard)
+
+    val_shard_parser = subparsers.add_parser("validation-shard")
+    val_shard_parser.add_argument("--dataset", choices=list(DATASET_FILES), required=True)
+    val_shard_parser.add_argument("--nsdiff-root", default="/root/coding/NsDiff")
+    val_shard_parser.add_argument("--data-root", default=str(REPO_ROOT / "dataset"))
+    val_shard_parser.add_argument("--checkpoint-dir", required=True)
+    val_shard_parser.add_argument("--output-root", required=True)
+    val_shard_parser.add_argument("--output", required=True)
+    val_shard_parser.add_argument("--seed", type=int, default=2021)
+    val_shard_parser.add_argument("--epochs", type=int, default=50)
+    val_shard_parser.add_argument("--patience", type=int, default=10)
+    val_shard_parser.add_argument("--batch-size", type=int, default=32)
+    val_shard_parser.add_argument("--horizon", type=int, default=1)
+    val_shard_parser.add_argument("--num-worker", type=int, default=0)
+    val_shard_parser.add_argument("--device", default="cuda:0")
+    val_shard_parser.add_argument("--val-start", type=int, required=True)
+    val_shard_parser.add_argument("--val-end", type=int, required=True)
+    val_shard_parser.add_argument("--shard-index", type=int, required=True)
+    val_shard_parser.add_argument("--train-ratio", type=float, default=0.7)
+    val_shard_parser.add_argument("--test-ratio", type=float, default=0.2)
+    val_shard_parser.set_defaults(func=validation_shard)
 
     frozen_test_parser = subparsers.add_parser("frozen-test")
     frozen_test_parser.add_argument("--dataset", choices=list(DATASET_FILES), default="ETTm1")
