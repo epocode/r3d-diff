@@ -7080,3 +7080,137 @@ Traffic comparison:
 - No protocol conflict, data absence, NsDiff source mismatch, or leakage was
   found. Main remaining risk is ECL validation memory on an 11 GiB primary
   GPU.
+
+## 2026-07-26 - ECL NsDiff no-test train/validation launch
+
+### Scope
+
+- User explicitly confirmed: `确认开始训练`.
+- Launched only the prepared ECL matched NsDiff train/validation run.
+- Boundaries preserved: no ECL test access, no Traffic execution, no frozen
+  test sampling, no download, no post-hoc calibration, no CPU fallback, no
+  artifact relocation, and no `paper/` work.
+
+### Fresh pre-launch checks
+
+```bash
+git status --short --branch
+git log -1 --oneline
+.venv/bin/python tools/check_r3ddiff_workspace.py
+nvidia-smi --query-gpu=index,name,memory.total,memory.used,temperature.gpu --format=csv,noheader
+/root/.local/bin/training-completion-monitor status
+
+.venv/bin/python tools/run_nsdiff_matched_336_192.py loader-smoke \
+  --dataset ECL \
+  --batch-size 1 \
+  --output r3ddiff_analysis/nsdiff_matched_336_192/ECL/seed_2021/20260726T085514Z/loader_smoke.json
+
+.venv/bin/python tools/run_nsdiff_matched_336_192.py preflight \
+  --output r3ddiff_analysis/nsdiff_matched_336_192/ECL/seed_2021/20260726T085514Z/preflight.json
+```
+
+- Git at launch: `08fe254` (`准备 ECL NsDiff 匹配协议`), working tree clean
+  before run-root ignored artifacts/status updates.
+- Workspace check passed in primary worktree.
+- Four RTX 2080 Ti GPUs were idle before launch (`1 MiB` used each).
+- Fresh loader smoke passed: train windows `17885`, validation windows `2441`,
+  `test_access=forbidden`, `test_dataset_instantiated=false`,
+  `test_loader_instantiated=false`.
+- Fresh preflight passed with no missing datasets and clean NsDiff source
+  `/root/coding/NsDiff` commit
+  `dd7b97ae0c47629986f72ba01effbbdc1d44be2b`.
+
+### Launch identity
+
+- Run id: `20260726T085514Z`.
+- Run root:
+  `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ECL/seed_2021/20260726T085514Z/`.
+- Outer PID/session/process group: `1685611`.
+- PID start ticks: `570644260`.
+- Launch script: `launch_train_val.sh`.
+- Command record: `launch_command.sh`.
+- Launch record: `launch_record.json`, SHA256
+  `e07148662e25bea1ffb7c962bf34c205414e9220c279350bb5bf92f7caac3eea`.
+- stdout/stderr: `train_val.stdout.log`, `train_val.stderr.log`.
+- Status file: `outer_status.env`.
+- Completion marker: `validation_freeze.json`.
+
+Command:
+
+```bash
+PYTHONPATH=/root/coding/NsDiff /root/coding/Time-Series-Library/.venv/bin/python \
+  /root/coding/Time-Series-Library/tools/run_nsdiff_matched_336_192.py train-val \
+  --dataset ECL \
+  --output-root /root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ECL/seed_2021/20260726T085514Z \
+  --seed 2021 \
+  --epochs 50 \
+  --patience 10 \
+  --batch-size 8 \
+  --num-worker 0 \
+  --device cuda:0,1,2,3 \
+  --confirm-long-run
+```
+
+The outer script wraps this command with `timeout 30h` and a run-root disk
+watchdog at `40 GiB`.
+
+### Monitor registration
+
+- Existing tmux session `training-completion-monitor` was present.
+- Registered monitor job:
+  `nsdiff-ecl-trainval-20260726T085514Z`.
+- Config path:
+  `/root/.config/qqbot-training-monitor/jobs/nsdiff-ecl-trainval-20260726T085514Z.json`.
+- Registration binds actual PID `1685611`, command fragment
+  `launch_train_val.sh`, run directory above, status file
+  `outer_status.env`, and completion marker `validation_freeze.json`.
+- `training-completion-monitor daemon --once` classified the new job as
+  `running` at `2026-07-26T08:57:37Z`.
+
+### Initial progress
+
+- stdout confirms:
+  - `train steps: 17885`;
+  - `val steps: 2441`;
+  - `test steps: forbidden`;
+  - no-test run directory under the canonical Time-Series-Library root.
+- First observed training progress was epoch `0` with tqdm reaching at least
+  `1584/17885` train windows.
+
+### Default concise progress command
+
+```bash
+RUN=/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ECL/seed_2021/20260726T085514Z
+while true; do
+  clear
+  /root/coding/Time-Series-Library/.venv/bin/python - "$RUN" <<'PY'
+from pathlib import Path
+import json, re, sys
+run = Path(sys.argv[1])
+hist = run / "runs" / "NsDiff4" / "Electricity" / "w336h1s192"
+rows = []
+for path in hist.glob("*/validation_history.jsonl"):
+    try:
+        rows.extend(json.loads(line) for line in path.read_text().splitlines() if line.strip())
+    except Exception:
+        pass
+stderr = (run / "train_val.stderr.log").read_text(errors="ignore") if (run / "train_val.stderr.log").exists() else ""
+matches = re.findall(r"([0-9]+)%\\|.*?\\|\\s*([0-9]+)/([0-9]+).*?epoch=([0-9]+), loss=([^,]+)", stderr)
+if rows:
+    best = min(rows, key=lambda r: r.get("val", {}).get("crps", float("inf")))
+    last = rows[-1]
+    print(f"completed epochs: {last.get('epoch')}")
+    print(f"latest val.crps: {last.get('val', {}).get('crps')}")
+    print(f"best val.crps: {best.get('val', {}).get('crps')} at epoch {best.get('epoch')}")
+else:
+    print("completed epochs: 0")
+if matches:
+    pct, done, total, epoch, loss = matches[-1]
+    print(f"current train epoch: {epoch}")
+    print(f"current train windows: {done}/{total} ({pct}%)")
+    print(f"latest train loss: {loss}")
+print("validation freeze complete:", (run / "validation_freeze.json").exists())
+PY
+  sleep 10
+done
+```

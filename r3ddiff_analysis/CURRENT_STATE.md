@@ -209,6 +209,34 @@ ECL frozen test and all Traffic execution require later separate
 confirmation. Report:
 `r3ddiff_analysis/nsdiff_ecl_next_protocol_preparation_2026-07-26.md`.
 
+After the user explicitly confirmed "确认开始训练", ECL matched NsDiff
+no-test train/validation run `20260726T085514Z` was launched from the primary
+worktree and is currently **running**. Canonical root:
+`/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ECL/seed_2021/20260726T085514Z/`.
+Outer PID/session/process group: `1685611`; PID start ticks `570644260`;
+launch script: `launch_train_val.sh`; stdout/stderr:
+`train_val.stdout.log` and `train_val.stderr.log`; outer status file:
+`outer_status.env`; completion marker: `validation_freeze.json`; launch record:
+`launch_record.json`. Fresh run-root loader smoke and preflight passed before
+launch with no missing datasets, ECL train windows `17885`, validation windows
+`2441`, `test_access=forbidden`, `test_dataset_instantiated=false`, and
+`test_loader_instantiated=false`. NsDiff source remained clean
+`dd7b97ae0c47629986f72ba01effbbdc1d44be2b`. The actual training command uses
+`seq_len=336`, `pred_len=192`, `features=M`, `samples=100`, seed `2021`,
+`epochs=50`, `patience=10`, `batch_size=8`, `num_worker=0`, device
+`cuda:0,1,2,3`, DataParallel training, primary-device unwrapped validation,
+and validation-only checkpoint selection by `val.crps`; the outer wrapper
+enforces `30h` timeout and a `40 GiB` run-root disk stop. QQ monitor job
+`nsdiff-ecl-trainval-20260726T085514Z` is registered with command fragment
+`launch_train_val.sh`, status file `outer_status.env`, and completion marker
+`validation_freeze.json`; the first monitor check classified it as `running`.
+Initial stdout confirms `train steps: 17885`, `val steps: 2441`, and
+`test steps: forbidden`, and the run entered epoch `0` training. No ECL test
+access, frozen-test sampling, post-hoc calibration, download, CPU fallback,
+artifact relocation, or `paper/` work occurred. ECL frozen test remains
+**NO-GO** until validation freeze completes and the user separately confirms
+test access and budget.
+
 The matched NsDiff feasibility audit is complete as a no-download/no-run
 protocol stage. Local source identity is `/root/coding/NsDiff` at commit
 `dd7b97a` on clean `main`; no local NsDiff data, checkpoints, results, or

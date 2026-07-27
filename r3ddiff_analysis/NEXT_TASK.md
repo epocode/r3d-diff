@@ -1,15 +1,22 @@
-# Next Task: Confirm Or Launch ECL Matched NsDiff No-Test Train/Validation
+# Next Task: Monitor ECL Matched NsDiff No-Test Train/Validation
 
 ## Objective
 
-The next single action is user decision on the prepared ECL matched NsDiff
-train/validation-only protocol. Do not start training, downloads, post-hoc
-calibration, ECL/Traffic test access, or `paper/` work until the user
-explicitly confirms the ECL resource envelope and launch plan.
+ECL matched NsDiff train/validation-only run `20260726T085514Z` is running.
+Monitor it to a validation freeze or fail-closed outcome. Do not start
+downloads, post-hoc calibration, ECL/Traffic test access, frozen-test
+sampling, or `paper/` work while this run is active.
 
 ## Prepared Candidate
 
 - Dataset: ECL / NsDiff `Electricity`.
+- Run root:
+  `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ECL/seed_2021/20260726T085514Z/`.
+- Outer PID/session/process group: `1685611`.
+- PID start ticks: `570644260`.
+- Monitor job: `nsdiff-ecl-trainval-20260726T085514Z`.
+- Status file: `outer_status.env`.
+- Completion marker: `validation_freeze.json`.
 - Protocol file:
   `r3ddiff_analysis/nsdiff_ecl_launch_protocol_2026-07-26.json`.
 - Preparation report:
@@ -38,15 +45,13 @@ explicitly confirms the ECL resource envelope and launch plan.
 
 ## Confirmation Boundary
 
-Before launch, obtain explicit confirmation for:
+Already confirmed and launched for no-test train/validation only:
 
-- ECL no-test train/validation start;
 - four RTX 2080 Ti GPUs;
-- expected `8--24 h`, hard stop `30 h`;
+- hard stop `30 h`;
 - train/validation disk hard stop `40 GiB`;
 - seed `2021`, `samples=100`, `batch_size=8`;
-- resume behavior and stop conditions;
-- QQ completion monitor daemon confirmation and exact job registration.
+- QQ completion monitor exact job registration.
 
 Any ECL frozen test after validation freeze requires a separate later
 confirmation. Traffic training/test access also requires a separate later
