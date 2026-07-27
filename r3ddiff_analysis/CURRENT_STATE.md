@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-26T00:00:00Z`
+Updated: `2026-07-27T00:00:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -251,6 +251,35 @@ early-stopping counter `3/10`. The run root is about `197M`. Existing logs,
 checkpoints, and `validation_history.jsonl` are preserved for optimization
 analysis only; no test access, calibration, download, CPU fallback, large
 artifact relocation, or `paper/` work occurred.
+
+After the user selected optimization option A and asked to continue, the
+runner was updated to support four-GPU validation query sharding while
+preserving the matched no-test protocol. Implementation commit `530d83c`
+adds `--validation-device cuda:0,1,2,3`, a `validation-shard` subprocess mode,
+contiguous validation query ranges, per-shard no-test identity records, and
+weighted metric aggregation before early stopping. Lightweight verification
+passed: `python -m py_compile tools/run_nsdiff_matched_336_192.py`,
+`.venv/bin/python tools/check_r3ddiff_workspace.py`, a single-window shard
+smoke, and a four-worker concurrent shard smoke, all without test dataset or
+test loader instantiation. ECL resume run `20260727T064322Z` is now running
+under the same canonical run root with outer PID/process group `742189`,
+`timeout` child PID/process group `742194`, command record
+`resume_train_val_sharded_20260727T064322Z_command.sh`, launch script
+`resume_train_val_sharded_20260727T064322Z_launch.sh`, stdout/stderr
+`resume_train_val_sharded_20260727T064322Z.stdout.log` and
+`resume_train_val_sharded_20260727T064322Z.stderr.log`, status file
+`resume_train_val_sharded_20260727T064322Z_status.env`, and QQ monitor job
+`nsdiff-ecl-sharded-resume-20260727T064322Z`. The resume command keeps
+`seq_len=336`, `pred_len=192`, `features=M`, `samples=100`, seed `2021`,
+`epochs=50`, `patience=10`, `batch_size=8`, `num_worker=0`,
+DataParallel training on `cuda:0,1,2,3`, validation-only checkpoint selection
+by `val.crps`, and test access forbidden. At the latest state update the run
+was still in epoch `23` training, with `8432/17885` train windows observed in
+the resume stderr log; `validation_history.jsonl` still had `23` rows, best
+`val.crps=0.25963670015335083` at epoch `23`, and no
+`validation_freeze.json` yet. No ECL test access, Traffic execution,
+frozen-test sampling, post-hoc calibration, download, CPU fallback, artifact
+relocation, or `paper/` work occurred.
 
 The matched NsDiff feasibility audit is complete as a no-download/no-run
 protocol stage. Local source identity is `/root/coding/NsDiff` at commit

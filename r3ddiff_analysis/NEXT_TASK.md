@@ -1,24 +1,31 @@
-# Next Task: Optimize ECL/Traffic NsDiff Matched Protocol
+# Next Task: Monitor ECL NsDiff Sharded Train/Validation Resume
 
 ## Objective
 
-Analyze the stopped ECL matched NsDiff train/validation run
-`20260726T085514Z` and design a faster no-test NsDiff protocol before any
-resume or Traffic launch. Do not start training, downloads, post-hoc
-calibration, ECL/Traffic test access, frozen-test sampling, or `paper/` work
-until the user explicitly confirms a new optimized resource envelope.
+Monitor the running ECL matched NsDiff no-test train/validation resume
+`20260727T064322Z` until it either writes `validation_freeze.json`, fails
+closed, or hits an authorized stop condition. Do not start downloads,
+post-hoc calibration, ECL/Traffic test access, frozen-test sampling, extra
+training runs, or `paper/` work.
 
-## Prepared Candidate
+## Running Resume
 
 - Dataset: ECL / NsDiff `Electricity`.
 - Run root:
   `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ECL/seed_2021/20260726T085514Z/`.
-- Outer PID/session/process group: `1685611`.
-- PID start ticks: `570644260`.
-- Monitor job: `nsdiff-ecl-trainval-20260726T085514Z`.
-- Status file: `outer_status.env`.
-- Completion marker: `validation_freeze.json` was not written.
-- Final status: `user_stopped_before_validation_freeze`.
+- Resume id: `20260727T064322Z`.
+- Outer PID/process group: `742189`.
+- Child `timeout` PID/process group: `742194`.
+- Monitor job: `nsdiff-ecl-sharded-resume-20260727T064322Z`.
+- Status file: `resume_train_val_sharded_20260727T064322Z_status.env`.
+- Completion marker: `validation_freeze.json`.
+- Launch script: `resume_train_val_sharded_20260727T064322Z_launch.sh`.
+- Command record: `resume_train_val_sharded_20260727T064322Z_command.sh`.
+- stdout/stderr:
+  `resume_train_val_sharded_20260727T064322Z.stdout.log` /
+  `resume_train_val_sharded_20260727T064322Z.stderr.log`.
+- Current status at latest update: running in epoch `23`, observed
+  `8432/17885` train windows in the resume stderr log.
 - Completed validation epochs: `23`.
 - Best observed validation-only `val.crps`: `0.25963670015335083` at epoch
   `23`.
@@ -36,7 +43,7 @@ until the user explicitly confirms a new optimized resource envelope.
 - NsDiff source: clean `/root/coding/NsDiff` `main`
   `dd7b97ae0c47629986f72ba01effbbdc1d44be2b`.
 
-## Frozen No-Test Train/Validation Plan
+## Active No-Test Train/Validation Plan
 
 - `seq_len=336`, `pred_len=192`, `features=M`, `samples=100`,
   `diffusion_steps=20`.
@@ -44,37 +51,28 @@ until the user explicitly confirms a new optimized resource envelope.
 - `epochs=50`, `patience=10`, `batch_size=8`, `num_worker=0`.
 - Four GPUs: `cuda:0,1,2,3`.
 - Training mode: `torch.nn.DataParallel`.
-- Validation mode: primary-device unwrapped sampling on `cuda:0`.
+- Validation mode: query-sharded single-GPU workers on
+  `cuda:0,cuda:1,cuda:2,cuda:3`, launched after each training epoch and
+  aggregated by validation-window counts.
 - Checkpoint selection: validation-only raw `val.crps`.
 - Test dataset, test loader, test sampling, test scoring, and calibration:
   forbidden.
 
-## Required Optimization Audit
+## Implementation Provenance
 
-Before any new long run, compare options that preserve the formal matched
-protocol semantics:
-
-- less frequent full validation with validation-only checkpoint selection;
-- staged validation, such as cheap short validation every epoch and full
-  100-sample validation only on candidate epochs;
-- lower-sample provisional validation followed by full 100-sample confirmation
-  before freeze;
-- primary-device validation bottleneck removal or safe multi-GPU validation;
-- batch size and validation batch sizing;
-- using the partial ECL run only as timing/engineering evidence, not as a
-  frozen baseline.
+- Optimization option A implementation commit:
+  `530d83c 实现 NsDiff 多卡验证分片`.
+- Lightweight checks passed before resume:
+  `python -m py_compile tools/run_nsdiff_matched_336_192.py`,
+  `.venv/bin/python tools/check_r3ddiff_workspace.py`,
+  single-window `validation-shard` smoke, and four-worker concurrent shard
+  smoke.
+- Validation shard outputs are written under
+  `runs/NsDiff4/Electricity/w336h1s192/*/validation_shards/epoch_XXXXX/`.
+- `summary.json` in each shard epoch must exist before that validation epoch
+  can update early stopping.
 
 ## Confirmation Boundary
-
-The previous no-test train/validation launch was stopped by user request.
-Before any further execution, obtain explicit confirmation for:
-
-- four RTX 2080 Ti GPUs;
-- time and disk hard stops;
-- seed, samples, validation frequency, validation sample budget, and batch
-  size;
-- whether to resume from the partial ECL run or restart under a new protocol;
-- QQ completion monitor exact job registration.
 
 Any ECL frozen test after validation freeze requires a separate later
 confirmation. Traffic training/test access also requires a separate later

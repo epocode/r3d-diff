@@ -7240,3 +7240,81 @@ done
 - No ECL test access, Traffic execution, frozen-test sampling, download,
   calibration, CPU fallback, large artifact relocation, or `paper/` work
   occurred.
+
+## 2026-07-27 - ECL NsDiff option A sharded validation resume
+
+The user selected optimization option A and asked to continue the ECL matched
+NsDiff run. The runner now supports four-GPU validation query sharding while
+keeping the formal no-test train/validation semantics intact. Code commit:
+`530d83c 实现 NsDiff 多卡验证分片`.
+
+### Implementation
+
+- Added `--validation-device` for `train-val`.
+- Added `validation-shard` subprocess mode.
+- Validation with multiple `--validation-device` entries saves the current
+  epoch checkpoint, splits validation query rows into contiguous shard ranges,
+  launches one single-GPU worker per shard, and aggregates per-shard metrics
+  by row count before checkpoint selection and early stopping.
+- Each shard records `test_access=forbidden`,
+  `test_dataset_instantiated=false`, `test_loader_instantiated=false`, source
+  identity, scaler identity, shard range, and shard metrics.
+- Training remains DataParallel on `cuda:0,1,2,3`; validation sampling is
+  distributed over `cuda:0,1,2,3`.
+
+### Lightweight validation
+
+- `python -m py_compile tools/run_nsdiff_matched_336_192.py`: passed.
+- `.venv/bin/python tools/check_r3ddiff_workspace.py`: passed.
+- Single-window `validation-shard` smoke: passed without test access.
+- Four-worker concurrent validation-shard smoke: passed without test access.
+  Smoke output directory:
+  `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ECL/seed_2021/20260726T085514Z/validation_shard_smoke_4gpu_20260727T064131Z`.
+
+### Resume launch identity
+
+- Resume id: `20260727T064322Z`.
+- Run root:
+  `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ECL/seed_2021/20260726T085514Z/`.
+- Outer PID/process group: `742189`.
+- Child `timeout` PID/process group: `742194`.
+- Command record:
+  `resume_train_val_sharded_20260727T064322Z_command.sh`.
+- Launch script:
+  `resume_train_val_sharded_20260727T064322Z_launch.sh`.
+- stdout/stderr:
+  `resume_train_val_sharded_20260727T064322Z.stdout.log` /
+  `resume_train_val_sharded_20260727T064322Z.stderr.log`.
+- Status file:
+  `resume_train_val_sharded_20260727T064322Z_status.env`.
+- Completion marker: `validation_freeze.json`.
+- Monitor job: `nsdiff-ecl-sharded-resume-20260727T064322Z`.
+- Monitor config:
+  `/root/.config/qqbot-training-monitor/jobs/nsdiff-ecl-sharded-resume-20260727T064322Z.json`.
+
+Command:
+
+```bash
+PYTHONPATH=/root/coding/NsDiff /root/coding/Time-Series-Library/.venv/bin/python \
+  /root/coding/Time-Series-Library/tools/run_nsdiff_matched_336_192.py train-val \
+  --dataset ECL \
+  --output-root /root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ECL/seed_2021/20260726T085514Z \
+  --seed 2021 \
+  --epochs 50 \
+  --patience 10 \
+  --batch-size 8 \
+  --num-worker 0 \
+  --device cuda:0,1,2,3 \
+  --validation-device cuda:0,1,2,3 \
+  --confirm-long-run
+```
+
+At the latest update, the run remained in epoch `23` training with
+`8432/17885` train windows observed in the resume stderr log. The existing
+validation history still had `23` completed rows, best/latest validation-only
+`val.crps=0.25963670015335083` at epoch `23`, and no
+`validation_freeze.json` yet. Run root size was about `198M`.
+
+No ECL test access, Traffic execution, frozen-test sampling, download,
+calibration, CPU fallback, large artifact relocation, or `paper/` work
+occurred.
