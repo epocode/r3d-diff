@@ -1,11 +1,12 @@
-# Next Task: Monitor ECL Matched NsDiff No-Test Train/Validation
+# Next Task: Optimize ECL/Traffic NsDiff Matched Protocol
 
 ## Objective
 
-ECL matched NsDiff train/validation-only run `20260726T085514Z` is running.
-Monitor it to a validation freeze or fail-closed outcome. Do not start
-downloads, post-hoc calibration, ECL/Traffic test access, frozen-test
-sampling, or `paper/` work while this run is active.
+Analyze the stopped ECL matched NsDiff train/validation run
+`20260726T085514Z` and design a faster no-test NsDiff protocol before any
+resume or Traffic launch. Do not start training, downloads, post-hoc
+calibration, ECL/Traffic test access, frozen-test sampling, or `paper/` work
+until the user explicitly confirms a new optimized resource envelope.
 
 ## Prepared Candidate
 
@@ -16,7 +17,12 @@ sampling, or `paper/` work while this run is active.
 - PID start ticks: `570644260`.
 - Monitor job: `nsdiff-ecl-trainval-20260726T085514Z`.
 - Status file: `outer_status.env`.
-- Completion marker: `validation_freeze.json`.
+- Completion marker: `validation_freeze.json` was not written.
+- Final status: `user_stopped_before_validation_freeze`.
+- Completed validation epochs: `23`.
+- Best observed validation-only `val.crps`: `0.25963670015335083` at epoch
+  `23`.
+- Last logged early-stopping counter: `3/10`.
 - Protocol file:
   `r3ddiff_analysis/nsdiff_ecl_launch_protocol_2026-07-26.json`.
 - Preparation report:
@@ -43,14 +49,31 @@ sampling, or `paper/` work while this run is active.
 - Test dataset, test loader, test sampling, test scoring, and calibration:
   forbidden.
 
+## Required Optimization Audit
+
+Before any new long run, compare options that preserve the formal matched
+protocol semantics:
+
+- less frequent full validation with validation-only checkpoint selection;
+- staged validation, such as cheap short validation every epoch and full
+  100-sample validation only on candidate epochs;
+- lower-sample provisional validation followed by full 100-sample confirmation
+  before freeze;
+- primary-device validation bottleneck removal or safe multi-GPU validation;
+- batch size and validation batch sizing;
+- using the partial ECL run only as timing/engineering evidence, not as a
+  frozen baseline.
+
 ## Confirmation Boundary
 
-Already confirmed and launched for no-test train/validation only:
+The previous no-test train/validation launch was stopped by user request.
+Before any further execution, obtain explicit confirmation for:
 
 - four RTX 2080 Ti GPUs;
-- hard stop `30 h`;
-- train/validation disk hard stop `40 GiB`;
-- seed `2021`, `samples=100`, `batch_size=8`;
+- time and disk hard stops;
+- seed, samples, validation frequency, validation sample budget, and batch
+  size;
+- whether to resume from the partial ECL run or restart under a new protocol;
 - QQ completion monitor exact job registration.
 
 Any ECL frozen test after validation freeze requires a separate later

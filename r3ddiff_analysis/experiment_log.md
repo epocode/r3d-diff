@@ -7214,3 +7214,29 @@ PY
   sleep 10
 done
 ```
+
+### User-requested stop before validation freeze
+
+- On `2026-07-27`, the user asked whether the run could stop and requested
+  optimization options.
+- Termination commands sent SIGTERM first to the registered outer process group
+  `1685611`, then to the actual training `timeout` process group `1685616`
+  because the child process had its own process group.
+- Final process check found no remaining matching processes.
+- `outer_status.env` was updated to:
+  `exit_code=143`, `reason=user_stopped_before_validation_freeze`,
+  `ended_at=2026-07-27T06:26:30Z`.
+- No `validation_freeze.json` exists.
+- Partial progress at stop:
+  - completed validation epochs: `23`;
+  - latest/best observed validation-only `val.crps`:
+    `0.25963670015335083` at epoch `23`;
+  - last logged early-stopping counter: `3/10`;
+  - summed epoch time in `validation_history.jsonl`: about `20.98 h`;
+  - run root size: about `197M`.
+- This partial run is timing/engineering evidence only. It is not a completed
+  matched NsDiff baseline, not a validation freeze, and not a prerequisite for
+  any frozen test.
+- No ECL test access, Traffic execution, frozen-test sampling, download,
+  calibration, CPU fallback, large artifact relocation, or `paper/` work
+  occurred.

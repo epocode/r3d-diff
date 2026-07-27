@@ -211,7 +211,7 @@ confirmation. Report:
 
 After the user explicitly confirmed "确认开始训练", ECL matched NsDiff
 no-test train/validation run `20260726T085514Z` was launched from the primary
-worktree and is currently **running**. Canonical root:
+worktree. Canonical root:
 `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ECL/seed_2021/20260726T085514Z/`.
 Outer PID/session/process group: `1685611`; PID start ticks `570644260`;
 launch script: `launch_train_val.sh`; stdout/stderr:
@@ -236,6 +236,21 @@ access, frozen-test sampling, post-hoc calibration, download, CPU fallback,
 artifact relocation, or `paper/` work occurred. ECL frozen test remains
 **NO-GO** until validation freeze completes and the user separately confirms
 test access and budget.
+
+On `2026-07-27`, after asking why NsDiff is slow on ECL and requesting
+optimization options, the user asked to stop the current run. The process
+groups `1685611` and `1685616` were terminated by user request, with no
+remaining matching process. `outer_status.env` now records `exit_code=143` and
+`reason=user_stopped_before_validation_freeze`, ended
+`2026-07-27T06:26:30Z`. No `validation_freeze.json` was written, so this is
+not a completed matched NsDiff baseline and must not be used as a frozen
+checkpoint/test prerequisite. The partial run completed `23` validation epochs
+and about `20.98 h` of epoch time; the latest/best observed validation-only
+`val.crps` was `0.25963670015335083` at epoch `23`, with the last logged
+early-stopping counter `3/10`. The run root is about `197M`. Existing logs,
+checkpoints, and `validation_history.jsonl` are preserved for optimization
+analysis only; no test access, calibration, download, CPU fallback, large
+artifact relocation, or `paper/` work occurred.
 
 The matched NsDiff feasibility audit is complete as a no-download/no-run
 protocol stage. Local source identity is `/root/coding/NsDiff` at commit
