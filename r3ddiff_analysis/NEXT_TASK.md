@@ -1,12 +1,12 @@
-# Next Task: Confirm Or Revise Traffic NsDiff No-Test Train/Validation
+# Next Task: Confirm Traffic NsDiff Two-GPU No-Test Train/Validation
 
 ## Objective
 
-Decide whether to launch Traffic matched NsDiff no-test train/validation from
-the prepared protocol package, or revise the resource envelope first. Do not
-start Traffic training, Traffic validation sampling, Traffic frozen-test
-sampling, downloads, post-hoc calibration, extra dataset test access, or
-`paper/` work unless the user explicitly authorizes the relevant stage.
+Decide whether to launch Traffic matched NsDiff no-test train/validation under
+the revised two-GPU protocol package. Do not start Traffic training, Traffic
+validation sampling, Traffic frozen-test sampling, downloads, post-hoc
+calibration, extra dataset test access, or `paper/` work unless the user
+explicitly authorizes the relevant stage.
 
 ## Starting Point
 
@@ -21,26 +21,29 @@ sampling, downloads, post-hoc calibration, extra dataset test access, or
 - Recommended train/validation configuration:
   `seq_len=336`, `pred_len=192`, `features=M`, `samples=100`, seed `2021`,
   `epochs=50`, `patience=10`, `batch_size=4`, `num_worker=0`,
-  `device=cuda:0,1,2,3`, `validation_device=cuda:0,1,2,3`, checkpoint
-  selection by validation-only `val.crps`.
-- Current hardware caveat from the preparation audit: only two RTX 3090 GPUs
-  were visible, so the four-card command is **NO-GO** until four suitable GPUs
-  are visible or the user explicitly approves a revised two-GPU protocol and
-  budget.
+  `device=cuda:0,1`, `validation_device=cuda:0,1`, checkpoint selection by
+  validation-only `val.crps`.
+- User revision: the user confirmed the current machine is a two-GPU
+  environment and allowed revising the prior four-card Traffic plan to a
+  two-card protocol and budget.
+- Current hardware caveat from the revision audit: two RTX 3090 GPUs are
+  visible, but both had about `19 GiB` already used. Launch is **NO-GO** until
+  a fresh idle/free-memory CUDA gate passes on both requested devices.
 
 ## Required Before Any Launch
 
 - Re-run bootstrap checks from `AGENTS.md`.
 - Reconfirm Traffic data identity, split ranges, train/validation window
   counts, train-only scaler hashes, NsDiff source identity, and runner hash.
-- Reconcile the GPU count mismatch.
 - Confirm the resource envelope:
-  - expected wall time `12--36 h`;
-  - hard stop `48 h`;
+  - expected wall time `18--54 h`;
+  - hard stop `72 h`;
   - train/validation disk hard stop `50 GiB`;
   - seed `2021`;
   - `samples=100`;
   - `batch_size=4`;
+  - `device=cuda:0,1`;
+  - `validation_device=cuda:0,1`;
   - QQ monitor job registration with actual PID/start ticks/status file and
     `validation_freeze.json` completion marker.
 - On successful launch, provide the user a progress-only command that reports
@@ -50,7 +53,7 @@ sampling, downloads, post-hoc calibration, extra dataset test access, or
 ## Confirmation Boundary
 
 Traffic no-test train/validation remains **NO-GO** until the user explicitly
-confirms the resource envelope, command, monitor job, recovery plan, stop
-conditions, and hardware plan. Traffic frozen-test sampling, Traffic test
-access, downloads, post-hoc calibration, large artifact relocation, and
-`paper/` work require later separate confirmation.
+confirms the two-GPU resource envelope, command, monitor job, recovery plan,
+stop conditions, and fresh GPU idle/free-memory gate. Traffic frozen-test
+sampling, Traffic test access, downloads, post-hoc calibration, large artifact
+relocation, and `paper/` work require later separate confirmation.

@@ -65,7 +65,7 @@ Fresh audit artifacts:
   SHA256 `3ea56e4210efca79a9563de52d31b4a990f9a59fd1254195e91b5bdf5ee3ec9b`.
 - Launch protocol draft:
   `r3ddiff_analysis/nsdiff_traffic_launch_protocol_2026-07-28.json`,
-  SHA256 `126b532eb1b980408a9fc0acf856c07f0370213cc5ba05b62336390b1b649d75`.
+  SHA256 `5b396fc220ecbd17f91e07ad8660609521fe01692a21eecabd48ac04dbfa3ee5`.
 
 Traffic dataset:
 
@@ -96,16 +96,16 @@ identity and budget planning. This stage kept `test_access=forbidden`,
   `samples=100`, `diffusion_steps=20`.
 - Seed: `2021`.
 - Training: `epochs=50`, `patience=10`, `batch_size=4`, `num_worker=0`.
-- Device request for the intended four-card run: `cuda:0,1,2,3`.
+- Device request for the user-approved two-card run: `cuda:0,1`.
 - Parallel mode: `torch.nn.DataParallel`.
-- Validation sampling: query-sharded across `cuda:0,1,2,3` with contiguous
+- Validation sampling: query-sharded across `cuda:0,1` with contiguous
   validation ranges and weighted metric aggregation.
 - Checkpoint selection: validation-only raw `val.crps`.
 - Test dataset, test loader, test sampling, test scoring, and post-hoc
   calibration: forbidden.
 
-Proposed command after separate confirmation and after four suitable GPUs are
-visible:
+Proposed command after separate long-run confirmation and a fresh two-GPU
+idle/free-memory gate:
 
 ```bash
 RUN_ID=$(date -u +%Y%m%dT%H%M%SZ)
@@ -119,8 +119,8 @@ PYTHONPATH=/root/coding/NsDiff /root/coding/Time-Series-Library/.venv/bin/python
   --patience 10 \
   --batch-size 4 \
   --num-worker 0 \
-  --device cuda:0,1,2,3 \
-  --validation-device cuda:0,1,2,3 \
+  --device cuda:0,1 \
+  --validation-device cuda:0,1 \
   --confirm-long-run
 ```
 
@@ -179,7 +179,7 @@ Identity hash inputs for the future run should include:
 - Runner SHA256
   `25ceadc80a71dffbcbb274059f009efcd9feeabe8585f61c41d2a0311e90bd3d`.
 - Protocol tuple:
-  `Traffic,seq_len=336,pred_len=192,features=M,samples=100,seed=2021,batch_size=4,device=cuda:0,1,2,3,validation_device=cuda:0,1,2,3,select=val.crps,no_test`.
+  `Traffic,seq_len=336,pred_len=192,features=M,samples=100,seed=2021,batch_size=4,device=cuda:0,1,validation_device=cuda:0,1,select=val.crps,no_test`.
 
 ## Budget estimate
 
@@ -194,16 +194,16 @@ Latest ECL reference:
 
 Traffic no-test train/validation estimate:
 
-- GPU request: four GPUs via DataParallel for training and four validation
-  shards.
-- Current hardware caveat: this audit currently sees only two visible RTX
-  3090 GPUs, not four GPUs. Four-card Traffic execution is **NO-GO** until
-  the target runtime exposes four suitable CUDA devices or the user approves a
-  revised two-card protocol and budget.
-- Wall time on four similar GPUs: `12--36 h` expected; proposed hard stop
-  `48 h`. The range is wider than ECL because Traffic has fewer windows but
-  `862` channels, and NsDiff validation cost scales strongly with output
-  dimensionality and sample generation.
+- GPU request: two visible RTX 3090 GPUs via DataParallel for training and
+  two validation shards. The user explicitly allowed revising the prior
+  four-card plan to a two-card protocol and budget.
+- Current hardware caveat: this audit sees two RTX 3090 GPUs, but both had
+  about `19 GiB` already used at audit time. Launch remains blocked until a
+  fresh idle/free-memory CUDA gate passes on both requested devices.
+- Wall time on two RTX 3090 GPUs: `18--54 h` expected; proposed hard stop
+  `72 h`. The range is wider than the prior four-card estimate because
+  Traffic has `862` channels, and NsDiff validation cost scales strongly with
+  output dimensionality and sample generation.
 - Disk before any frozen-test export: `5--30 GiB` expected; proposed hard
   stop `50 GiB`.
 - Memory risk: high. `batch_size=4` is the conservative proposed reduction
@@ -216,15 +216,16 @@ Future Traffic frozen test estimate, not authorized now:
 - Raw sample tensor volume before container/compression overhead:
   approximately `204.5 GiB`; samples plus targets about `206.6 GiB`.
 - Disk budget proposal: `220--280 GiB`, hard stop `320 GiB`.
-- Wall time proposal: `8--20 h`, hard stop `30 h`.
+- Wall time proposal: `12--30 h`, hard stop `40 h` under the two-card
+  environment.
 - Frozen-test sharding should be investigated before launch, but any test
   export still requires later explicit test authorization after validation
   freeze.
 
 ## Protocol-preserving optimizations
 
-- Keep ECL's committed validation sharding (`--validation-device
-  cuda:0,1,2,3`) for Traffic from the first launch.
+- Keep ECL's committed validation sharding, but use the user-approved two-card
+  request (`--validation-device cuda:0,1`) for Traffic from the first launch.
 - Add or verify safer part progress logging before Traffic frozen test so the
   default progress command can report `part/query/sample` coverage directly.
 - Consider a no-test Autoresearch-style micro-benchmark before long launch:
@@ -237,7 +238,8 @@ Future Traffic frozen test estimate, not authorized now:
 
 ## Stop conditions
 
-- Four requested CUDA devices are not visible for the four-card command.
+- Two requested CUDA devices are not visible for the two-card command.
+- Fresh CUDA/NVML idle/free-memory gate fails on either requested RTX 3090.
 - Any `_test()` call before later explicit test confirmation.
 - Any test dataset or test loader instantiation.
 - Any auto-download attempt.
@@ -253,13 +255,10 @@ Future Traffic frozen test estimate, not authorized now:
 
 ## Later confirmations required
 
-- Starting Traffic no-test train/validation with the proposed `12--36 h`
-  expected time, `48 h` hard stop, `50 GiB` train/validation disk stop, seed
-  `2021`, `samples=100`, `batch_size=4`, four-card DataParallel plus
-  validation sharding, and QQ monitor registration.
-- Resolving the current hardware mismatch: four visible GPUs are required for
-  the command above, or the user must explicitly approve a revised two-GPU
-  command and budget.
+- Starting Traffic no-test train/validation with the revised two-card proposed
+  `18--54 h` expected time, `72 h` hard stop, `50 GiB` train/validation disk
+  stop, seed `2021`, `samples=100`, `batch_size=4`, two-card DataParallel
+  plus two-card validation sharding, and QQ monitor registration.
 - Any Traffic frozen-test access after validation freeze.
 - Any change to batch size, devices, seed, checkpoint-selection metric,
   diffusion steps, samples, validation sharding, or stop conditions.
@@ -274,5 +273,23 @@ candidate**.
 Current execution status: **NO-GO to start Traffic training or any test
 access in this stage**. Fresh no-test local audit found no missing data,
 NsDiff source mismatch, unsupported loader, or observed leakage. The active
-risks are Traffic's 862-channel memory/time/disk scale and the current
-hardware mismatch with the requested four-card command.
+risks are Traffic's 862-channel memory/time/disk scale and the need for a
+fresh two-GPU idle/free-memory gate before any long launch.
+
+## Two-GPU revision - 2026-07-28
+
+The user clarified that the current machine is a two-GPU environment and
+allowed revising the prior four-card Traffic plan to a two-card protocol and
+budget. The prepared command, launch protocol, and next-task boundary now use
+`device=cuda:0,1` and `validation_device=cuda:0,1`.
+
+Revised no-test train/validation budget:
+
+- GPU: two visible RTX 3090 GPUs, pending fresh idle/free-memory gate.
+- Wall time: `18--54 h` expected, hard stop `72 h`.
+- Disk before frozen-test export: `5--30 GiB` expected, hard stop `50 GiB`.
+- Batch size and seed remain `batch_size=4`, seed `2021`.
+
+This revision authorizes protocol and budget updates only. It does not start
+Traffic training, validation sampling, frozen-test sampling, test access,
+downloads, post-hoc calibration, large artifact relocation, or `paper/` work.

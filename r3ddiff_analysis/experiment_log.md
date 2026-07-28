@@ -7616,3 +7616,67 @@ or `paper/` work until the user explicitly confirms the relevant next stage.
 No missing local data, NsDiff unsupported-loader issue, observed leakage, or
 source identity mismatch was found. Active risks are Traffic's `862` channels,
 time/disk scale, and the current GPU-count mismatch.
+
+## 2026-07-28 - Traffic NsDiff two-GPU protocol revision
+
+The user clarified: "现在就是两卡，因此允许改成两卡协议和预算". This was
+treated as authorization to revise the prepared Traffic NsDiff protocol and
+budget from the prior four-card request to the currently visible two-GPU
+environment. It was not treated as authorization to start Traffic training,
+validation sampling, frozen-test sampling, test access, downloads, post-hoc
+calibration, large artifact relocation, or `paper/` work.
+
+Bootstrap and local facts:
+
+- `git status --short --branch`: `## main...origin/main [ahead 5]`.
+- Recent commits: `c03c5d5`, `33ba9eb`, `2d68529`, `530d83c`, `19fe316`.
+- `.venv/bin/python tools/check_r3ddiff_workspace.py`: passed in the primary
+  artifact worktree.
+- `nvidia-smi -L`: two visible RTX 3090 GPUs, `cuda:0` and `cuda:1`.
+- Audit-time memory use was about `19191/24576 MiB` and `19189/24576 MiB`,
+  so any future launch still needs a fresh idle/free-memory gate.
+
+Revised Traffic no-test train/validation protocol:
+
+- `seq_len=336`, `pred_len=192`, `features=M`, `samples=100`.
+- Seed `2021`.
+- `epochs=50`, `patience=10`, `batch_size=4`, `num_worker=0`.
+- `device=cuda:0,1`.
+- `validation_device=cuda:0,1`.
+- Checkpoint selection by validation-only raw `val.crps`.
+- Test dataset, test loader, test sampling, test scoring, downloads, and
+  post-hoc calibration remain forbidden.
+
+Revised proposed command after separate long-run confirmation:
+
+```bash
+RUN_ID=$(date -u +%Y%m%dT%H%M%SZ)
+RUN=/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Traffic/seed_2021/$RUN_ID
+PYTHONPATH=/root/coding/NsDiff /root/coding/Time-Series-Library/.venv/bin/python \
+  /root/coding/Time-Series-Library/tools/run_nsdiff_matched_336_192.py train-val \
+  --dataset Traffic \
+  --output-root "$RUN" \
+  --seed 2021 \
+  --epochs 50 \
+  --patience 10 \
+  --batch-size 4 \
+  --num-worker 0 \
+  --device cuda:0,1 \
+  --validation-device cuda:0,1 \
+  --confirm-long-run
+```
+
+Revised no-test train/validation budget:
+
+- Wall time: `18--54 h` expected, hard stop `72 h`.
+- Disk before any frozen-test export: `5--30 GiB` expected, hard stop
+  `50 GiB`.
+- QQ monitor registration remains mandatory for any future unattended long
+  run and must bind the actual PID/start ticks, command fragment, run
+  directory, status file, and `validation_freeze.json` completion marker.
+
+Future Traffic frozen test remains separately unauthorized. The earlier
+frozen-test raw tensor/disk estimate is unchanged: about `204.5 GiB` raw
+sample tensor, about `206.6 GiB` samples plus targets, disk proposal
+`220--280 GiB`, hard stop `320 GiB`; under two GPUs the future frozen-test
+wall-time proposal is revised to `12--30 h`, hard stop `40 h`.
