@@ -7318,3 +7318,114 @@ validation history still had `23` completed rows, best/latest validation-only
 No ECL test access, Traffic execution, frozen-test sampling, download,
 calibration, CPU fallback, large artifact relocation, or `paper/` work
 occurred.
+
+## 2026-07-27 - ECL NsDiff frozen test launch
+
+After the sharded ECL train/validation resume completed, the user explicitly
+said "训练完了，开始测试". The validation freeze was verified before test
+launch: `validation_freeze.json` exists, status is
+`validation_freeze_complete`, final validation history has `50` rows, selected
+epoch is `46`, best validation-only `val.crps=0.24922025919155916`, and
+freeze SHA256 is
+`28b2694013cee8a77a7b35f4a6b0f38a839548e16c9c3427185b0402c3deb7a2`.
+
+### Launch identity
+
+- Test id: `20260727T222026Z`.
+- Run root:
+  `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ECL/seed_2021/20260726T085514Z/`.
+- Outer PID/process group: `1027855`.
+- PID start ticks: `584109550`.
+- Child `timeout` PID/process group: `1027860`.
+- Python PID: `1027861`.
+- Launch script: `frozen_test_20260727T222026Z_launch.sh`.
+- Command record: `frozen_test_20260727T222026Z_command.sh`.
+- stdout/stderr:
+  `frozen_test_20260727T222026Z.stdout.log` /
+  `frozen_test_20260727T222026Z.stderr.log`.
+- Status file: `frozen_test_20260727T222026Z_status.env`.
+- Completion marker: `test_metrics_standardized.json`.
+- Monitor job: `nsdiff-ecl-frozentest-20260727T222026Z`.
+- Monitor config:
+  `/root/.config/qqbot-training-monitor/jobs/nsdiff-ecl-frozentest-20260727T222026Z.json`.
+- First monitor check: `running` at `2026-07-27T22:21:52Z`.
+
+Command:
+
+```bash
+PYTHONPATH=/root/coding/NsDiff /root/coding/Time-Series-Library/.venv/bin/python \
+  /root/coding/Time-Series-Library/tools/run_nsdiff_matched_336_192.py frozen-test \
+  --dataset ECL \
+  --output-root /root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ECL/seed_2021/20260726T085514Z \
+  --validation-freeze /root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ECL/seed_2021/20260726T085514Z/validation_freeze.json \
+  --seed 2021 \
+  --batch-size 8 \
+  --part-rows 16 \
+  --score-chunk-size 16 \
+  --device cuda:0 \
+  --confirm-test-access
+```
+
+The wrapper runs the frozen-test export first, then runs:
+
+```bash
+/root/coding/Time-Series-Library/.venv/bin/python \
+  /root/coding/Time-Series-Library/tools/rescore_nsdiff_frozen_test_standardized.py \
+  --dataset ECL \
+  --output-root /root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ECL/seed_2021/20260726T085514Z \
+  --batch-size 8 \
+  --score-chunk-size 16 \
+  --expected-rows 5069
+```
+
+Formal completion marker is `test_metrics_standardized.json`; the intermediate
+`test_metrics.json` is original-scale diagnostic output and must not be mixed
+with standardized matched comparisons. The wrapper enforces a `30h` timeout
+and a `240 GiB` run-root disk limit. At launch, no ECL test parts existed.
+
+No Traffic execution, post-hoc calibration, download, CPU fallback, large
+artifact relocation, or `paper/` work occurred.
+
+### Completion
+
+ECL frozen test `20260727T222026Z` completed normally. `frozen_test_20260727T222026Z_status.env`
+records `exit_code=0`, `reason=frozen_test_complete_after_standardized_rescore`,
+and ended `2026-07-28T04:54:26Z`. QQ monitor job
+`nsdiff-ecl-frozentest-20260727T222026Z` is `complete` with notification
+outcome `complete`. No matching frozen-test or rescore process remains.
+
+Coverage and artifacts:
+
+- Raw test parts: `317`.
+- Tmp parts: `0`.
+- Formal coverage: `5069/5069` rows.
+- Run root size: about `112G`.
+- Large ignored part cache:
+  `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ECL/seed_2021/20260726T085514Z/sample_part_cache/test_sample_parts`.
+- `test_metrics_standardized.json` SHA256:
+  `c3401481c771e433f4d76c172d15cb0b5cfbf7180cbbe324bccf64cccc1ab063`.
+- Original-scale diagnostic `test_metrics.json` SHA256:
+  `92d2fd0960a3c8f6a91a91a19b272abb94e25028944a7c9c36644e963d30c76f`.
+
+Formal ECL NsDiff matched train-standardized metrics from
+`test_metrics_standardized.json`:
+
+- MSE: `0.2135867707302165`.
+- MAE: `0.3134204729143006`.
+- sample CRPS: `0.2727794877719852`.
+- D3U-style CRPS_SUM: `0.155351150306718`.
+- PICP90: `0.9659281036442677`.
+- sample std mean: `0.7555131511769845`.
+
+The original-scale diagnostic metrics in `test_metrics.json` are MSE
+`9772554.727101207`, MAE `305.76028977678135`, sample CRPS
+`293.12834389475086`, CRPS_SUM `0.06208874260415467`, and PICP90
+`0.9659280972424775`; they must not be mixed with standardized matched
+comparisons.
+
+Lightweight validation:
+
+- `.venv/bin/python tools/check_r3ddiff_workspace.py`: passed.
+
+No Traffic execution, post-hoc calibration, download, CPU fallback, large
+artifact relocation, or `paper/` work occurred.

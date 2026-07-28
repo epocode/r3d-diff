@@ -281,6 +281,51 @@ the resume stderr log; `validation_history.jsonl` still had `23` rows, best
 frozen-test sampling, post-hoc calibration, download, CPU fallback, artifact
 relocation, or `paper/` work occurred.
 
+The sharded ECL resume later completed normally. Status file
+`resume_train_val_sharded_20260727T064322Z_status.env` records `exit_code=0`,
+`reason=validation_freeze_complete`, and ended
+`2026-07-27T19:57:05Z`; QQ monitor job
+`nsdiff-ecl-sharded-resume-20260727T064322Z` is `complete` with notification
+outcome `complete`. The final validation history has `50` rows, selected
+epoch `46` by validation-only `val.crps=0.24922025919155916`, and wrote
+`validation_freeze.json` SHA256
+`28b2694013cee8a77a7b35f4a6b0f38a839548e16c9c3427185b0402c3deb7a2`.
+After the user explicitly said "训练完了，开始测试", ECL frozen test
+`20260727T222026Z` was launched with authorized test access from the primary
+worktree and completed normally. Run root remains
+`/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ECL/seed_2021/20260726T085514Z/`.
+Former outer PID/process group was `1027855`, PID start ticks `584109550`,
+child `timeout` PID/process group was `1027860`, and Python PID was
+`1027861`. Status file is `frozen_test_20260727T222026Z_status.env`,
+stdout/stderr are
+`frozen_test_20260727T222026Z.stdout.log` and
+`frozen_test_20260727T222026Z.stderr.log`, and completion marker is
+`test_metrics_standardized.json`. The wrapper runs frozen-test export on
+`cuda:0` with `batch_size=8`, `part_rows=16`, `score_chunk_size=16`, `30h`
+timeout, and a `240 GiB` run-root disk limit, then rescoring the same raw
+ensemble in train-standardized space with
+`tools/rescore_nsdiff_frozen_test_standardized.py --expected-rows 5069`.
+Status is `exit_code=0`,
+`reason=frozen_test_complete_after_standardized_rescore`, ended
+`2026-07-28T04:54:26Z`. Monitor job
+`nsdiff-ecl-frozentest-20260727T222026Z` is `complete` with notification
+outcome `complete`. Coverage is `5069/5069` rows in `317` parts, with no tmp
+parts. Formal ECL NsDiff train-standardized metrics from
+`test_metrics_standardized.json` are MSE `0.2135867707302165`, MAE
+`0.3134204729143006`, sample CRPS `0.2727794877719852`, D3U-style CRPS_SUM
+`0.155351150306718`, PICP90 `0.9659281036442677`, and sample std mean
+`0.7555131511769845`. `test_metrics_standardized.json` SHA256 is
+`c3401481c771e433f4d76c172d15cb0b5cfbf7180cbbe324bccf64cccc1ab063`. The
+original-scale diagnostic `test_metrics.json` SHA256 is
+`92d2fd0960a3c8f6a91a91a19b272abb94e25028944a7c9c36644e963d30c76f`, with
+MSE `9772554.727101207`, MAE `305.76028977678135`, sample CRPS
+`293.12834389475086`, CRPS_SUM `0.06208874260415467`, and PICP90
+`0.9659280972424775`; these original-scale metrics must not be mixed with
+standardized matched comparisons. The run root is about `112G`, dominated by
+ignored `sample_part_cache/test_sample_parts`. No Traffic execution,
+post-hoc calibration, download, CPU fallback, large artifact relocation, or
+`paper/` work occurred.
+
 The matched NsDiff feasibility audit is complete as a no-download/no-run
 protocol stage. Local source identity is `/root/coding/NsDiff` at commit
 `dd7b97a` on clean `main`; no local NsDiff data, checkpoints, results, or
