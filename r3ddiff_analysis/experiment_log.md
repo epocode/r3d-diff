@@ -7680,3 +7680,70 @@ frozen-test raw tensor/disk estimate is unchanged: about `204.5 GiB` raw
 sample tensor, about `206.6 GiB` samples plus targets, disk proposal
 `220--280 GiB`, hard stop `320 GiB`; under two GPUs the future frozen-test
 wall-time proposal is revised to `12--30 h`, hard stop `40 h`.
+
+## 2026-07-28 - Traffic NsDiff switch back to RTX 2080 Ti
+
+The user observed that RTX 3090 GPUs are persistently occupied and directed
+the Traffic NsDiff protocol back to RTX 2080 Ti. This was treated as
+authorization to revise the prepared protocol and budget only. It was not
+treated as authorization to start Traffic training, validation sampling,
+frozen-test sampling, test access, downloads, post-hoc calibration, large
+artifact relocation, or `paper/` work.
+
+Bootstrap and local facts:
+
+- `git status --short --branch`: `## main...origin/main [ahead 6]`.
+- Recent commits: `6ad960f`, `c03c5d5`, `33ba9eb`, `2d68529`, `530d83c`.
+- `.venv/bin/python tools/check_r3ddiff_workspace.py`: passed in the primary
+  artifact worktree.
+- `nvidia-smi -L`: four visible RTX 2080 Ti GPUs.
+- Audit-time GPU state:
+  - `cuda:0`: `1 MiB` used, `11010 MiB` free, `0%`, `29 C`;
+  - `cuda:1`: `1 MiB` used, `11010 MiB` free, `0%`, `29 C`;
+  - `cuda:2`: `1 MiB` used, `11010 MiB` free, `0%`, `31 C`;
+  - `cuda:3`: `1 MiB` used, `11010 MiB` free, `0%`, `28 C`.
+
+Revised Traffic no-test train/validation protocol:
+
+- `seq_len=336`, `pred_len=192`, `features=M`, `samples=100`.
+- Seed `2021`.
+- `epochs=50`, `patience=10`, `batch_size=4`, `num_worker=0`.
+- `device=cuda:0,1,2,3`.
+- `validation_device=cuda:0,1,2,3`.
+- Checkpoint selection by validation-only raw `val.crps`.
+- Test dataset, test loader, test sampling, test scoring, downloads, and
+  post-hoc calibration remain forbidden.
+
+Revised proposed command after separate long-run confirmation:
+
+```bash
+RUN_ID=$(date -u +%Y%m%dT%H%M%SZ)
+RUN=/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Traffic/seed_2021/$RUN_ID
+PYTHONPATH=/root/coding/NsDiff /root/coding/Time-Series-Library/.venv/bin/python \
+  /root/coding/Time-Series-Library/tools/run_nsdiff_matched_336_192.py train-val \
+  --dataset Traffic \
+  --output-root "$RUN" \
+  --seed 2021 \
+  --epochs 50 \
+  --patience 10 \
+  --batch-size 4 \
+  --num-worker 0 \
+  --device cuda:0,1,2,3 \
+  --validation-device cuda:0,1,2,3 \
+  --confirm-long-run
+```
+
+Revised no-test train/validation budget:
+
+- Wall time: `12--36 h` expected, hard stop `48 h`.
+- Disk before any frozen-test export: `5--30 GiB` expected, hard stop
+  `50 GiB`.
+- QQ monitor registration remains mandatory for any future unattended long
+  run and must bind the actual PID/start ticks, command fragment, run
+  directory, status file, and `validation_freeze.json` completion marker.
+
+Future Traffic frozen test remains separately unauthorized. Frozen-test raw
+tensor/disk estimate remains about `204.5 GiB` raw sample tensor, about
+`206.6 GiB` samples plus targets, disk proposal `220--280 GiB`, hard stop
+`320 GiB`; under the four-card RTX 2080 Ti environment, future frozen-test
+wall-time proposal returns to `8--20 h`, hard stop `30 h`.

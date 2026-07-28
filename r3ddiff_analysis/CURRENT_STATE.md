@@ -348,20 +348,21 @@ NsDiff source remains clean `/root/coding/NsDiff` `main` commit
 `dd7b97ae0c47629986f72ba01effbbdc1d44be2b`. Traffic no-test train/validation
 is prepared with `seq_len=336`, `pred_len=192`, `features=M`, `samples=100`,
 seed `2021`, `epochs=50`, `patience=10`, conservative `batch_size=4`,
-`num_worker=0`, intended `device=cuda:0,1`, and
-`validation_device=cuda:0,1`, with checkpoint selection by validation-only
-`val.crps`. The user later clarified that the current machine is a two-GPU
-environment and allowed revising the prior four-card plan to a two-card
-protocol and budget. Latest ECL reference implies Traffic full-test raw sample
-volume about `204.5 GiB`; revised no-test train/validation budget is
-`18--54 h` with `72 h` hard stop and `50 GiB` train/validation disk hard
-stop. Current local hardware audit sees two RTX 3090 GPUs, but both had about
-`19 GiB` already used, so Traffic launch is **NO-GO** until a fresh
-idle/free-memory CUDA gate passes and the user explicitly confirms the
-two-GPU long-run command, resource envelope, QQ monitor registration, recovery
-plan, and stop conditions. Traffic training, validation sampling, frozen-test
-sampling, test access, downloads, post-hoc calibration, large artifact
-relocation, and `paper/` work remain **NO-GO** until explicit confirmation.
+`num_worker=0`, intended `device=cuda:0,1,2,3`, and
+`validation_device=cuda:0,1,2,3`, with checkpoint selection by validation-only
+`val.crps`. The user first allowed a two-GPU RTX 3090 revision, but later
+observed persistent 3090 occupancy and directed the protocol back to RTX
+2080 Ti. A fresh local audit saw four visible RTX 2080 Ti GPUs at `1 MiB`
+used each, `0%` utilization, and `28--31 C`. Latest ECL reference implies
+Traffic full-test raw sample volume about `204.5 GiB`; revised no-test
+train/validation budget is `12--36 h` with `48 h` hard stop and `50 GiB`
+train/validation disk hard stop. Traffic launch is **NO-GO** until a fresh
+four-card RTX 2080 Ti idle/free-memory CUDA gate passes and the user
+explicitly confirms the long-run command, resource envelope, QQ monitor
+registration, recovery plan, and stop conditions. Traffic training,
+validation sampling, frozen-test sampling, test access, downloads, post-hoc
+calibration, large artifact relocation, and `paper/` work remain **NO-GO**
+until explicit confirmation.
 Report:
 `r3ddiff_analysis/nsdiff_traffic_protocol_preparation_2026-07-28.md`;
 launch protocol draft:

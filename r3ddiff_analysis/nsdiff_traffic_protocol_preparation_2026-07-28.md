@@ -65,7 +65,7 @@ Fresh audit artifacts:
   SHA256 `3ea56e4210efca79a9563de52d31b4a990f9a59fd1254195e91b5bdf5ee3ec9b`.
 - Launch protocol draft:
   `r3ddiff_analysis/nsdiff_traffic_launch_protocol_2026-07-28.json`,
-  SHA256 `5b396fc220ecbd17f91e07ad8660609521fe01692a21eecabd48ac04dbfa3ee5`.
+  SHA256 `da59d23ab860abf739eef946db9cfb55563fc7b55012189bc8041e4481248919`.
 
 Traffic dataset:
 
@@ -96,16 +96,17 @@ identity and budget planning. This stage kept `test_access=forbidden`,
   `samples=100`, `diffusion_steps=20`.
 - Seed: `2021`.
 - Training: `epochs=50`, `patience=10`, `batch_size=4`, `num_worker=0`.
-- Device request for the user-approved two-card run: `cuda:0,1`.
+- Device request for the user-directed four-card RTX 2080 Ti run:
+  `cuda:0,1,2,3`.
 - Parallel mode: `torch.nn.DataParallel`.
-- Validation sampling: query-sharded across `cuda:0,1` with contiguous
+- Validation sampling: query-sharded across `cuda:0,1,2,3` with contiguous
   validation ranges and weighted metric aggregation.
 - Checkpoint selection: validation-only raw `val.crps`.
 - Test dataset, test loader, test sampling, test scoring, and post-hoc
   calibration: forbidden.
 
-Proposed command after separate long-run confirmation and a fresh two-GPU
-idle/free-memory gate:
+Proposed command after separate long-run confirmation and a fresh four-GPU
+RTX 2080 Ti idle/free-memory gate:
 
 ```bash
 RUN_ID=$(date -u +%Y%m%dT%H%M%SZ)
@@ -119,8 +120,8 @@ PYTHONPATH=/root/coding/NsDiff /root/coding/Time-Series-Library/.venv/bin/python
   --patience 10 \
   --batch-size 4 \
   --num-worker 0 \
-  --device cuda:0,1 \
-  --validation-device cuda:0,1 \
+  --device cuda:0,1,2,3 \
+  --validation-device cuda:0,1,2,3 \
   --confirm-long-run
 ```
 
@@ -179,7 +180,7 @@ Identity hash inputs for the future run should include:
 - Runner SHA256
   `25ceadc80a71dffbcbb274059f009efcd9feeabe8585f61c41d2a0311e90bd3d`.
 - Protocol tuple:
-  `Traffic,seq_len=336,pred_len=192,features=M,samples=100,seed=2021,batch_size=4,device=cuda:0,1,validation_device=cuda:0,1,select=val.crps,no_test`.
+  `Traffic,seq_len=336,pred_len=192,features=M,samples=100,seed=2021,batch_size=4,device=cuda:0,1,2,3,validation_device=cuda:0,1,2,3,select=val.crps,no_test`.
 
 ## Budget estimate
 
@@ -194,16 +195,16 @@ Latest ECL reference:
 
 Traffic no-test train/validation estimate:
 
-- GPU request: two visible RTX 3090 GPUs via DataParallel for training and
-  two validation shards. The user explicitly allowed revising the prior
-  four-card plan to a two-card protocol and budget.
-- Current hardware caveat: this audit sees two RTX 3090 GPUs, but both had
-  about `19 GiB` already used at audit time. Launch remains blocked until a
-  fresh idle/free-memory CUDA gate passes on both requested devices.
-- Wall time on two RTX 3090 GPUs: `18--54 h` expected; proposed hard stop
-  `72 h`. The range is wider than the prior four-card estimate because
-  Traffic has `862` channels, and NsDiff validation cost scales strongly with
-  output dimensionality and sample generation.
+- GPU request: four visible RTX 2080 Ti GPUs via DataParallel for training
+  and four validation shards. The user directed the protocol back to 2080 Ti
+  after observing persistent RTX 3090 occupancy.
+- Current hardware caveat: the latest 2080 Ti audit saw all four requested
+  GPUs idle, but launch remains blocked until a fresh idle/free-memory CUDA
+  gate passes immediately before the long run.
+- Wall time on four RTX 2080 Ti GPUs: `12--36 h` expected; proposed hard stop
+  `48 h`. The range is wider than ECL because Traffic has `862` channels, and
+  NsDiff validation cost scales strongly with output dimensionality and sample
+  generation.
 - Disk before any frozen-test export: `5--30 GiB` expected; proposed hard
   stop `50 GiB`.
 - Memory risk: high. `batch_size=4` is the conservative proposed reduction
@@ -216,16 +217,17 @@ Future Traffic frozen test estimate, not authorized now:
 - Raw sample tensor volume before container/compression overhead:
   approximately `204.5 GiB`; samples plus targets about `206.6 GiB`.
 - Disk budget proposal: `220--280 GiB`, hard stop `320 GiB`.
-- Wall time proposal: `12--30 h`, hard stop `40 h` under the two-card
-  environment.
+- Wall time proposal: `8--20 h`, hard stop `30 h` under the four-card
+  RTX 2080 Ti environment.
 - Frozen-test sharding should be investigated before launch, but any test
   export still requires later explicit test authorization after validation
   freeze.
 
 ## Protocol-preserving optimizations
 
-- Keep ECL's committed validation sharding, but use the user-approved two-card
-  request (`--validation-device cuda:0,1`) for Traffic from the first launch.
+- Keep ECL's committed validation sharding and use the user-directed four-card
+  RTX 2080 Ti request (`--validation-device cuda:0,1,2,3`) for Traffic from
+  the first launch.
 - Add or verify safer part progress logging before Traffic frozen test so the
   default progress command can report `part/query/sample` coverage directly.
 - Consider a no-test Autoresearch-style micro-benchmark before long launch:
@@ -238,8 +240,9 @@ Future Traffic frozen test estimate, not authorized now:
 
 ## Stop conditions
 
-- Two requested CUDA devices are not visible for the two-card command.
-- Fresh CUDA/NVML idle/free-memory gate fails on either requested RTX 3090.
+- Four requested CUDA devices are not visible for the four-card RTX 2080 Ti
+  command.
+- Fresh CUDA/NVML idle/free-memory gate fails on any requested RTX 2080 Ti.
 - Any `_test()` call before later explicit test confirmation.
 - Any test dataset or test loader instantiation.
 - Any auto-download attempt.
@@ -255,10 +258,11 @@ Future Traffic frozen test estimate, not authorized now:
 
 ## Later confirmations required
 
-- Starting Traffic no-test train/validation with the revised two-card proposed
-  `18--54 h` expected time, `72 h` hard stop, `50 GiB` train/validation disk
-  stop, seed `2021`, `samples=100`, `batch_size=4`, two-card DataParallel
-  plus two-card validation sharding, and QQ monitor registration.
+- Starting Traffic no-test train/validation with the revised four-card
+  RTX 2080 Ti proposed `12--36 h` expected time, `48 h` hard stop, `50 GiB`
+  train/validation disk stop, seed `2021`, `samples=100`, `batch_size=4`,
+  four-card DataParallel plus four-card validation sharding, and QQ monitor
+  registration.
 - Any Traffic frozen-test access after validation freeze.
 - Any change to batch size, devices, seed, checkpoint-selection metric,
   diffusion steps, samples, validation sharding, or stop conditions.
@@ -274,7 +278,7 @@ Current execution status: **NO-GO to start Traffic training or any test
 access in this stage**. Fresh no-test local audit found no missing data,
 NsDiff source mismatch, unsupported loader, or observed leakage. The active
 risks are Traffic's 862-channel memory/time/disk scale and the need for a
-fresh two-GPU idle/free-memory gate before any long launch.
+fresh four-GPU RTX 2080 Ti idle/free-memory gate before any long launch.
 
 ## Two-GPU revision - 2026-07-28
 
@@ -287,6 +291,32 @@ Revised no-test train/validation budget:
 
 - GPU: two visible RTX 3090 GPUs, pending fresh idle/free-memory gate.
 - Wall time: `18--54 h` expected, hard stop `72 h`.
+- Disk before frozen-test export: `5--30 GiB` expected, hard stop `50 GiB`.
+- Batch size and seed remain `batch_size=4`, seed `2021`.
+
+This revision authorizes protocol and budget updates only. It does not start
+Traffic training, validation sampling, frozen-test sampling, test access,
+downloads, post-hoc calibration, large artifact relocation, or `paper/` work.
+
+## Switch back to RTX 2080 Ti - 2026-07-28
+
+The user observed that the RTX 3090 GPUs are persistently occupied and
+directed the protocol back to RTX 2080 Ti. A fresh local GPU audit saw four
+visible RTX 2080 Ti cards:
+
+- `cuda:0`: `1 MiB` used, `11010 MiB` free, `0%`, `29 C`.
+- `cuda:1`: `1 MiB` used, `11010 MiB` free, `0%`, `29 C`.
+- `cuda:2`: `1 MiB` used, `11010 MiB` free, `0%`, `31 C`.
+- `cuda:3`: `1 MiB` used, `11010 MiB` free, `0%`, `28 C`.
+
+Current prepared command, launch protocol, and next-task boundary now use
+`device=cuda:0,1,2,3` and `validation_device=cuda:0,1,2,3`.
+
+Revised no-test train/validation budget:
+
+- GPU: four RTX 2080 Ti GPUs, pending fresh idle/free-memory gate immediately
+  before launch.
+- Wall time: `12--36 h` expected, hard stop `48 h`.
 - Disk before frozen-test export: `5--30 GiB` expected, hard stop `50 GiB`.
 - Batch size and seed remain `batch_size=4`, seed `2021`.
 
