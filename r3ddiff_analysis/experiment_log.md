@@ -7429,3 +7429,190 @@ Lightweight validation:
 
 No Traffic execution, post-hoc calibration, download, CPU fallback, large
 artifact relocation, or `paper/` work occurred.
+
+## 2026-07-28 - Traffic NsDiff matched protocol preparation
+
+### Scope
+
+This was a protocol/audit-only stage based on the completed ETTm1, Weather,
+and ECL matched NsDiff results. No Traffic training, Traffic validation
+sampling, Traffic frozen-test sampling, downloads, post-hoc calibration,
+extra dataset test access, large artifact relocation, or `paper/` work was
+started.
+
+### Bootstrap
+
+Read in order:
+
+1. `AGENTS.md`;
+2. `r3ddiff_analysis/CURRENT_STATE.md`;
+3. `r3ddiff_analysis/NEXT_TASK.md`;
+4. `r3ddiff_analysis/WORKSPACE_POLICY.md`.
+
+Initial Git facts:
+
+- `git status --short --branch`: `## main...origin/main [ahead 4]`.
+- Recent commits: `33ba9eb`, `2d68529`, `530d83c`, `19fe316`, `c73226d`.
+- `.venv/bin/python tools/check_r3ddiff_workspace.py`: passed in the primary
+  artifact worktree.
+
+### Commands
+
+Fresh no-test preflight:
+
+```bash
+.venv/bin/python tools/run_nsdiff_matched_336_192.py preflight \
+  --output r3ddiff_analysis/nsdiff_traffic_preflight_2026-07-28.json
+```
+
+Fresh no-test Traffic loader smoke:
+
+```bash
+.venv/bin/python tools/run_nsdiff_matched_336_192.py loader-smoke \
+  --dataset Traffic \
+  --batch-size 1 \
+  --output r3ddiff_analysis/nsdiff_traffic_loader_audit_2026-07-28.json
+```
+
+Launch-protocol draft:
+
+```bash
+.venv/bin/python tools/run_nsdiff_matched_336_192.py launch-protocol \
+  --dataset Traffic \
+  --seed 2021 \
+  --epochs 50 \
+  --patience 10 \
+  --batch-size 4 \
+  --device cuda:0,1,2,3 \
+  --run-id '<RUN_ID>' \
+  --output r3ddiff_analysis/nsdiff_traffic_launch_protocol_2026-07-28.json
+```
+
+The launch protocol JSON was then manually tightened to record Traffic-specific
+budget, validation sharding, and the current GPU visibility caveat.
+
+### Audit Results
+
+Candidate decision: **Traffic** is the next matched NsDiff candidate because
+ETTm1, Weather, and ECL have completed matched NsDiff validation freeze plus
+frozen-test scoring; Traffic is the only remaining frozen-dataset NsDiff
+baseline. The choice is high-risk but structurally necessary.
+
+Fresh artifacts:
+
+- `r3ddiff_analysis/nsdiff_traffic_preflight_2026-07-28.json`, SHA256
+  `143b44f552894415c5ad5da88ec1a35fc042855f6925743abbd5a9f62dac09db`.
+- `r3ddiff_analysis/nsdiff_traffic_loader_audit_2026-07-28.json`, SHA256
+  `3ea56e4210efca79a9563de52d31b4a990f9a59fd1254195e91b5bdf5ee3ec9b`.
+- `tools/run_nsdiff_matched_336_192.py`, SHA256
+  `25ceadc80a71dffbcbb274059f009efcd9feeabe8585f61c41d2a0311e90bd3d`.
+
+Traffic data and loader identity:
+
+- CSV: `/root/coding/dataset/traffic/traffic.csv`.
+- CSV SHA256:
+  `cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16`.
+- Rows/channels: `17544` rows, `862` channels.
+- Train range: `[0,12280]`.
+- Validation range: `[11944,14036]`.
+- Boundary-only future test range: `[13700,17544]`.
+- Train/validation windows: `11753` / `1565`.
+- Expected future test windows: `3317`.
+- Train-only scaler mean SHA256:
+  `aa220e7b96c38ba6b4780e9326e3a7623a581c35fc0480ae637d3d6f320a9968`.
+- Train-only scaler std SHA256:
+  `9398e2310791b2e483149e65245e47c53f4f0ba09a48788b2d84588d0212d1d4`.
+- Loader smoke recorded `test_access=forbidden`,
+  `test_dataset_instantiated=false`, and `test_loader_instantiated=false`.
+
+NsDiff identity:
+
+- Path: `/root/coding/NsDiff`.
+- Branch: clean `main`.
+- Commit: `dd7b97ae0c47629986f72ba01effbbdc1d44be2b`.
+- `requirements.txt` SHA256:
+  `3287dcd85d743d3c9a3f89d5d91a915d1da676fb46f54f2b7511447a2a0e8206`.
+- `src/experiments/NsDiff.py` SHA256:
+  `3c60b0b58e6df186523abe9b088e48c394fb17526401bc4b4155feff38db4820`.
+- `src/experiments/prob_forecast.py` SHA256:
+  `37f95497271cc90e6fe002f159b275b27f9023c18ff1d0871a4a05907d019002`.
+- `configs/nsdiff.yml` SHA256:
+  `6089f7881ba9e489460500ba3de4a80b49164a2d51f3d677fa7ef1e958612d6b`.
+
+### Prepared Protocol
+
+Traffic no-test train/validation is prepared with:
+
+- `seq_len=336`;
+- `pred_len=192`;
+- `features=M`;
+- `samples=100`;
+- seed `2021`;
+- `epochs=50`;
+- `patience=10`;
+- `batch_size=4`;
+- `num_worker=0`;
+- intended `device=cuda:0,1,2,3`;
+- `validation_device=cuda:0,1,2,3`;
+- checkpoint selection by validation-only raw `val.crps`.
+
+Proposed future command after explicit confirmation and hardware reconciliation:
+
+```bash
+RUN_ID=$(date -u +%Y%m%dT%H%M%SZ)
+RUN=/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Traffic/seed_2021/$RUN_ID
+PYTHONPATH=/root/coding/NsDiff /root/coding/Time-Series-Library/.venv/bin/python \
+  /root/coding/Time-Series-Library/tools/run_nsdiff_matched_336_192.py train-val \
+  --dataset Traffic \
+  --output-root "$RUN" \
+  --seed 2021 \
+  --epochs 50 \
+  --patience 10 \
+  --batch-size 4 \
+  --num-worker 0 \
+  --device cuda:0,1,2,3 \
+  --validation-device cuda:0,1,2,3 \
+  --confirm-long-run
+```
+
+Future launch must register the QQ completion monitor against the actual outer
+PID, PID start ticks, command fragment, run directory, status file, and
+`validation_freeze.json` marker. The user-facing default progress command
+after launch should report only epoch/batch or validation-shard progress; GPU,
+process, and monitor diagnostics should be separate unless debugging is
+requested.
+
+### Budget And Risks
+
+Latest ECL reference:
+
+- ECL sharded resume validation epochs averaged about `1761.3 s` per epoch.
+- ECL frozen test completed `5069/5069` rows in `317` parts.
+- ECL run root is about `112G`; test part cache is about `109.7 GiB`.
+- ECL raw sample tensor estimate was `116.4 GiB`.
+
+Traffic estimate:
+
+- Train/validation wall time: `12--36 h`, hard stop `48 h`.
+- Train/validation disk: `5--30 GiB`, hard stop `50 GiB`.
+- Future frozen-test raw sample tensor: about `204.5 GiB`; samples plus
+  targets about `206.6 GiB`.
+- Future frozen-test disk proposal: `220--280 GiB`, hard stop `320 GiB`.
+- Expected future frozen-test parts: `208` at `part_rows=16`, or `415` at
+  `part_rows=8`.
+- Current `nvidia-smi` sees only two RTX 3090 GPUs, not four GPUs. Therefore
+  the four-card Traffic command is **NO-GO** until four suitable GPUs are
+  visible or the user explicitly approves a revised two-GPU protocol and
+  budget.
+
+### GO/NO-GO
+
+Protocol preparation result: **GO for Traffic as the next candidate**.
+
+Execution status: **NO-GO** for Traffic training, validation sampling, frozen
+test, test access, downloads, post-hoc calibration, large artifact relocation,
+or `paper/` work until the user explicitly confirms the relevant next stage.
+
+No missing local data, NsDiff unsupported-loader issue, observed leakage, or
+source identity mismatch was found. Active risks are Traffic's `862` channels,
+time/disk scale, and the current GPU-count mismatch.

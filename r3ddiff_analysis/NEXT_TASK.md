@@ -1,39 +1,56 @@
-# Next Task: Prepare Traffic NsDiff Matched Protocol
+# Next Task: Confirm Or Revise Traffic NsDiff No-Test Train/Validation
 
 ## Objective
 
-Prepare the next Traffic matched NsDiff protocol and engineering preflight
-after the completed ECL frozen test. This task is protocol/audit only unless
-the user explicitly authorizes a new long run. Do not start Traffic training,
-Traffic validation sampling, Traffic frozen-test sampling, downloads,
-post-hoc calibration, extra dataset test access, or `paper/` work.
+Decide whether to launch Traffic matched NsDiff no-test train/validation from
+the prepared protocol package, or revise the resource envelope first. Do not
+start Traffic training, Traffic validation sampling, Traffic frozen-test
+sampling, downloads, post-hoc calibration, extra dataset test access, or
+`paper/` work unless the user explicitly authorizes the relevant stage.
 
 ## Starting Point
 
 - ETTm1, Weather, and ECL matched NsDiff have completed train/validation
   freeze and frozen-test scoring under the current matched protocol.
-- Latest completed stage: ECL frozen test `20260727T222026Z`.
-- ECL formal metrics are in:
-  `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ECL/seed_2021/20260726T085514Z/test_metrics_standardized.json`.
-- ECL large artifacts remain ignored under:
-  `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/ECL/seed_2021/20260726T085514Z/`.
+- Traffic protocol preparation is complete:
+  `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_traffic_protocol_preparation_2026-07-28.md`.
+- Fresh Traffic audit artifacts:
+  - `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_traffic_preflight_2026-07-28.json`;
+  - `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_traffic_loader_audit_2026-07-28.json`;
+  - `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_traffic_launch_protocol_2026-07-28.json`.
+- Recommended train/validation configuration:
+  `seq_len=336`, `pred_len=192`, `features=M`, `samples=100`, seed `2021`,
+  `epochs=50`, `patience=10`, `batch_size=4`, `num_worker=0`,
+  `device=cuda:0,1,2,3`, `validation_device=cuda:0,1,2,3`, checkpoint
+  selection by validation-only `val.crps`.
+- Current hardware caveat from the preparation audit: only two RTX 3090 GPUs
+  were visible, so the four-card command is **NO-GO** until four suitable GPUs
+  are visible or the user explicitly approves a revised two-GPU protocol and
+  budget.
 
-## Required Audit
+## Required Before Any Launch
 
-- Reconfirm Traffic data identity, split ranges, train/validation/test window
-  counts, channel count, and train-only scaler hashes.
-- Reconfirm NsDiff source identity at `/root/coding/NsDiff`.
-- Estimate Traffic train/validation/frozen-test GPU, wall-time, and disk
-  budgets using ECL timing and artifact size as the latest reference.
-- Identify protocol-preserving optimizations before any Traffic launch:
-  validation sharding, possible frozen-test sharding, safer part progress
-  logging, and an Autoresearch-style micro-benchmark plan.
-- Explicitly separate what can be benchmarked without test access from what
-  requires later test authorization.
+- Re-run bootstrap checks from `AGENTS.md`.
+- Reconfirm Traffic data identity, split ranges, train/validation window
+  counts, train-only scaler hashes, NsDiff source identity, and runner hash.
+- Reconcile the GPU count mismatch.
+- Confirm the resource envelope:
+  - expected wall time `12--36 h`;
+  - hard stop `48 h`;
+  - train/validation disk hard stop `50 GiB`;
+  - seed `2021`;
+  - `samples=100`;
+  - `batch_size=4`;
+  - QQ monitor job registration with actual PID/start ticks/status file and
+    `validation_freeze.json` completion marker.
+- On successful launch, provide the user a progress-only command that reports
+  epoch/batch or validation-shard progress without GPU/process/monitor output
+  unless debugging is requested.
 
 ## Confirmation Boundary
 
-Traffic long training, validation sampling, frozen-test sampling, test access,
-downloads, and any new large artifact generation remain **NO-GO** until the
-user explicitly confirms the Traffic resource envelope, command, monitor job,
-recovery plan, and stop conditions.
+Traffic no-test train/validation remains **NO-GO** until the user explicitly
+confirms the resource envelope, command, monitor job, recovery plan, stop
+conditions, and hardware plan. Traffic frozen-test sampling, Traffic test
+access, downloads, post-hoc calibration, large artifact relocation, and
+`paper/` work require later separate confirmation.

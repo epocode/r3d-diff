@@ -1,0 +1,82 @@
+{
+  "budget_estimate": {
+    "disk": "5--30 GiB expected before any Traffic frozen-test export; hard stop proposal 50 GiB",
+    "gpu": "intended four-card CUDA run via torch.nn.DataParallel for training and four-way validation sharding; current audit sees only two RTX 3090 GPUs, so four-card execution is NO-GO until hardware visibility is reconciled",
+    "test_export_extra": "requires separate confirmation after validation freeze; expected raw sample tensor volume is about 204.5 GiB, with disk budget proposal 220--280 GiB and hard stop 320 GiB",
+    "wall_time": "12--36 h expected for Traffic train/validation on four suitable GPUs; hard stop proposal 48 h"
+  },
+  "commands": {
+    "loader_smoke": ".venv/bin/python tools/run_nsdiff_matched_336_192.py loader-smoke --dataset Traffic --output r3ddiff_analysis/nsdiff_matched_336_192/Traffic/seed_2021/<RUN_ID>/loader_smoke.json",
+    "preflight": ".venv/bin/python tools/run_nsdiff_matched_336_192.py preflight --output r3ddiff_analysis/nsdiff_matched_336_192/Traffic/seed_2021/<RUN_ID>/preflight.json",
+    "train_val": "PYTHONPATH=/root/coding/NsDiff .venv/bin/python tools/run_nsdiff_matched_336_192.py train-val --dataset Traffic --output-root r3ddiff_analysis/nsdiff_matched_336_192/Traffic/seed_2021/<RUN_ID> --seed 2021 --epochs 50 --patience 10 --batch-size 4 --num-worker 0 --device cuda:0,1,2,3 --validation-device cuda:0,1,2,3 --confirm-long-run"
+  },
+  "data_identity": {
+    "nsdiff_dataset_type": "Traffic",
+    "path": "/root/coding/dataset/traffic/traffic.csv",
+    "r3d_dataset": "Traffic",
+    "sha256": "cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16",
+    "size_bytes": 136478119
+  },
+  "dataset": "Traffic",
+  "formal_execution_authorized": false,
+  "frozen_protocol": {
+    "diffusion_steps": 20,
+    "features": "M",
+    "pred_len": 192,
+    "samples": 100,
+    "seq_len": 336
+  },
+  "output_root": "r3ddiff_analysis/nsdiff_matched_336_192/Traffic/seed_2021/<RUN_ID>",
+  "recovery_design": [
+    "write immutable manifests before each phase",
+    "save checkpoint and optimizer state after each epoch",
+    "append validation_history.jsonl after each completed validation pass",
+    "validation sharding must use contiguous query ranges and weighted metric aggregation",
+    "same-root resume must verify source, data, config, checkpoint, validation history, and completed identity records"
+  ],
+  "seed": 2021,
+  "separate_test_access_request": "After validation freeze, present checkpoint/config/data hashes, validation metrics, full test budget, and stop conditions before any test loader/export/scoring.",
+  "source_identity": {
+    "branch": "main",
+    "commit": "dd7b97ae0c47629986f72ba01effbbdc1d44be2b",
+    "config_sha256": "6089f7881ba9e489460500ba3de4a80b49164a2d51f3d677fa7ef1e958612d6b",
+    "nsdiff_py_sha256": "3c60b0b58e6df186523abe9b088e48c394fb17526401bc4b4155feff38db4820",
+    "path": "/root/coding/NsDiff",
+    "prob_forecast_py_sha256": "37f95497271cc90e6fe002f159b275b27f9023c18ff1d0871a4a05907d019002",
+    "requirements_sha256": "3287dcd85d743d3c9a3f89d5d91a915d1da676fb46f54f2b7511447a2a0e8206",
+    "status_short": ""
+  },
+  "status": "launch_protocol_requires_user_confirmation",
+  "stop_conditions": [
+    "four requested CUDA devices are not visible for the four-card command",
+    "any test dataset or loader instantiation before explicit test confirmation",
+    "any auto-download attempt",
+    "dataset hash or split/scaler mismatch",
+    "stock NsDiff run loop reached",
+    "CUDA/NVML failure; no CPU fallback",
+    "resource envelope exceeded",
+    "non-finite loss or metrics",
+    "raw output shape not convertible to (B,S,H,C)"
+  ],
+  "test_access_authorized": false,
+  "training": {
+    "batch_size": 4,
+    "device": "cuda:0,1,2,3",
+    "epochs": 50,
+    "horizon": 1,
+    "loader": "local-data no-download train/val-only",
+    "parallel_device_ids": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "parallel_mode": "torch.nn.DataParallel",
+    "patience": 10,
+    "primary_device": "cuda:0",
+    "stock_test_calls_disabled": true,
+    "validation_device": "cuda:0,1,2,3",
+    "validation_sampling_mode": "query_sharded_validation",
+    "validation_selection_metric": "raw validation sample CRPS"
+  }
+}

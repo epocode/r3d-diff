@@ -1,0 +1,80 @@
+{
+  "data": {
+    "datasets": {
+      "ECL": {
+        "nsdiff_dataset_type": "Electricity",
+        "path": "/root/coding/dataset/electricity/electricity.csv",
+        "r3d_dataset": "ECL",
+        "sha256": "7e45845d54c5219bad0ae6bc1b5316cf8ff9cead5d33fa998a5a51c2e4a497ad",
+        "size_bytes": 95581762
+      },
+      "ETTm1": {
+        "nsdiff_dataset_type": "ETTm1",
+        "path": "/root/coding/dataset/ETT-small/ETTm1.csv",
+        "r3d_dataset": "ETTm1",
+        "sha256": "6ce1759b1a18e3328421d5d75fadcb316c449fcd7cec32820c8dafda71986c9e",
+        "size_bytes": 10360719
+      },
+      "Traffic": {
+        "nsdiff_dataset_type": "Traffic",
+        "path": "/root/coding/dataset/traffic/traffic.csv",
+        "r3d_dataset": "Traffic",
+        "sha256": "cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16",
+        "size_bytes": 136478119
+      },
+      "Weather": {
+        "nsdiff_dataset_type": "Weather",
+        "path": "/root/coding/dataset/weather/weather.csv",
+        "r3d_dataset": "Weather",
+        "sha256": "34ee981d07313e51da2a50bb600072c8ae4a69cb4b0651f4cb93a069d7a2ba63",
+        "size_bytes": 7235425
+      }
+    },
+    "missing": [],
+    "root": "/root/coding/dataset"
+  },
+  "dependency_install_authorized": false,
+  "download_authorized": false,
+  "formal_execution_authorized": false,
+  "frozen_protocol": {
+    "diffusion_steps": 20,
+    "features": "M",
+    "pred_len": 192,
+    "samples": 100,
+    "seq_len": 336
+  },
+  "large_artifact_mutation_authorized": false,
+  "nsdiff": {
+    "branch": "main",
+    "commit": "dd7b97ae0c47629986f72ba01effbbdc1d44be2b",
+    "config_sha256": "6089f7881ba9e489460500ba3de4a80b49164a2d51f3d677fa7ef1e958612d6b",
+    "nsdiff_py_sha256": "3c60b0b58e6df186523abe9b088e48c394fb17526401bc4b4155feff38db4820",
+    "path": "/root/coding/NsDiff",
+    "prob_forecast_py_sha256": "37f95497271cc90e6fe002f159b275b27f9023c18ff1d0871a4a05907d019002",
+    "requirements_sha256": "3287dcd85d743d3c9a3f89d5d91a915d1da676fb46f54f2b7511447a2a0e8206",
+    "status_short": ""
+  },
+  "runner": {
+    "argv": [
+      "tools/run_nsdiff_matched_336_192.py",
+      "preflight",
+      "--output",
+      "r3ddiff_analysis/nsdiff_traffic_preflight_2026-07-28.json"
+    ],
+    "path": "/root/coding/Time-Series-Library/tools/run_nsdiff_matched_336_192.py",
+    "sha256": "25ceadc80a71dffbcbb274059f009efcd9feeabe8585f61c41d2a0311e90bd3d"
+  },
+  "status": "no_test_preflight_complete",
+  "stock_runner_test_access_risk": true,
+  "stock_runner_test_calls": [
+    {
+      "function": "run",
+      "line": 504
+    },
+    {
+      "function": "run",
+      "line": 519
+    }
+  ],
+  "test_access": "forbidden"
+}

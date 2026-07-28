@@ -326,6 +326,43 @@ ignored `sample_part_cache/test_sample_parts`. No Traffic execution,
 post-hoc calibration, download, CPU fallback, large artifact relocation, or
 `paper/` work occurred.
 
+The next matched NsDiff protocol preparation is complete under a strict
+no-training/no-download/no-test/no-calibration/no-paper boundary. Traffic is
+selected as the next candidate because ETTm1, Weather, and ECL matched NsDiff
+have completed validation freeze and frozen-test scoring, leaving Traffic as
+the only missing frozen-dataset NsDiff matched baseline. Fresh preflight and
+loader smoke wrote
+`r3ddiff_analysis/nsdiff_traffic_preflight_2026-07-28.json` SHA256
+`143b44f552894415c5ad5da88ec1a35fc042855f6925743abbd5a9f62dac09db` and
+`r3ddiff_analysis/nsdiff_traffic_loader_audit_2026-07-28.json` SHA256
+`3ea56e4210efca79a9563de52d31b4a990f9a59fd1254195e91b5bdf5ee3ec9b`.
+Traffic audit facts: data file `/root/coding/dataset/traffic/traffic.csv`,
+SHA256 `cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16`,
+`17544` rows, `862` channels, train range `[0,12280]`, validation range
+`[11944,14036]`, boundary-only future test range `[13700,17544]`, train
+windows `11753`, validation windows `1565`, expected future test windows
+`3317`, and train-only scaler mean/std SHA256
+`aa220e7b96c38ba6b4780e9326e3a7623a581c35fc0480ae637d3d6f320a9968` /
+`9398e2310791b2e483149e65245e47c53f4f0ba09a48788b2d84588d0212d1d4`.
+NsDiff source remains clean `/root/coding/NsDiff` `main` commit
+`dd7b97ae0c47629986f72ba01effbbdc1d44be2b`. Traffic no-test train/validation
+is prepared with `seq_len=336`, `pred_len=192`, `features=M`, `samples=100`,
+seed `2021`, `epochs=50`, `patience=10`, conservative `batch_size=4`,
+`num_worker=0`, intended `device=cuda:0,1,2,3`, and
+`validation_device=cuda:0,1,2,3`, with checkpoint selection by
+validation-only `val.crps`. Latest ECL reference implies Traffic full-test raw
+sample volume about `204.5 GiB`; proposed train/validation budget is
+`12--36 h` with `48 h` hard stop and `50 GiB` train/validation disk hard
+stop. Current local hardware audit sees only two RTX 3090 GPUs, so the
+four-card Traffic command is **NO-GO** until four suitable GPUs are visible or
+the user explicitly approves a revised two-GPU protocol and budget. Traffic
+training, validation sampling, frozen-test sampling, test access, downloads,
+post-hoc calibration, large artifact relocation, and `paper/` work remain
+**NO-GO** until explicit confirmation. Report:
+`r3ddiff_analysis/nsdiff_traffic_protocol_preparation_2026-07-28.md`;
+launch protocol draft:
+`r3ddiff_analysis/nsdiff_traffic_launch_protocol_2026-07-28.json`.
+
 The matched NsDiff feasibility audit is complete as a no-download/no-run
 protocol stage. Local source identity is `/root/coding/NsDiff` at commit
 `dd7b97a` on clean `main`; no local NsDiff data, checkpoints, results, or
