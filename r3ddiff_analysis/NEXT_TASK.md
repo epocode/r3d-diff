@@ -1,60 +1,92 @@
-# Next Task: Confirm Traffic NsDiff RTX 2080 Ti No-Test Train/Validation
+# Next Task: Confirm Traffic NsDiff Frozen Test
 
 ## Objective
 
-Decide whether to launch Traffic matched NsDiff no-test train/validation under
-the revised four-card RTX 2080 Ti protocol package. Do not start Traffic
-training, Traffic validation sampling, Traffic frozen-test sampling,
-downloads, post-hoc calibration, extra dataset test access, or `paper/` work
-unless the user explicitly authorizes the relevant stage.
+Decide whether to launch the Traffic matched NsDiff frozen-test export and
+scoring from the completed validation freeze. Do not start test access,
+frozen-test sampling, downloads, post-hoc calibration, large artifact
+relocation, CPU fallback, or `paper/` work unless the user explicitly confirms
+the Traffic test stage and budget.
 
-## Starting Point
+## Completed Validation Freeze
 
-- ETTm1, Weather, and ECL matched NsDiff have completed train/validation
-  freeze and frozen-test scoring under the current matched protocol.
-- Traffic protocol preparation is complete:
-  `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_traffic_protocol_preparation_2026-07-28.md`.
-- Fresh Traffic audit artifacts:
-  - `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_traffic_preflight_2026-07-28.json`;
-  - `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_traffic_loader_audit_2026-07-28.json`;
-  - `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_traffic_launch_protocol_2026-07-28.json`.
-- Recommended train/validation configuration:
-  `seq_len=336`, `pred_len=192`, `features=M`, `samples=100`, seed `2021`,
-  `epochs=50`, `patience=10`, `batch_size=4`, `num_worker=0`,
-  `device=cuda:0,1,2,3`, `validation_device=cuda:0,1,2,3`, checkpoint
-  selection by validation-only `val.crps`.
-- User revision: after observing persistent RTX 3090 occupancy, the user
-  directed the protocol back to RTX 2080 Ti.
-- Current hardware audit: four RTX 2080 Ti GPUs are visible and were idle at
-  audit time (`1 MiB` used each, `0%` utilization, `28--31 C`). Launch is
-  **NO-GO** until a fresh idle/free-memory CUDA gate passes immediately before
-  the long run.
+- Dataset: Traffic.
+- Run id: `20260728T073335Z`.
+- Run root:
+  `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Traffic/seed_2021/20260728T073335Z/`.
+- Status: `exit_code=0`, `reason=validation_freeze_complete`, ended
+  `2026-07-28T16:20:32Z`.
+- Validation freeze:
+  `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Traffic/seed_2021/20260728T073335Z/validation_freeze.json`.
+- `validation_freeze.json` SHA256:
+  `84a742a9198e3f7a75954cf44ff63b5c328ef9534aad8b774b70f328f3842360`.
+- Epochs completed: `12`; early stop: `true`.
+- Selection metric: validation-only raw `val.crps`.
+- Selected epoch: `2`; best `val.crps=0.34507987710614557`.
+- Frozen checkpoint SHA256:
+  - model:
+    `fce1a8847085a9eccd87e94279fd1228ea8b3359a8348443995a9e71dc0f0a9c`
+  - condition predictor:
+    `336840d49c1a94952068d828fcb2ae6600e708c432ec2c333e14851f5b86659f`
+  - global condition predictor:
+    `2dffd3b9ecc5f9cf2690ed3c1468f05728b7738b0a9f1d7ee70ffb368ccfd907`
+- Monitor job `nsdiff-traffic-trainval-20260728T073335Z` finished with
+  outcome `complete` and notification outcome `complete`.
+- Test access remained forbidden throughout train/validation.
 
-## Required Before Any Launch
+## Frozen-Test Protocol Awaiting Confirmation
 
-- Re-run bootstrap checks from `AGENTS.md`.
-- Reconfirm Traffic data identity, split ranges, train/validation window
-  counts, train-only scaler hashes, NsDiff source identity, and runner hash.
-- Confirm the resource envelope:
-  - expected wall time `12--36 h`;
-  - hard stop `48 h`;
-  - train/validation disk hard stop `50 GiB`;
-  - seed `2021`;
-  - `samples=100`;
-  - `batch_size=4`;
-  - `device=cuda:0,1,2,3`;
-  - `validation_device=cuda:0,1,2,3`;
-  - QQ monitor job registration with actual PID/start ticks/status file and
-    `validation_freeze.json` completion marker.
-- On successful launch, provide the user a progress-only command that reports
-  epoch/batch or validation-shard progress without GPU/process/monitor output
-  unless debugging is requested.
+Prepared protocol:
+`r3ddiff_analysis/nsdiff_traffic_frozen_test_protocol_2026-07-28.json`.
 
-## Confirmation Boundary
+Current protocol status is `frozen_test_protocol_requires_confirmation`, with
+`test_access_authorized=false`.
 
-Traffic no-test train/validation remains **NO-GO** until the user explicitly
-confirms the four-card RTX 2080 Ti resource envelope, command, monitor job,
-recovery plan, stop conditions, and fresh GPU idle/free-memory gate. Traffic
-frozen-test sampling, Traffic test access, downloads, post-hoc calibration,
-large artifact relocation, and `paper/` work require later separate
-confirmation.
+Proposed command only after explicit Traffic test confirmation:
+
+```bash
+PYTHONPATH=/root/coding/NsDiff /root/coding/Time-Series-Library/.venv/bin/python \
+  /root/coding/Time-Series-Library/tools/run_nsdiff_matched_336_192.py frozen-test \
+  --dataset Traffic \
+  --output-root /root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Traffic/seed_2021/20260728T073335Z \
+  --validation-freeze /root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Traffic/seed_2021/20260728T073335Z/validation_freeze.json \
+  --seed 2021 \
+  --batch-size 8 \
+  --part-rows 16 \
+  --score-chunk-size 16 \
+  --device cuda:0 \
+  --confirm-test-access
+```
+
+After export, rerun standardized scoring on the same raw ensemble:
+
+```bash
+/root/coding/Time-Series-Library/.venv/bin/python \
+  /root/coding/Time-Series-Library/tools/rescore_nsdiff_frozen_test_standardized.py \
+  --dataset Traffic \
+  --output-root /root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Traffic/seed_2021/20260728T073335Z \
+  --batch-size 8 \
+  --score-chunk-size 16 \
+  --expected-rows 3317
+```
+
+## Budget And Stop Conditions
+
+- Expected test rows: `3317`.
+- Expected parts: `208` at `part_rows=16`.
+- Raw Traffic sample tensor estimate: about `204.5 GiB`; samples plus targets
+  about `206.6 GiB`.
+- Proposed disk budget: `220--280 GiB`; hard stop `320 GiB`.
+- Proposed wall time on RTX 2080 Ti class GPU: `8--20 h`; hard stop `30 h`.
+- QQ monitor registration is mandatory for the long frozen-test process and
+  must bind the actual PID/start ticks, command fragment, run directory,
+  status file, and `test_metrics_standardized.json` completion marker.
+
+Stop immediately on any source/checkpoint/data/protocol mismatch,
+auto-download attempt, CUDA/NVML failure, CPU fallback need, non-finite
+samples/targets/metrics, coverage mismatch, or any test-time calibration or
+parameter change.
+
+Default user-facing progress for a future frozen-test run must show only
+part/query/sample coverage, not GPU/process/monitor diagnostics, unless the
+user explicitly asks for debugging details.

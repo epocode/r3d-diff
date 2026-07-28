@@ -368,6 +368,56 @@ Report:
 launch protocol draft:
 `r3ddiff_analysis/nsdiff_traffic_launch_protocol_2026-07-28.json`.
 
+After the user explicitly said "开始执行训练", Traffic matched NsDiff no-test
+train/validation run `20260728T073335Z` was launched from the primary
+worktree and completed normally with a validation freeze. Canonical root:
+`/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Traffic/seed_2021/20260728T073335Z/`.
+Fresh run-root `loader-smoke` and `preflight` passed before launch with
+Traffic train windows `11753`, validation windows `1565`,
+`test_access=forbidden`, `test_dataset_instantiated=false`, and
+`test_loader_instantiated=false`. NsDiff source remained clean
+`/root/coding/NsDiff` `main` commit
+`dd7b97ae0c47629986f72ba01effbbdc1d44be2b`; runner SHA256 remained
+`25ceadc80a71dffbcbb274059f009efcd9feeabe8585f61c41d2a0311e90bd3d`.
+Fresh GPU gate passed on four RTX 2080 Ti GPUs (`1 MiB` used each,
+`0%` utilization, `28--31 C`), and disk free was about `36.2T`. The actual
+training command uses `seq_len=336`, `pred_len=192`, `features=M`,
+`samples=100`, seed `2021`, `epochs=50`, `patience=10`, `batch_size=4`,
+`num_worker=0`, `device=cuda:0,1,2,3`, `validation_device=cuda:0,1,2,3`,
+DataParallel training, sharded validation, and validation-only checkpoint
+selection by `val.crps`. The wrapper enforces a `48h` timeout and `50 GiB`
+run-root disk stop. Former/current outer PID at launch was `24414`, PID start
+ticks `587438464`; command files are `launch_train_val.sh` and
+`launch_command.sh`; stdout/stderr are `train_val.stdout.log` and
+`train_val.stderr.log`; status file is `outer_status.env`; completion marker
+is `validation_freeze.json`. Final status is `exit_code=0`,
+`reason=validation_freeze_complete`, ended `2026-07-28T16:20:32Z`;
+`validation_freeze.json` SHA256 is
+`84a742a9198e3f7a75954cf44ff63b5c328ef9534aad8b774b70f328f3842360`.
+The run completed `12` epochs and early-stopped; validation-only selection by
+`val.crps` chose epoch `2`, with best `val.crps=0.34507987710614557`. Frozen
+checkpoint SHA256 values are model
+`fce1a8847085a9eccd87e94279fd1228ea8b3359a8348443995a9e71dc0f0a9c`,
+condition predictor
+`336840d49c1a94952068d828fcb2ae6600e708c432ec2c333e14851f5b86659f`,
+and global condition predictor
+`2dffd3b9ecc5f9cf2690ed3c1468f05728b7738b0a9f1d7ee70ffb368ccfd907`.
+Run-root usage after completion is about `1.1G`.
+The QQ completion monitor daemon was started in
+tmux session `training-completion-monitor`, and monitor job
+`nsdiff-traffic-trainval-20260728T073335Z` was registered with command
+fragment `launch_train_val.sh`, status file `outer_status.env`, and
+completion marker `validation_freeze.json`; final monitor outcome is
+`complete` with notification outcome `complete`. Initial stdout confirms
+`train steps: 11753`, `val steps: 1565`, and `test steps: forbidden`. No
+Traffic test access, frozen-test sampling, post-hoc calibration, download,
+CPU fallback, artifact relocation, or `paper/` work occurred. A Traffic
+frozen-test protocol has been prepared at
+`r3ddiff_analysis/nsdiff_traffic_frozen_test_protocol_2026-07-28.json` with
+`test_access_authorized=false`; execution remains **NO-GO** until the user
+explicitly confirms Traffic test access, the `8--20 h` / `220--280 GiB`
+budget, and the `30 h` / `320 GiB` hard stops.
+
 The matched NsDiff feasibility audit is complete as a no-download/no-run
 protocol stage. Local source identity is `/root/coding/NsDiff` at commit
 `dd7b97a` on clean `main`; no local NsDiff data, checkpoints, results, or

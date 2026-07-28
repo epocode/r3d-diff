@@ -7747,3 +7747,143 @@ tensor/disk estimate remains about `204.5 GiB` raw sample tensor, about
 `206.6 GiB` samples plus targets, disk proposal `220--280 GiB`, hard stop
 `320 GiB`; under the four-card RTX 2080 Ti environment, future frozen-test
 wall-time proposal returns to `8--20 h`, hard stop `30 h`.
+
+## 2026-07-28 - Traffic NsDiff train/validation launch
+
+The user explicitly said "开始执行训练". This was treated as authorization to
+start Traffic matched NsDiff no-test train/validation only. Traffic frozen-test
+sampling, test access, downloads, post-hoc calibration, large artifact
+relocation, CPU fallback, and `paper/` work remain forbidden.
+
+### Pre-launch Checks
+
+- `git status --short --branch`: `## main...origin/main [ahead 7]`.
+- Recent commits: `2038557`, `6ad960f`, `c03c5d5`, `33ba9eb`, `2d68529`.
+- `.venv/bin/python tools/check_r3ddiff_workspace.py --require-artifacts`:
+  passed in the primary artifact worktree.
+- NsDiff source: clean `/root/coding/NsDiff` `main` commit
+  `dd7b97ae0c47629986f72ba01effbbdc1d44be2b`.
+- Runner SHA256:
+  `25ceadc80a71dffbcbb274059f009efcd9feeabe8585f61c41d2a0311e90bd3d`.
+- Launch protocol SHA256:
+  `da59d23ab860abf739eef946db9cfb55563fc7b55012189bc8041e4481248919`.
+- GPU gate: four RTX 2080 Ti GPUs were visible and idle at `1 MiB` used,
+  `0%` utilization, and `28--31 C`.
+- Disk free: about `36.2T`; run root size before launch was about `85K`.
+
+Fresh run-root no-test audits:
+
+- `loader_smoke.json`: Traffic train windows `11753`, validation windows
+  `1565`, `test_access=forbidden`,
+  `test_dataset_instantiated=false`, `test_loader_instantiated=false`.
+- `preflight.json`: local Traffic CSV present, no missing datasets, NsDiff
+  source clean, formal execution still guarded by explicit long-run flag.
+
+### Launch Identity
+
+- Dataset: Traffic.
+- Run id: `20260728T073335Z`.
+- Run root:
+  `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Traffic/seed_2021/20260728T073335Z/`.
+- Outer PID at launch: `24414`.
+- PID start ticks: `587438464`.
+- Launch script: `launch_train_val.sh`.
+- Command record: `launch_command.sh`.
+- Launch record: `launch_record.json`.
+- stdout/stderr: `train_val.stdout.log`, `train_val.stderr.log`.
+- Status file: `outer_status.env`.
+- Completion marker: `validation_freeze.json`.
+- Monitor job: `nsdiff-traffic-trainval-20260728T073335Z`.
+- Monitor config:
+  `/root/.config/qqbot-training-monitor/jobs/nsdiff-traffic-trainval-20260728T073335Z.json`.
+- Monitor daemon: tmux session `training-completion-monitor`.
+- First monitor check: `running` at `2026-07-28T07:36:40Z`.
+
+Command:
+
+```bash
+PYTHONPATH=/root/coding/NsDiff /root/coding/Time-Series-Library/.venv/bin/python \
+  /root/coding/Time-Series-Library/tools/run_nsdiff_matched_336_192.py train-val \
+  --dataset Traffic \
+  --output-root /root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Traffic/seed_2021/20260728T073335Z \
+  --seed 2021 \
+  --epochs 50 \
+  --patience 10 \
+  --batch-size 4 \
+  --num-worker 0 \
+  --device cuda:0,1,2,3 \
+  --validation-device cuda:0,1,2,3 \
+  --confirm-long-run
+```
+
+Wrapper limits:
+
+- `48h` timeout.
+- `50 GiB` run-root disk stop.
+- Completion requires non-empty `validation_freeze.json`.
+
+Initial logs:
+
+- stdout confirms `train steps: 11753`, `val steps: 1565`, and
+  `test steps: forbidden`.
+- The run entered epoch `0` training.
+- First observed progress after launch was about `372/11753` train batches in
+  epoch `0`.
+
+No Traffic test access, frozen-test sampling, post-hoc calibration, download,
+CPU fallback, artifact relocation, or `paper/` work occurred.
+
+## 2026-07-28 - Traffic NsDiff train/validation freeze complete
+
+Read-only completion audit found that Traffic matched NsDiff no-test
+train/validation run `20260728T073335Z` completed normally.
+
+Run identity:
+
+- Run root:
+  `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Traffic/seed_2021/20260728T073335Z/`.
+- `outer_status.env`: `exit_code=0`,
+  `reason=validation_freeze_complete`, ended `2026-07-28T16:20:32Z`.
+- `validation_freeze.json` SHA256:
+  `84a742a9198e3f7a75954cf44ff63b5c328ef9534aad8b774b70f328f3842360`.
+- Run-root size after completion: about `1.1G`.
+- No matching Traffic train/validation process remained.
+- QQ monitor job `nsdiff-traffic-trainval-20260728T073335Z` reached
+  `complete` with notification outcome `complete`.
+
+Validation selection:
+
+- Completed epochs: `12`.
+- Stop reason: validation early stop.
+- Selection metric: validation-only raw `val.crps`.
+- Selected epoch: `2`.
+- Best `val.crps`: `0.34507987710614557`.
+- Epoch-2 validation metrics include CRPS_SUM `82.77931173403805`, MAE
+  `0.321674839757121`, MSE `0.4687408755191218`, and RMSE
+  `0.6846465300982534`.
+
+Frozen checkpoint SHA256:
+
+- `model.pth`:
+  `fce1a8847085a9eccd87e94279fd1228ea8b3359a8348443995a9e71dc0f0a9c`.
+- `cond_pred_model.pth`:
+  `336840d49c1a94952068d828fcb2ae6600e708c432ec2c333e14851f5b86659f`.
+- `cond_pred_model_g.pth`:
+  `2dffd3b9ecc5f9cf2690ed3c1468f05728b7738b0a9f1d7ee70ffb368ccfd907`.
+
+Frozen-test protocol prepared, not executed:
+
+- Protocol:
+  `r3ddiff_analysis/nsdiff_traffic_frozen_test_protocol_2026-07-28.json`.
+- Status: `frozen_test_protocol_requires_confirmation`;
+  `test_access_authorized=false`.
+- Proposed frozen-test command uses `batch_size=8`, `part_rows=16`,
+  `score_chunk_size=16`, and `device=cuda:0`.
+- Expected coverage is `3317` test rows in `208` parts.
+- Traffic raw sample tensor estimate remains about `204.5 GiB`; samples plus
+  targets about `206.6 GiB`.
+- Proposed frozen-test budget is `8--20 h` and `220--280 GiB`, with hard stops
+  `30 h` and `320 GiB`.
+
+No Traffic test access, frozen-test sampling/scoring, post-hoc calibration,
+download, CPU fallback, large artifact relocation, or `paper/` work occurred.
