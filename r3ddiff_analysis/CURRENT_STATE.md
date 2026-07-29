@@ -80,6 +80,21 @@ without a revised/confirmed resource envelope or a protocol decision to use a
 cheaper validation-only checkpoint-selection proxy. Report:
 `r3ddiff_analysis/ratd_ettm1_dependency_and_smoke_result_2026-07-29.md`.
 
+The RATD matched runner was then optimized for validation sampling. The matched
+subclass now vectorizes sampling by merging `B * sample_chunk_size` into the
+batch dimension, reducing the original Python `100`-sample outer loop to a
+chunked denoising loop, and exposes `--amp`. Benchmarks show the four-GPU
+4-row smoke improving from about `4 min` to `23.385 s`. Stable larger probes:
+`val_batch_size=32,sample_chunk_size=25` without AMP completed `32` rows in
+`1m54.708s`; the same with AMP completed in `1m43.197s`; `batch=32,chunk=100`
+still OOMs. Best current stable setting is
+`val_batch_size=32,sample_chunk_size=25,--amp`, estimating one full ETTm1 raw
+validation pass at about `10 h`. Formal training is still not running; the
+next decision is whether to launch strict raw-CRPS validation at lower
+frequency (for example every `10` epochs, about `50 h` validation budget plus
+training) or change to a cheaper validation proxy. Report:
+`r3ddiff_analysis/ratd_ettm1_sampling_optimization_2026-07-29.md`.
+
 RATD source `/root/coding/RATD` is on `main` commit `719e400`; it is not clean
 because `exe_forecasting.py` has a local default-device change from `cuda:5` to
 `cuda:0`. The stock code is **NO-GO** for matched execution: it is an

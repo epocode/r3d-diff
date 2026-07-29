@@ -224,6 +224,9 @@ def import_ratd_model():
     from main_model import RATD_Forecasting  # noqa: WPS433
 
     class MatchedRATD(RATD_Forecasting):
+        vectorized_sampling = True
+        sample_chunk_size = SAMPLES
+
         def _sync_runtime_device(self, device=None) -> None:
             if device is None:
                 try:
@@ -244,7 +247,40 @@ def import_ratd_model():
 
         def impute(self, observed_data, cond_mask, side_info, n_samples):
             self._sync_runtime_device(observed_data.device)
-            return super().impute(observed_data, cond_mask, side_info, n_samples)
+            if not self.vectorized_sampling:
+                return super().impute(observed_data, cond_mask, side_info, n_samples)
+            if self.is_unconditional:
+                return super().impute(observed_data, cond_mask, side_info, n_samples)
+            return self._impute_vectorized(observed_data, cond_mask, side_info, n_samples)
+
+        def _impute_vectorized(self, observed_data, cond_mask, side_info, n_samples):
+            batch_size, channels, length = observed_data.shape
+            chunks = []
+            chunk_size = max(1, int(getattr(self, "sample_chunk_size", n_samples)))
+            for start in range(0, n_samples, chunk_size):
+                current_n = min(chunk_size, n_samples - start)
+                expanded_observed = observed_data.repeat_interleave(current_n, dim=0)
+                expanded_cond = cond_mask.repeat_interleave(current_n, dim=0)
+                expanded_side = side_info.repeat_interleave(current_n, dim=0)
+                current_sample = torch.randn_like(expanded_observed)
+                expanded_batch = current_sample.shape[0]
+                for step in range(self.num_steps - 1, -1, -1):
+                    cond_obs = (expanded_cond * expanded_observed).unsqueeze(1)
+                    noisy_target = ((1 - expanded_cond) * current_sample).unsqueeze(1)
+                    diff_input = torch.cat([cond_obs, noisy_target], dim=1)
+                    diffusion_step = torch.full((expanded_batch,), step, dtype=torch.long, device=current_sample.device)
+                    predicted = self.diffmodel(diff_input, expanded_side, diffusion_step)
+                    coeff1 = 1 / self.alpha_hat[step] ** 0.5
+                    coeff2 = (1 - self.alpha_hat[step]) / (1 - self.alpha[step]) ** 0.5
+                    current_sample = coeff1 * (current_sample - coeff2 * predicted)
+                    if step > 0:
+                        sigma = (
+                            (1.0 - self.alpha[step - 1]) / (1.0 - self.alpha[step]) * self.beta[step]
+                        ) ** 0.5
+                        current_sample += sigma * torch.randn_like(current_sample)
+                chunk = current_sample.reshape(batch_size, current_n, channels, length)
+                chunks.append(chunk.detach())
+            return torch.cat(chunks, dim=1)
 
     return MatchedRATD
 
@@ -253,25 +289,28 @@ class RatdTaskModule(nn.Module):
     def __init__(self, model: nn.Module):
         super().__init__()
         self.model = model
+        self.use_amp = False
 
     def forward(self, batch, mode: str = "loss", n_samples: int = SAMPLES):
-        if mode == "loss":
-            return self.model(batch)
-        if mode == "sample":
-            (
-                observed_data,
-                _observed_mask,
-                observed_tp,
-                gt_mask,
-                _for_pattern_mask,
-                _cut_length,
-                _reference,
-            ) = self.model.process_data(batch)
-            cond_mask = gt_mask
-            side_info = self.model.get_side_info(observed_tp, cond_mask)
-            samples_bsc_l = self.model.impute(observed_data, cond_mask, side_info, n_samples)
-            target_mask = 1.0 - gt_mask
-            return samples_bsc_l, observed_data, target_mask
+        device_type = "cuda" if batch["observed_data"].is_cuda else "cpu"
+        with torch.autocast(device_type=device_type, dtype=torch.float16, enabled=self.use_amp and device_type == "cuda"):
+            if mode == "loss":
+                return self.model(batch)
+            if mode == "sample":
+                (
+                    observed_data,
+                    _observed_mask,
+                    observed_tp,
+                    gt_mask,
+                    _for_pattern_mask,
+                    _cut_length,
+                    _reference,
+                ) = self.model.process_data(batch)
+                cond_mask = gt_mask
+                side_info = self.model.get_side_info(observed_tp, cond_mask)
+                samples_bsc_l = self.model.impute(observed_data, cond_mask, side_info, n_samples)
+                target_mask = 1.0 - gt_mask
+                return samples_bsc_l, observed_data, target_mask
         raise ValueError(mode)
 
 
@@ -429,7 +468,10 @@ def command_forward_smoke(args) -> dict:
             raise
         return payload
     model = model_cls(config, str(device), target_dim=DATASETS[args.dataset]["channels"]).to(device)
+    model.vectorized_sampling = not args.serial_sampling
+    model.sample_chunk_size = args.sample_chunk_size
     task = RatdTaskModule(model).to(device)
+    task.use_amp = bool(args.amp)
     task.train()
     loss = task(tensor_batch_to_device(batch, device), mode="loss")
     if not torch.isfinite(loss):
@@ -497,9 +539,13 @@ def command_train_val(args) -> dict:
     config = make_ratd_config(smoke_config=False)
     model_cls = import_ratd_model()
     model = model_cls(config, str(primary_device), target_dim=DATASETS[args.dataset]["channels"]).to(primary_device)
+    model.vectorized_sampling = not args.serial_sampling
+    model.sample_chunk_size = args.sample_chunk_size
     task = RatdTaskModule(model).to(primary_device)
+    task.use_amp = bool(args.amp)
     parallel_task = maybe_data_parallel(task, devices)
     optimizer = torch.optim.Adam(parallel_task.parameters(), lr=args.lr, weight_decay=1e-6)
+    scaler = torch.amp.GradScaler("cuda", enabled=args.amp and primary_device.type == "cuda")
     milestones = [int(0.75 * args.epochs), int(0.9 * args.epochs)]
     scheduler = torch.optim.lr_scheduler.MultiStepLR(optimizer, milestones=milestones, gamma=0.1)
 
@@ -519,6 +565,8 @@ def command_train_val(args) -> dict:
             "validation_metric": "raw validation sample CRPS",
             "validation_interval": args.validation_interval,
             "test_access": "forbidden",
+            "amp": bool(args.amp),
+            "sample_chunk_size": args.sample_chunk_size,
         },
     }
     write_json(output_root / "launch_record.json", launch_record)
@@ -545,8 +593,9 @@ def command_train_val(args) -> dict:
                 loss = loss.mean()
             if not torch.isfinite(loss):
                 raise RuntimeError(f"non-finite loss at epoch={epoch} batch={batch_no}: {loss}")
-            loss.backward()
-            optimizer.step()
+            scaler.scale(loss).backward()
+            scaler.step(optimizer)
+            scaler.update()
             total_loss += float(loss.detach().cpu().item())
             if batch_no == 1 or batch_no % args.progress_interval == 0 or batch_no == train_batches:
                 write_status(
@@ -651,6 +700,9 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "forward-smoke":
             sub.add_argument("--device", default="cuda:0" if torch.cuda.is_available() else "cpu")
             sub.add_argument("--smoke-config", action="store_true")
+            sub.add_argument("--sample-chunk-size", type=int, default=SAMPLES)
+            sub.add_argument("--serial-sampling", action="store_true")
+            sub.add_argument("--amp", action="store_true")
             sub.add_argument("--fail-on-no-go", action="store_true")
         if name == "train-val":
             sub.add_argument("--device", default="cuda:0,1,2,3")
@@ -661,6 +713,9 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--lr", type=float, default=3e-4)
             sub.add_argument("--max-hours", type=float, default=48.0)
             sub.add_argument("--progress-interval", type=int, default=20)
+            sub.add_argument("--sample-chunk-size", type=int, default=SAMPLES)
+            sub.add_argument("--serial-sampling", action="store_true")
+            sub.add_argument("--amp", action="store_true")
             sub.add_argument("--confirm-long-run", action="store_true")
     return parser
 

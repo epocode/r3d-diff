@@ -1,42 +1,40 @@
-# Next Task: Decide RATD ETTm1 Validation Strategy
+# Next Task: Confirm Optimized RATD ETTm1 Train/Validation Launch
 
 ## Objective
 
-Choose the RATD ETTm1 no-test train/validation strategy now that dependency
-installation, forward smoke, and four-GPU DataParallel mechanics have passed,
-but direct full raw-sample validation has proven too expensive for an
-unqualified launch.
+Confirm and launch, or revise, the optimized RATD ETTm1 no-test
+train/validation plan after vectorized sampling reduced validation cost.
 
 ## Starting Point
 
-- `diffusers==0.39.0` is installed in `.venv`.
-- RATD import passes.
-- Post-dependency forward smoke passes:
-  `r3ddiff_analysis/ratd_ettm1_forward_smoke_2026-07-29_after_deps.json`.
-- Four-GPU train-val micro smoke passes:
-  `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/smoke_trainval_4gpu_20260729/validation_freeze.json`.
-- The micro smoke is not a formal baseline checkpoint.
-- Full ETTm1 validation has `11329` rows; direct `100` samples x `50`
-  diffusion steps validation every epoch is likely days-scale.
-- No test access, frozen-test sampling, post-hoc calibration, large artifact
-  relocation, or `paper/` work occurred.
+- RATD dependency and smoke gates passed.
+- `tools/run_ratd_matched_336_192.py` supports vectorized sampling,
+  `sample_chunk_size`, AMP, and four-GPU DataParallel.
+- Best stable validation probe so far:
+  `val_batch_size=32`, `sample_chunk_size=25`, `--amp`, four RTX 2080 Ti.
+- This processes `32` validation rows in `1m43.197s`, estimating one full
+  ETTm1 raw validation pass at about `10h`.
+- Full ETTm1 validation has `11329` rows.
+- No formal long training, test access, frozen-test sampling, post-hoc
+  calibration, large artifact relocation, or `paper/` work is running.
 
-## Required Decision
+## Required User Decision
 
-Pick one strategy before launching a formal long run:
+Choose one:
 
-- Strict raw-CRPS validation: keep checkpoint selection by full raw validation
-  sample CRPS, but authorize a much larger time budget and first implement
-  resumable validation part sharding across `cuda:0,1,2,3`.
-- Proxy validation: select checkpoints by a cheaper validation-only proxy such
-  as diffusion validation loss, then run raw validation sample CRPS only for
-  the frozen selected checkpoint. This changes the RATD matched protocol and
-  must be explicitly labeled.
-- Abort RATD local execution for now and move to another baseline.
+- Launch strict raw validation CRPS training at lower frequency:
+  `cuda:0,1,2,3`, `batch_size=32`, `val_batch_size=32`,
+  `sample_chunk_size=25`, `--amp`, `epochs=50`,
+  `validation_interval=10`, `patience=3`, hard stop at least `72h`.
+  This selects among epochs `9,19,29,39,49` by raw validation sample CRPS.
+- Continue optimizing before launch, such as implementing resumable validation
+  part cache/sharding or testing additional AMP/chunk/batch settings.
+- Change checkpoint selection to a cheaper validation-only proxy and label the
+  RATD protocol accordingly.
 
 ## Completion Boundary
 
-Do not start formal long training until the user explicitly chooses one of the
-strategies above and confirms the GPU/time/disk budget, stop conditions, and
-QQ monitor registration plan. Frozen test remains forbidden until a later
-validation freeze exists and the user separately authorizes test access.
+Do not start formal long training until the user confirms the selected
+strategy, GPU/time/disk budget, stop conditions, and QQ monitor registration
+plan. Frozen test remains forbidden until a later validation freeze exists and
+the user separately authorizes test access.

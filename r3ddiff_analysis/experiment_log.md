@@ -8294,3 +8294,43 @@ Report:
 No formal long training, QQ monitor registration, test access, frozen-test
 sampling, post-hoc calibration, large artifact relocation, or `paper/` work
 occurred.
+
+## 2026-07-29 - RATD validation sampling optimization
+
+Optimized `tools/run_ratd_matched_336_192.py` to reduce RATD validation
+sampling time before a formal launch.
+
+Implementation:
+
+- added vectorized sampling in the matched RATD subclass;
+- merged `B * sample_chunk_size` into the batch dimension, preserving final
+  sample shape `(B,S,C,L)` and downstream `(B,S,192,C)` conversion;
+- retained `sample_chunk_size` as a memory/speed control;
+- added `--amp` with CUDA autocast and GradScaler;
+- did not modify `/root/coding/RATD` source files.
+
+Benchmarks:
+
+- Pre-optimization four-GPU 4-row train-val smoke: about `4 min`.
+- Vectorized four-GPU 4-row smoke: `0m23.385s`.
+- Vectorized b32/c100 without AMP: OOM.
+- Vectorized b32/c25 without AMP: `32` rows in `1m54.708s`.
+- Vectorized b16/c50 without AMP: `32` rows in `2m0.454s`.
+- Vectorized b32/c100 with AMP: OOM.
+- Vectorized b32/c25 with AMP: `32` rows in `1m43.197s`.
+- Vectorized b64/c10 with AMP: `64` rows in `3m30.245s`.
+
+Best stable setting so far is `val_batch_size=32`, `sample_chunk_size=25`,
+`--amp`. Estimated full ETTm1 raw validation pass time is about `10h` for
+`11329` rows. This is much better than the serial path but still too expensive
+for raw validation every epoch. A lower-frequency strict raw-CRPS plan such as
+validation every `10` epochs would have about `50h` validation budget plus
+training time.
+
+Report:
+`r3ddiff_analysis/ratd_ettm1_sampling_optimization_2026-07-29.md`.
+
+Formal long training was not launched because the optimized resource envelope
+still requires explicit confirmation. No QQ monitor registration, test access,
+frozen-test sampling, post-hoc calibration, large artifact relocation, or
+`paper/` work occurred.
