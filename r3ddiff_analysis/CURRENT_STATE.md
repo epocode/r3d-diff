@@ -418,6 +418,60 @@ frozen-test protocol has been prepared at
 explicitly confirms Traffic test access, the `8--20 h` / `220--280 GiB`
 budget, and the `30 h` / `320 GiB` hard stops.
 
+After the user explicitly replied "确认", Traffic matched NsDiff frozen-test
+export plus standardized rescore was launched from the completed validation
+freeze. Test id is `20260728T163019Z`; outer PID/session/process group is
+`862280`; PID start ticks `590647619`. Run root remains
+`/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Traffic/seed_2021/20260728T073335Z/`.
+Launch script is `frozen_test_20260728T163019Z_launch.sh`; command file is
+`frozen_test_20260728T163019Z_command.sh`; stdout/stderr are
+`frozen_test_20260728T163019Z.stdout.log` and
+`frozen_test_20260728T163019Z.stderr.log`; status file is
+`frozen_test_20260728T163019Z_status.env`; completion marker is
+`test_metrics_standardized.json`. The wrapper runs
+`tools/run_nsdiff_matched_336_192.py frozen-test --confirm-test-access` with
+`batch_size=8`, `part_rows=16`, `score_chunk_size=16`, `device=cuda:0`, then
+runs `tools/rescore_nsdiff_frozen_test_standardized.py --expected-rows 3317`
+on the same raw ensemble. It enforces a `30h` timeout and `320 GiB` run-root
+disk stop. Pre-launch checks passed: Git on `main` at `bbbe949`, workspace
+check OK, Traffic frozen-test protocol SHA256
+`29319de9c27f788b4e3568fcda578a0fa050dad0d616bfde1e5a0610efcdf6eb`,
+validation freeze SHA256
+`84a742a9198e3f7a75954cf44ff63b5c328ef9534aad8b774b70f328f3842360`, and all
+three checkpoint hashes matched the frozen validation record. Four RTX 2080
+Ti GPUs were visible and idle before launch; the proposed primary `cuda:0`
+had `1 MiB` used, `11010 MiB` free, `0%` utilization, and `30 C`. QQ monitor
+job `nsdiff-traffic-frozentest-20260728T163019Z` was registered with the
+actual PID, start ticks, command fragment, run directory, status file, and
+standardized completion marker; first checked outcome was `running` at
+`2026-07-28T16:31:52Z`. At launch audit, status was `running`, no test part had
+completed yet, and no post-hoc calibration, downloads, CPU fallback, artifact
+relocation, or `paper/` work occurred.
+
+The Traffic matched NsDiff frozen test is now **complete**. Final wrapper
+status is `exit_code=0`,
+`reason=frozen_test_complete_after_standardized_rescore`, ended
+`2026-07-29T03:55:12Z`; monitor job
+`nsdiff-traffic-frozentest-20260728T163019Z` completed with notification
+outcome `complete`. Coverage is exactly `3317/3317` rows in `208` parts, with
+no tmp parts remaining. Run-root usage after completion is about `193G`.
+`test_metrics_standardized.json` SHA256 is
+`886d412eb1df676e8845afc670f7fc88b28e0b7eef8ebb54ad401622a5a74070`; original
+scale diagnostic `test_metrics.json` SHA256 is
+`4e697644a7bf636080b24fa67245e6b56f788387f905012c75699507f0c00270`.
+Formal train-standardized matched Traffic NsDiff metrics are MSE
+`0.6670400566135615`, MAE `0.3771315949270735`, sample CRPS
+`0.38011408060167673`, D3U-style CRPS_SUM `0.21911756380451192`, PICP90
+`0.9710140010879295`, and sample std mean `1.0973192133104983`. Original-scale
+diagnostic metrics are MSE `0.0010152205565445074`, MAE
+`0.01623889070895016`, sample CRPS `0.01668886897516672`, CRPS_SUM
+`0.11848377138633363`, PICP90 `0.9710140010879295`, and sample std mean
+`0.04888834250581393`; these original-scale values must not be mixed with
+standardized matched comparisons. Report:
+`r3ddiff_analysis/nsdiff_traffic_frozen_test_result_2026-07-29.md`. This
+completes the matched NsDiff frozen-dataset set for ETTm1, Weather, ECL, and
+Traffic.
+
 The matched NsDiff feasibility audit is complete as a no-download/no-run
 protocol stage. Local source identity is `/root/coding/NsDiff` at commit
 `dd7b97a` on clean `main`; no local NsDiff data, checkpoints, results, or

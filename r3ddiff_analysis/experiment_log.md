@@ -7887,3 +7887,154 @@ Frozen-test protocol prepared, not executed:
 
 No Traffic test access, frozen-test sampling/scoring, post-hoc calibration,
 download, CPU fallback, large artifact relocation, or `paper/` work occurred.
+
+## 2026-07-28 - Traffic NsDiff frozen test launch
+
+The user explicitly confirmed the Traffic frozen-test stage by replying
+"确认". This was treated as authorization for Traffic test access only for
+the validation-frozen NsDiff checkpoint and disclosed budget. Post-hoc
+calibration, additional dataset test access, downloads, CPU fallback, large
+artifact relocation, and `paper/` work remain forbidden.
+
+Pre-launch checks:
+
+- `git status --short --branch`: `## main...origin/main [ahead 8]`.
+- Recent commits: `bbbe949`, `2038557`, `6ad960f`, `c03c5d5`, `33ba9eb`.
+- `.venv/bin/python tools/check_r3ddiff_workspace.py`: passed.
+- Traffic frozen-test protocol SHA256:
+  `29319de9c27f788b4e3568fcda578a0fa050dad0d616bfde1e5a0610efcdf6eb`.
+- Validation freeze SHA256:
+  `84a742a9198e3f7a75954cf44ff63b5c328ef9534aad8b774b70f328f3842360`.
+- Frozen checkpoint SHA256 values matched model
+  `fce1a8847085a9eccd87e94279fd1228ea8b3359a8348443995a9e71dc0f0a9c`,
+  condition predictor
+  `336840d49c1a94952068d828fcb2ae6600e708c432ec2c333e14851f5b86659f`,
+  and global condition predictor
+  `2dffd3b9ecc5f9cf2690ed3c1468f05728b7738b0a9f1d7ee70ffb368ccfd907`.
+- Four RTX 2080 Ti GPUs were visible and idle; `cuda:0` had `1 MiB` used,
+  `11010 MiB` free, `0%` utilization, and `30 C`.
+- Run-root size before frozen-test export was about `1.1G`, and no existing
+  Traffic test parts were present.
+
+Launch identity:
+
+- Test id: `20260728T163019Z`.
+- Run root:
+  `/root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Traffic/seed_2021/20260728T073335Z/`.
+- Outer PID/session/process group: `862280`.
+- PID start ticks: `590647619`.
+- Launch script: `frozen_test_20260728T163019Z_launch.sh`.
+- Command record: `frozen_test_20260728T163019Z_command.sh`.
+- stdout/stderr:
+  `frozen_test_20260728T163019Z.stdout.log`,
+  `frozen_test_20260728T163019Z.stderr.log`.
+- Status file: `frozen_test_20260728T163019Z_status.env`.
+- Completion marker: `test_metrics_standardized.json`.
+
+Command:
+
+```bash
+PYTHONPATH=/root/coding/NsDiff /root/coding/Time-Series-Library/.venv/bin/python \
+  /root/coding/Time-Series-Library/tools/run_nsdiff_matched_336_192.py frozen-test \
+  --dataset Traffic \
+  --output-root /root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Traffic/seed_2021/20260728T073335Z \
+  --validation-freeze /root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Traffic/seed_2021/20260728T073335Z/validation_freeze.json \
+  --seed 2021 \
+  --batch-size 8 \
+  --part-rows 16 \
+  --score-chunk-size 16 \
+  --device cuda:0 \
+  --confirm-test-access
+```
+
+After raw export/scoring, the wrapper runs:
+
+```bash
+/root/coding/Time-Series-Library/.venv/bin/python \
+  /root/coding/Time-Series-Library/tools/rescore_nsdiff_frozen_test_standardized.py \
+  --dataset Traffic \
+  --output-root /root/coding/Time-Series-Library/r3ddiff_analysis/nsdiff_matched_336_192/Traffic/seed_2021/20260728T073335Z \
+  --batch-size 8 \
+  --score-chunk-size 16 \
+  --expected-rows 3317
+```
+
+Wrapper limits:
+
+- `30h` timeout.
+- `320 GiB` run-root disk stop.
+- Completion requires non-empty `test_metrics_standardized.json`.
+- Expected coverage is `3317` rows in `208` parts at `part_rows=16`.
+
+QQ monitor:
+
+- Job: `nsdiff-traffic-frozentest-20260728T163019Z`.
+- Config:
+  `/root/.config/qqbot-training-monitor/jobs/nsdiff-traffic-frozentest-20260728T163019Z.json`.
+- Registered target PID/start ticks: `862280` / `590647619`.
+- First checked outcome: `running` at `2026-07-28T16:31:52Z`.
+
+Initial status:
+
+- `frozen_test_20260728T163019Z_status.env` reports `status=running`,
+  `reason=frozen_test_running`.
+- stdout confirms the runner initialized with `train steps: 11753`,
+  `val steps: 1565`, and `test steps: forbidden` before the authorized
+  frozen-test export path creates the test loader.
+- No test part had completed at the initial post-launch check.
+
+No post-hoc calibration, additional dataset test access, download, CPU
+fallback, large artifact relocation, or `paper/` work occurred.
+
+## 2026-07-29 - Traffic NsDiff frozen test complete
+
+Read-only completion audit found that Traffic matched NsDiff frozen-test
+export and standardized rescore finished normally.
+
+Final status:
+
+- Wrapper status: `exit_code=0`,
+  `reason=frozen_test_complete_after_standardized_rescore`,
+  `ended_at=2026-07-29T03:55:12Z`.
+- Monitor job `nsdiff-traffic-frozentest-20260728T163019Z` reached
+  `complete` with notification outcome `complete`.
+- No matching frozen-test or rescore process remained after completion.
+- Run-root usage after completion: about `193G`.
+
+Coverage and artifacts:
+
+- `test_metrics_standardized.json` SHA256:
+  `886d412eb1df676e8845afc670f7fc88b28e0b7eef8ebb54ad401622a5a74070`.
+- Original-scale diagnostic `test_metrics.json` SHA256:
+  `4e697644a7bf636080b24fa67245e6b56f788387f905012c75699507f0c00270`.
+- `frozen_test_20260728T163019Z_status.env` SHA256:
+  `84677b6ad371e3abdeba5414a14a91eaab72860caacb452c861b278cfb321254`.
+- Coverage completed exactly `3317/3317` rows in `208` parts.
+- No temporary part remained under `sample_part_cache/test_sample_parts`.
+
+Formal Traffic NsDiff matched train-standardized metrics from
+`test_metrics_standardized.json`:
+
+- MSE: `0.6670400566135615`.
+- MAE: `0.3771315949270735`.
+- sample CRPS: `0.38011408060167673`.
+- D3U-style CRPS_SUM: `0.21911756380451192`.
+- PICP90: `0.9710140010879295`.
+- sample std mean: `1.0973192133104983`.
+
+Original-scale `test_metrics.json` remains diagnostic only and must not be
+mixed with standardized matched comparisons:
+
+- MSE: `0.0010152205565445074`.
+- MAE: `0.01623889070895016`.
+- sample CRPS: `0.01668886897516672`.
+- CRPS_SUM: `0.11848377138633363`.
+- PICP90: `0.9710140010879295`.
+- sample std mean: `0.04888834250581393`.
+
+Report:
+`r3ddiff_analysis/nsdiff_traffic_frozen_test_result_2026-07-29.md`.
+
+No post-hoc calibration, additional dataset test access, download, CPU
+fallback, large artifact relocation, or `paper/` work occurred. This completes
+matched NsDiff frozen-test coverage for ETTm1, Weather, ECL, and Traffic.
