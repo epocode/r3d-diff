@@ -8137,3 +8137,70 @@ Reports:
 No RATD source files, long training, validation sampling beyond read-only
 audit, test access, frozen-test sampling, post-hoc calibration, downloads,
 large artifact relocation, or `paper/` work occurred.
+
+## 2026-07-29 - RATD ETTm1 matched wrapper smoke blocked by dependency
+
+After the user said "开始训练", the project did not start long training because
+the current task boundary required a matched RATD wrapper/smoke first and the
+RATD audit had already marked stock execution as NO-GO.
+
+Implemented `tools/run_ratd_matched_336_192.py`:
+
+- avoids stock `exe_forecasting.py`;
+- avoids stock `dataset_forecasting.get_dataloader()`;
+- avoids stock `utils.evaluate()` in Phase 1;
+- supports `preflight`, `loader-smoke`, and `forward-smoke`;
+- binds frozen protocol `seq_len=336`, `pred_len=192`, `features=M`,
+  `samples=100`, seed `2021`;
+- constructs train/validation-only ETTm1 datasets with train-only
+  `StandardScaler`;
+- explicitly raises if a test split is constructed in the no-test phase;
+- converts RATD model samples from `(B,S,C,L)` to intended
+  `(B,S,192,C)` and targets to `(B,192,C)` in the forward-smoke path;
+- uses the existing same-ensemble standardized scorer for smoke metrics.
+
+Lightweight verification:
+
+- `.venv/bin/python -m py_compile tools/run_ratd_matched_336_192.py` passed.
+- Preflight command:
+  `.venv/bin/python tools/run_ratd_matched_336_192.py preflight --dataset ETTm1 --output r3ddiff_analysis/ratd_ettm1_preflight_2026-07-29.json`
+  wrote status `preflight_complete`.
+- Loader smoke command:
+  `.venv/bin/python tools/run_ratd_matched_336_192.py loader-smoke --dataset ETTm1 --batch-size 1 --max-rows 2 --output r3ddiff_analysis/ratd_ettm1_loader_smoke_2026-07-29.json`
+  wrote status `loader_smoke_complete`.
+- Forward smoke command:
+  `.venv/bin/python tools/run_ratd_matched_336_192.py forward-smoke --dataset ETTm1 --batch-size 1 --max-rows 1 --smoke-config --output r3ddiff_analysis/ratd_ettm1_forward_smoke_2026-07-29.json`
+  wrote status `dependency_no_go`.
+
+ETTm1 preflight/loader facts:
+
+- CSV SHA256:
+  `6ce1759b1a18e3328421d5d75fadcb316c449fcd7cec32820c8dafda71986c9e`.
+- Rows/channels: `69680` / `7`.
+- Train/validation/test-boundary ranges:
+  `[0,34560]`, `[34224,46080]`, `[45744,57600]`.
+- Window counts: train `34033`, validation `11329`, future test `11329`.
+- Train-only scaler mean/std SHA256:
+  `efbb44e7d11445f1b25737c4fa7b4045edfd64e3b43a36eb4cf628f64470784c` /
+  `8509f7eee3d52da66b07e2bf06e245577d9335f7e04d2cd0efe321a9a663efa0`.
+- Loader smoke batch shapes:
+  `observed_data`, `observed_mask`, and `gt_mask` `(1,528,7)`;
+  `reference` `(1,576,7)`; `timepoints` `(1,528)`;
+  `feature_id` `(1,7)`.
+- `test_access=forbidden`, `test_dataset_instantiated=false`,
+  `test_loader_instantiated=false`.
+
+Forward/sampling smoke blocker:
+
+- `RATD_Forecasting` import fails because active `.venv` lacks `diffusers`.
+- Error recorded in
+  `r3ddiff_analysis/ratd_ettm1_forward_smoke_2026-07-29.json`:
+  `ModuleNotFoundError: No module named 'diffusers'`.
+- No dependency install/download was authorized, so execution stopped
+  fail-closed before forward loss, raw 100-sample export, or training.
+
+No long training, test access, frozen-test sampling, post-hoc calibration,
+download/install, large artifact relocation, or `paper/` work occurred. Future
+RATD training remains **NO-GO** until dependency installation is explicitly
+authorized, forward-smoke passes, and the user confirms a four-GPU
+train/validation resource envelope plus QQ monitor registration.

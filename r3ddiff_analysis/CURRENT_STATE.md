@@ -44,6 +44,19 @@ boundary. Reports:
 `r3ddiff_analysis/ratd_local_protocol_audit_2026-07-29.md` and
 `r3ddiff_analysis/ratd_local_protocol_audit_2026-07-29.json`.
 
+After the user said "开始训练", long training was not started because the
+current `NEXT_TASK.md` requires an ETTm1 matched wrapper/smoke before any long
+run. The adapter `tools/run_ratd_matched_336_192.py` was added and lightweight
+ETTm1 checks were run. Preflight passed and wrote
+`r3ddiff_analysis/ratd_ettm1_preflight_2026-07-29.json`; loader smoke passed
+and wrote `r3ddiff_analysis/ratd_ettm1_loader_smoke_2026-07-29.json`, proving
+ETTm1 SHA256/scaler/split facts and train/validation-only dataloader
+construction with no test dataset or test loader. Forward/sampling smoke wrote
+`r3ddiff_analysis/ratd_ettm1_forward_smoke_2026-07-29.json` with status
+`dependency_no_go`: RATD model import fails because the active `.venv` lacks
+`diffusers`. No package install/download was authorized, so execution stopped
+before RATD forward loss, 100-sample export, or training.
+
 RATD source `/root/coding/RATD` is on `main` commit `719e400`; it is not clean
 because `exe_forecasting.py` has a local default-device change from `cuda:5` to
 `cuda:0`. The stock code is **NO-GO** for matched execution: it is an
