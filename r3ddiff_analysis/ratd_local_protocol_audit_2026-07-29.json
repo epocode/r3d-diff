@@ -1,0 +1,326 @@
+{
+  "created_utc": "2026-07-29",
+  "stage": "RATD matched probability baseline local protocol and executability audit",
+  "authorized_actions": {
+    "training": false,
+    "test_access": false,
+    "frozen_test_sampling": false,
+    "post_hoc_calibration": false,
+    "downloads": false,
+    "extra_dataset_access": false,
+    "paper_work": false
+  },
+  "main_repository": {
+    "path": "/root/coding/Time-Series-Library",
+    "branch_status": "main...origin/main [ahead 1]",
+    "head_commit": "a803683",
+    "workspace_check": {
+      "is_primary": true,
+      "critical_artifacts_visible": true,
+      "command": ".venv/bin/python tools/check_r3ddiff_workspace.py"
+    }
+  },
+  "ratd_repository": {
+    "path": "/root/coding/RATD",
+    "branch_status": "main...origin/main",
+    "head_commit": "719e400",
+    "recent_commits": [
+      "719e400 Update diff_models.py",
+      "e6c342d Add files via upload",
+      "a22685f Add files via upload",
+      "dedfa2f Delete __pycache__ directory",
+      "43d1a3e Add files via upload"
+    ],
+    "working_tree": {
+      "clean": false,
+      "modified_files": [
+        "exe_forecasting.py"
+      ],
+      "diff_summary": "default --device changed from cuda:5 to cuda:0"
+    },
+    "source_hashes": {
+      "exe_forecasting.py": "c3717d1ee43ddf0f273588e9f89a875f74d1077f2b283c4d479374dd23514c0f",
+      "dataset_forecasting.py": "d8d55284728cc917044232cbbfe38a9ee5036dba8931ed25e78674131c388240",
+      "main_model.py": "0cb81f6b721ead7d1eb3e23ef1ab3ddcdb412b52c8b874e79468d89951ceda26",
+      "utils.py": "0c388ae62f4533835c749802ee4284580f17771479235893b6dd08bd7cc964b4",
+      "diff_models.py": "92fc8b80e1d228f998b9559c1762c7a1dc8c53dcb333ca640c47ee6853eaf90b"
+    }
+  },
+  "ratd_stock_code_audit": {
+    "entry_script": "exe_forecasting.py",
+    "readme_command": "python exe_forecasting.py --datatype electricity",
+    "stock_supported_dataset_surface": "electricity-only local forecasting dataset class",
+    "stock_defaults": {
+      "seq_len": 96,
+      "pred_len": 168,
+      "target_dim": 321,
+      "nsample": 100,
+      "batch_size": 1,
+      "epochs": 100
+    },
+    "hardcoded_paths": [
+      "/data/0shared/liujingwei/RATD/config/",
+      "/data/0shared/liujingwei/RATD/save/",
+      "/data/0shared/liujingwei/dataset/ts2vec",
+      "./dataset/TCN/ele_idx_list.pt"
+    ],
+    "automatic_download_risk": {
+      "stock_forecasting_entry": false,
+      "download_py_present": true,
+      "download_py_uses_wget_requests_for_other_datasets": true
+    },
+    "test_access_risk": {
+      "stock_get_dataloader_returns_test_loader": true,
+      "stock_entry_constructs_test_loader_before_training": true,
+      "stock_entry_calls_evaluate_after_training": true,
+      "stock_checkpoint_selection_uses_validation_loss": false,
+      "notes": "utils.train writes model.pth every validation interval and at final epoch; validation loss code is commented out."
+    },
+    "known_runtime_risks": [
+      "RATD_Forecasting.process_data returns 7 values but RATD_Forecasting.evaluate unpacks 6, so the current evaluate path is likely to fail before sample export.",
+      "main_model.RATD_base.impute does not pass reference into diffmodel during sampling, while training can use reference; this must be audited before claiming RATD retrieval is active at inference.",
+      "dataset_forecasting.py expects ./dataset/TCN/ele_idx_list.pt, which is absent locally.",
+      "TCN-master/retrieval.py imports TCN.word_cnn.model but the local TCN-master tree does not contain TCN/word_cnn; it also contains spelling/key bugs around retrieval/reitrieval.",
+      "RATD local data/ts2vec/electricity.csv sha256 3ad8e440fe058de0b58eb28dde395dfe68cc81022e234a26cb65ddc9723ad207 does not match the R3D ECL CSV."
+    ],
+    "raw_sample_shape": {
+      "model_impute_output": "(B, S, C, seq_len+pred_len)",
+      "utils_evaluate_after_permute": "(B, S, seq_len+pred_len, C)",
+      "forecast_horizon_conversion": "take last pred_len positions after permute to obtain (B,S,H,C)",
+      "target_conversion": "observed_data/target after permute is (B,seq_len+pred_len,C); take last pred_len positions to obtain (B,H,C)",
+      "status": "potentially convertible, but requires a matched wrapper and smoke because stock evaluate is likely broken and includes observed history in stored tensors"
+    }
+  },
+  "repro_pack_audit": {
+    "path": "r3ddiff_analysis/ratd_external_repro_pack_2026-07-28",
+    "files_present": [
+      "DATASET_MANIFEST.json",
+      "RATD_ADAPTER_GUIDE.md",
+      "RATD_CODEX_PROMPT.md",
+      "README_RATD_EXTERNAL_REPRO.md",
+      "RESULT_RETURN_TEMPLATE.json",
+      "examples/nsdiff/tools/run_nsdiff_matched_336_192.py",
+      "tools/score_cached_r3ddiff_samples.py",
+      "tools/score_r3ddiff_frozen_test.py",
+      "tools/rescore_nsdiff_frozen_test_standardized.py"
+    ],
+    "reuse_for_local_runner": true,
+    "reuse_scope": [
+      "phase boundaries",
+      "dataset manifest and SHA checks",
+      "validation_freeze.json schema",
+      "raw ensemble shape contract",
+      "same-ensemble scoring and return template",
+      "NsDiff runner as operational reference only"
+    ],
+    "not_reusable_scope": [
+      "NsDiff model",
+      "NsDiff loss",
+      "NsDiff diffusion process",
+      "NsDiff conditioning modules"
+    ]
+  },
+  "dataset_audit": {
+    "hash_method": "CSV SHA256 over file bytes; scaler mean/std SHA256 over np.ascontiguousarray(StandardScaler.fit(train_slice).mean_/scale_, dtype=float64).tobytes(); split ranges are half-open [start,end).",
+    "protocol": {
+      "seq_len": 336,
+      "pred_len": 192,
+      "features": "M",
+      "samples": 100,
+      "seed": 2021
+    },
+    "datasets": {
+      "ETTm1": {
+        "path": "/root/coding/dataset/ETT-small/ETTm1.csv",
+        "sha256": "6ce1759b1a18e3328421d5d75fadcb316c449fcd7cec32820c8dafda71986c9e",
+        "rows": 69680,
+        "channels": 7,
+        "split_ranges": {
+          "train": [0, 34560],
+          "val": [34224, 46080],
+          "test_boundary_only": [45744, 57600]
+        },
+        "window_counts": {
+          "train": 34033,
+          "val": 11329,
+          "test": 11329
+        },
+        "train_only_scaler_mean_sha256": "efbb44e7d11445f1b25737c4fa7b4045edfd64e3b43a36eb4cf628f64470784c",
+        "train_only_scaler_std_sha256": "8509f7eee3d52da66b07e2bf06e245577d9335f7e04d2cd0efe321a9a663efa0",
+        "raw_test_samples_gib_float32": 5.672192573547363,
+        "target_gib_float32": 0.05672192573547363,
+        "support": "adapter-required"
+      },
+      "Weather": {
+        "path": "/root/coding/dataset/weather/weather.csv",
+        "sha256": "34ee981d07313e51da2a50bb600072c8ae4a69cb4b0651f4cb93a069d7a2ba63",
+        "rows": 52696,
+        "channels": 21,
+        "split_ranges": {
+          "train": [0, 36887],
+          "val": [36551, 42157],
+          "test_boundary_only": [41821, 52696]
+        },
+        "window_counts": {
+          "train": 36360,
+          "val": 5079,
+          "test": 10348
+        },
+        "train_only_scaler_mean_sha256": "7796a7bad42925747c2c2fe7d6d7fb92f820da719c5655d41b8e44f3804b9160",
+        "train_only_scaler_std_sha256": "0c07fbdc2b0d1cd44e4139a70afc46484ffdab7b7a2a30447631c0cab7a7494f",
+        "raw_test_samples_gib_float32": 15.543079376220703,
+        "target_gib_float32": 0.15543079376220703,
+        "support": "adapter-required"
+      },
+      "ECL": {
+        "path": "/root/coding/dataset/electricity/electricity.csv",
+        "sha256": "7e45845d54c5219bad0ae6bc1b5316cf8ff9cead5d33fa998a5a51c2e4a497ad",
+        "rows": 26304,
+        "channels": 321,
+        "split_ranges": {
+          "train": [0, 18412],
+          "val": [18076, 21044],
+          "test_boundary_only": [20708, 26304]
+        },
+        "window_counts": {
+          "train": 17885,
+          "val": 2441,
+          "test": 5069
+        },
+        "train_only_scaler_mean_sha256": "121a80881f03ec6b204298bf392658d21a5b0ab3cfa75a47f752d6206dfd0e38",
+        "train_only_scaler_std_sha256": "dbfac006310f5f1775f137de1e03dee43db080249f6aac6fca8baec00e440ca0",
+        "raw_test_samples_gib_float32": 116.3827657699585,
+        "target_gib_float32": 1.163827657699585,
+        "support": "adapter-required; closest to stock target_dim but high resource risk"
+      },
+      "Traffic": {
+        "path": "/root/coding/dataset/traffic/traffic.csv",
+        "sha256": "cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16",
+        "rows": 17544,
+        "channels": 862,
+        "split_ranges": {
+          "train": [0, 12280],
+          "val": [11944, 14036],
+          "test_boundary_only": [13700, 17544]
+        },
+        "window_counts": {
+          "train": 11753,
+          "val": 1565,
+          "test": 3317
+        },
+        "train_only_scaler_mean_sha256": "3145d51d6a77cdf7b725424d7dcd51ee8e135795563951eb903eed8a14090b47",
+        "train_only_scaler_std_sha256": "99c48fc8bcf36467bef05bcf176c6e37c2fc22c84b6aa209403eea49750bce8e",
+        "raw_test_samples_gib_float32": 204.5097827911377,
+        "target_gib_float32": 2.045097827911377,
+        "support": "adapter-required; highest channel and disk risk"
+      }
+    }
+  },
+  "no_test_train_validation_protocol": {
+    "status": "designed; execution not authorized",
+    "dataset_access": "train and validation only",
+    "test_dataset_loader_access": "forbidden",
+    "checkpoint_selection": "validation-only raw sample CRPS",
+    "formal_settings": {
+      "seq_len": 336,
+      "pred_len": 192,
+      "features": "M",
+      "samples": 100,
+      "seed": 2021
+    },
+    "required_smoke_before_long_run": [
+      "CSV SHA256 check",
+      "train/validation loader construction without test loader",
+      "batch dict compatibility with RATD_Forecasting",
+      "forward loss on one train batch",
+      "100-sample validation export on a tiny batch converted to (B,100,192,C)",
+      "target conversion to (B,192,C)",
+      "same-ensemble scorer computes MSE, MAE, sample CRPS, CRPS_SUM, and PICP90"
+    ]
+  },
+  "frozen_test_boundary": {
+    "status": "designed; not authorized",
+    "prerequisite": "validation_freeze.json from no-test phase",
+    "requires_separate_user_confirmation": true,
+    "raw_to_raw": true,
+    "post_hoc_calibration": false,
+    "metrics_from_same_raw_ensemble": [
+      "MSE",
+      "MAE",
+      "sample CRPS",
+      "D3U-style CRPS_SUM",
+      "PICP90"
+    ]
+  },
+  "matched_runner_design": {
+    "recommended_location": "tools/run_ratd_matched_336_192.py in Time-Series-Library, importing RATD via PYTHONPATH=/root/coding/RATD",
+    "wrapper_components": [
+      "preflight command for repository/source/data hash and static stock-test-access audit",
+      "R3DForecastDataset producing RATD-compatible observed_data/observed_mask/gt_mask/timepoints/reference",
+      "train-val command that constructs only train and validation datasets",
+      "validation sampling/export command with no test dataset construction",
+      "validation_freeze.json writer with checkpoint/source/config/scaler hashes",
+      "frozen-test command gated on validation_freeze and explicit confirmation",
+      "part-cache exporter writing raw samples/target npz chunks",
+      "standardized scorer reusing existing D3U/R3D metric implementation",
+      "resume manifest with completed part ranges and per-part hashes",
+      "QQ monitor registration wrapper for any long training or sampling run"
+    ],
+    "avoid_stock_test_access": [
+      "Do not call RATD get_dataloader because it always constructs test_loader.",
+      "Do not call exe_forecasting.py as the matched entry.",
+      "Do not call utils.evaluate during Phase 1.",
+      "Use explicit phase argument and fail closed if split=='test' before freeze."
+    ],
+    "raw_part_cache_schema": {
+      "part_file": "part_XXXXX.npz",
+      "samples": "(B,100,192,C) float32 train-standardized raw ensemble",
+      "target": "(B,192,C) float32 train-standardized target",
+      "start_index": "contiguous split-local query index",
+      "end_index": "exclusive split-local query index",
+      "hashes": "per-part samples and target SHA256"
+    },
+    "identity_and_recovery": [
+      "record RATD commit and dirty diff hash",
+      "record TSL runner hash and exact argv",
+      "record dataset SHA256 and train-only scaler hash",
+      "record checkpoint SHA256 and selected epoch",
+      "resume by skipping verified complete part files only",
+      "stop on missing hash, noncontiguous coverage, CUDA/NVML failure, unexpected test access, disk/time budget breach, or sample shape mismatch"
+    ],
+    "qq_monitor": "Future long train/validation or frozen-test scripts must register the actual PID/start ticks, command fragment, run directory, status file, and completion marker with /root/.local/bin/training-completion-monitor; the user-facing default progress command should show only epoch/batch or part/query/sample coverage."
+  },
+  "recommended_first_dataset": {
+    "dataset": "ETTm1",
+    "reason": [
+      "smallest channel count and lowest raw full-test tensor size",
+      "fastest and safest smoke target for proving RATD wrapper shape, no-test phase control, and scorer compatibility",
+      "complete local D3U, NsDiff, and R3D context already exists for later comparison",
+      "avoids starting with ECL/Traffic high-dimensional memory and disk risk while RATD stock code still has path/retrieval/evaluate issues"
+    ],
+    "resource_risk_order_low_to_high": [
+      "ETTm1",
+      "Weather",
+      "ECL",
+      "Traffic"
+    ]
+  },
+  "go_no_go": {
+    "protocol_preparation": "GO",
+    "full_training_now": "NO-GO",
+    "frozen_test_now": "NO-GO",
+    "blocking_items_before_training": [
+      "implement or audit matched RATD wrapper",
+      "remove stock test loader/evaluate path from Phase 1",
+      "fix/avoid RATD_Forecasting.evaluate unpack mismatch",
+      "generate or define train-only references for each dataset without test leakage",
+      "prove raw 100-sample export conversion by smoke",
+      "confirm GPU/time/disk budget and QQ monitor registration"
+    ],
+    "blocking_items_before_frozen_test": [
+      "validation_freeze.json exists",
+      "user separately confirms test access and resource budget",
+      "raw ensemble export/rescore path has passed validation smoke"
+    ]
+  }
+}

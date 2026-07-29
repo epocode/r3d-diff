@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-27T00:00:00Z`
+Updated: `2026-07-29T00:00:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -26,6 +26,46 @@ Updated: `2026-07-27T00:00:00Z`
   `scripts/r3ddiff/`, and the upstream MIT license remain preserved.
 
 ## Current Stage
+
+Matched NsDiff frozen-test coverage is complete for ETTm1, Weather, ECL, and
+Traffic under `seq_len=336`, `pred_len=192`, `features=M`, `samples=100`, and
+seed `2021`. Local standardized metric files and SHA256 hashes were verified:
+
+| Dataset | Metrics file SHA256 | MSE | MAE | sample CRPS | CRPS_SUM | PICP90 | Coverage |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| ETTm1 | `f97b358686575f3c5e411eb28527f1f8ecc20866c93c2df4c8b9d65149399ef2` | `0.4303633092271083` | `0.4277945608049062` | `0.3236970471450523` | `0.6294181708825443` | `0.8057952962056921` | `11329/11329`, `89` parts |
+| Weather | `c2b2aa332bfc1d5f6506ffcf5ae932d5caa8058a9ddbfa079ac198f576830675` | `0.23170585196274557` | `0.2877276140291504` | `0.2360228066607038` | `0.3012089478114434` | `0.8474969139424228` | `10348/10348`, `81` parts |
+| ECL | `c3401481c771e433f4d76c172d15cb0b5cfbf7180cbbe324bccf64cccc1ab063` | `0.2135867707302165` | `0.3134204729143006` | `0.2727794877719852` | `0.155351150306718` | `0.9659281036442677` | `5069/5069`, `317` parts |
+| Traffic | `886d412eb1df676e8845afc670f7fc88b28e0b7eef8ebb54ad401622a5a74070` | `0.6670400566135615` | `0.3771315949270735` | `0.38011408060167673` | `0.21911756380451192` | `0.9710140010879295` | `3317/3317`, `208` parts |
+
+The RATD matched probability baseline local protocol/executability audit is
+complete under a strict no-training/no-test/no-download/no-calibration/no-paper
+boundary. Reports:
+`r3ddiff_analysis/ratd_local_protocol_audit_2026-07-29.md` and
+`r3ddiff_analysis/ratd_local_protocol_audit_2026-07-29.json`.
+
+RATD source `/root/coding/RATD` is on `main` commit `719e400`; it is not clean
+because `exe_forecasting.py` has a local default-device change from `cuda:5` to
+`cuda:0`. The stock code is **NO-GO** for matched execution: it is an
+electricity-only prototype with hardcoded `/data/0shared/...` paths, constructs
+test loader in `get_dataloader()`, calls test `evaluate()` after training,
+does not select checkpoints by validation CRPS, expects missing
+`./dataset/TCN/ele_idx_list.pt`, and its forecasting `evaluate()` path appears
+to unpack the wrong number of values. Raw sample conversion is plausible
+because model sampling returns `(B,S,C,L)` and can be converted to
+`(B,S,192,C)` by a matched wrapper, but this must be proven by smoke before any
+long run.
+
+Dataset support requires an adapter for all four datasets. Local CSVs are
+present and hash-verified. Under the audit hash method, train/validation/test
+window counts are: ETTm1 `34033/11329/11329`, Weather `36360/5079/10348`,
+ECL `17885/2441/5069`, and Traffic `11753/1565/3317`; channel counts are
+`7/21/321/862`. Estimated float32 raw full-test sample tensor sizes are about
+`5.67/15.54/116.38/204.51 GiB`, respectively. The recommended first dataset is
+**ETTm1** because it is the lowest channel/disk/time risk and already has full
+local R3D/D3U/NsDiff context. Protocol preparation is **GO**; full RATD
+training and frozen test remain **NO-GO** until a matched runner/smoke passes
+and the user separately confirms resource/test-access budgets.
 
 At the user's direction on `2026-07-24`, the primary reporting and execution
 policy is now **raw-to-raw**. The authoritative policy is

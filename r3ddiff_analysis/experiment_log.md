@@ -8038,3 +8038,102 @@ Report:
 No post-hoc calibration, additional dataset test access, download, CPU
 fallback, large artifact relocation, or `paper/` work occurred. This completes
 matched NsDiff frozen-test coverage for ETTm1, Weather, ECL, and Traffic.
+
+## 2026-07-29 - RATD local matched-protocol audit
+
+Completed the RATD matched probability baseline local protocol and
+executability audit under a strict no-training/no-test/no-download/no-
+calibration/no-paper boundary.
+
+Bootstrap and workspace checks:
+
+- Read `AGENTS.md`, `CURRENT_STATE.md`, `NEXT_TASK.md`, and
+  `WORKSPACE_POLICY.md` in order.
+- `git status --short --branch` in the main repository:
+  `## main...origin/main [ahead 1]`.
+- Recent main commits: `a803683`, `bbbe949`, `2038557`, `6ad960f`,
+  `c03c5d5`.
+- `.venv/bin/python tools/check_r3ddiff_workspace.py` confirmed current root
+  `/root/coding/Time-Series-Library` is the primary worktree and can see
+  critical artifact roots.
+
+NsDiff four-dataset completion facts were verified from local standardized
+metrics:
+
+| Dataset | Metrics SHA256 | MSE | MAE | sample CRPS | CRPS_SUM | PICP90 | Coverage |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| ETTm1 | `f97b358686575f3c5e411eb28527f1f8ecc20866c93c2df4c8b9d65149399ef2` | `0.4303633092271083` | `0.4277945608049062` | `0.3236970471450523` | `0.6294181708825443` | `0.8057952962056921` | `11329/11329`, `89` parts |
+| Weather | `c2b2aa332bfc1d5f6506ffcf5ae932d5caa8058a9ddbfa079ac198f576830675` | `0.23170585196274557` | `0.2877276140291504` | `0.2360228066607038` | `0.3012089478114434` | `0.8474969139424228` | `10348/10348`, `81` parts |
+| ECL | `c3401481c771e433f4d76c172d15cb0b5cfbf7180cbbe324bccf64cccc1ab063` | `0.2135867707302165` | `0.3134204729143006` | `0.2727794877719852` | `0.155351150306718` | `0.9659281036442677` | `5069/5069`, `317` parts |
+| Traffic | `886d412eb1df676e8845afc670f7fc88b28e0b7eef8ebb54ad401622a5a74070` | `0.6670400566135615` | `0.3771315949270735` | `0.38011408060167673` | `0.21911756380451192` | `0.9710140010879295` | `3317/3317`, `208` parts |
+
+RATD repository audit:
+
+- Path: `/root/coding/RATD`.
+- Git status: `## main...origin/main` plus modified `exe_forecasting.py`.
+- HEAD: `719e400` (`Update diff_models.py`).
+- Local diff: default device changed from `cuda:5` to `cuda:0`.
+- Stock source is an electricity-only prototype with default `seq_len=96`,
+  `pred_len=168`, `target_dim=321`, hardcoded `/data/0shared/...` paths,
+  mandatory test-loader construction, immediate post-training test evaluation,
+  no active validation-CRPS checkpoint selection, missing
+  `./dataset/TCN/ele_idx_list.pt`, and a likely
+  `RATD_Forecasting.evaluate()` unpack mismatch.
+- Local RATD `data/ts2vec/electricity.csv` SHA256
+  `3ad8e440fe058de0b58eb28dde395dfe68cc81022e234a26cb65ddc9723ad207`,
+  so it is not the R3D ECL CSV.
+
+RATD repro pack audit:
+
+- `r3ddiff_analysis/ratd_external_repro_pack_2026-07-28/` contains the
+  manifest, adapter guide, prompt, return template, scoring tools, and NsDiff
+  examples needed as design inputs.
+- The NsDiff material is reusable only for phase control, artifact schema,
+  shape checks, hash recording, and same-ensemble scoring. It is not a RATD
+  implementation source.
+
+Dataset audit for `seq_len=336`, `pred_len=192`, `features=M`,
+`samples=100`, seed `2021`:
+
+- ETTm1: `/root/coding/dataset/ETT-small/ETTm1.csv`, SHA256
+  `6ce1759b1a18e3328421d5d75fadcb316c449fcd7cec32820c8dafda71986c9e`,
+  `69680` rows, `7` channels, split ranges train `[0,34560]`, validation
+  `[34224,46080]`, boundary-only test `[45744,57600]`, windows
+  `34033/11329/11329`, float32 raw full-test sample size about `5.67 GiB`.
+- Weather: SHA256
+  `34ee981d07313e51da2a50bb600072c8ae4a69cb4b0651f4cb93a069d7a2ba63`,
+  `52696` rows, `21` channels, windows `36360/5079/10348`, raw full-test
+  sample size about `15.54 GiB`.
+- ECL: SHA256
+  `7e45845d54c5219bad0ae6bc1b5316cf8ff9cead5d33fa998a5a51c2e4a497ad`,
+  `26304` rows, `321` channels, windows `17885/2441/5069`, raw full-test
+  sample size about `116.38 GiB`.
+- Traffic: SHA256
+  `cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16`,
+  `17544` rows, `862` channels, windows `11753/1565/3317`, raw full-test
+  sample size about `204.51 GiB`.
+
+Design conclusion:
+
+- Add a small matched runner such as `tools/run_ratd_matched_336_192.py` in
+  the R3D repository and import RATD with `PYTHONPATH=/root/coding/RATD`.
+- Do not call stock `exe_forecasting.py`, stock `get_dataloader()`, or
+  `utils.evaluate()` in Phase 1.
+- Required future smoke: no-test train/validation loader construction, one
+  train-batch forward loss, tiny 100-sample validation export converted to
+  `(B,100,192,C)`, target conversion to `(B,192,C)`, and same-ensemble
+  standardized scoring.
+- Recommended first dataset: ETTm1, due to lowest channel/disk/time risk and
+  complete local D3U/NsDiff/R3D context.
+- Protocol preparation: **GO**.
+- Full training now: **NO-GO**.
+- Frozen test now: **NO-GO**.
+
+Reports:
+
+- `r3ddiff_analysis/ratd_local_protocol_audit_2026-07-29.md`
+- `r3ddiff_analysis/ratd_local_protocol_audit_2026-07-29.json`
+
+No RATD source files, long training, validation sampling beyond read-only
+audit, test access, frozen-test sampling, post-hoc calibration, downloads,
+large artifact relocation, or `paper/` work occurred.
