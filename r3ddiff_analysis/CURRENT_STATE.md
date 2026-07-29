@@ -106,6 +106,30 @@ matched runner now defaults `train-val` to `--checkpoint-selection proxy_loss`;
 `--checkpoint-selection raw_crps` remains available for strict raw-validation
 selection when the user explicitly accepts the resource envelope.
 
+Formal RATD ETTm1 no-test train/validation run `20260729T053040Z` failed under
+`/root/coding/Time-Series-Library/r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260729T053040Z/`.
+It uses `cuda:0,1,2,3`, `batch_size=32`, `val_batch_size=32`, `epochs=50`,
+`patience=10`, `validation_interval=1`, `--amp`, `sample_chunk_size=25`, and
+`--checkpoint-selection proxy_loss`. Test access, frozen-test sampling, and
+post-hoc calibration remain forbidden. It was launched through tmux session
+`ratd-ettm1-trainval-20260729T053040Z` with wrapper PID `1053415`, PID start
+ticks `595328573`, Python child PID `1053418`, status file
+`train_val_status.json`, stdout/stderr logs `train_val.stdout.log` /
+`train_val.stderr.log`, completion marker `validation_freeze.json`, and QQ
+monitor job `ratd-ettm1-trainval-20260729T053040Z`. It exited with code `1`
+at `2026-07-29T05:35:54Z` before validation freeze. Failure cause: the final
+validation proxy batch had fewer rows than the four DataParallel devices,
+leaving one replica without the required `batch` argument
+(`RatdTaskModule.forward() missing 1 required positional argument: 'batch'`).
+The runner now routes only such undersized tail batches through the unwrapped
+primary-device module while preserving four-GPU execution for normal batches.
+Tail-batch smoke
+`r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/smoke_tail_batch_proxy_20260729/`
+passed with `max_rows=5`, `batch_size=4`, `val_batch_size=4`,
+`--checkpoint-selection proxy_loss`, and `validation_freeze_complete`. An
+earlier launch attempt `20260729T052848Z` did not enter Python or register the
+monitor and should be treated as a failed empty launch directory.
+
 RATD source `/root/coding/RATD` is on `main` commit `719e400`; it is not clean
 because `exe_forecasting.py` has a local default-device change from `cuda:5` to
 `cuda:0`. The stock code is **NO-GO** for matched execution: it is an

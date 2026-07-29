@@ -8385,3 +8385,58 @@ Lightweight validation:
   then `validation_freeze.json` recorded the selected checkpoint's raw
   100-sample validation audit. This smoke checkpoint is ignored and is not a
   formal baseline artifact.
+
+## 2026-07-29 - Launched RATD ETTm1 proxy-loss train/validation
+
+Formal RATD ETTm1 no-test train/validation was launched after the proxy policy
+update.
+
+- Run directory:
+  `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260729T053040Z/`.
+- tmux session: `ratd-ettm1-trainval-20260729T053040Z`.
+- Wrapper PID/start ticks: `1053415` / `595328573`.
+- Python child PID: `1053418`.
+- QQ monitor job: `ratd-ettm1-trainval-20260729T053040Z`.
+- Monitor command used:
+  `/root/.local/bin/training-completion-monitor register --name ratd-ettm1-trainval-20260729T053040Z --display-name 'RATD ETTm1 proxy train/validation 20260729T053040Z' --target-pid 1053415 --expected-command-fragment launch_train_val.sh --run-dir /root/coding/Time-Series-Library/r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260729T053040Z --status-file /root/coding/Time-Series-Library/r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260729T053040Z/train_val_status.json --completion-marker /root/coding/Time-Series-Library/r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260729T053040Z/validation_freeze.json --replace`.
+- Command configuration: `cuda:0,1,2,3`, `batch_size=32`,
+  `val_batch_size=32`, `epochs=50`, `patience=10`,
+  `validation_interval=1`, `--amp`, `sample_chunk_size=25`,
+  `--checkpoint-selection proxy_loss`, `max_hours=96`.
+- Initial structured progress after launch showed status `running`, phase
+  `train`, epoch `0`, train batch `120/1064`, no validation metric yet.
+
+An earlier launch attempt under
+`r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260729T052848Z/`
+did not enter Python, wrote empty stdout/stderr logs, and was not monitor
+registered. It is an ignored failed launch directory, not a formal artifact.
+
+No test dataset/loader/test scoring, frozen-test sampling, post-hoc
+calibration, large artifact relocation, or `paper/` work occurred.
+
+The run failed before validation freeze:
+
+- Ended: `2026-07-29T05:35:54Z`.
+- Exit code: `1`.
+- Last structured phase: `validation_proxy`, epoch `0`, validation batch
+  `340/355`, rows `10880/11329`.
+- Cause: the final validation proxy batch had fewer rows than the four
+  DataParallel devices, causing one replica to receive no `batch` argument and
+  raise `RatdTaskModule.forward() missing 1 required positional argument:
+  'batch'`.
+
+Fix:
+
+- `tools/run_ratd_matched_336_192.py` now uses a `task_forward` helper that
+  keeps normal batches on DataParallel but routes undersized tail batches
+  through the unwrapped primary-device module. This preserves all validation
+  rows without dropping the tail batch.
+- `.venv/bin/python -m py_compile tools/run_ratd_matched_336_192.py` passed.
+- Tail-batch proxy smoke
+  `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/smoke_tail_batch_proxy_20260729/`
+  passed with `max_rows=5`, `batch_size=4`, `val_batch_size=4`,
+  `--checkpoint-selection proxy_loss`, and status
+  `validation_freeze_complete`.
+
+No CPU fallback, test access, frozen-test sampling, post-hoc calibration, large
+artifact relocation, or `paper/` work occurred.

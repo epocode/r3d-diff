@@ -363,6 +363,14 @@ def unwrap_task(module: nn.Module) -> RatdTaskModule:
     return module.module if isinstance(module, nn.DataParallel) else module
 
 
+def task_forward(module: nn.Module, batch: dict, primary_device: torch.device, **kwargs):
+    if isinstance(module, nn.DataParallel):
+        batch_rows = int(batch["observed_data"].shape[0])
+        if batch_rows < len(module.device_ids):
+            return module.module(batch, **kwargs)
+    return module(batch, **kwargs)
+
+
 def samples_target_from_parallel_output(output) -> tuple[np.ndarray, np.ndarray]:
     samples_bsc_l, observed_data, _target_mask = output
     samples = samples_bsc_l.permute(0, 1, 3, 2)[:, :, -PRED_LEN:, :].detach().cpu().numpy()
@@ -389,7 +397,7 @@ def validation_metrics(module: nn.Module, loader: DataLoader, primary_device: to
     with torch.no_grad():
         for batch_no, batch in enumerate(loader, start=1):
             batch = tensor_batch_to_device(batch, primary_device)
-            output = module(batch, mode="sample", n_samples=SAMPLES)
+            output = task_forward(module, batch, primary_device, mode="sample", n_samples=SAMPLES)
             samples, target = samples_target_from_parallel_output(output)
             all_samples.append(samples)
             all_target.append(target)
@@ -420,7 +428,7 @@ def validation_proxy_loss(module: nn.Module, loader: DataLoader, primary_device:
     with torch.no_grad():
         for batch_no, batch in enumerate(loader, start=1):
             batch = tensor_batch_to_device(batch, primary_device)
-            loss = module(batch, mode="loss")
+            loss = task_forward(module, batch, primary_device, mode="loss")
             if loss.ndim:
                 loss = loss.mean()
             if not torch.isfinite(loss):
@@ -628,7 +636,7 @@ def command_train_val(args) -> dict:
         for batch_no, batch in enumerate(train_loader, start=1):
             batch = tensor_batch_to_device(batch, primary_device)
             optimizer.zero_grad(set_to_none=True)
-            loss = parallel_task(batch, mode="loss")
+            loss = task_forward(parallel_task, batch, primary_device, mode="loss")
             if loss.ndim:
                 loss = loss.mean()
             if not torch.isfinite(loss):
