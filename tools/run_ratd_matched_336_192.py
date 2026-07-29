@@ -412,6 +412,38 @@ def validation_metrics(module: nn.Module, loader: DataLoader, primary_device: to
     return score_raw_ensemble(samples_full, target_full)
 
 
+def validation_proxy_loss(module: nn.Module, loader: DataLoader, primary_device: torch.device, args, status_path: Path) -> float:
+    total_loss = 0.0
+    total_rows = 0
+    total_batches = len(loader)
+    module.eval()
+    with torch.no_grad():
+        for batch_no, batch in enumerate(loader, start=1):
+            batch = tensor_batch_to_device(batch, primary_device)
+            loss = module(batch, mode="loss")
+            if loss.ndim:
+                loss = loss.mean()
+            if not torch.isfinite(loss):
+                raise RuntimeError(f"non-finite validation proxy loss at batch={batch_no}: {loss}")
+            batch_rows = int(batch["observed_data"].shape[0])
+            total_loss += float(loss.detach().cpu().item()) * batch_rows
+            total_rows += batch_rows
+            if batch_no == 1 or batch_no % args.progress_interval == 0 or batch_no == total_batches:
+                write_status(
+                    status_path,
+                    status="running",
+                    phase="validation_proxy",
+                    epoch=args._current_epoch,
+                    val_batch=batch_no,
+                    val_batches=total_batches,
+                    val_rows_done=total_rows,
+                    val_rows_total=len(loader.dataset),
+                    best_selection_metric=args._best_selection_metric,
+                    early_stop_counter=args._early_stop_counter,
+                )
+    return total_loss / max(total_rows, 1)
+
+
 def command_preflight(args) -> dict:
     _frame, _values, _scaler, data_audit = load_frame(args.dataset)
     payload = {
@@ -562,7 +594,13 @@ def command_train_val(args) -> dict:
             "val_batch_size": args.val_batch_size,
             "lr": args.lr,
             "device": devices,
-            "validation_metric": "raw validation sample CRPS",
+            "checkpoint_selection": args.checkpoint_selection,
+            "selection_metric": "validation proxy diffusion loss"
+            if args.checkpoint_selection == "proxy_loss"
+            else "raw validation sample CRPS",
+            "raw_validation_audit": "final_selected_checkpoint_only"
+            if args.checkpoint_selection == "proxy_loss"
+            else "every_validated_checkpoint",
             "validation_interval": args.validation_interval,
             "test_access": "forbidden",
             "amp": bool(args.amp),
@@ -571,13 +609,15 @@ def command_train_val(args) -> dict:
     }
     write_json(output_root / "launch_record.json", launch_record)
 
-    best_val_crps = float("inf")
+    best_selection_metric = float("inf")
+    best_val_crps = None
     best_row = None
     early_stop_counter = 0
     train_batches = len(train_loader)
     started = time.time()
     deadline = started + args.max_hours * 3600.0
     args._best_val_crps = None
+    args._best_selection_metric = None
     args._early_stop_counter = early_stop_counter
     for epoch in range(args.epochs):
         if time.time() > deadline:
@@ -606,7 +646,10 @@ def command_train_val(args) -> dict:
                     train_batch=batch_no,
                     train_batches=train_batches,
                     avg_train_loss=total_loss / batch_no,
-                    best_val_crps=None if best_val_crps == float("inf") else best_val_crps,
+                    best_val_crps=best_val_crps,
+                    best_selection_metric=None
+                    if best_selection_metric == float("inf")
+                    else best_selection_metric,
                     early_stop_counter=early_stop_counter,
                 )
         scheduler.step()
@@ -615,19 +658,32 @@ def command_train_val(args) -> dict:
         if not should_validate:
             stream_jsonl(history_path, {"epoch": epoch, "avg_train_loss": avg_loss, "validated": False, "time": utc_now()})
             continue
-        args._best_val_crps = None if best_val_crps == float("inf") else best_val_crps
+        args._best_val_crps = best_val_crps
+        args._best_selection_metric = None if best_selection_metric == float("inf") else best_selection_metric
         args._early_stop_counter = early_stop_counter
-        metrics = validation_metrics(parallel_task, val_loader_for_sampling, primary_device, args, status_path)
-        val_crps = float(metrics["crps_sample"])
+        metrics = None
+        val_crps = None
+        if args.checkpoint_selection == "proxy_loss":
+            selection_metric = validation_proxy_loss(parallel_task, val_loader, primary_device, args, status_path)
+            selection_metric_name = "validation proxy diffusion loss"
+        else:
+            metrics = validation_metrics(parallel_task, val_loader_for_sampling, primary_device, args, status_path)
+            val_crps = float(metrics["crps_sample"])
+            selection_metric = val_crps
+            selection_metric_name = "raw validation sample CRPS"
         row = {
             "epoch": epoch,
             "avg_train_loss": avg_loss,
             "validated": True,
+            "checkpoint_selection": args.checkpoint_selection,
+            "selection_metric_name": selection_metric_name,
+            "selection_metric": selection_metric,
             "metrics": metrics,
             "time": utc_now(),
         }
-        improved = val_crps < best_val_crps
+        improved = selection_metric < best_selection_metric
         if improved:
+            best_selection_metric = selection_metric
             best_val_crps = val_crps
             early_stop_counter = 0
             checkpoint_path = checkpoint_dir / f"best_epoch_{epoch:03d}.pth"
@@ -639,6 +695,7 @@ def command_train_val(args) -> dict:
             early_stop_counter += 1
         stream_jsonl(history_path, row)
         args._best_val_crps = best_val_crps
+        args._best_selection_metric = best_selection_metric
         args._early_stop_counter = early_stop_counter
         write_status(
             status_path,
@@ -648,14 +705,29 @@ def command_train_val(args) -> dict:
             train_batch=train_batches,
             train_batches=train_batches,
             best_val_crps=best_val_crps,
+            best_selection_metric=best_selection_metric,
             early_stop_counter=early_stop_counter,
             last_val_crps=val_crps,
+            last_selection_metric=selection_metric,
         )
         if early_stop_counter >= args.patience:
             break
 
     if best_row is None:
         raise RuntimeError("no validation checkpoint was selected")
+    selected_raw_validation_metrics = best_row["metrics"]
+    if args.checkpoint_selection == "proxy_loss":
+        best_checkpoint = torch.load(best_row["checkpoint_path"], map_location=primary_device)
+        unwrap_task(parallel_task).model.load_state_dict(best_checkpoint)
+        args._current_epoch = best_row["epoch"]
+        args._best_val_crps = None
+        args._best_selection_metric = best_selection_metric
+        args._early_stop_counter = early_stop_counter
+        selected_raw_validation_metrics = validation_metrics(
+            parallel_task, val_loader_for_sampling, primary_device, args, status_path
+        )
+        best_row["metrics"] = selected_raw_validation_metrics
+        best_val_crps = float(selected_raw_validation_metrics["crps_sample"])
     freeze = {
         "status": "validation_freeze_complete",
         "ended_at": utc_now(),
@@ -663,9 +735,12 @@ def command_train_val(args) -> dict:
         "ratd": source_identity(),
         "data": audit,
         "selection": {
-            "metric": "validation raw sample CRPS",
+            "metric": best_row["selection_metric_name"],
             "selected_epoch": best_row["epoch"],
-            "val_crps": best_row["metrics"]["crps_sample"],
+            "selection_metric": best_row["selection_metric"],
+            "raw_validation_audit_metric": "raw validation sample CRPS",
+            "val_crps": selected_raw_validation_metrics["crps_sample"],
+            "raw_validation_metrics": selected_raw_validation_metrics,
             "checkpoint_path": best_row["checkpoint_path"],
             "checkpoint_sha256": best_row["checkpoint_sha256"],
         },
@@ -678,7 +753,8 @@ def command_train_val(args) -> dict:
         status="complete",
         phase="validation_freeze_complete",
         epoch=best_row["epoch"],
-        best_val_crps=best_row["metrics"]["crps_sample"],
+        best_val_crps=selected_raw_validation_metrics["crps_sample"],
+        best_selection_metric=best_selection_metric,
         early_stop_counter=early_stop_counter,
     )
     return freeze
@@ -710,6 +786,7 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--epochs", type=int, default=50)
             sub.add_argument("--patience", type=int, default=10)
             sub.add_argument("--validation-interval", type=int, default=1)
+            sub.add_argument("--checkpoint-selection", choices=("proxy_loss", "raw_crps"), default="proxy_loss")
             sub.add_argument("--lr", type=float, default=3e-4)
             sub.add_argument("--max-hours", type=float, default=48.0)
             sub.add_argument("--progress-interval", type=int, default=20)

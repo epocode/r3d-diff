@@ -1,40 +1,31 @@
-# Next Task: Confirm Optimized RATD ETTm1 Train/Validation Launch
+# Next Task: Launch RATD ETTm1 Proxy-Loss Train/Validation
 
 ## Objective
 
-Confirm and launch, or revise, the optimized RATD ETTm1 no-test
-train/validation plan after vectorized sampling reduced validation cost.
+Run the formal RATD ETTm1 no-test train/validation stage using the optimized
+matched runner and the unified validation information-budget rule.
 
-## Starting Point
+## Frozen Launch Plan
 
-- RATD dependency and smoke gates passed.
-- `tools/run_ratd_matched_336_192.py` supports vectorized sampling,
-  `sample_chunk_size`, AMP, and four-GPU DataParallel.
-- Best stable validation probe so far:
-  `val_batch_size=32`, `sample_chunk_size=25`, `--amp`, four RTX 2080 Ti.
-- This processes `32` validation rows in `1m43.197s`, estimating one full
-  ETTm1 raw validation pass at about `10h`.
-- Full ETTm1 validation has `11329` rows.
-- No formal long training, test access, frozen-test sampling, post-hoc
-  calibration, large artifact relocation, or `paper/` work is running.
-
-## Required User Decision
-
-Choose one:
-
-- Launch strict raw validation CRPS training at lower frequency:
-  `cuda:0,1,2,3`, `batch_size=32`, `val_batch_size=32`,
-  `sample_chunk_size=25`, `--amp`, `epochs=50`,
-  `validation_interval=10`, `patience=3`, hard stop at least `72h`.
-  This selects among epochs `9,19,29,39,49` by raw validation sample CRPS.
-- Continue optimizing before launch, such as implementing resumable validation
-  part cache/sharding or testing additional AMP/chunk/batch settings.
-- Change checkpoint selection to a cheaper validation-only proxy and label the
-  RATD protocol accordingly.
+- Dataset/protocol: ETTm1, `seq_len=336`, `pred_len=192`, `features=M`,
+  `samples=100`, seed `2021`.
+- Devices: `cuda:0,1,2,3` on the four RTX 2080 Ti GPUs.
+- Training: `epochs=50`, `batch_size=32`, `val_batch_size=32`, `--amp`,
+  `sample_chunk_size=25`, `patience=10`, `validation_interval=1`.
+- Checkpoint selection: `--checkpoint-selection proxy_loss`, meaning
+  validation-only RATD diffusion/proxy loss selects the checkpoint.
+- Raw validation audit: after the checkpoint is selected, run one raw
+  100-sample validation ensemble audit on that selected checkpoint and record
+  MSE, MAE, sample CRPS, CRPS_SUM, and PICP from the same raw ensemble.
+- Forbidden before validation freeze: test dataset/loader/test scoring,
+  frozen-test sampling, post-hoc calibration, large artifact relocation, and
+  `paper/` work.
+- Monitoring: launch through a run directory with stdout/stderr logs,
+  `train_val_status.json`, `validation_freeze.json`, and QQ completion monitor
+  registration bound to the actual long-running PID.
 
 ## Completion Boundary
 
-Do not start formal long training until the user confirms the selected
-strategy, GPU/time/disk budget, stop conditions, and QQ monitor registration
-plan. Frozen test remains forbidden until a later validation freeze exists and
-the user separately authorizes test access.
+The stage is complete only when RATD ETTm1 validation freeze exists or the run
+fails closed with a documented CUDA/resource/protocol error. Frozen test remains
+forbidden until the user later grants separate test access.

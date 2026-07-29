@@ -95,6 +95,17 @@ frequency (for example every `10` epochs, about `50 h` validation budget plus
 training) or change to a cheaper validation proxy. Report:
 `r3ddiff_analysis/ratd_ettm1_sampling_optimization_2026-07-29.md`.
 
+The user selected the cheaper validation-only proxy direction and asked that
+future model reproductions follow the same fairness principle. The stable rule
+in `AGENTS.md` now defines a unified validation information budget:
+checkpoints may be selected by model-appropriate validation-only proxy losses,
+but the selector must be recorded, test access remains forbidden before
+validation freeze, and the selected checkpoint must receive a raw 100-sample
+validation ensemble audit before any later frozen-test request. The RATD
+matched runner now defaults `train-val` to `--checkpoint-selection proxy_loss`;
+`--checkpoint-selection raw_crps` remains available for strict raw-validation
+selection when the user explicitly accepts the resource envelope.
+
 RATD source `/root/coding/RATD` is on `main` commit `719e400`; it is not clean
 because `exe_forecasting.py` has a local default-device change from `cuda:5` to
 `cuda:0`. The stock code is **NO-GO** for matched execution: it is an

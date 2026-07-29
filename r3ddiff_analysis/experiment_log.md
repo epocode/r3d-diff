@@ -8334,3 +8334,54 @@ Formal long training was not launched because the optimized resource envelope
 still requires explicit confirmation. No QQ monitor registration, test access,
 frozen-test sampling, post-hoc calibration, large artifact relocation, or
 `paper/` work occurred.
+
+## 2026-07-29 - Unified validation proxy policy for RATD and future reproductions
+
+The user selected the cheaper validation-only proxy direction after the RATD
+raw-validation cost audit and asked whether differing validation strategies
+would be unfair. The adopted rule is an information-budget rule rather than a
+compute-equality rule:
+
+- checkpoint/model selection may use only train/validation information;
+- each reproduced model may use a model-appropriate validation-only proxy
+  metric, such as diffusion loss or the original method's validation loss;
+- the selector name, selected epoch, checkpoint hash, and validation history
+  must be recorded;
+- after checkpoint selection, the frozen checkpoint must receive a raw
+  100-sample validation ensemble audit before any later frozen-test request;
+- final frozen-test metrics remain raw-to-raw and same-ensemble
+  MSE/MAE/sample CRPS/CRPS_SUM/PICP, with no post-hoc calibration.
+
+This avoids making RATD run full 100-sample/50-step validation at every epoch
+while preserving fairness at the decision boundary that matters: no model gets
+test feedback or post-hoc spread tuning.
+
+Repository changes:
+
+- `AGENTS.md` now records the stable validation information-budget rule for
+  future external probability model reproductions.
+- `tools/run_ratd_matched_336_192.py` now supports
+  `--checkpoint-selection proxy_loss|raw_crps`; `train-val` defaults to
+  `proxy_loss`.
+- `r3ddiff_analysis/NEXT_TASK.md` now points to the formal RATD ETTm1
+  proxy-loss no-test train/validation launch.
+
+No formal long training, QQ monitor registration, test access, frozen-test
+sampling, post-hoc calibration, large artifact relocation, or `paper/` work
+occurred during this policy/code update.
+
+Lightweight validation:
+
+- `.venv/bin/python -m py_compile tools/run_ratd_matched_336_192.py` passed.
+- `.venv/bin/python tools/check_r3ddiff_workspace.py` passed in the primary
+  worktree.
+- RATD ETTm1 preflight wrote
+  `r3ddiff_analysis/ratd_ettm1_preflight_proxy_policy_2026-07-29.json` with
+  status `preflight_complete`.
+- Four-GPU proxy smoke
+  `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/smoke_proxy_policy_20260729_v4/`
+  completed with `validation_freeze_complete`; its validation history selected
+  epochs by `validation proxy diffusion loss` with no per-epoch raw metrics,
+  then `validation_freeze.json` recorded the selected checkpoint's raw
+  100-sample validation audit. This smoke checkpoint is ignored and is not a
+  formal baseline artifact.

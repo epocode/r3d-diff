@@ -79,6 +79,11 @@ Oracle Retrieval / Oracle Reliability 只作分析。
 - checkpoint、模型超参数和 retrieval 配置只能由 train/validation 选择，
   并在 test 前冻结；No-Retrieval 若无待选的概率超参数，可跳过完整概率
   validation sampling；
+- 后续外部概率模型复现默认采用统一 validation 信息预算：checkpoint 可由
+  validation-only proxy（如训练目标、扩散 loss 或原方法合理的 validation
+  loss）选择，但必须明确记录 selector；冻结后至少对被选 checkpoint 做一次
+  raw 100-sample validation ensemble 审计。不得用 test、test-time calibration
+  或 post-hoc spread 调整补偿不同模型的 validation 策略差异；
 - test 不得用于修改 checkpoint、scale grid、noise 或模型结构；
 - fixed-query、diagnostic、pilot 与 full-test/paper-level 必须明确区分；
 - published paper-average 只能作为 target，不得冒充 protocol-matched baseline；
