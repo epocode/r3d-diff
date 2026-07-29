@@ -11,18 +11,23 @@ import json
 import os
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import torch
+import torch.nn as nn
 import yaml
 from sklearn.preprocessing import StandardScaler
 from torch.utils.data import DataLoader, Dataset
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 RATD_ROOT = Path("/root/coding/RATD")
 DATASETS = {
     "ETTm1": {
@@ -218,7 +223,56 @@ def import_ratd_model():
         sys.path.insert(0, str(RATD_ROOT))
     from main_model import RATD_Forecasting  # noqa: WPS433
 
-    return RATD_Forecasting
+    class MatchedRATD(RATD_Forecasting):
+        def _sync_runtime_device(self, device=None) -> None:
+            if device is None:
+                try:
+                    device = next(self.parameters()).device
+                except StopIteration:
+                    device = torch.device(self.device)
+            self.device = str(device)
+            if getattr(self, "alpha_torch", None) is not None and self.alpha_torch.device != device:
+                self.alpha_torch = self.alpha_torch.to(device)
+
+        def process_data(self, batch):
+            self._sync_runtime_device(batch["observed_data"].device)
+            return super().process_data(batch)
+
+        def time_embedding(self, pos, d_model=128):
+            self._sync_runtime_device(pos.device)
+            return super().time_embedding(pos, d_model=d_model)
+
+        def impute(self, observed_data, cond_mask, side_info, n_samples):
+            self._sync_runtime_device(observed_data.device)
+            return super().impute(observed_data, cond_mask, side_info, n_samples)
+
+    return MatchedRATD
+
+
+class RatdTaskModule(nn.Module):
+    def __init__(self, model: nn.Module):
+        super().__init__()
+        self.model = model
+
+    def forward(self, batch, mode: str = "loss", n_samples: int = SAMPLES):
+        if mode == "loss":
+            return self.model(batch)
+        if mode == "sample":
+            (
+                observed_data,
+                _observed_mask,
+                observed_tp,
+                gt_mask,
+                _for_pattern_mask,
+                _cut_length,
+                _reference,
+            ) = self.model.process_data(batch)
+            cond_mask = gt_mask
+            side_info = self.model.get_side_info(observed_tp, cond_mask)
+            samples_bsc_l = self.model.impute(observed_data, cond_mask, side_info, n_samples)
+            target_mask = 1.0 - gt_mask
+            return samples_bsc_l, observed_data, target_mask
+        raise ValueError(mode)
 
 
 def score_raw_ensemble(samples: np.ndarray, target: np.ndarray) -> dict:
@@ -232,6 +286,91 @@ def score_raw_ensemble(samples: np.ndarray, target: np.ndarray) -> dict:
         "prior_y": mu,
     }
     return evaluate_scaled(cache, sum_scale=1.0, residual_scale=1.0, chunk_size=samples.shape[0])
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def tensor_batch_to_device(batch: dict, device: torch.device) -> dict:
+    return {key: value.to(device) if torch.is_tensor(value) else value for key, value in batch.items()}
+
+
+def parse_devices(text: str) -> list[str]:
+    raw = [part.strip() for part in text.split(",") if part.strip()]
+    devices = []
+    prefix = ""
+    for part in raw:
+        if ":" in part:
+            prefix = part.split(":", 1)[0] + ":"
+            devices.append(part)
+        elif prefix:
+            devices.append(prefix + part)
+        else:
+            devices.append(part)
+    if not devices:
+        raise ValueError("at least one device is required")
+    return devices
+
+
+def maybe_data_parallel(module: nn.Module, devices: list[str]) -> nn.Module:
+    if len(devices) == 1:
+        return module
+    ids = [int(device.split(":", 1)[1]) for device in devices]
+    return nn.DataParallel(module, device_ids=ids, output_device=ids[0])
+
+
+def unwrap_task(module: nn.Module) -> RatdTaskModule:
+    return module.module if isinstance(module, nn.DataParallel) else module
+
+
+def samples_target_from_parallel_output(output) -> tuple[np.ndarray, np.ndarray]:
+    samples_bsc_l, observed_data, _target_mask = output
+    samples = samples_bsc_l.permute(0, 1, 3, 2)[:, :, -PRED_LEN:, :].detach().cpu().numpy()
+    target = observed_data.permute(0, 2, 1)[:, -PRED_LEN:, :].detach().cpu().numpy()
+    return samples.astype(np.float32), target.astype(np.float32)
+
+
+def stream_jsonl(path: Path, row: dict) -> None:
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(row, sort_keys=True) + "\n")
+
+
+def write_status(path: Path, **items) -> None:
+    base = {"updated_at": utc_now()}
+    base.update(items)
+    write_json(path, base)
+
+
+def validation_metrics(module: nn.Module, loader: DataLoader, primary_device: torch.device, args, status_path: Path) -> dict:
+    all_samples = []
+    all_target = []
+    total_batches = len(loader)
+    module.eval()
+    with torch.no_grad():
+        for batch_no, batch in enumerate(loader, start=1):
+            batch = tensor_batch_to_device(batch, primary_device)
+            output = module(batch, mode="sample", n_samples=SAMPLES)
+            samples, target = samples_target_from_parallel_output(output)
+            all_samples.append(samples)
+            all_target.append(target)
+            if batch_no == 1 or batch_no % args.progress_interval == 0 or batch_no == total_batches:
+                done_rows = sum(part.shape[0] for part in all_target)
+                write_status(
+                    status_path,
+                    status="running",
+                    phase="validation",
+                    epoch=args._current_epoch,
+                    val_batch=batch_no,
+                    val_batches=total_batches,
+                    val_rows_done=done_rows,
+                    val_rows_total=len(loader.dataset),
+                    best_val_crps=args._best_val_crps,
+                    early_stop_counter=args._early_stop_counter,
+                )
+        samples_full = np.concatenate(all_samples, axis=0)
+        target_full = np.concatenate(all_target, axis=0)
+    return score_raw_ensemble(samples_full, target_full)
 
 
 def command_preflight(args) -> dict:
@@ -290,20 +429,15 @@ def command_forward_smoke(args) -> dict:
             raise
         return payload
     model = model_cls(config, str(device), target_dim=DATASETS[args.dataset]["channels"]).to(device)
-    model.train()
-    loss = model(batch)
+    task = RatdTaskModule(model).to(device)
+    task.train()
+    loss = task(tensor_batch_to_device(batch, device), mode="loss")
     if not torch.isfinite(loss):
         raise RuntimeError(f"non-finite RATD smoke loss: {loss}")
     model.eval()
     with torch.no_grad():
-        observed_data, observed_mask, observed_tp, gt_mask, *_rest = model.process_data(val_batch)
-        cond_mask = gt_mask
-        side_info = model.get_side_info(observed_tp, cond_mask)
-        raw_bsc_l = model.impute(observed_data, cond_mask, side_info, SAMPLES)
-    raw_bslc = raw_bsc_l.permute(0, 1, 3, 2).detach().cpu().numpy()
-    target_blc = observed_data.permute(0, 2, 1).detach().cpu().numpy()
-    samples = raw_bslc[:, :, -PRED_LEN:, :]
-    target = target_blc[:, -PRED_LEN:, :]
+        raw_bsc_l, observed_data, _target_mask = task(tensor_batch_to_device(val_batch, device), mode="sample", n_samples=SAMPLES)
+    samples, target = samples_target_from_parallel_output((raw_bsc_l, observed_data, _target_mask))
     if samples.shape != (samples.shape[0], SAMPLES, PRED_LEN, DATASETS[args.dataset]["channels"]):
         raise RuntimeError(f"unexpected sample shape {samples.shape}")
     if target.shape != (samples.shape[0], PRED_LEN, DATASETS[args.dataset]["channels"]):
@@ -329,20 +463,205 @@ def command_forward_smoke(args) -> dict:
     return payload
 
 
+def command_train_val(args) -> dict:
+    if args.confirm_long_run is not True:
+        raise RuntimeError("train-val requires --confirm-long-run")
+    devices = parse_devices(args.device)
+    if len(devices) > 1 and not all(device.startswith("cuda:") for device in devices):
+        raise RuntimeError("multi-device train-val requires cuda devices")
+    primary_device = torch.device(devices[0])
+    torch.manual_seed(SEED)
+    np.random.seed(SEED)
+    output_root = Path(args.output_root)
+    output_root.mkdir(parents=True, exist_ok=True)
+    status_path = output_root / "train_val_status.json"
+    history_path = output_root / "validation_history.jsonl"
+    checkpoint_dir = output_root / "checkpoints"
+    checkpoint_dir.mkdir(exist_ok=True)
+    completion_marker = output_root / "validation_freeze.json"
+
+    write_status(
+        status_path,
+        status="running",
+        phase="initializing",
+        epoch=0,
+        train_batch=0,
+        train_batches=0,
+        best_val_crps=None,
+        early_stop_counter=0,
+    )
+    train_loader, val_loader, audit = build_loaders(args.dataset, args.batch_size, max_rows=args.max_rows)
+    _train_loader_for_count, val_loader_for_sampling, _audit2 = build_loaders(
+        args.dataset, args.val_batch_size, max_rows=args.max_rows
+    )
+    config = make_ratd_config(smoke_config=False)
+    model_cls = import_ratd_model()
+    model = model_cls(config, str(primary_device), target_dim=DATASETS[args.dataset]["channels"]).to(primary_device)
+    task = RatdTaskModule(model).to(primary_device)
+    parallel_task = maybe_data_parallel(task, devices)
+    optimizer = torch.optim.Adam(parallel_task.parameters(), lr=args.lr, weight_decay=1e-6)
+    milestones = [int(0.75 * args.epochs), int(0.9 * args.epochs)]
+    scheduler = torch.optim.lr_scheduler.MultiStepLR(optimizer, milestones=milestones, gamma=0.1)
+
+    launch_record = {
+        "status": "train_val_started",
+        "started_at": utc_now(),
+        "protocol": {"seq_len": SEQ_LEN, "pred_len": PRED_LEN, "features": "M", "samples": SAMPLES, "seed": SEED},
+        "ratd": source_identity(),
+        "data": audit,
+        "train": {
+            "epochs": args.epochs,
+            "patience": args.patience,
+            "batch_size": args.batch_size,
+            "val_batch_size": args.val_batch_size,
+            "lr": args.lr,
+            "device": devices,
+            "validation_metric": "raw validation sample CRPS",
+            "validation_interval": args.validation_interval,
+            "test_access": "forbidden",
+        },
+    }
+    write_json(output_root / "launch_record.json", launch_record)
+
+    best_val_crps = float("inf")
+    best_row = None
+    early_stop_counter = 0
+    train_batches = len(train_loader)
+    started = time.time()
+    deadline = started + args.max_hours * 3600.0
+    args._best_val_crps = None
+    args._early_stop_counter = early_stop_counter
+    for epoch in range(args.epochs):
+        if time.time() > deadline:
+            raise TimeoutError(f"train-val exceeded {args.max_hours} hours")
+        args._current_epoch = epoch
+        total_loss = 0.0
+        parallel_task.train()
+        for batch_no, batch in enumerate(train_loader, start=1):
+            batch = tensor_batch_to_device(batch, primary_device)
+            optimizer.zero_grad(set_to_none=True)
+            loss = parallel_task(batch, mode="loss")
+            if loss.ndim:
+                loss = loss.mean()
+            if not torch.isfinite(loss):
+                raise RuntimeError(f"non-finite loss at epoch={epoch} batch={batch_no}: {loss}")
+            loss.backward()
+            optimizer.step()
+            total_loss += float(loss.detach().cpu().item())
+            if batch_no == 1 or batch_no % args.progress_interval == 0 or batch_no == train_batches:
+                write_status(
+                    status_path,
+                    status="running",
+                    phase="train",
+                    epoch=epoch,
+                    train_batch=batch_no,
+                    train_batches=train_batches,
+                    avg_train_loss=total_loss / batch_no,
+                    best_val_crps=None if best_val_crps == float("inf") else best_val_crps,
+                    early_stop_counter=early_stop_counter,
+                )
+        scheduler.step()
+        avg_loss = total_loss / max(train_batches, 1)
+        should_validate = (epoch + 1) % args.validation_interval == 0 or epoch + 1 == args.epochs
+        if not should_validate:
+            stream_jsonl(history_path, {"epoch": epoch, "avg_train_loss": avg_loss, "validated": False, "time": utc_now()})
+            continue
+        args._best_val_crps = None if best_val_crps == float("inf") else best_val_crps
+        args._early_stop_counter = early_stop_counter
+        metrics = validation_metrics(parallel_task, val_loader_for_sampling, primary_device, args, status_path)
+        val_crps = float(metrics["crps_sample"])
+        row = {
+            "epoch": epoch,
+            "avg_train_loss": avg_loss,
+            "validated": True,
+            "metrics": metrics,
+            "time": utc_now(),
+        }
+        improved = val_crps < best_val_crps
+        if improved:
+            best_val_crps = val_crps
+            early_stop_counter = 0
+            checkpoint_path = checkpoint_dir / f"best_epoch_{epoch:03d}.pth"
+            torch.save(unwrap_task(parallel_task).model.state_dict(), checkpoint_path)
+            row["checkpoint_path"] = str(checkpoint_path)
+            row["checkpoint_sha256"] = sha256_file(checkpoint_path)
+            best_row = dict(row)
+        else:
+            early_stop_counter += 1
+        stream_jsonl(history_path, row)
+        args._best_val_crps = best_val_crps
+        args._early_stop_counter = early_stop_counter
+        write_status(
+            status_path,
+            status="running",
+            phase="post_validation",
+            epoch=epoch,
+            train_batch=train_batches,
+            train_batches=train_batches,
+            best_val_crps=best_val_crps,
+            early_stop_counter=early_stop_counter,
+            last_val_crps=val_crps,
+        )
+        if early_stop_counter >= args.patience:
+            break
+
+    if best_row is None:
+        raise RuntimeError("no validation checkpoint was selected")
+    freeze = {
+        "status": "validation_freeze_complete",
+        "ended_at": utc_now(),
+        "protocol": {"seq_len": SEQ_LEN, "pred_len": PRED_LEN, "features": "M", "samples": SAMPLES, "seed": SEED},
+        "ratd": source_identity(),
+        "data": audit,
+        "selection": {
+            "metric": "validation raw sample CRPS",
+            "selected_epoch": best_row["epoch"],
+            "val_crps": best_row["metrics"]["crps_sample"],
+            "checkpoint_path": best_row["checkpoint_path"],
+            "checkpoint_sha256": best_row["checkpoint_sha256"],
+        },
+        "test_access_before_freeze": False,
+        "post_hoc_calibration_used": False,
+    }
+    write_json(completion_marker, freeze)
+    write_status(
+        status_path,
+        status="complete",
+        phase="validation_freeze_complete",
+        epoch=best_row["epoch"],
+        best_val_crps=best_row["metrics"]["crps_sample"],
+        early_stop_counter=early_stop_counter,
+    )
+    return freeze
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="RATD matched 336->192 adapter")
     subparsers = parser.add_subparsers(dest="command", required=True)
-    for name in ("preflight", "loader-smoke", "forward-smoke"):
+    for name in ("preflight", "loader-smoke", "forward-smoke", "train-val"):
         sub = subparsers.add_parser(name)
         sub.add_argument("--dataset", choices=sorted(DATASETS), default="ETTm1")
-        sub.add_argument("--output", required=True)
+        if name == "train-val":
+            sub.add_argument("--output-root", required=True)
+        else:
+            sub.add_argument("--output", required=True)
         if name != "preflight":
             sub.add_argument("--batch-size", type=int, default=1)
-            sub.add_argument("--max-rows", type=int, default=2)
+            sub.add_argument("--max-rows", type=int, default=0 if name == "train-val" else 2)
         if name == "forward-smoke":
             sub.add_argument("--device", default="cuda:0" if torch.cuda.is_available() else "cpu")
             sub.add_argument("--smoke-config", action="store_true")
             sub.add_argument("--fail-on-no-go", action="store_true")
+        if name == "train-val":
+            sub.add_argument("--device", default="cuda:0,1,2,3")
+            sub.add_argument("--val-batch-size", type=int, default=16)
+            sub.add_argument("--epochs", type=int, default=50)
+            sub.add_argument("--patience", type=int, default=10)
+            sub.add_argument("--validation-interval", type=int, default=1)
+            sub.add_argument("--lr", type=float, default=3e-4)
+            sub.add_argument("--max-hours", type=float, default=48.0)
+            sub.add_argument("--progress-interval", type=int, default=20)
+            sub.add_argument("--confirm-long-run", action="store_true")
     return parser
 
 
@@ -354,9 +673,12 @@ def main() -> int:
         payload = command_loader_smoke(args)
     elif args.command == "forward-smoke":
         payload = command_forward_smoke(args)
+    elif args.command == "train-val":
+        payload = command_train_val(args)
     else:
         raise ValueError(args.command)
-    print(json.dumps({"status": payload["status"], "output": args.output}, sort_keys=True))
+    output = args.output_root if args.command == "train-val" else args.output
+    print(json.dumps({"status": payload["status"], "output": output}, sort_keys=True))
     return 0
 
 

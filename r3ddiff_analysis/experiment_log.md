@@ -8204,3 +8204,93 @@ download/install, large artifact relocation, or `paper/` work occurred. Future
 RATD training remains **NO-GO** until dependency installation is explicitly
 authorized, forward-smoke passes, and the user confirms a four-GPU
 train/validation resource envelope plus QQ monitor registration.
+
+## 2026-07-29 - RATD dependency installed and four-GPU smoke completed
+
+After the user authorized "安装最小依赖然后开始训练", installed the minimal
+missing dependency into the active `.venv`:
+
+```bash
+uv pip install --python .venv/bin/python diffusers
+```
+
+Install result:
+
+- `diffusers==0.39.0`
+- `importlib-metadata==9.0.0`
+- `zipp==4.1.0`
+- `safetensors` upgraded from `0.7.0` to `0.8.0`
+
+RATD import then passed with `diffusers 0.39.0`.
+
+Post-dependency checks:
+
+- Preflight:
+  `r3ddiff_analysis/ratd_ettm1_preflight_2026-07-29_after_deps.json`,
+  status `preflight_complete`.
+- Loader smoke:
+  `r3ddiff_analysis/ratd_ettm1_loader_smoke_2026-07-29_after_deps.json`,
+  status `loader_smoke_complete`, no test dataset or test loader.
+- Forward smoke:
+  `r3ddiff_analysis/ratd_ettm1_forward_smoke_2026-07-29_after_deps.json`,
+  status `forward_smoke_complete`, forward loss `0.9712955951690674`, raw
+  model samples `(1,100,7,528)`, converted samples `(1,100,192,7)`, target
+  `(1,192,7)`, same-ensemble metrics computed.
+
+Extended `tools/run_ratd_matched_336_192.py`:
+
+- added `train-val`;
+- added support for `cuda:0,1,2,3` parsing;
+- added a matched RATD subclass to sync runtime device per DataParallel replica;
+- moved RATD's non-buffer `alpha_torch` to the active replica device;
+- wrapped loss and sampling modes so DataParallel can be used for both.
+
+Validation-cost probes:
+
+- Single-GPU 1-row train-val smoke completed under
+  `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/smoke_trainval_20260729/`.
+- Four-GPU 4-row train-val smoke completed under
+  `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/smoke_trainval_4gpu_20260729/`.
+- Four-GPU command:
+
+```bash
+.venv/bin/python tools/run_ratd_matched_336_192.py train-val \
+  --dataset ETTm1 \
+  --output-root r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/smoke_trainval_4gpu_20260729 \
+  --device cuda:0,1,2,3 \
+  --batch-size 4 \
+  --val-batch-size 4 \
+  --epochs 1 \
+  --patience 1 \
+  --validation-interval 1 \
+  --max-rows 4 \
+  --max-hours 0.5 \
+  --progress-interval 1 \
+  --confirm-long-run
+```
+
+Four-GPU smoke result:
+
+- status `validation_freeze_complete`;
+- no test access;
+- selected epoch `0`;
+- tiny-smoke validation CRPS `51.71669828869048`;
+- checkpoint SHA256
+  `b5818223b9cd38631cacd14ccef4fd22c6feef0f4cff8f967ccfea6f9c160b2e`;
+- this is a smoke artifact only, not a formal baseline checkpoint.
+
+The four-GPU smoke processed only `4` validation rows and took about four
+minutes from launch to freeze. Full ETTm1 validation has `11329` rows and
+requires `100` samples with `50` denoising steps per row, so direct full raw
+validation CRPS every epoch is likely days-scale. Formal RATD training was not
+launched because this exceeds the current confirmed resource envelope and hits
+the project stop condition for resource risk. Future execution requires an
+explicit decision between strict full raw-CRPS validation with resumable
+multi-GPU sharding and a cheaper validation-only proxy protocol.
+
+Report:
+`r3ddiff_analysis/ratd_ettm1_dependency_and_smoke_result_2026-07-29.md`.
+
+No formal long training, QQ monitor registration, test access, frozen-test
+sampling, post-hoc calibration, large artifact relocation, or `paper/` work
+occurred.

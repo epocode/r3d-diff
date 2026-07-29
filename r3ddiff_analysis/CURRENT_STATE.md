@@ -57,6 +57,29 @@ construction with no test dataset or test loader. Forward/sampling smoke wrote
 `diffusers`. No package install/download was authorized, so execution stopped
 before RATD forward loss, 100-sample export, or training.
 
+After the user then authorized "安装最小依赖然后开始训练", `diffusers==0.39.0`
+was installed into `.venv` with `uv pip install --python .venv/bin/python
+diffusers`; this also installed `importlib-metadata==9.0.0`,
+`zipp==4.1.0`, and upgraded `safetensors` from `0.7.0` to `0.8.0`. RATD import
+then passed. Post-dependency preflight and loader smoke passed, and
+`r3ddiff_analysis/ratd_ettm1_forward_smoke_2026-07-29_after_deps.json` records
+`forward_smoke_complete`, forward loss `0.9712955951690674`, raw model sample
+shape `(1,100,7,528)`, converted sample shape `(1,100,192,7)`, target shape
+`(1,192,7)`, and successful same-ensemble metrics.
+
+The runner was extended with a `train-val` command and a matched DataParallel
+wrapper that syncs RATD's runtime device and non-buffer `alpha_torch` per GPU.
+A four-GPU micro train/validation self-test completed under
+`r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/smoke_trainval_4gpu_20260729/`
+with status `validation_freeze_complete`, no test access, and selected epoch
+`0`; this is a smoke artifact only, not a formal baseline checkpoint. The
+micro run showed that `4` validation rows take about four minutes, while full
+ETTm1 validation has `11329` rows. Direct formal training with raw
+100-sample/50-step full-validation CRPS every epoch is therefore **NO-GO**
+without a revised/confirmed resource envelope or a protocol decision to use a
+cheaper validation-only checkpoint-selection proxy. Report:
+`r3ddiff_analysis/ratd_ettm1_dependency_and_smoke_result_2026-07-29.md`.
+
 RATD source `/root/coding/RATD` is on `main` commit `719e400`; it is not clean
 because `exe_forecasting.py` has a local default-device change from `cuda:5` to
 `cuda:0`. The stock code is **NO-GO** for matched execution: it is an
