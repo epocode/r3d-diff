@@ -1,0 +1,61 @@
+{
+  "protocol_version": "simdiff_matched_336_192_protocol_v1",
+  "status": "portable preflight and command-generation protocol; does not authorize training by itself",
+  "baseline": "SimDiff",
+  "role": "point-only supplementary baseline",
+  "frozen_comparison_protocol": {
+    "datasets": [
+      "ETTm1",
+      "Weather",
+      "ECL",
+      "Traffic"
+    ],
+    "seq_len": 336,
+    "pred_len": 192,
+    "features": "M",
+    "seed": 2021,
+    "primary_metrics": [
+      "MSE",
+      "MAE"
+    ],
+    "excluded_main_probability_metrics": [
+      "sample CRPS",
+      "D3U-style CRPS_SUM"
+    ]
+  },
+  "fairness_boundaries": [
+    "Do not use SimDiff official default scripts as formal results because they use dataset-specific history or horizon settings such as 1440/192, 1440/672, 720/168, and 1440/168.",
+    "Any matched run must force seq_len=336, pred_len=192, features=M, and seed=2021.",
+    "Checkpoint and hyperparameter selection must use train/validation only.",
+    "Test metrics must be produced from the validation-selected checkpoint. Test must not be used to change checkpoint, model structure, scale, sampling count, or hyperparameters.",
+    "The current stock SimDiff run loop constructs a test loader inside train() and then calls test() immediately after training; generated stock commands therefore require a continuous train/validation/test authorization, not a no-test validation-only authorization.",
+    "SimDiff remains point-only unless raw probabilistic sample semantics are separately audited and approved under the R3D-Diff raw-to-raw probability policy.",
+    "Raw datasets are not stored in Git. A new server must pass the data SHA256 and split preflight before any run is considered comparable."
+  ],
+  "required_repository_files": {
+    "data_manifest": "r3ddiff_analysis/simdiff_matched_336_192_data_manifest_v1.json",
+    "runner": "tools/run_simdiff_matched_336_192.py",
+    "instructions": "r3ddiff_analysis/simdiff_matched_336_192_portable_reproduction.md"
+  },
+  "expected_outputs_per_run": [
+    "preflight.json",
+    "launch_command.txt",
+    "protocol_snapshot.json",
+    "source_identity.json",
+    "validation_freeze.json",
+    "test_metrics.json"
+  ],
+  "minimum_accepted_test_metrics_json": {
+    "dataset": "ETTm1|Weather|ECL|Traffic",
+    "baseline": "SimDiff",
+    "protocol": "simdiff_matched_336_192_protocol_v1",
+    "seq_len": 336,
+    "pred_len": 192,
+    "features": "M",
+    "seed": 2021,
+    "test_rows": "must match data manifest window_counts.test",
+    "mse": "float",
+    "mae": "float",
+    "provenance": "must include repository commit, SimDiff commit, data SHA256, and validation freeze identity"
+  }
+}

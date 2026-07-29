@@ -1,0 +1,172 @@
+{
+  "manifest_version": "simdiff_matched_336_192_data_manifest_v1",
+  "purpose": "Portable data identity guard for protocol-matched SimDiff point-forecast reproduction on another server.",
+  "protocol_tuple": {
+    "datasets": [
+      "ETTm1",
+      "Weather",
+      "ECL",
+      "Traffic"
+    ],
+    "seq_len": 336,
+    "pred_len": 192,
+    "features": "M",
+    "seed": 2021,
+    "point_metrics": [
+      "MSE",
+      "MAE"
+    ],
+    "probability_metrics": "not authorized for SimDiff unless raw probabilistic sample semantics are separately verified"
+  },
+  "data_root_policy": {
+    "default_data_root": "/root/coding/dataset",
+    "portable_override": "Use --data-root on the new server; paths may differ, but SHA256, row count, feature count, split ranges, and window counts must match.",
+    "train_scaler_policy": "Fit scaler on train range only. Do not use validation or test statistics."
+  },
+  "datasets": {
+    "ETTm1": {
+      "relative_path": "ETT-small/ETTm1.csv",
+      "simdiff_data_name": "ETTm1",
+      "expected_sha256": "6ce1759b1a18e3328421d5d75fadcb316c449fcd7cec32820c8dafda71986c9e",
+      "expected_rows": 69680,
+      "expected_features": 7,
+      "freq": "yt",
+      "split_ranges": {
+        "train": [
+          0,
+          34560
+        ],
+        "val": [
+          34224,
+          46080
+        ],
+        "test_boundary_only": [
+          45744,
+          57600
+        ]
+      },
+      "subset_lengths": {
+        "train": 34560,
+        "val": 11856,
+        "test_boundary_only": 11856
+      },
+      "window_counts": {
+        "train": 34033,
+        "val": 11329,
+        "test": 11329
+      },
+      "train_only_scaler_hashes": {
+        "mean_sha256": "712c99a937abfb9b357767fb13e64f77037f6664eff552617adfd1395cded6fd",
+        "std_sha256": "b364ba47743601035d6badfd3dbb0401618660c868a3f4870504341e51bd234a"
+      }
+    },
+    "Weather": {
+      "relative_path": "weather/weather.csv",
+      "simdiff_data_name": "custom",
+      "expected_sha256": "34ee981d07313e51da2a50bb600072c8ae4a69cb4b0651f4cb93a069d7a2ba63",
+      "expected_rows": 52696,
+      "expected_features": 21,
+      "freq": "h",
+      "split_ranges": {
+        "train": [
+          0,
+          36887
+        ],
+        "val": [
+          36551,
+          42157
+        ],
+        "test_boundary_only": [
+          41821,
+          52696
+        ]
+      },
+      "subset_lengths": {
+        "train": 36887,
+        "val": 5606,
+        "test_boundary_only": 10875
+      },
+      "window_counts": {
+        "train": 36360,
+        "val": 5079,
+        "test": 10348
+      },
+      "train_only_scaler_hashes": {
+        "mean_sha256": "14ceb9d6e98eb520dd1e1348a419eb122e828eb505615a9b31fd030332bb337e",
+        "std_sha256": "f7ca3c64e7514182755ec9109bad4290764f91cc7227643906e432a7c492ffd0"
+      }
+    },
+    "ECL": {
+      "relative_path": "electricity/electricity.csv",
+      "simdiff_data_name": "custom",
+      "expected_sha256": "7e45845d54c5219bad0ae6bc1b5316cf8ff9cead5d33fa998a5a51c2e4a497ad",
+      "expected_rows": 26304,
+      "expected_features": 321,
+      "freq": "yt",
+      "split_ranges": {
+        "train": [
+          0,
+          18412
+        ],
+        "val": [
+          18076,
+          21044
+        ],
+        "test_boundary_only": [
+          20708,
+          26304
+        ]
+      },
+      "subset_lengths": {
+        "train": 18412,
+        "val": 2968,
+        "test_boundary_only": 5596
+      },
+      "window_counts": {
+        "train": 17885,
+        "val": 2441,
+        "test": 5069
+      },
+      "train_only_scaler_hashes": {
+        "mean_sha256": "d99420f8d697ed9d0190fbad376eeb6a96d74f9d4d365850ab62fa89a915be9e",
+        "std_sha256": "e3fced87a54dfdd45f8a0d85c5ef58f518b039f2ea8ec0c70823173538456cd5"
+      }
+    },
+    "Traffic": {
+      "relative_path": "traffic/traffic.csv",
+      "simdiff_data_name": "custom",
+      "expected_sha256": "cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16",
+      "expected_rows": 17544,
+      "expected_features": 862,
+      "freq": "h",
+      "split_ranges": {
+        "train": [
+          0,
+          12280
+        ],
+        "val": [
+          11944,
+          14036
+        ],
+        "test_boundary_only": [
+          13700,
+          17544
+        ]
+      },
+      "subset_lengths": {
+        "train": 12280,
+        "val": 2092,
+        "test_boundary_only": 3844
+      },
+      "window_counts": {
+        "train": 11753,
+        "val": 1565,
+        "test": 3317
+      },
+      "train_only_scaler_hashes": {
+        "mean_sha256": "aa220e7b96c38ba6b4780e9326e3a7623a581c35fc0480ae637d3d6f320a9968",
+        "std_sha256": "9398e2310791b2e483149e65245e47c53f4f0ba09a48788b2d84588d0212d1d4"
+      }
+    }
+  }
+}

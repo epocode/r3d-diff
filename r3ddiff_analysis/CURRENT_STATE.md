@@ -1428,6 +1428,35 @@ The frozen query backbone has MSE `0.154789` and MAE `0.247953`; both point metr
 
 Primary report: `main_table_336_192.md`.
 
+### SimDiff portable reproduction guard
+
+On `2026-07-29`, a lightweight, Git-trackable SimDiff matched reproduction
+guard was added for use on another server. It does not copy or require ignored
+R3D artifacts. The package consists of:
+
+- `r3ddiff_analysis/simdiff_matched_336_192_data_manifest_v1.json`;
+- `r3ddiff_analysis/simdiff_matched_336_192_protocol_v1.json`;
+- `r3ddiff_analysis/simdiff_matched_336_192_portable_reproduction.md`;
+- `tools/run_simdiff_matched_336_192.py`.
+
+The guard fixes the comparable point-forecast protocol to
+`seq_len=336`, `pred_len=192`, `features=M`, seed `2021`, datasets
+ETTm1/Weather/ECL/Traffic, and MSE/MAE only. It records CSV SHA256 values,
+row/channel counts, split ranges, train/validation/test window counts, and
+train-only scaler hash provenance. Local validation on the current server
+passed the standard-library preflight against `/root/coding/dataset` and
+clean `/root/coding/SimDiff` commit
+`36bc1514a9dc46d3d10f36053ff1675dc2b67ce7`. The generated command explicitly
+overrides SimDiff official default lengths such as ETTm1 `1440/192`, Weather
+`1440/672`, ECL `720/168`, and Traffic `1440/168`.
+
+Important boundary: stock SimDiff constructs a test loader inside `train()`
+and then calls `test()` immediately after training. Therefore generated stock
+commands must be treated as continuous train/validation/final-test commands
+requiring explicit resource and test-access authorization, not as no-test
+validation-only runs. SimDiff remains a point-only supplementary baseline
+unless raw probabilistic sample semantics are separately audited.
+
 ## Current Risks
 
 1. q512/q2048 are fixed-query subsets; they cannot replace complete full-test

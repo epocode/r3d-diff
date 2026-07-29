@@ -8440,3 +8440,53 @@ Fix:
 
 No CPU fallback, test access, frozen-test sampling, post-hoc calibration, large
 artifact relocation, or `paper/` work occurred.
+
+## 2026-07-29 - SimDiff portable matched reproduction guard
+
+Prepared a lightweight, Git-trackable guard package so SimDiff can be
+reproduced on another server without drifting to the official paper/default
+protocol.
+
+Added files:
+
+- `r3ddiff_analysis/simdiff_matched_336_192_data_manifest_v1.json`;
+- `r3ddiff_analysis/simdiff_matched_336_192_protocol_v1.json`;
+- `r3ddiff_analysis/simdiff_matched_336_192_portable_reproduction.md`;
+- `tools/run_simdiff_matched_336_192.py`.
+
+Scope and boundaries:
+
+- No training, sampling, test-producing execution, downloads, paper work, or
+  ignored artifact movement occurred.
+- SimDiff remains point-only supplementary evidence for MSE/MAE. Its
+  probability metrics remain excluded unless raw sample semantics are
+  separately audited.
+- The portable preflight verifies dataset SHA256, rows, channel counts,
+  split ranges, window counts, this repository identity, and SimDiff source
+  identity using only the Python standard library.
+- The command generator forces `seq_len=336`, `pred_len=192`, `features=M`,
+  and seed `2021`, overriding official-default settings such as ETTm1
+  `1440/192`, Weather `1440/672`, ECL `720/168`, and Traffic `1440/168`.
+- The command generator preserves the official SimDiff per-dataset main
+  hyperparameters where possible while replacing only the comparison protocol
+  dimensions.
+- Stock SimDiff constructs a test loader inside `train()` and calls `test()`
+  immediately after training. Therefore generated stock commands are labeled
+  as continuous train/validation/final-test commands requiring explicit
+  resource and test-access authorization, not no-test validation-only runs.
+
+Validation:
+
+- `python -m json.tool` passed for both new JSON files.
+- `python -m py_compile tools/run_simdiff_matched_336_192.py` passed.
+- Current-server preflight passed against `/root/coding/dataset` and clean
+  `/root/coding/SimDiff` commit
+  `36bc1514a9dc46d3d10f36053ff1675dc2b67ce7`.
+- Verified window counts:
+  - ETTm1 train/val/test `34033/11329/11329`;
+  - Weather `36360/5079/10348`;
+  - ECL `17885/2441/5069`;
+  - Traffic `11753/1565/3317`.
+- A generated ETTm1 command was inspected and includes matched
+  `--seq_len 336 --pred_len 192 --features M` plus the official ETTm1 SimDiff
+  hyperparameter profile.
