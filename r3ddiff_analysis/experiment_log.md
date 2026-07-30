@@ -8808,3 +8808,44 @@ Boundary:
   downloads, large artifact relocation, or `paper/` work occurred.
 - AMP remains disabled for the formal adapter run because the earlier
   `nearest_train_history --amp` smoke produced NaN raw-audit metrics.
+
+## 2026-07-30 - RATD adapter ETTm1 train/validation launch
+
+Formal ETTm1 RATD adapter no-test train/validation was launched from committed
+code `a57d85e`.
+
+Run identity:
+
+- run directory:
+  `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260730T025958Z_adapter/`;
+- tmux session: `ratd-ettm1-adapter-trainval-20260730T025958Z`;
+- Python PID/start ticks: `69960` / `603061299`;
+- stdout/stderr:
+  `train_val.stdout.log` / `train_val.stderr.log`;
+- status file: `train_val_status.json`;
+- completion marker: `validation_freeze.json`;
+- QQ monitor job: `ratd-ettm1-adapter-trainval-20260730T025958Z`.
+
+Configuration:
+
+- dataset `ETTm1`, `seq_len=336`, `pred_len=192`, `features=M`,
+  `samples=100`, seed `2021`;
+- devices `cuda:0,1,2,3`;
+- `batch_size=32`, `val_batch_size=32`;
+- `epochs=50`, `patience=10`, `validation_interval=1`;
+- `checkpoint_selection=proxy_loss`;
+- `reference_mode=nearest_train_history`;
+- `--adapter-reproduction`;
+- `sample_chunk_size=25`;
+- no AMP;
+- no test access, frozen-test sampling, or post-hoc calibration.
+
+Launch notes:
+
+- A first empty background launch
+  `ratd-ettm1-adapter-trainval-20260730T025838Z` exited before writing status;
+  its monitor job was disabled to avoid a false notification.
+- The tmux launch entered training. Initial status at
+  `2026-07-30T03:01:15Z` showed phase `train`, epoch `0`, train batch
+  `320/1064`, average train loss `0.2846252789022401`, and no validation
+  metric yet.

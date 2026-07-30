@@ -246,6 +246,22 @@ one-epoch four-GPU train/validation smokes completed without test access:
 AMP remains disabled for formal adapter training because the previous
 nearest-reference AMP smoke produced NaN raw-audit metrics.
 
+Formal ETTm1 RATD adapter no-test train/validation is now running under
+`r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260730T025958Z_adapter/`.
+It was launched from committed code `a57d85e` in tmux session
+`ratd-ettm1-adapter-trainval-20260730T025958Z` with Python PID `69960` and
+PID start ticks `603061299`. QQ monitor job
+`ratd-ettm1-adapter-trainval-20260730T025958Z` is enabled; the earlier empty
+launch job `ratd-ettm1-adapter-trainval-20260730T025838Z` was disabled after
+it exited before writing a status file. Current launch uses `cuda:0,1,2,3`,
+`batch_size=32`, `val_batch_size=32`, `epochs=50`, `patience=10`,
+`validation_interval=1`, `checkpoint_selection=proxy_loss`,
+`reference_mode=nearest_train_history`, `--adapter-reproduction`,
+`sample_chunk_size=25`, no AMP, and no test access. Initial structured
+progress at `2026-07-30T03:01:15Z` showed phase `train`, epoch `0`, train
+batch `320/1064`, average train loss `0.2846252789022401`, and no validation
+metric yet.
+
 RATD source `/root/coding/RATD` is on `main` commit `719e400`; it is not clean
 because `exe_forecasting.py` has a local default-device change from `cuda:5` to
 `cuda:0`. The stock code is **NO-GO** for matched execution: it is an
