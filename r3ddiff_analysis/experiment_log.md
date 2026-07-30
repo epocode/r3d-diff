@@ -8441,6 +8441,22 @@ Fix:
 No CPU fallback, test access, frozen-test sampling, post-hoc calibration, large
 artifact relocation, or `paper/` work occurred.
 
+Relaunch:
+
+- Commit before relaunch: `09edc8c`.
+- New run directory:
+  `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260729T053845Z/`.
+- tmux session: `ratd-ettm1-trainval-20260729T053845Z`.
+- Wrapper PID/start ticks: `1249375` / `595377163`.
+- Python child PID: `1249378`.
+- QQ monitor job: `ratd-ettm1-trainval-20260729T053845Z`.
+- Monitor status confirmed `running` at `2026-07-29T05:40:38Z`.
+- Structured progress at `2026-07-29T05:40:54Z`: phase `train`, epoch `0`,
+  train batch `380/1064`, no validation metric yet.
+
+The relaunch keeps the same no-test proxy-loss protocol and four-GPU
+configuration. These running-state notes are not a validation-freeze result.
+
 ## 2026-07-29 - SimDiff portable matched reproduction guard
 
 Prepared a lightweight, Git-trackable guard package so SimDiff can be
@@ -8490,3 +8506,55 @@ Validation:
 - A generated ETTm1 command was inspected and includes matched
   `--seq_len 336 --pred_len 192 --features M` plus the official ETTm1 SimDiff
   hyperparameter profile.
+
+## 2026-07-30 - RATD ETTm1 proxy-loss validation freeze complete
+
+RATD ETTm1 no-test train/validation run `20260729T053845Z` completed normally.
+
+- Run directory:
+  `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260729T053845Z/`.
+- Wrapper PID/start ticks: `1249375` / `595377163`.
+- Python child PID: `1249378`.
+- QQ monitor job: `ratd-ettm1-trainval-20260729T053845Z`; monitor outcome
+  `complete`.
+- Outer status: exit code `0`, reason `validation_freeze_complete`, ended
+  `2026-07-29T16:21:19Z`.
+- Completion marker: `validation_freeze.json`, ended
+  `2026-07-29T16:21:14Z`.
+
+Checkpoint selection:
+
+- Selector: validation-only proxy diffusion loss.
+- Selected epoch: `1`.
+- Selection metric: `0.5509694370192709`.
+- Checkpoint:
+  `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260729T053845Z/checkpoints/best_epoch_001.pth`.
+- Checkpoint SHA256:
+  `c7d40d72851c7c1b4843600ddca1d5c0f91a3069a37fd765bbadaa5cdeddc9f2`.
+
+Validation audit:
+
+- Raw validation audit coverage: `11329/11329` ETTm1 validation windows.
+- Raw sample ensemble: `100` samples, same ensemble for all reported metrics.
+- MSE `1.517859638559281`.
+- MAE `0.9037852971093989`.
+- sample CRPS `0.8242536819487704`.
+- D3U-style CRPS_SUM `1.050364318423685`.
+- PICP90 `0.20694467212253426`.
+- sample std mean `0.1636706419261146`.
+
+Risk:
+
+- The selected RATD checkpoint's raw validation audit is poor relative to the
+  existing matched NsDiff ETTm1 frozen-test row and has severe undercoverage
+  (`PICP90=0.2069`). This is a model/protocol quality risk to inspect before
+  spending frozen-test budget, unless the user explicitly wants the raw
+  protocol-matched negative baseline.
+
+Boundary:
+
+- `test_access_before_freeze=false`.
+- No test dataset/loader/test scoring was instantiated during train/validation.
+- No frozen-test sampling, post-hoc calibration, downloads, large artifact
+  relocation, or `paper/` work occurred.
+- Frozen test remains forbidden until separately authorized.

@@ -130,6 +130,31 @@ passed with `max_rows=5`, `batch_size=4`, `val_batch_size=4`,
 earlier launch attempt `20260729T052848Z` did not enter Python or register the
 monitor and should be treated as a failed empty launch directory.
 
+Formal RATD ETTm1 no-test train/validation was relaunched as
+`20260729T053845Z` under
+`/root/coding/Time-Series-Library/r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260729T053845Z/`
+after commit `09edc8c`. It uses the same proxy-loss protocol and four-GPU
+configuration. tmux session: `ratd-ettm1-trainval-20260729T053845Z`; wrapper
+PID/start ticks: `1249375` / `595377163`; Python child PID: `1249378`; QQ
+monitor job: `ratd-ettm1-trainval-20260729T053845Z`; status file:
+`train_val_status.json`; completion marker: `validation_freeze.json`. Monitor
+status confirmed `running` at `2026-07-29T05:40:38Z`; structured progress at
+`2026-07-29T05:40:54Z` showed phase `train`, epoch `0`, train batch
+`380/1064`, and no validation metric yet. The run completed normally with
+`validation_freeze_complete` at `2026-07-29T16:21:14Z`; outer wrapper exited
+with code `0` at `2026-07-29T16:21:19Z`, and the QQ monitor now reports
+`complete`. Checkpoint selection used validation-only proxy diffusion loss and
+selected epoch `1` with selection metric `0.5509694370192709`; checkpoint
+SHA256 is `c7d40d72851c7c1b4843600ddca1d5c0f91a3069a37fd765bbadaa5cdeddc9f2`.
+The selected checkpoint then received a raw 100-sample validation ensemble
+audit on all `11329/11329` ETTm1 validation windows. Raw validation metrics
+from the same ensemble are MSE `1.517859638559281`, MAE
+`0.9037852971093989`, sample CRPS `0.8242536819487704`, D3U-style
+CRPS_SUM `1.050364318423685`, and PICP90 `0.20694467212253426`.
+`test_access_before_freeze=false`, no test dataset/loader was instantiated,
+and no post-hoc calibration was used. Frozen test remains forbidden until the
+user grants separate test access.
+
 RATD source `/root/coding/RATD` is on `main` commit `719e400`; it is not clean
 because `exe_forecasting.py` has a local default-device change from `cuda:5` to
 `cuda:0`. The stock code is **NO-GO** for matched execution: it is an
