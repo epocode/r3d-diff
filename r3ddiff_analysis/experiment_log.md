@@ -8768,3 +8768,43 @@ Conclusion:
 - No long training, validation sampling, test access, frozen-test sampling,
   post-hoc calibration, downloads, large artifact relocation, or `paper/` work
   occurred.
+
+## 2026-07-30 - RATD adapter reproduction protocol and smokes
+
+The user authorized the best-effort reproduction path: "尽可能复现这个模型，
+然后开始训练吧". This explicitly selects a non-official adapter baseline,
+not faithful official RATD.
+
+Protocol files:
+
+- `r3ddiff_analysis/ratd_adapter_reproduction_protocol_2026-07-30.md`;
+- `r3ddiff_analysis/ratd_adapter_reproduction_protocol_2026-07-30.json`.
+
+Runner changes:
+
+- `tools/run_ratd_matched_336_192.py train-val` now allows full
+  `nearest_train_history` only with `--adapter-reproduction`.
+- `reference_mode=disabled` remains blocked for full formal runs.
+- The adapter precomputes per-run train/validation reference-index caches with
+  manifest hashes; training reads cached top-3 train-only reference indices
+  instead of doing per-item retrieval.
+- Launch/freeze records include `baseline_label=RATD_adapter_reproduction` and
+  `official_faithful_reproduction=false`.
+
+Lightweight validation:
+
+- `.venv/bin/python -m py_compile tools/run_ratd_matched_336_192.py` passed.
+- CUDA probe found four RTX 2080 Ti devices.
+- Loader smoke passed:
+  `r3ddiff_analysis/ratd_adapter_loader_smoke_2026-07-30.json`.
+- Forward smoke passed:
+  `r3ddiff_analysis/ratd_adapter_forward_smoke_2026-07-30.json`.
+- One-epoch four-GPU train/validation smoke passed:
+  `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/smoke_adapter_trainval_20260730T_adapter/`.
+
+Boundary:
+
+- No test split/loader/scoring, frozen-test sampling, post-hoc calibration,
+  downloads, large artifact relocation, or `paper/` work occurred.
+- AMP remains disabled for the formal adapter run because the earlier
+  `nearest_train_history --amp` smoke produced NaN raw-audit metrics.

@@ -228,6 +228,24 @@ matched RATD reproduction unless official `336/192` artifacts are obtained or
 the project explicitly labels a reimplemented TCN reference generator as a
 non-official adapter baseline.
 
+The user then authorized "尽可能复现这个模型，然后开始训练吧", which selects
+the non-official adapter path. The active label for this attempt is
+**RATD adapter reproduction**, not faithful official RATD. Protocol files:
+`r3ddiff_analysis/ratd_adapter_reproduction_protocol_2026-07-30.md` and
+`r3ddiff_analysis/ratd_adapter_reproduction_protocol_2026-07-30.json`.
+The adapter uses `nearest_train_history`: train-standardized cosine retrieval
+over history windows, train self-reference excluded, validation queries
+retrieve train memory only, and top-3 retrieved future windows are concatenated
+as RATD's reference tensor. The runner now supports an explicit
+`--adapter-reproduction` guard and precomputes a per-run reference-cache
+manifest instead of doing slow per-item retrieval. Loader, forward, and
+one-epoch four-GPU train/validation smokes completed without test access:
+`r3ddiff_analysis/ratd_adapter_loader_smoke_2026-07-30.json`,
+`r3ddiff_analysis/ratd_adapter_forward_smoke_2026-07-30.json`, and
+`r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/smoke_adapter_trainval_20260730T_adapter/`.
+AMP remains disabled for formal adapter training because the previous
+nearest-reference AMP smoke produced NaN raw-audit metrics.
+
 RATD source `/root/coding/RATD` is on `main` commit `719e400`; it is not clean
 because `exe_forecasting.py` has a local default-device change from `cuda:5` to
 `cuda:0`. The stock code is **NO-GO** for matched execution: it is an

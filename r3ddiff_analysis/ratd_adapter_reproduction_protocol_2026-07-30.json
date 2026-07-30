@@ -1,0 +1,59 @@
+{
+  "protocol_date": "2026-07-30",
+  "baseline_label": "RATD_adapter_reproduction",
+  "official_faithful_reproduction": false,
+  "reason": "official RATD TCN checkpoint/config are tied to L=96,H=168 and public 336/192 reference artifacts are unavailable",
+  "dataset": "ETTm1",
+  "seq_len": 336,
+  "pred_len": 192,
+  "features": "M",
+  "samples": 100,
+  "seed": 2021,
+  "test_access": "forbidden_before_separate_authorization",
+  "post_hoc_calibration": "forbidden",
+  "reference": {
+    "mode": "nearest_train_history",
+    "similarity": "cosine over train-standardized history windows",
+    "train_self_reference_excluded": true,
+    "validation_retrieves_train_only": true,
+    "top_k": 3,
+    "output_tensor_shape": [
+      "3*pred_len",
+      "channels"
+    ],
+    "cache_manifest_required": true
+  },
+  "training": {
+    "devices": [
+      "cuda:0",
+      "cuda:1",
+      "cuda:2",
+      "cuda:3"
+    ],
+    "batch_size": 32,
+    "val_batch_size": 32,
+    "epochs": 50,
+    "patience": 10,
+    "validation_interval": 1,
+    "checkpoint_selection": "validation_only_proxy_diffusion_loss_is_train_0",
+    "raw_validation_audit": "selected_checkpoint_only",
+    "amp": false,
+    "amp_reason": "nearest_train_history with AMP previously produced NaN raw-audit metrics"
+  },
+  "metrics": [
+    "MSE",
+    "MAE",
+    "sample_CRPS",
+    "D3U_style_CRPS_SUM",
+    "PICP"
+  ],
+  "same_raw_ensemble_metrics": true,
+  "stop_conditions": [
+    "CUDA unavailable",
+    "test split/loader/scoring before validation freeze",
+    "non-finite loss or metrics",
+    "identity or manifest mismatch",
+    "budget exceeded",
+    "QQ monitor registration failure"
+  ]
+}

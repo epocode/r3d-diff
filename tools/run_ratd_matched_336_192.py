@@ -133,6 +133,7 @@ class RatdForecastDataset(Dataset):
     reference_mode: ReferenceMode = "disabled"
     max_rows: int = 0
     train_history_matrix: np.ndarray | None = None
+    reference_indices: np.ndarray | None = None
 
     def __post_init__(self) -> None:
         if self.split == "test":
@@ -143,7 +144,11 @@ class RatdForecastDataset(Dataset):
             raise RuntimeError(f"{self.split} split has no windows")
         if self.max_rows:
             self.window_count = min(self.window_count, int(self.max_rows))
-        if self.reference_mode == "nearest_train_history" and self.train_history_matrix is None:
+        if (
+            self.reference_mode == "nearest_train_history"
+            and self.train_history_matrix is None
+            and self.reference_indices is None
+        ):
             raise RuntimeError("nearest_train_history requires a train history matrix")
 
     def __len__(self) -> int:
@@ -152,6 +157,8 @@ class RatdForecastDataset(Dataset):
     def _reference_indices(self, index: int) -> list[int]:
         if self.reference_mode == "disabled":
             return [0, 0, 0]
+        if self.reference_indices is not None:
+            return [int(item) for item in self.reference_indices[int(index)]]
         assert self.train_history_matrix is not None
         begin = self.split_start + int(index)
         query = self.values[begin : begin + SEQ_LEN].reshape(1, -1).astype(np.float32, copy=False)
@@ -198,19 +205,161 @@ def build_train_history_matrix(values: np.ndarray, train_windows: int) -> np.nda
     return histories
 
 
+def reference_cache_paths(cache_dir: Path) -> dict:
+    return {
+        "train_indices": cache_dir / "train_reference_indices.npy",
+        "val_indices": cache_dir / "val_reference_indices.npy",
+        "manifest": cache_dir / "manifest.json",
+    }
+
+
+def reference_cache_complete(cache_dir: Path, dataset: str, max_rows: int) -> bool:
+    paths = reference_cache_paths(cache_dir)
+    if not all(path.is_file() for path in paths.values()):
+        return False
+    try:
+        manifest = json.loads(paths["manifest"].read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return False
+    return (
+        manifest.get("dataset") == dataset
+        and int(manifest.get("max_rows", -1)) == int(max_rows)
+        and manifest.get("reference_mode") == "nearest_train_history"
+        and manifest.get("protocol", {}).get("seq_len") == SEQ_LEN
+        and manifest.get("protocol", {}).get("pred_len") == PRED_LEN
+    )
+
+
+def compute_reference_indices(
+    values: np.ndarray,
+    split: str,
+    split_start: int,
+    rows: int,
+    train_history_matrix: np.ndarray,
+    device_text: str,
+    status_path: Path | None,
+    progress_interval: int,
+) -> np.ndarray:
+    device = torch.device(device_text)
+    if device.type == "cuda" and not torch.cuda.is_available():
+        raise RuntimeError("CUDA reference-cache device requested but CUDA is unavailable")
+    matrix = torch.from_numpy(train_history_matrix).to(device)
+    out = np.empty((rows, 3), dtype=np.int64)
+    chunk_size = 512
+    with torch.no_grad():
+        for start in range(0, rows, chunk_size):
+            end = min(rows, start + chunk_size)
+            queries = np.empty((end - start, SEQ_LEN * values.shape[1]), dtype=np.float32)
+            for offset, index in enumerate(range(start, end)):
+                begin = split_start + index
+                queries[offset] = values[begin : begin + SEQ_LEN].reshape(-1)
+            norms = np.linalg.norm(queries, axis=1, keepdims=True)
+            np.maximum(norms, 1e-12, out=norms)
+            queries /= norms
+            scores = torch.matmul(torch.from_numpy(queries).to(device), matrix.T)
+            if split == "train":
+                diagonal = torch.arange(start, end, device=device)
+                scores[torch.arange(end - start, device=device), diagonal] = -torch.inf
+            top = torch.topk(scores, k=3, dim=1).indices.detach().cpu().numpy()
+            out[start:end] = top
+            if status_path is not None and (
+                start == 0 or end == rows or ((end // max(progress_interval, 1)) != (start // max(progress_interval, 1)))
+            ):
+                write_status(
+                    status_path,
+                    status="running",
+                    phase="reference_cache",
+                    reference_split=split,
+                    reference_rows_done=end,
+                    reference_rows_total=rows,
+                )
+    return out
+
+
+def ensure_reference_cache(
+    cache_dir: Path,
+    dataset: str,
+    values: np.ndarray,
+    max_rows: int,
+    device_text: str,
+    status_path: Path | None = None,
+    progress_interval: int = 1000,
+) -> dict:
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    paths = reference_cache_paths(cache_dir)
+    if reference_cache_complete(cache_dir, dataset, max_rows):
+        return json.loads(paths["manifest"].read_text(encoding="utf-8"))
+    train_start, train_end = DATASETS[dataset]["split_ranges"]["train"]
+    val_start, val_end = DATASETS[dataset]["split_ranges"]["val"]
+    train_rows = train_end - train_start - TOTAL_LEN + 1
+    val_rows = val_end - val_start - TOTAL_LEN + 1
+    if max_rows:
+        train_rows = min(train_rows, int(max_rows))
+        val_rows = min(val_rows, int(max_rows))
+    train_windows = DATASETS[dataset]["window_counts"]["train"]
+    train_history_matrix = build_train_history_matrix(values, train_windows)
+    train_indices = compute_reference_indices(
+        values, "train", train_start, train_rows, train_history_matrix, device_text, status_path, progress_interval
+    )
+    val_indices = compute_reference_indices(
+        values, "val", val_start, val_rows, train_history_matrix, device_text, status_path, progress_interval
+    )
+    np.save(paths["train_indices"], train_indices)
+    np.save(paths["val_indices"], val_indices)
+    manifest = {
+        "status": "reference_cache_complete",
+        "dataset": dataset,
+        "reference_mode": "nearest_train_history",
+        "protocol": {"seq_len": SEQ_LEN, "pred_len": PRED_LEN, "features": "M", "seed": SEED},
+        "max_rows": int(max_rows),
+        "reference_source": "train_only_nearest_history_cosine",
+        "train_self_reference_excluded": True,
+        "val_queries_retrieve_train_only": True,
+        "train_indices_shape": list(train_indices.shape),
+        "val_indices_shape": list(val_indices.shape),
+        "train_indices_sha256": sha256_array(train_indices.astype(np.float64)),
+        "val_indices_sha256": sha256_array(val_indices.astype(np.float64)),
+        "device": device_text,
+        "created_at": utc_now(),
+    }
+    write_json(paths["manifest"], manifest)
+    return manifest
+
+
 def build_loaders(
     dataset: str,
     batch_size: int,
     max_rows: int,
     reference_mode: ReferenceMode = "disabled",
+    reference_cache_dir: Path | None = None,
+    reference_cache_device: str = "cuda:0",
+    status_path: Path | None = None,
+    progress_interval: int = 1000,
 ) -> tuple[DataLoader, DataLoader, dict]:
     _frame, values, _scaler, audit = load_frame(dataset)
     train_start, train_end = DATASETS[dataset]["split_ranges"]["train"]
     val_start, val_end = DATASETS[dataset]["split_ranges"]["val"]
     train_windows = DATASETS[dataset]["window_counts"]["train"]
     train_history_matrix = None
+    train_reference_indices = None
+    val_reference_indices = None
+    reference_manifest = None
     if reference_mode == "nearest_train_history":
-        train_history_matrix = build_train_history_matrix(values, train_windows)
+        if reference_cache_dir is not None:
+            reference_manifest = ensure_reference_cache(
+                reference_cache_dir,
+                dataset,
+                values,
+                max_rows,
+                reference_cache_device,
+                status_path=status_path,
+                progress_interval=progress_interval,
+            )
+            paths = reference_cache_paths(reference_cache_dir)
+            train_reference_indices = np.load(paths["train_indices"], mmap_mode="r")
+            val_reference_indices = np.load(paths["val_indices"], mmap_mode="r")
+        else:
+            train_history_matrix = build_train_history_matrix(values, train_windows)
     train_set = RatdForecastDataset(
         values,
         "train",
@@ -220,6 +369,7 @@ def build_loaders(
         reference_mode=reference_mode,
         max_rows=max_rows,
         train_history_matrix=train_history_matrix,
+        reference_indices=train_reference_indices,
     )
     val_set = RatdForecastDataset(
         values,
@@ -230,6 +380,7 @@ def build_loaders(
         reference_mode=reference_mode,
         max_rows=max_rows,
         train_history_matrix=train_history_matrix,
+        reference_indices=val_reference_indices,
     )
     train_loader = DataLoader(train_set, batch_size=batch_size, shuffle=False, num_workers=0)
     val_loader = DataLoader(val_set, batch_size=batch_size, shuffle=False, num_workers=0)
@@ -244,6 +395,7 @@ def build_loaders(
             "reference_source": "disabled_zero_reference"
             if reference_mode == "disabled"
             else "train_only_nearest_history_cosine",
+            "reference_cache": reference_manifest,
             "train_self_reference_excluded": reference_mode == "nearest_train_history",
             "train_len": len(train_set),
             "val_len": len(val_set),
@@ -637,10 +789,15 @@ def command_forward_smoke(args) -> dict:
 def command_train_val(args) -> dict:
     if args.confirm_long_run is not True:
         raise RuntimeError("train-val requires --confirm-long-run")
-    if args.max_rows == 0 and args.reference_mode in {"disabled", "nearest_train_history"}:
+    if args.max_rows == 0 and args.reference_mode == "disabled":
         raise RuntimeError(
             "formal RATD reproduction requires the official TCN reference-conditioning path; "
-            "disabled/nearest_train_history are diagnostic-only modes and require --max-rows > 0"
+            "disabled reference mode is diagnostic-only and requires --max-rows > 0"
+        )
+    if args.max_rows == 0 and args.reference_mode == "nearest_train_history" and not args.adapter_reproduction:
+        raise RuntimeError(
+            "full nearest_train_history train-val is a non-official RATD adapter reproduction; "
+            "pass --adapter-reproduction to acknowledge this label explicitly"
         )
     if args.reference_mode == "nearest_train_history" and args.amp:
         raise RuntimeError(
@@ -670,11 +827,26 @@ def command_train_val(args) -> dict:
         best_val_crps=None,
         early_stop_counter=0,
     )
+    reference_cache_dir = output_root / "reference_cache" if args.reference_mode == "nearest_train_history" else None
     train_loader, val_loader, audit = build_loaders(
-        args.dataset, args.batch_size, max_rows=args.max_rows, reference_mode=args.reference_mode
+        args.dataset,
+        args.batch_size,
+        max_rows=args.max_rows,
+        reference_mode=args.reference_mode,
+        reference_cache_dir=reference_cache_dir,
+        reference_cache_device=args.reference_cache_device,
+        status_path=status_path,
+        progress_interval=args.progress_interval,
     )
     _train_loader_for_count, val_loader_for_sampling, _audit2 = build_loaders(
-        args.dataset, args.val_batch_size, max_rows=args.max_rows, reference_mode=args.reference_mode
+        args.dataset,
+        args.val_batch_size,
+        max_rows=args.max_rows,
+        reference_mode=args.reference_mode,
+        reference_cache_dir=reference_cache_dir,
+        reference_cache_device=args.reference_cache_device,
+        status_path=status_path,
+        progress_interval=args.progress_interval,
     )
     config = make_ratd_config(smoke_config=False, use_reference=args.reference_mode != "disabled")
     model_cls = import_ratd_model()
@@ -693,6 +865,13 @@ def command_train_val(args) -> dict:
         "status": "train_val_started",
         "started_at": utc_now(),
         "protocol": {"seq_len": SEQ_LEN, "pred_len": PRED_LEN, "features": "M", "samples": SAMPLES, "seed": SEED},
+        "baseline_label": "RATD_adapter_reproduction" if args.adapter_reproduction else "RATD_official_or_diagnostic",
+        "official_faithful_reproduction": False if args.adapter_reproduction else None,
+        "adapter_reason": (
+            "official TCN checkpoint/config are tied to L=96,H=168 and public 336/192 artifacts are unavailable"
+            if args.adapter_reproduction
+            else None
+        ),
         "ratd": source_identity(),
         "data": audit,
         "train": {
@@ -714,6 +893,8 @@ def command_train_val(args) -> dict:
             "amp": bool(args.amp),
             "sample_chunk_size": args.sample_chunk_size,
             "reference_mode": args.reference_mode,
+            "reference_cache_device": args.reference_cache_device,
+            "adapter_reproduction": bool(args.adapter_reproduction),
         },
     }
     write_json(output_root / "launch_record.json", launch_record)
@@ -841,6 +1022,13 @@ def command_train_val(args) -> dict:
         "status": "validation_freeze_complete",
         "ended_at": utc_now(),
         "protocol": {"seq_len": SEQ_LEN, "pred_len": PRED_LEN, "features": "M", "samples": SAMPLES, "seed": SEED},
+        "baseline_label": "RATD_adapter_reproduction" if args.adapter_reproduction else "RATD_official_or_diagnostic",
+        "official_faithful_reproduction": False if args.adapter_reproduction else None,
+        "adapter_reason": (
+            "official TCN checkpoint/config are tied to L=96,H=168 and public 336/192 artifacts are unavailable"
+            if args.adapter_reproduction
+            else None
+        ),
         "ratd": source_identity(),
         "data": audit,
         "selection": {
@@ -909,6 +1097,8 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--serial-sampling", action="store_true")
             sub.add_argument("--amp", action="store_true")
             sub.add_argument("--confirm-long-run", action="store_true")
+            sub.add_argument("--adapter-reproduction", action="store_true")
+            sub.add_argument("--reference-cache-device", default="cuda:0")
     return parser
 
 
