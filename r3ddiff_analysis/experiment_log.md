@@ -8663,3 +8663,56 @@ No long training, test access, frozen-test sampling, post-hoc calibration,
 downloads, large artifact relocation, or `paper/` work occurred. The previous
 RATD ETTm1 validation freeze remains suspect and must not be advanced to
 frozen test.
+
+## 2026-07-30 - RATD official TCN reference path audit
+
+The user rejected using `reference_mode=disabled` or the lightweight
+`nearest_train_history` mode as a formal RATD reproduction. The RATD baseline
+must use RATD reference conditioning, and the reference generator must follow
+the official TCN path or audited official artifacts.
+
+Official audit outputs:
+
+- `r3ddiff_analysis/ratd_official_reference_audit_2026-07-30.md`;
+- `r3ddiff_analysis/ratd_official_reference_audit_2026-07-30.json`.
+
+Verified facts:
+
+- RATD README points to `TCN-master/retrieval.py` with
+  `python retrieval.py --type encode` and
+  `python retrieval.py --type retrieval`.
+- `TCN-master/config/retrieval_ele.yaml` points to encoder checkpoint
+  `/root/coding/RATD/TCN-master/training/electricity__test1_20240421_163624/model.pt`,
+  history vectors `./dataset/TCN/ele_hisvec_list.pt`, and reference output
+  `./dataset/TCN/ele_id_list.pt`.
+- The encoder checkpoint exists, but the checkpoint is pickled as
+  `TCN.word_cnn.model.TCN`.
+- The local `TCN-master/TCN/word_cnn/` module is absent, and import probe with
+  `PYTHONPATH=/root/coding/RATD/TCN-master` fails with
+  `ModuleNotFoundError: No module named 'TCN.word_cnn'`.
+
+Additional stock-code blockers:
+
+- `retrieval.py` imports the missing `TCN.word_cnn.model.TCN`.
+- `all_retrieval()` uses undefined variable `x`.
+- The main block writes `config["reitrieval"]["encoder"]` although the YAML
+  key is `retrieval`.
+- argparse choices include `"retrival"` but later code checks `"retrieval"`.
+- The config writes `ele_id_list.pt`, while `dataset_forecasting.py` reads
+  `ele_idx_list.pt`.
+
+Runner guard:
+
+- `tools/run_ratd_matched_336_192.py train-val` now fail-closes on full formal
+  runs (`--max-rows 0`) with diagnostic-only reference modes
+  `disabled` or `nearest_train_history`.
+- These modes remain available only for small smokes with `--max-rows > 0`.
+
+Conclusion:
+
+- Formal RATD retraining remains blocked until the official TCN reference
+  generator or official matched reference artifacts are restored and audited.
+- The previous RATD ETTm1 validation freeze remains suspect and must not be
+  advanced to frozen test.
+- No long training, test access, frozen-test sampling, post-hoc calibration,
+  downloads, large artifact relocation, or `paper/` work occurred.

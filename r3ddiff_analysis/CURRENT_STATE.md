@@ -192,6 +192,23 @@ NaN raw-audit metrics, so `train-val` now fail-closes on
 stabilized. These are smoke artifacts only; no formal corrected RATD long
 training has been launched and frozen test remains forbidden.
 
+The user clarified that RATD must be faithfully reproduced, so
+`reference_mode=disabled` and `reference_mode=nearest_train_history` are now
+diagnostic-only and must not be used as formal RATD baselines. Official TCN
+reference audit found the local official reference path is currently blocked:
+`/root/coding/RATD/TCN-master/retrieval.py` imports missing
+`TCN.word_cnn.model.TCN`; the existing encoder checkpoint is pickled as that
+missing class; `all_retrieval()` uses undefined `x`; the config typo
+`reitrieval` conflicts with `retrieval`; argparse uses `retrival` while code
+checks `retrieval`; and `retrieval_ele.yaml` writes `ele_id_list.pt` while
+`dataset_forecasting.py` reads `ele_idx_list.pt`. Reports:
+`r3ddiff_analysis/ratd_official_reference_audit_2026-07-30.md` and
+`r3ddiff_analysis/ratd_official_reference_audit_2026-07-30.json`. The matched
+runner now fail-closes on full formal `train-val` (`--max-rows 0`) with
+diagnostic-only reference modes. Formal RATD retraining is blocked until the
+official TCN reference generator or official matched reference artifacts are
+restored and audited under no-test, train-only rules.
+
 RATD source `/root/coding/RATD` is on `main` commit `719e400`; it is not clean
 because `exe_forecasting.py` has a local default-device change from `cuda:5` to
 `cuda:0`. The stock code is **NO-GO** for matched execution: it is an

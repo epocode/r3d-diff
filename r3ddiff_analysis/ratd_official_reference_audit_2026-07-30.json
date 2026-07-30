@@ -1,0 +1,36 @@
+{
+  "audit_date": "2026-07-30",
+  "scope": "RATD official TCN reference path audit before corrected formal retraining",
+  "test_access": "forbidden",
+  "long_training_started": false,
+  "frozen_test_sampling_started": false,
+  "ratd_source": {
+    "path": "/root/coding/RATD",
+    "head_short": "719e400"
+  },
+  "official_reference_path": {
+    "readme_commands": [
+      "python retrieval.py --type encode",
+      "python retrieval.py --type retrieval"
+    ],
+    "retrieval_script": "/root/coding/RATD/TCN-master/retrieval.py",
+    "config": "/root/coding/RATD/TCN-master/config/retrieval_ele.yaml",
+    "encoder_checkpoint": "/root/coding/RATD/TCN-master/training/electricity__test1_20240421_163624/model.pt",
+    "encoder_checkpoint_present": true,
+    "config_vec_path": "./dataset/TCN/ele_hisvec_list.pt",
+    "config_ref_path": "./dataset/TCN/ele_id_list.pt",
+    "dataset_forecasting_ref_path": "./dataset/TCN/ele_idx_list.pt"
+  },
+  "blockers": [
+    "Missing module TCN.word_cnn.model.TCN required by retrieval.py and by the pickled encoder checkpoint",
+    "retrieval.py all_retrieval uses undefined variable x before assignment",
+    "retrieval.py __main__ writes config['reitrieval'] although YAML key is retrieval",
+    "retrieval.py argparse choices include retrival but branch checks retrieval",
+    "Reference filename mismatch: retrieval_ele.yaml writes ele_id_list.pt but dataset_forecasting.py reads ele_idx_list.pt"
+  ],
+  "diagnostic_modes": {
+    "disabled": "debug/ablation only; not a RATD reproduction",
+    "nearest_train_history": "train-only semantic smoke only; not official TCN reference generator"
+  },
+  "formal_reproduction_status": "blocked_until_official_tcn_reference_generator_or_artifacts_are_restored_and_audited"
+}

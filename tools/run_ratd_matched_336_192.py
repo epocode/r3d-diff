@@ -637,6 +637,11 @@ def command_forward_smoke(args) -> dict:
 def command_train_val(args) -> dict:
     if args.confirm_long_run is not True:
         raise RuntimeError("train-val requires --confirm-long-run")
+    if args.max_rows == 0 and args.reference_mode in {"disabled", "nearest_train_history"}:
+        raise RuntimeError(
+            "formal RATD reproduction requires the official TCN reference-conditioning path; "
+            "disabled/nearest_train_history are diagnostic-only modes and require --max-rows > 0"
+        )
     if args.reference_mode == "nearest_train_history" and args.amp:
         raise RuntimeError(
             "nearest_train_history train-val with --amp is blocked because the semantics smoke produced NaN raw audit metrics; use no AMP until this path is revalidated"
