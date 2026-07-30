@@ -155,6 +155,25 @@ CRPS_SUM `1.050364318423685`, and PICP90 `0.20694467212253426`.
 and no post-hoc calibration was used. Frozen test remains forbidden until the
 user grants separate test access.
 
+The ETTm1 RATD validation freeze above is now marked **suspect** and must not
+be advanced to frozen test. Official-semantics inspection found likely adapter
+mismatches: the validation proxy had called training loss (`is_train=1`) rather
+than official future-mask validation loss (`is_train=0`), sampling did not pass
+RATD reference conditioning into the diffusion model, and the previous runner
+silently used placeholder references instead of an audited train-only
+retrieval/reference source. The runner has been partially repaired:
+`mode="val_loss"` now calls `model(batch,is_train=0)`, sampling can pass
+reference through the vectorized diffusion path, and reference conditioning is
+explicitly controlled by `--reference-mode disabled|nearest_train_history`
+instead of using hidden placeholder references. Lightweight loader smokes
+passed for `reference_mode=disabled` and `reference_mode=nearest_train_history`
+and wrote `r3ddiff_analysis/ratd_semantics_loader_disabled_2026-07-30.json`
+and `r3ddiff_analysis/ratd_semantics_loader_nearest_ref_2026-07-30.json`.
+GPU forward smokes could not run in the current session because PyTorch
+reported `RuntimeError: No CUDA GPUs are available`; per policy, no CPU
+fallback was used. No retraining, test access, frozen-test sampling, or
+calibration occurred for this repair step.
+
 RATD source `/root/coding/RATD` is on `main` commit `719e400`; it is not clean
 because `exe_forecasting.py` has a local default-device change from `cuda:5` to
 `cuda:0`. The stock code is **NO-GO** for matched execution: it is an

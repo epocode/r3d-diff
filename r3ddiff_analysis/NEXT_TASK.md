@@ -1,40 +1,42 @@
-# Next Task: Decide RATD ETTm1 Frozen-Test Boundary
+# Next Task: Validate RATD Official-Semantics Repair
 
 ## Objective
 
-Choose the next RATD step after ETTm1 no-test validation freeze completed.
+Finish the no-test RATD ETTm1 adapter repair by validating the corrected
+official semantics on CUDA before any retraining or frozen-test decision.
 
-## Current Validated Artifact
+## Starting Point
 
-- Dataset/protocol: ETTm1, `seq_len=336`, `pred_len=192`, `features=M`,
-  `samples=100`, seed `2021`.
-- Run directory:
-  `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260729T053845Z/`.
-- Status: `validation_freeze_complete`.
-- Checkpoint selection: validation-only proxy diffusion loss.
-- Selected epoch: `1`.
-- Selection metric: `0.5509694370192709`.
-- Checkpoint SHA256:
-  `c7d40d72851c7c1b4843600ddca1d5c0f91a3069a37fd765bbadaa5cdeddc9f2`.
-- Raw validation audit coverage: `11329/11329` ETTm1 validation windows.
-- Raw validation audit metrics from the same 100-sample ensemble:
-  MSE `1.517859638559281`, MAE `0.9037852971093989`, sample CRPS
-  `0.8242536819487704`, D3U-style CRPS_SUM `1.050364318423685`,
-  PICP90 `0.20694467212253426`.
+- The prior RATD ETTm1 validation freeze
+  `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260729T053845Z/`
+  is **suspect** and must not be advanced to frozen test.
+- The runner has been repaired so that:
+  - validation proxy uses `model(batch, is_train=0)`;
+  - sampling can pass `reference` into the vectorized diffusion path;
+  - reference conditioning is explicit through
+    `--reference-mode disabled|nearest_train_history`;
+  - hidden placeholder references are no longer the default.
+- Loader smokes passed for both reference modes:
+  - `r3ddiff_analysis/ratd_semantics_loader_disabled_2026-07-30.json`;
+  - `r3ddiff_analysis/ratd_semantics_loader_nearest_ref_2026-07-30.json`.
+- CUDA forward smokes were blocked in the current session by
+  `RuntimeError: No CUDA GPUs are available`; no CPU fallback was used.
 
-## Required User Decision
+## Required Next Step
 
-Choose one:
+When CUDA is available, run lightweight no-test forward smokes for:
 
-- Authorize a separate RATD ETTm1 frozen-test sampling/scoring stage using the
-  frozen checkpoint above, raw 100-sample ensemble, no post-hoc calibration,
-  and same-ensemble MSE/MAE/sample CRPS/CRPS_SUM/PICP.
-- Do not authorize test access yet; instead prepare the next RATD dataset
-  no-test train/validation protocol.
-- Pause RATD and inspect the poor ETTm1 raw validation audit before any further
-  RATD execution.
+- `--reference-mode disabled`;
+- `--reference-mode nearest_train_history`.
+
+Both must prove forward loss, sampling, `(B,S,192,C)` conversion, same-ensemble
+metrics, and `test_access=forbidden`. If both pass, perform a small no-test
+`train-val` smoke with corrected `val_loss` selection before any formal long
+training.
 
 ## Boundary
 
-Frozen-test access remains forbidden until the user explicitly authorizes it.
-Do not launch test sampling, post-hoc calibration, downloads, or `paper/` work.
+Do not launch long training, frozen-test sampling, post-hoc calibration,
+downloads, large artifact relocation, or `paper/` work. Frozen test remains
+forbidden. Do not use CPU fallback for the CUDA-blocked forward smoke unless
+the user explicitly authorizes a CPU-only diagnostic.

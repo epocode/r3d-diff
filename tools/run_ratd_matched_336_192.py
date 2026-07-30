@@ -15,6 +15,7 @@ import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Literal
 
 import numpy as np
 import pandas as pd
@@ -50,6 +51,7 @@ PRED_LEN = 192
 TOTAL_LEN = SEQ_LEN + PRED_LEN
 SAMPLES = 100
 SEED = 2021
+ReferenceMode = Literal["disabled", "nearest_train_history"]
 
 
 def sha256_file(path: Path) -> str:
@@ -128,7 +130,9 @@ class RatdForecastDataset(Dataset):
     split_start: int
     split_end: int
     train_window_count: int
+    reference_mode: ReferenceMode = "disabled"
     max_rows: int = 0
+    train_history_matrix: np.ndarray | None = None
 
     def __post_init__(self) -> None:
         if self.split == "test":
@@ -139,18 +143,27 @@ class RatdForecastDataset(Dataset):
             raise RuntimeError(f"{self.split} split has no windows")
         if self.max_rows:
             self.window_count = min(self.window_count, int(self.max_rows))
+        if self.reference_mode == "nearest_train_history" and self.train_history_matrix is None:
+            raise RuntimeError("nearest_train_history requires a train history matrix")
 
     def __len__(self) -> int:
         return self.window_count
 
     def _reference_indices(self, index: int) -> list[int]:
-        if self.train_window_count < 4:
+        if self.reference_mode == "disabled":
             return [0, 0, 0]
-        if self.split == "train":
-            candidates = [(index + offset) % self.train_window_count for offset in (1, 2, 3)]
-        else:
-            candidates = [0, self.train_window_count // 2, self.train_window_count - 1]
-        return [int(item) for item in candidates]
+        assert self.train_history_matrix is not None
+        begin = self.split_start + int(index)
+        query = self.values[begin : begin + SEQ_LEN].reshape(1, -1).astype(np.float32, copy=False)
+        query = query / max(float(np.linalg.norm(query)), 1e-12)
+        scores = np.matmul(self.train_history_matrix, query.reshape(-1))
+        if self.split == "train" and 0 <= index < len(scores):
+            scores[int(index)] = -np.inf
+        if len(scores) < 3:
+            return [int(np.argmax(scores))] * 3
+        top = np.argpartition(-scores, kth=2)[:3]
+        top = top[np.argsort(-scores[top])]
+        return [int(item) for item in top]
 
     def __getitem__(self, index: int) -> dict:
         begin = self.split_start + int(index)
@@ -160,10 +173,11 @@ class RatdForecastDataset(Dataset):
         gt_mask = observed_mask.copy()
         gt_mask[-PRED_LEN:] = 0.0
         reference = np.zeros((3 * PRED_LEN, self.channels), dtype=np.float32)
-        for slot, ref_index in enumerate(self._reference_indices(int(index))):
-            ref_begin = ref_index + SEQ_LEN
-            ref_end = ref_begin + PRED_LEN
-            reference[slot * PRED_LEN : (slot + 1) * PRED_LEN] = self.values[ref_begin:ref_end]
+        if self.reference_mode != "disabled":
+            for slot, ref_index in enumerate(self._reference_indices(int(index))):
+                ref_begin = ref_index + SEQ_LEN
+                ref_end = ref_begin + PRED_LEN
+                reference[slot * PRED_LEN : (slot + 1) * PRED_LEN] = self.values[ref_begin:ref_end]
         return {
             "observed_data": observed.astype(np.float32, copy=False),
             "observed_mask": observed_mask,
@@ -174,13 +188,49 @@ class RatdForecastDataset(Dataset):
         }
 
 
-def build_loaders(dataset: str, batch_size: int, max_rows: int) -> tuple[DataLoader, DataLoader, dict]:
+def build_train_history_matrix(values: np.ndarray, train_windows: int) -> np.ndarray:
+    histories = np.empty((train_windows, SEQ_LEN * values.shape[1]), dtype=np.float32)
+    for index in range(train_windows):
+        histories[index] = values[index : index + SEQ_LEN].reshape(-1)
+    norms = np.linalg.norm(histories, axis=1, keepdims=True)
+    np.maximum(norms, 1e-12, out=norms)
+    histories /= norms
+    return histories
+
+
+def build_loaders(
+    dataset: str,
+    batch_size: int,
+    max_rows: int,
+    reference_mode: ReferenceMode = "disabled",
+) -> tuple[DataLoader, DataLoader, dict]:
     _frame, values, _scaler, audit = load_frame(dataset)
     train_start, train_end = DATASETS[dataset]["split_ranges"]["train"]
     val_start, val_end = DATASETS[dataset]["split_ranges"]["val"]
     train_windows = DATASETS[dataset]["window_counts"]["train"]
-    train_set = RatdForecastDataset(values, "train", train_start, train_end, train_windows, max_rows=max_rows)
-    val_set = RatdForecastDataset(values, "val", val_start, val_end, train_windows, max_rows=max_rows)
+    train_history_matrix = None
+    if reference_mode == "nearest_train_history":
+        train_history_matrix = build_train_history_matrix(values, train_windows)
+    train_set = RatdForecastDataset(
+        values,
+        "train",
+        train_start,
+        train_end,
+        train_windows,
+        reference_mode=reference_mode,
+        max_rows=max_rows,
+        train_history_matrix=train_history_matrix,
+    )
+    val_set = RatdForecastDataset(
+        values,
+        "val",
+        val_start,
+        val_end,
+        train_windows,
+        reference_mode=reference_mode,
+        max_rows=max_rows,
+        train_history_matrix=train_history_matrix,
+    )
     train_loader = DataLoader(train_set, batch_size=batch_size, shuffle=False, num_workers=0)
     val_loader = DataLoader(val_set, batch_size=batch_size, shuffle=False, num_workers=0)
     first_train = next(iter(train_loader))
@@ -190,6 +240,11 @@ def build_loaders(dataset: str, batch_size: int, max_rows: int) -> tuple[DataLoa
             "test_access": "forbidden",
             "test_dataset_instantiated": False,
             "test_loader_instantiated": False,
+            "reference_mode": reference_mode,
+            "reference_source": "disabled_zero_reference"
+            if reference_mode == "disabled"
+            else "train_only_nearest_history_cosine",
+            "train_self_reference_excluded": reference_mode == "nearest_train_history",
             "train_len": len(train_set),
             "val_len": len(val_set),
             "train_batch_shapes": {key: list(value.shape) for key, value in first_train.items()},
@@ -199,14 +254,14 @@ def build_loaders(dataset: str, batch_size: int, max_rows: int) -> tuple[DataLoa
     return train_loader, val_loader, audit
 
 
-def make_ratd_config(smoke_config: bool) -> dict:
+def make_ratd_config(smoke_config: bool, use_reference: bool = True) -> dict:
     with (RATD_ROOT / "config" / "base_forecasting.yaml").open("r", encoding="utf-8") as handle:
         config = yaml.safe_load(handle)
     config["diffusion"]["h_size"] = SEQ_LEN
     config["diffusion"]["ref_size"] = PRED_LEN
     config["model"]["is_unconditional"] = False
     config["model"]["target_strategy"] = "test"
-    config["model"]["use_reference"] = True
+    config["model"]["use_reference"] = bool(use_reference)
     if smoke_config:
         config["diffusion"]["layers"] = 1
         config["diffusion"]["channels"] = 8
@@ -245,15 +300,39 @@ def import_ratd_model():
             self._sync_runtime_device(pos.device)
             return super().time_embedding(pos, d_model=d_model)
 
-        def impute(self, observed_data, cond_mask, side_info, n_samples):
+        def impute(self, observed_data, cond_mask, side_info, n_samples, reference=None):
             self._sync_runtime_device(observed_data.device)
             if not self.vectorized_sampling:
-                return super().impute(observed_data, cond_mask, side_info, n_samples)
+                if reference is None:
+                    return super().impute(observed_data, cond_mask, side_info, n_samples)
+                return self._impute_serial_with_reference(observed_data, cond_mask, side_info, n_samples, reference)
             if self.is_unconditional:
                 return super().impute(observed_data, cond_mask, side_info, n_samples)
-            return self._impute_vectorized(observed_data, cond_mask, side_info, n_samples)
+            return self._impute_vectorized(observed_data, cond_mask, side_info, n_samples, reference=reference)
 
-        def _impute_vectorized(self, observed_data, cond_mask, side_info, n_samples):
+        def _impute_serial_with_reference(self, observed_data, cond_mask, side_info, n_samples, reference):
+            batch_size, channels, length = observed_data.shape
+            chunks = []
+            for _sample_no in range(n_samples):
+                current_sample = torch.randn_like(observed_data)
+                for step in range(self.num_steps - 1, -1, -1):
+                    cond_obs = (cond_mask * observed_data).unsqueeze(1)
+                    noisy_target = ((1 - cond_mask) * current_sample).unsqueeze(1)
+                    diff_input = torch.cat([cond_obs, noisy_target], dim=1)
+                    diffusion_step = torch.full((batch_size,), step, dtype=torch.long, device=current_sample.device)
+                    predicted = self.diffmodel(diff_input, side_info, diffusion_step, reference=reference)
+                    coeff1 = 1 / self.alpha_hat[step] ** 0.5
+                    coeff2 = (1 - self.alpha_hat[step]) / (1 - self.alpha[step]) ** 0.5
+                    current_sample = coeff1 * (current_sample - coeff2 * predicted)
+                    if step > 0:
+                        sigma = (
+                            (1.0 - self.alpha[step - 1]) / (1.0 - self.alpha[step]) * self.beta[step]
+                        ) ** 0.5
+                        current_sample += sigma * torch.randn_like(current_sample)
+                chunks.append(current_sample.reshape(batch_size, 1, channels, length).detach())
+            return torch.cat(chunks, dim=1)
+
+        def _impute_vectorized(self, observed_data, cond_mask, side_info, n_samples, reference=None):
             batch_size, channels, length = observed_data.shape
             chunks = []
             chunk_size = max(1, int(getattr(self, "sample_chunk_size", n_samples)))
@@ -262,6 +341,9 @@ def import_ratd_model():
                 expanded_observed = observed_data.repeat_interleave(current_n, dim=0)
                 expanded_cond = cond_mask.repeat_interleave(current_n, dim=0)
                 expanded_side = side_info.repeat_interleave(current_n, dim=0)
+                expanded_reference = None
+                if reference is not None:
+                    expanded_reference = reference.repeat_interleave(current_n, dim=0)
                 current_sample = torch.randn_like(expanded_observed)
                 expanded_batch = current_sample.shape[0]
                 for step in range(self.num_steps - 1, -1, -1):
@@ -269,7 +351,7 @@ def import_ratd_model():
                     noisy_target = ((1 - expanded_cond) * current_sample).unsqueeze(1)
                     diff_input = torch.cat([cond_obs, noisy_target], dim=1)
                     diffusion_step = torch.full((expanded_batch,), step, dtype=torch.long, device=current_sample.device)
-                    predicted = self.diffmodel(diff_input, expanded_side, diffusion_step)
+                    predicted = self.diffmodel(diff_input, expanded_side, diffusion_step, reference=expanded_reference)
                     coeff1 = 1 / self.alpha_hat[step] ** 0.5
                     coeff2 = (1 - self.alpha_hat[step]) / (1 - self.alpha[step]) ** 0.5
                     current_sample = coeff1 * (current_sample - coeff2 * predicted)
@@ -295,7 +377,9 @@ class RatdTaskModule(nn.Module):
         device_type = "cuda" if batch["observed_data"].is_cuda else "cpu"
         with torch.autocast(device_type=device_type, dtype=torch.float16, enabled=self.use_amp and device_type == "cuda"):
             if mode == "loss":
-                return self.model(batch)
+                return self.model(batch, is_train=1)
+            if mode == "val_loss":
+                return self.model(batch, is_train=0)
             if mode == "sample":
                 (
                     observed_data,
@@ -304,11 +388,11 @@ class RatdTaskModule(nn.Module):
                     gt_mask,
                     _for_pattern_mask,
                     _cut_length,
-                    _reference,
+                    reference,
                 ) = self.model.process_data(batch)
                 cond_mask = gt_mask
                 side_info = self.model.get_side_info(observed_tp, cond_mask)
-                samples_bsc_l = self.model.impute(observed_data, cond_mask, side_info, n_samples)
+                samples_bsc_l = self.model.impute(observed_data, cond_mask, side_info, n_samples, reference=reference)
                 target_mask = 1.0 - gt_mask
                 return samples_bsc_l, observed_data, target_mask
         raise ValueError(mode)
@@ -428,7 +512,7 @@ def validation_proxy_loss(module: nn.Module, loader: DataLoader, primary_device:
     with torch.no_grad():
         for batch_no, batch in enumerate(loader, start=1):
             batch = tensor_batch_to_device(batch, primary_device)
-            loss = task_forward(module, batch, primary_device, mode="loss")
+            loss = task_forward(module, batch, primary_device, mode="val_loss")
             if loss.ndim:
                 loss = loss.mean()
             if not torch.isfinite(loss):
@@ -471,7 +555,9 @@ def command_preflight(args) -> dict:
 
 
 def command_loader_smoke(args) -> dict:
-    _train_loader, _val_loader, audit = build_loaders(args.dataset, args.batch_size, args.max_rows)
+    _train_loader, _val_loader, audit = build_loaders(
+        args.dataset, args.batch_size, args.max_rows, reference_mode=args.reference_mode
+    )
     payload = {
         "status": "loader_smoke_complete",
         "protocol": {"seq_len": SEQ_LEN, "pred_len": PRED_LEN, "features": "M", "samples": SAMPLES, "seed": SEED},
@@ -485,11 +571,13 @@ def command_loader_smoke(args) -> dict:
 def command_forward_smoke(args) -> dict:
     torch.manual_seed(SEED)
     np.random.seed(SEED)
-    train_loader, val_loader, audit = build_loaders(args.dataset, args.batch_size, args.max_rows)
+    train_loader, val_loader, audit = build_loaders(
+        args.dataset, args.batch_size, args.max_rows, reference_mode=args.reference_mode
+    )
     batch = next(iter(train_loader))
     val_batch = next(iter(val_loader))
     device = torch.device(args.device)
-    config = make_ratd_config(smoke_config=args.smoke_config)
+    config = make_ratd_config(smoke_config=args.smoke_config, use_reference=args.reference_mode != "disabled")
     try:
         model_cls = import_ratd_model()
     except Exception as exc:  # fail closed without installing dependencies
@@ -532,6 +620,7 @@ def command_forward_smoke(args) -> dict:
         "data": audit,
         "device": str(device),
         "smoke_config": bool(args.smoke_config),
+        "reference_mode": args.reference_mode,
         "forward_loss": float(loss.detach().cpu().item()),
         "shape": {
             "model_raw_bsc_l": list(raw_bsc_l.shape),
@@ -572,11 +661,13 @@ def command_train_val(args) -> dict:
         best_val_crps=None,
         early_stop_counter=0,
     )
-    train_loader, val_loader, audit = build_loaders(args.dataset, args.batch_size, max_rows=args.max_rows)
-    _train_loader_for_count, val_loader_for_sampling, _audit2 = build_loaders(
-        args.dataset, args.val_batch_size, max_rows=args.max_rows
+    train_loader, val_loader, audit = build_loaders(
+        args.dataset, args.batch_size, max_rows=args.max_rows, reference_mode=args.reference_mode
     )
-    config = make_ratd_config(smoke_config=False)
+    _train_loader_for_count, val_loader_for_sampling, _audit2 = build_loaders(
+        args.dataset, args.val_batch_size, max_rows=args.max_rows, reference_mode=args.reference_mode
+    )
+    config = make_ratd_config(smoke_config=False, use_reference=args.reference_mode != "disabled")
     model_cls = import_ratd_model()
     model = model_cls(config, str(primary_device), target_dim=DATASETS[args.dataset]["channels"]).to(primary_device)
     model.vectorized_sampling = not args.serial_sampling
@@ -613,6 +704,7 @@ def command_train_val(args) -> dict:
             "test_access": "forbidden",
             "amp": bool(args.amp),
             "sample_chunk_size": args.sample_chunk_size,
+            "reference_mode": args.reference_mode,
         },
     }
     write_json(output_root / "launch_record.json", launch_record)
@@ -781,6 +873,12 @@ def build_parser() -> argparse.ArgumentParser:
         if name != "preflight":
             sub.add_argument("--batch-size", type=int, default=1)
             sub.add_argument("--max-rows", type=int, default=0 if name == "train-val" else 2)
+            sub.add_argument(
+                "--reference-mode",
+                choices=("disabled", "nearest_train_history"),
+                default="disabled",
+                help="RATD reference conditioning source. disabled avoids fake references; nearest_train_history is train-only cosine retrieval.",
+            )
         if name == "forward-smoke":
             sub.add_argument("--device", default="cuda:0" if torch.cuda.is_available() else "cpu")
             sub.add_argument("--smoke-config", action="store_true")

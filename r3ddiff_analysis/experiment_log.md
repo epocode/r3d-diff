@@ -8584,3 +8584,49 @@ Motivation:
 
 No training, sampling, test access, calibration, downloads, large artifact
 movement, or `paper/` work occurred for this rules update.
+
+## 2026-07-30 - Partial RATD official-semantics repair
+
+Started repairing the RATD matched adapter after official-code inspection showed
+that the previous ETTm1 validation freeze was suspect.
+
+Findings addressed:
+
+- The validation proxy path had called the training forward pass by default
+  (`model(batch)`, equivalent to `is_train=1`). The runner now exposes
+  `mode="val_loss"` and calls `model(batch, is_train=0)` for checkpoint
+  selection proxy loss, matching the official future-mask validation intent.
+- Sampling now passes `reference` through the matched vectorized diffusion
+  path, avoiding the previous train/sampling mismatch where training loss could
+  use reference conditioning but raw sampling did not.
+- Reference conditioning is now explicit via
+  `--reference-mode disabled|nearest_train_history`. The runner no longer
+  silently uses fixed placeholder references as the default.
+- `nearest_train_history` constructs references from train-only standardized
+  historical windows using cosine similarity and excludes the query itself for
+  train self-reference. This is a lightweight semantic repair, not yet a
+  formal scalable retrieval-cache implementation for long training.
+
+Validation completed:
+
+- `.venv/bin/python -m py_compile tools/run_ratd_matched_336_192.py` passed.
+- `.venv/bin/python tools/check_r3ddiff_workspace.py` passed in the primary
+  worktree.
+- Loader smoke with `--reference-mode disabled` passed and wrote
+  `r3ddiff_analysis/ratd_semantics_loader_disabled_2026-07-30.json`.
+- Loader smoke with `--reference-mode nearest_train_history` passed and wrote
+  `r3ddiff_analysis/ratd_semantics_loader_nearest_ref_2026-07-30.json`.
+
+Blocked validation:
+
+- CUDA forward smokes for both reference modes were attempted but failed before
+  model construction with `RuntimeError: No CUDA GPUs are available`.
+- Per project policy, no CPU fallback was used.
+
+Boundary:
+
+- No long training, test dataset/loader/test scoring, frozen-test sampling,
+  post-hoc calibration, downloads, large artifact relocation, or `paper/`
+  work occurred.
+- The previous RATD ETTm1 validation freeze remains suspect and must not be
+  advanced to frozen test.
