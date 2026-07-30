@@ -8558,3 +8558,29 @@ Boundary:
 - No frozen-test sampling, post-hoc calibration, downloads, large artifact
   relocation, or `paper/` work occurred.
 - Frozen test remains forbidden until separately authorized.
+
+## 2026-07-30 - Added official-semantics audit guard for future reproductions
+
+After inspecting RATD's suspicious ETTm1 validation audit, the project added a
+stable guard to `AGENTS.md` for future external model reproductions.
+
+New requirement:
+
+- Before writing a matched runner or launching training, audit the official
+  repository's training loss, validation/checkpoint selection,
+  sampling/evaluate path, mask semantics, normalization/inverse-normalization,
+  retrieval/reference/conditioning construction, seeds, and output shape.
+- A runnable adapter, import success, shape smoke, or scoring script success is
+  not sufficient evidence of a faithful reproduction.
+- Any stock-code issue such as test leakage, hardcoded paths, unpacking errors,
+  or train/inference mismatch must become an explicit adapter design decision
+  and risk record before long execution.
+
+Motivation:
+
+- RATD exposed exactly this failure mode: the adapter reached a runnable
+  four-GPU no-test train/validation freeze, but later inspection showed likely
+  semantic mismatches around validation loss and reference conditioning.
+
+No training, sampling, test access, calibration, downloads, large artifact
+movement, or `paper/` work occurred for this rules update.

@@ -73,6 +73,13 @@ Oracle Retrieval / Oracle Reliability 只作分析。
 - val/test query 只能检索 train memory；
 - train self-retrieval 必须排除 query 自身；
 - retrieval 标准化只能使用 train statistics；
+- 外部模型复现必须先做 official-semantics audit，再写 matched runner 或启动
+  训练。审计至少逐项对齐官方仓库的训练 loss、validation/checkpoint
+  selection、sampling/evaluate 路径、mask 语义、数据标准化/逆标准化、
+  retrieval/reference/conditioning 构造、随机种子与输出 shape。不能只凭
+  import 成功、shape smoke 或指标脚本可运行就判定复现可信；若 stock 代码
+  有 test leakage、硬编码路径、解包错误或 train/inference mismatch，必须先
+  把这些偏差转化为明确 adapter 设计和风险记录，必要时暂停询问用户；
 - 正式主比较固定为 raw-to-raw：直接评分模型生成的原始 100 样本，固定
   `sum_scale=1.0`、`residual_scale=1.0`，不得做任何 test-time 或 post-hoc
   spread calibration；
