@@ -1457,6 +1457,30 @@ requiring explicit resource and test-access authorization, not as no-test
 validation-only runs. SimDiff remains a point-only supplementary baseline
 unless raw probabilistic sample semantics are separately audited.
 
+### SimDiff matched point baseline complete
+
+On `2026-07-30`, the matched SimDiff point-only supplementary baseline is
+complete for all four frozen `336/192` datasets under seed `2021`. These
+results are MSE/MAE only and must not enter CRPS or CRPS_SUM comparisons.
+The effective protocol is `features=M`, `seq_len=336`, `pred_len=192`, and
+no SimDiff official-default horizon such as ETTm1 `1440/192`, Weather
+`1440/672`, ECL `720/168`, or Traffic `1440/168` is used.
+
+| Dataset | Test windows / shape | MSE | MAE | Authoritative run |
+| --- | ---: | ---: | ---: | --- |
+| ETTm1 | `11329`, `(11329, 192, 7)` | 0.32941296696662903 | 0.35957810282707214 | `r3ddiff_analysis/simdiff_matched_336_192/ETTm1/seed_2021/20260729T113146Z_fullcoverage_test/` |
+| Weather | `10348`, `(10348, 192, 21)` | 0.19371134042739868 | 0.23237276077270508 | `r3ddiff_analysis/simdiff_matched_336_192/Weather/seed_2021/20260729T142430Z_point_test/` |
+| ECL | `5069`, `(5069, 192, 321)` | 0.15649972559592437 | 0.2539099246660722 | `r3ddiff_analysis/simdiff_matched_336_192/ECL/seed_2021/20260730T090600Z_stream_point_test/` |
+| Traffic | `3317`, `(3317, 192, 862)` | 0.4151488070911861 | 0.2713382745723193 | `r3ddiff_analysis/simdiff_matched_336_192/Traffic/seed_2021/20260729T144300Z_b4/` |
+
+Final verification used each run's exit marker, stdout `test shape`, stdout
+MSE/MAE line, and `metrics.npy` consistency. ECL and Traffic used stream
+point-test recovery to avoid writing raw SimDiff sample/prediction arrays;
+their final result directories contain `metrics.npy` but no `pred.npy` or
+`true.npy`. ETTm1 and Weather retain stock-style `pred.npy`/`true.npy` arrays
+from earlier point-test recovery, but these arrays are ignored large artifacts
+and do not change the point-only interpretation.
+
 ## Current Risks
 
 1. q512/q2048 are fixed-query subsets; they cannot replace complete full-test

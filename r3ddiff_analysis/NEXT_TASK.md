@@ -1,9 +1,10 @@
-# Next Task: Launch RATD ETTm1 Proxy-Loss Train/Validation
+# Next Task: Resume RATD ETTm1 Proxy-Loss Train/Validation
 
 ## Objective
 
-Run the formal RATD ETTm1 no-test train/validation stage using the optimized
-matched runner and the unified validation information-budget rule.
+After the SimDiff matched point baseline completion, resume the formal RATD
+ETTm1 no-test train/validation stage using the optimized matched runner and
+the unified validation information-budget rule.
 
 ## Frozen Launch Plan
 

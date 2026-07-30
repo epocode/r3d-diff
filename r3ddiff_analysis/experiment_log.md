@@ -8490,3 +8490,48 @@ Validation:
 - A generated ETTm1 command was inspected and includes matched
   `--seq_len 336 --pred_len 192 --features M` plus the official ETTm1 SimDiff
   hyperparameter profile.
+
+## 2026-07-30 - Completed SimDiff matched 336/192 point baseline
+
+Completed and verified the SimDiff matched supplementary point baseline for
+all four frozen datasets. These results are point-only MSE/MAE evidence and
+remain excluded from sample CRPS and CRPS_SUM because SimDiff raw sample
+probabilistic semantics were not audited.
+
+Matched protocol:
+
+- `seq_len=336`, `pred_len=192`, `features=M`, seed `2021`;
+- datasets: ETTm1, Weather, ECL, Traffic;
+- data root: `/home/epoc/coding/dataset`;
+- clean SimDiff source was made from commit
+  `36bc1514a9dc46d3d10f36053ff1675dc2b67ce7` rather than relying on the dirty
+  original `/home/epoc/coding/SimDiff` worktree;
+- no SimDiff official-default horizon such as ETTm1 `1440/192`, Weather
+  `1440/672`, ECL `720/168`, or Traffic `1440/168` was used.
+
+Final verified metrics:
+
+| Dataset | Run directory | Coverage | MSE | MAE |
+| --- | --- | ---: | ---: | ---: |
+| ETTm1 | `r3ddiff_analysis/simdiff_matched_336_192/ETTm1/seed_2021/20260729T113146Z_fullcoverage_test/` | `11329/11329` | 0.32941296696662903 | 0.35957810282707214 |
+| Weather | `r3ddiff_analysis/simdiff_matched_336_192/Weather/seed_2021/20260729T142430Z_point_test/` | `10348/10348` | 0.19371134042739868 | 0.23237276077270508 |
+| ECL | `r3ddiff_analysis/simdiff_matched_336_192/ECL/seed_2021/20260730T090600Z_stream_point_test/` | `5069/5069` | 0.15649972559592437 | 0.2539099246660722 |
+| Traffic | `r3ddiff_analysis/simdiff_matched_336_192/Traffic/seed_2021/20260729T144300Z_b4/` | `3317/3317` | 0.4151488070911861 | 0.2713382745723193 |
+
+Verification:
+
+- Each final run has a zero exit marker, empty stderr, full `test shape`, a
+  final stdout MSE/MAE line, and a `metrics.npy` whose first two values match
+  MAE and MSE.
+- ECL and Traffic used stream point-test recovery from the selected checkpoint
+  and wrote no `pred.npy` or `true.npy`; only `metrics.npy` is authoritative.
+- ETTm1 and Weather retain stock-style `pred.npy`/`true.npy` from earlier
+  point-test recovery, but those arrays are ignored large artifacts and are
+  not probability samples.
+- `/home/epoc/coding/SimDiff/.venv/bin/python tools/check_r3ddiff_workspace.py`
+  executed from the primary worktree; it warned that unrelated ignored
+  R3D-Diff artifacts such as `r3ddiff_memory/` and `checkpoints/` are missing,
+  which does not affect this SimDiff point-baseline verification.
+
+No CPU fallback, paper edits, official SimDiff script promotion, CRPS/CRPS_SUM
+scoring, additional baseline download, or large artifact relocation occurred.
