@@ -174,6 +174,24 @@ reported `RuntimeError: No CUDA GPUs are available`; per policy, no CPU
 fallback was used. No retraining, test access, frozen-test sampling, or
 calibration occurred for this repair step.
 
+CUDA later recovered and RATD official-semantics validation completed. Forward
+smokes passed for both explicit reference modes and wrote
+`r3ddiff_analysis/ratd_semantics_forward_disabled_2026-07-30.json` and
+`r3ddiff_analysis/ratd_semantics_forward_nearest_ref_2026-07-30.json`; both
+proved `forward_smoke_complete`, `test_access=forbidden`, raw model sample
+shape `(1,100,7,528)`, converted sample shape `(1,100,192,7)`, target shape
+`(1,192,7)`, and same-ensemble metrics. Corrected one-epoch no-test
+train/validation smokes then passed for `reference_mode=disabled` with AMP
+under
+`r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/smoke_semantics_trainval_20260730/`
+and for `reference_mode=nearest_train_history` without AMP under
+`r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/smoke_semantics_trainval_nearest_ref_noamp_20260730/`.
+The nearest-reference train/validation smoke with AMP completed but produced
+NaN raw-audit metrics, so `train-val` now fail-closes on
+`--reference-mode nearest_train_history --amp` until that path is separately
+stabilized. These are smoke artifacts only; no formal corrected RATD long
+training has been launched and frozen test remains forbidden.
+
 RATD source `/root/coding/RATD` is on `main` commit `719e400`; it is not clean
 because `exe_forecasting.py` has a local default-device change from `cuda:5` to
 `cuda:0`. The stock code is **NO-GO** for matched execution: it is an

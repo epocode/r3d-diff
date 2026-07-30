@@ -8630,3 +8630,36 @@ Boundary:
   work occurred.
 - The previous RATD ETTm1 validation freeze remains suspect and must not be
   advanced to frozen test.
+
+## 2026-07-30 - RATD official-semantics CUDA smoke validation
+
+CUDA recovered and the corrected RATD adapter was validated with lightweight
+no-test CUDA smokes.
+
+Forward smokes:
+
+- `--reference-mode disabled` wrote
+  `r3ddiff_analysis/ratd_semantics_forward_disabled_2026-07-30.json`.
+- `--reference-mode nearest_train_history` wrote
+  `r3ddiff_analysis/ratd_semantics_forward_nearest_ref_2026-07-30.json`.
+- Both completed with `forward_smoke_complete`, `test_access=forbidden`,
+  raw model sample shape `(1,100,7,528)`, converted sample shape
+  `(1,100,192,7)`, target shape `(1,192,7)`, and same-ensemble metrics.
+
+Corrected train/validation smokes:
+
+- `reference_mode=disabled` with AMP completed under
+  `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/smoke_semantics_trainval_20260730/`
+  with `validation_freeze_complete`.
+- `reference_mode=nearest_train_history` with AMP completed but produced NaN
+  raw-audit metrics, so this configuration is not safe.
+- `reference_mode=nearest_train_history` without AMP completed under
+  `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/smoke_semantics_trainval_nearest_ref_noamp_20260730/`
+  with finite raw-audit metrics.
+- The runner now fail-closes on `train-val --reference-mode
+  nearest_train_history --amp` until that path is separately stabilized.
+
+No long training, test access, frozen-test sampling, post-hoc calibration,
+downloads, large artifact relocation, or `paper/` work occurred. The previous
+RATD ETTm1 validation freeze remains suspect and must not be advanced to
+frozen test.
