@@ -209,6 +209,25 @@ diagnostic-only reference modes. Formal RATD retraining is blocked until the
 official TCN reference generator or official matched reference artifacts are
 restored and audited under no-test, train-only rules.
 
+The second RATD recovery direction was attempted on `2026-07-30` by checking
+public official artifact availability and probing the local official encoder
+checkpoint without modifying `/root/coding/RATD`. Reports:
+`r3ddiff_analysis/ratd_official_artifact_attempt_2026-07-30.md` and
+`r3ddiff_analysis/ratd_official_artifact_attempt_2026-07-30.json`. Public
+search found no usable official matched `336/192` reference artifacts; GitHub
+issues instead corroborate missing `TCN.word_cnn` and missing
+`ele_idx_list.pt` problems. A temporary import-compatible checkpoint probe
+loaded the local official encoder and found top-level modules
+`encoder/tcn/decoder/drop`, with `encoder.weight` shape `(96,96)`, first TCN
+`conv1.weight_v` shape `(400,96,2)`, and a plausible stock encode output
+shape `(1,400,321)` for electricity-shaped `(1,321,96)` input. This proves the
+local checkpoint is tied to official `L=96`, while the frozen matched protocol
+requires `seq_len=336`; the official config also uses `H=168` while the frozen
+protocol requires `pred_len=192`. Therefore this path is **NO-GO** for formal
+matched RATD reproduction unless official `336/192` artifacts are obtained or
+the project explicitly labels a reimplemented TCN reference generator as a
+non-official adapter baseline.
+
 RATD source `/root/coding/RATD` is on `main` commit `719e400`; it is not clean
 because `exe_forecasting.py` has a local default-device change from `cuda:5` to
 `cuda:0`. The stock code is **NO-GO** for matched execution: it is an

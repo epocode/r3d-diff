@@ -1,9 +1,9 @@
-# Next Task: Restore RATD Official TCN Reference Path
+# Next Task: Decide RATD Baseline Path After Official Artifact NO-GO
 
 ## Objective
 
-Make RATD's official reference-conditioning path executable under the matched
-no-test protocol before any formal RATD retraining.
+Choose the next RATD baseline path after the official TCN artifact recovery
+attempt proved incompatible with the matched `336/192` protocol.
 
 ## Starting Point
 
@@ -16,6 +16,9 @@ no-test protocol before any formal RATD retraining.
 - Official reference audit reports:
   - `r3ddiff_analysis/ratd_official_reference_audit_2026-07-30.md`;
   - `r3ddiff_analysis/ratd_official_reference_audit_2026-07-30.json`.
+- Official artifact/checkpoint attempt reports:
+  - `r3ddiff_analysis/ratd_official_artifact_attempt_2026-07-30.md`;
+  - `r3ddiff_analysis/ratd_official_artifact_attempt_2026-07-30.json`.
 
 ## Current Blockers
 
@@ -27,24 +30,30 @@ no-test protocol before any formal RATD retraining.
   typo, `retrival`/`retrieval` mismatch.
 - Reference filename mismatch: config writes `ele_id_list.pt`, while
   `dataset_forecasting.py` reads `ele_idx_list.pt`.
+- Public search found no official matched `336/192` reference artifacts.
+- The local official checkpoint can be compatibly unpickled, but its learned
+  encoder is tied to `L=96`; the official config also uses `H=168`, not the
+  frozen `pred_len=192`.
 
 ## Required Next Step
 
-Restore or implement a no-test matched official-reference generator that:
+Do not start RATD formal retraining yet. The next action must be a user-level
+decision between:
 
-- uses the official TCN encoder semantics or audited official artifacts;
-- supports matched `seq_len=336`, `pred_len=192`;
-- uses train-only standardized history windows for retrieval;
-- excludes train self-retrieval;
-- allows val queries to retrieve train memory only;
-- instantiates no test dataset/loader;
-- writes manifest hashes for reference indices/tensors.
+1. keep RATD as blocked/missing-code and move to another probability baseline;
+2. ask the RATD authors or obtain private official `336/192` reference
+   artifacts, then audit them locally;
+3. explicitly create a **non-official adapter RATD** with a train-only
+   reimplemented TCN/reference generator, clearly excluded from faithful RATD
+   claims unless later validated against official artifacts.
 
-Only after a small reference-generator smoke and RATD forward/train-val smoke
-pass may a corrected formal RATD ETTm1 train/validation relaunch be proposed.
+If option 3 is explicitly chosen, first write a separate adapter protocol with
+fairness label, identity hashes, no-test retrieval boundaries, reference-cache
+manifest, and small loader/forward smoke criteria before any long run.
 
 ## Boundary
 
 Do not launch long RATD training, frozen-test sampling, post-hoc calibration,
 downloads, large artifact relocation, or `paper/` work. Frozen test remains
-forbidden.
+forbidden. Do not silently treat `reference_mode=disabled`,
+`nearest_train_history`, or a reimplemented TCN as faithful official RATD.

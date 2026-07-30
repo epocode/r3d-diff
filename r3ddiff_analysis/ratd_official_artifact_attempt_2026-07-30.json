@@ -1,0 +1,77 @@
+{
+  "audit_date": "2026-07-30",
+  "scope": "second recovery direction for faithful RATD reference path",
+  "test_access": "forbidden",
+  "long_training_started": false,
+  "validation_sampling_started": false,
+  "frozen_test_sampling_started": false,
+  "post_hoc_calibration_started": false,
+  "downloads_performed": false,
+  "paper_work_performed": false,
+  "public_search": {
+    "official_matched_reference_artifacts_found": false,
+    "sources": [
+      "https://github.com/stanliu96/RATD/issues/1",
+      "https://github.com/stanliu96/RATD/issues/3",
+      "https://github.com/stanliu96/RATD/issues",
+      "https://github.com/stanliu96/RATD"
+    ],
+    "findings": [
+      "public issue #1 reports the missing TCN.word_cnn module",
+      "public issue #3 asks how to generate ele_idx_list.pt",
+      "public issue list still shows open reference-related issues",
+      "official README says the repository is not the final code version"
+    ]
+  },
+  "local_checkpoint_probe": {
+    "checkpoint": "/root/coding/RATD/TCN-master/training/electricity__test1_20240421_163624/model.pt",
+    "pickle_root_class": "TCN.word_cnn.model.TCN",
+    "required_missing_classes": [
+      "TCN.word_cnn.model.TCN",
+      "TCN.tcn.TemporalConvNet",
+      "TCN.tcn.TemporalBlock",
+      "TCN.tcn.Chomp1d"
+    ],
+    "top_level_modules": [
+      "encoder",
+      "tcn",
+      "decoder",
+      "drop"
+    ],
+    "encoder_type": "torch.nn.Linear",
+    "encoder_weight_shape": [
+      96,
+      96
+    ],
+    "decoder_weight_shape": [
+      96,
+      400
+    ],
+    "tcn_levels": 4,
+    "first_tcn_conv1_weight_v_shape": [
+      400,
+      96,
+      2
+    ],
+    "plausible_stock_encode_input_shape": [
+      1,
+      321,
+      96
+    ],
+    "plausible_stock_encode_output_shape": [
+      1,
+      400,
+      321
+    ],
+    "synthetic_encode_finite": true
+  },
+  "matched_protocol": {
+    "required_seq_len": 336,
+    "required_pred_len": 192,
+    "official_checkpoint_seq_len": 96,
+    "official_config_pred_len": 168,
+    "shape_compatible_with_matched_protocol": false
+  },
+  "formal_reproduction_status": "no_go",
+  "reason": "The local official checkpoint can be unpickled with temporary compatibility classes, but its learned encoder is tied to L=96 and official config H=168, so it cannot directly produce faithful RATD references for matched 336/192."
+}

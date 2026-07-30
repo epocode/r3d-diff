@@ -8716,3 +8716,55 @@ Conclusion:
   advanced to frozen test.
 - No long training, test access, frozen-test sampling, post-hoc calibration,
   downloads, large artifact relocation, or `paper/` work occurred.
+
+## 2026-07-30 - RATD official artifact/checkpoint recovery attempt
+
+The user asked to try the second recovery direction for faithful RATD
+reference conditioning. This stage checked whether public official artifacts or
+the existing local official checkpoint could restore a matched no-test
+reference generator.
+
+Outputs:
+
+- `r3ddiff_analysis/ratd_official_artifact_attempt_2026-07-30.md`;
+- `r3ddiff_analysis/ratd_official_artifact_attempt_2026-07-30.json`.
+
+Public evidence checked:
+
+- `https://github.com/stanliu96/RATD/issues/1`;
+- `https://github.com/stanliu96/RATD/issues/3`;
+- `https://github.com/stanliu96/RATD/issues`;
+- `https://github.com/stanliu96/RATD`.
+
+Findings:
+
+- Public search found no usable official matched `336/192` reference artifacts.
+- The official repository issue tracker instead corroborates the same blockers:
+  missing `TCN.word_cnn`, missing `ele_idx_list.pt`, and reference-use
+  questions remain open.
+- A temporary import-compatible class map was used only to unpickle the local
+  official checkpoint
+  `/root/coding/RATD/TCN-master/training/electricity__test1_20240421_163624/model.pt`.
+- The checkpoint root class is `TCN.word_cnn.model.TCN`, with required
+  internal classes `TCN.tcn.TemporalConvNet`, `TemporalBlock`, and `Chomp1d`.
+- The checkpoint top-level modules are `encoder/tcn/decoder/drop`.
+- `encoder` is `torch.nn.Linear` with `encoder.weight` shape `(96,96)`;
+  `decoder.weight` shape is `(96,400)`.
+- For a synthetic electricity-shaped stock retrieval input `(1,321,96)`, the
+  plausible encode route `encoder(x)->transpose(1,2)->tcn(...)` produces a
+  finite `(1,400,321)` representation.
+- This proves the local official checkpoint is tied to `L=96`; the official
+  config also uses `H=168`. The frozen matched protocol requires
+  `seq_len=336` and `pred_len=192`.
+
+Conclusion:
+
+- **NO-GO** for formal RATD matched retraining through the second recovery
+  direction at this time.
+- The checkpoint probe is useful evidence, but using it for 336-step histories
+  would require architecture surgery, slicing/pooling, or retraining a TCN
+  encoder. That would be a non-official adapter, not faithful RATD, unless
+  later validated against official artifacts.
+- No long training, validation sampling, test access, frozen-test sampling,
+  post-hoc calibration, downloads, large artifact relocation, or `paper/` work
+  occurred.
