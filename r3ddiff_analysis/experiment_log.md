@@ -8535,3 +8535,35 @@ Verification:
 
 No CPU fallback, paper edits, official SimDiff script promotion, CRPS/CRPS_SUM
 scoring, additional baseline download, or large artifact relocation occurred.
+
+## 2026-08-01 - RAFT matched protocol preparation and bounded CUDA audit
+
+Started the requested reproduction of arXiv `2505.04163`, identified as the
+ICML 2025 deterministic point forecaster RAFT. Downloaded the paper to
+`papers/RAFT_ICML2025_2505.04163.pdf` and cloned the official source to
+`/home/epoc/coding/RAFT`. PDF and source identities are recorded in
+`r3ddiff_analysis/raft_matched_336_192_protocol_v1.json`.
+
+The official execution path was rejected for formal use because it creates
+test retrieval before training, evaluates test every epoch, and materializes
+retrieval tensors that exceed the current 9.7 GiB RAM on ECL/Traffic. Added
+`tools/run_raft_matched_336_192.py`, which performs exact float32 Pearson
+top-m search in resumable blocks, persists only indices/scores/weights,
+reconstructs retrieved train futures per batch, separates train/validation
+from frozen test, and streams point metrics without prediction arrays.
+
+Validation completed without training or test access:
+
+- all four data/source/PDF preflight checks pass;
+- syntax and fail-closed gate tests pass;
+- synthetic CUDA retrieval matches the official implementation at
+  `rtol/atol=2e-5`;
+- ETTm1 2-query/1,024-candidate validation retrieval and forward pass in
+  about 0.62 seconds with finite `(2,192,7)` predictions;
+- Traffic 32-query/full-11,753-candidate validation benchmark and forward pass
+  in about 11.24 seconds with finite `(4,192,862)` predictions.
+
+The proposed continuous envelope is up to 12 hours, 5 GiB, one exclusive RTX
+5070, seed 2021, sequential four-dataset validation freeze and post-freeze
+point test, no CPU fallback, and QQ monitor registration. Long execution has
+not started and test access has not occurred; it awaits explicit confirmation.

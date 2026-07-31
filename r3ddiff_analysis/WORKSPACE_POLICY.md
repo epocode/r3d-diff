@@ -14,10 +14,11 @@ Therefore, a newly created Codex worktree can see tools, scripts, protocols, rep
 
 ## Canonical artifact workspace
 
-Current canonical path:
+Current canonical path (verified by `tools/check_r3ddiff_workspace.py` on
+`2026-08-01`):
 
 ```text
-/root/coding/Time-Series-Library
+/home/epoc/coding/r3d-diff
 ```
 
 Discover it rather than assuming it:
@@ -92,4 +93,3 @@ Before creating a new task:
 5. commit lightweight files;
 6. leave large artifacts in the canonical workspace and record their paths;
 7. start a clean task with the bootstrap prompt above.
-

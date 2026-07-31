@@ -1,13 +1,14 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-29T00:00:00Z`
+Updated: `2026-08-01T00:00:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
 ## Repository State
 
-- Canonical artifact workspace: `/root/coding/Time-Series-Library`
-- Main branch: `main`
+- Canonical artifact workspace: `/home/epoc/coding/r3d-diff`
+- Current primary-worktree branch: `simdiff-matched-preflight`; local `main`
+  currently points to `08f93b6`.
 - Git commit cadence: commit only after a clear stage-level outcome, such as a
   completed dataset training/validation/test result or a standalone
   protocol/audit package. Intermediate fixes, status checks, monitor
@@ -26,6 +27,32 @@ Updated: `2026-07-29T00:00:00Z`
   `scripts/r3ddiff/`, and the upstream MIT license remain preserved.
 
 ## Current Stage
+
+RAFT matched point-baseline protocol preparation is complete for the new user
+objective. The requested paper was downloaded to
+`papers/RAFT_ICML2025_2505.04163.pdf` (SHA256
+`d6dfa9d3eb056c83159b6bf5dd8dde3e3e2c2b73d91aef415611d0e2955a460c`), and
+the official repository was cloned to `/home/epoc/coding/RAFT` at clean commit
+`bfe2320f5d719d1e2a024330de3410b370bbb2a9`. RAFT remains a deterministic,
+point-only supplementary baseline, so the matched outputs are MSE/MAE only.
+
+The stock code is protocol-ineligible because it constructs and scores test
+during training, and its materialized retrieval tensors exceed the current
+9.7 GiB host RAM for ECL/Traffic. The guarded runner
+`tools/run_raft_matched_336_192.py` now provides exact resumable blockwise
+Pearson retrieval, train/validation-only checkpoint selection, and a separately
+confirmed frozen-test path. Synthetic CUDA output matches the official
+`RetrievalTool` at `rtol/atol=2e-5`. Real validation-only ETTm1 and Traffic
+smokes passed; the Traffic 32-query/full-11,753-candidate benchmark took about
+11.24 seconds. Audit:
+`r3ddiff_analysis/raft_local_protocol_audit_2026-08-01.md`.
+
+No long RAFT training or test access has started. The next gate is a single
+confirmation for the proposed four-dataset continuous envelope: sequential
+ETTm1/Weather/ECL/Traffic, one exclusive RTX 5070, seed 2021, no CPU fallback,
+up to 12 hours and 5 GiB, validation freeze before each frozen point test,
+resumable candidate-block/epoch caches, streamed MSE/MAE, and QQ monitor
+registration for each long stage.
 
 Matched NsDiff frozen-test coverage is complete for ETTm1, Weather, ECL, and
 Traffic under `seq_len=336`, `pred_len=192`, `features=M`, `samples=100`, and
