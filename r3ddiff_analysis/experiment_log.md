@@ -8567,3 +8567,50 @@ The proposed continuous envelope is up to 12 hours, 5 GiB, one exclusive RTX
 5070, seed 2021, sequential four-dataset validation freeze and post-freeze
 point test, no CPU fallback, and QQ monitor registration. Long execution has
 not started and test access has not occurred; it awaits explicit confirmation.
+
+Follow-up launcher preparation added a guarded four-dataset campaign
+supervisor with campaign/child QQ registrations, time/disk watchdogs, and a
+structured progress command. Unit tests pass. A real dry preflight found the
+RTX 5070 idle with no compute process and reconfirmed every RAFT identity, but
+failed closed on the monitor: the current `epoc` user cannot traverse `/root`
+to execute `/root/.local/bin/training-completion-monitor`, passwordless `sudo`
+is unavailable, and no user-local monitor copy exists. No campaign directory,
+training process, or test access was created.
+
+## 2026-08-01 - Started RAFT matched four-dataset campaign
+
+The user explicitly confirmed that QQ monitoring is provided only on another
+server, waived it for this server, and instructed training to start. The
+launcher now supports an explicit `--monitor-disabled` path that records
+`disabled_by_explicit_user_instruction_for_this_server`; the 12-hour and
+5-GiB watchdogs, exact PID/start-tick provenance, structured progress, CUDA-only
+execution, validation freeze, and test gates remain enforced. Eight focused
+launcher/protocol tests passed.
+
+Attempt `20260731T181649Z` stopped before data loading or test access because
+the shared runner preflight accessed the preflight-only argparse `output`
+field from the `train-val` namespace. It failed with exit code 1 after about
+31 seconds and wrote no checkpoint. The field access was made optional and a
+regression test was added.
+
+Replacement campaign `20260731T181812Z` started under
+`r3ddiff_analysis/raft_matched_336_192/campaign_20260731T181812Z` with campaign
+PID `5259` (start ticks `229519`) and initial ETTm1 child PID `5262`. Launch
+preflight found one NVIDIA GeForce RTX 5070, no compute process, 1,340 MiB
+used, 2% utilization, and 39 C; all four dataset hashes, clean RAFT commit
+`bfe2320f5d719d1e2a024330de3410b370bbb2a9`, and paper identity passed. Initial
+runtime verification observed ETTm1 train retrieval at 28,160/34,033 candidates
+(82.7%), live CPU/GPU activity, empty stderr, and no opened test split. The
+campaign then continued without intervention across every validation freeze
+and frozen test.
+
+Campaign `20260731T181812Z` completed normally at
+`2026-07-31T19:01:36Z` with `reason=four_dataset_frozen_test_complete`. Total
+elapsed time was `2,604.3137278556824 s`; total campaign size was `64,444,263`
+bytes. All eight train/test stderr logs are empty, every checkpoint SHA256
+matches its validation freeze and test metrics, all test windows are covered,
+and no raw prediction arrays were written. Final MSE/MAE are ETTm1
+`0.3302930948/0.3668812807`, Weather `0.2218382756/0.2734715486`, ECL
+`0.1502317113/0.2473502142`, and Traffic
+`0.4130432003/0.2870521770`. Full provenance and artifact hashes are in
+`r3ddiff_analysis/raft_matched_336_192_result_2026-08-01.{md,json}`.

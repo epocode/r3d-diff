@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-01T00:00:00Z`
+Updated: `2026-07-31T19:01:36Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -47,12 +47,34 @@ smokes passed; the Traffic 32-query/full-11,753-candidate benchmark took about
 11.24 seconds. Audit:
 `r3ddiff_analysis/raft_local_protocol_audit_2026-08-01.md`.
 
-No long RAFT training or test access has started. The next gate is a single
-confirmation for the proposed four-dataset continuous envelope: sequential
-ETTm1/Weather/ECL/Traffic, one exclusive RTX 5070, seed 2021, no CPU fallback,
-up to 12 hours and 5 GiB, validation freeze before each frozen point test,
-resumable candidate-block/epoch caches, streamed MSE/MAE, and QQ monitor
-registration for each long stage.
+The user confirmed the full four-dataset continuous envelope and explicitly
+stated that QQ monitoring belongs to another server and is not required on
+this server. That server-specific exception is recorded by the launcher as
+`disabled_by_explicit_user_instruction_for_this_server`; PID/status/progress
+provenance and the 12-hour/5-GiB watchdog remain active.
+
+RAFT campaign `20260731T181812Z` completed all four sequential validation
+freezes and frozen tests at `2026-07-31T19:01:36Z` in `2,604.31 s`, using
+`64,444,263` bytes. Every selected-checkpoint hash matches its freeze and test
+record, every test has full window coverage, all eight long-stage stderr logs
+are empty, no prediction arrays were written, and no process remains. Results:
+
+| Dataset | Best epoch | Validation MSE | Test MSE | Test MAE | Coverage |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ETTm1 | 10 | `0.4782359708` | `0.3302930948` | `0.3668812807` | `11329/11329` |
+| Weather | 8 | `0.4947731508` | `0.2218382756` | `0.2734715486` | `10348/10348` |
+| ECL | 10 | `0.1275426296` | `0.1502317113` | `0.2473502142` | `5069/5069` |
+| Traffic | 10 | `0.3382913228` | `0.4130432003` | `0.2870521770` | `3317/3317` |
+
+These are the authoritative matched `seq_len=336`, `pred_len=192` point
+results. The paper's horizon-192 MAE values use validation-selected look-back
+720; ETTm1/ECL match them after three-decimal rounding, while Weather/Traffic
+are about `0.0095/0.0101` higher. Do not present the published rows as
+protocol-matched values. Result package:
+`r3ddiff_analysis/raft_matched_336_192_result_2026-08-01.{md,json}`. An earlier
+empty attempt `20260731T181649Z` failed before data loading because shared
+preflight read a preflight-only argparse field; the fix and regression test are
+included in this completed stage.
 
 Matched NsDiff frozen-test coverage is complete for ETTm1, Weather, ECL, and
 Traffic under `seq_len=336`, `pred_len=192`, `features=M`, `samples=100`, and

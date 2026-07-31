@@ -73,7 +73,56 @@ both confirmations:
   --device cuda:0 --confirm-long-run --confirm-test-access
 ```
 
-Both long commands update `progress.json` atomically. A production launcher
-must bind the actual PID, status file, completion marker, command fragment, and
-run directory to `training-completion-monitor` before the run is considered
-properly started.
+Both long commands update `progress.json` atomically. Ordinarily the production
+launcher binds the actual PID, status file, completion marker, command
+fragment, and run directory to `training-completion-monitor`. For the current
+server only, the user explicitly stated that QQ monitoring belongs to another
+server and is unnecessary; the launcher records this exception while retaining
+PID/status/progress provenance and resource watchdogs.
+
+## Continuous campaign launcher
+
+The guarded four-dataset launcher is:
+
+```bash
+python3 tools/launch_raft_matched_campaign.py preflight
+```
+
+After the complete resource/test scope is explicitly confirmed, the normal
+launch form is:
+
+```bash
+python3 tools/launch_raft_matched_campaign.py launch \
+  --max-hours 12 --max-gib 5 \
+  --confirm-resources --confirm-test-access
+```
+
+It supervises ETTm1, Weather, ECL, and Traffic sequentially, registers the
+campaign and each long child process, terminates on time/disk overflow, and
+fails closed if monitor registration is not visible. The explicit
+server-specific exception uses `--monitor-disabled`; it must not be inferred
+or reused on another server without new user authorization.
+
+## Completed matched results
+
+Campaign `20260731T181812Z` completed all four datasets in 2,604.31 seconds and
+64,444,263 bytes. Each test uses the validation-selected checkpoint and full
+coverage:
+
+| Dataset | Best epoch | Validation MSE | Test MSE | Test MAE | Test windows |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ETTm1 | 10 | 0.4782359708 | 0.3302930948 | 0.3668812807 | 11,329 |
+| Weather | 8 | 0.4947731508 | 0.2218382756 | 0.2734715486 | 10,348 |
+| ECL | 10 | 0.1275426296 | 0.1502317113 | 0.2473502142 | 5,069 |
+| Traffic | 10 | 0.3382913228 | 0.4130432003 | 0.2870521770 | 3,317 |
+
+The paper's horizon-192 MAE targets are 0.367, 0.264, 0.247, and 0.277 for
+ETTm1, Weather, Electricity, and Traffic, respectively. ETTm1 and ECL match at
+three-decimal precision. Weather and Traffic are about 0.0095 and 0.0101
+higher. This is not an identity failure: the paper uses validation-selected
+look-back 720 for those rows, while the frozen R3D-Diff comparison protocol
+requires 336. The local values above are the comparison-authoritative results.
+
+Full runtime caches and checkpoints remain ignored under
+`r3ddiff_analysis/raft_matched_336_192/campaign_20260731T181812Z/`. The tracked
+summary is `r3ddiff_analysis/raft_matched_336_192_result_2026-08-01.{md,json}`.

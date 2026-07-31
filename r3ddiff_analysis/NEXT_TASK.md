@@ -1,33 +1,23 @@
-# Next Task: Run RAFT Matched Four-Dataset Continuous Reproduction
+# Next Task: Select the Next Frozen Baseline Stage
 
 ## Objective
 
-After explicit confirmation of the frozen resource and test-access envelope,
-run the deterministic RAFT point baseline sequentially on ETTm1, Weather, ECL,
-and Traffic using the guarded matched runner.
+Choose the next explicit research stage after the completed RAFT matched
+four-dataset point-baseline reproduction. Do not start another long experiment
+until the user selects its scope and confirms its resource/test envelope.
 
-## Frozen Launch Plan
+## Completed Boundary
 
-- Protocol: all four datasets, `seq_len=336`, `pred_len=192`, `features=M`,
-  seed `2021`, MSE/MAE only.
-- Hardware: exclusive `cuda:0` on the single RTX 5070; CPU fallback forbidden.
-- Model: official clean RAFT commit
-  `bfe2320f5d719d1e2a024330de3410b370bbb2a9`, periods `{1,2,4}`,
-  temperature `0.1`, batch `32`, 10 epochs, official type-1 LR schedule.
-- Frozen paper horizon-192 settings: LR `1e-3` for all datasets; top-m
-  `20/1/1/1` for ETTm1/Weather/ECL/Traffic.
-- Selector: minimum full-validation MSE; test remains uninstantiated until
-  `validation_freeze.json` exists for that dataset.
-- Frozen test: stream full-coverage MSE/MAE from the selected checkpoint;
-  write no prediction arrays and no probability metrics.
-- Budget: at most 12 total hours and 5 GiB new outputs; exact retrieval caches
-  resume by candidate block and training resumes by completed epoch.
-- Monitoring: bind each actual long-running PID, PID start ticks, command,
-  run directory, status file, and completion marker to the QQ monitor.
+- RAFT campaign `20260731T181812Z` completed ETTm1, Weather, ECL, and Traffic.
+- All four use `seq_len=336`, `pred_len=192`, `features=M`, seed `2021`, and
+  validation-selected checkpoints followed by full frozen tests.
+- Authoritative result package:
+  `r3ddiff_analysis/raft_matched_336_192_result_2026-08-01.{md,json}`.
+- RAFT remains a point-only supplementary baseline and is excluded from CRPS
+  and CRPS_SUM comparison units.
 
-## Completion Boundary
+## Next-Stage Gate
 
-The stage is complete only when all four validation freezes and full-coverage
-`test_metrics.json` files are verified, or the continuous run fails closed with
-a documented CUDA/resource/protocol error. Execution remains forbidden until
-the user confirms the full envelope above, including post-freeze test access.
+Await an explicit choice such as another frozen baseline reproduction or an
+R3D-Diff analysis stage. Before any long run, prepare and confirm its complete
+resource, validation, test-access, resume, and stop envelope.

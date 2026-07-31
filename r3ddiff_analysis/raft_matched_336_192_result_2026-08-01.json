@@ -1,0 +1,58 @@
+{
+  "campaign_complete_sha256": "1ea714500be05a6b43d34f5c41b2b0166449ea757a54d001c18e962f2246ea3e",
+  "campaign_id": "20260731T181812Z",
+  "completed_at_utc": "2026-07-31T19:01:36Z",
+  "disk_bytes": 64444263,
+  "elapsed_seconds": 2604.3137278556824,
+  "paper_horizon_192_mae_targets": {
+    "ECL": 0.247,
+    "ETTm1": 0.367,
+    "Traffic": 0.277,
+    "Weather": 0.264
+  },
+  "protocol": "raft_matched_336_192_protocol_v1",
+  "raft_commit": "bfe2320f5d719d1e2a024330de3410b370bbb2a9",
+  "results": {
+    "ECL": {
+      "best_epoch": 10,
+      "best_val_mse": 0.12754262958369772,
+      "checkpoint_sha256": "aadd2752e2689027c0c04b7ce59314c4ed210050e7681d6bf8cb464e63bfd050",
+      "test_mae": 0.2473502141757352,
+      "test_metrics_sha256": "1824e0d34f3dde729942db419c99563ff9453747613539f28ebe5493c1089fd9",
+      "test_mse": 0.1502317113090871,
+      "test_windows": 5069,
+      "validation_freeze_sha256": "cd6a2d544cf7a53cfc2801b7b53c4606f37d17361f7b8c9935a46067bf7446ff"
+    },
+    "ETTm1": {
+      "best_epoch": 10,
+      "best_val_mse": 0.4782359708088015,
+      "checkpoint_sha256": "9b8f046305d3032b6c4024516e85880cd5105c3a6334d8a397a1f4fb7f6c5f04",
+      "test_mae": 0.36688128065430875,
+      "test_metrics_sha256": "887eb7b074c0bbe646143c3a4b0e33395b00ba62af5e52944f01db6cfca636d2",
+      "test_mse": 0.3302930948053418,
+      "test_windows": 11329,
+      "validation_freeze_sha256": "38a91e14c62963f200a06d48e51016d265d0f2a65a82121cb1ddd2b18db87d06"
+    },
+    "Traffic": {
+      "best_epoch": 10,
+      "best_val_mse": 0.33829132282393026,
+      "checkpoint_sha256": "ff06cf11ef04a8184b1516cb4e34c7d3a0135c5fa1c3ca8295fb877b9369d3cd",
+      "test_mae": 0.28705217699667757,
+      "test_metrics_sha256": "33b32163c08d5adee6a2642a7f96ae6ed514d5339e25918c810d1145b0d57f60",
+      "test_mse": 0.41304320026343994,
+      "test_windows": 3317,
+      "validation_freeze_sha256": "16cb607bbdec77feb7200a4afa50f7bd43e9cddbd802b7f5a10c9edc1c8562cd"
+    },
+    "Weather": {
+      "best_epoch": 8,
+      "best_val_mse": 0.4947731508457145,
+      "checkpoint_sha256": "a8563babccbf652f81cb2478a4f21720022b4b0db51778bff49ee76e24710746",
+      "test_mae": 0.27347154862075507,
+      "test_metrics_sha256": "b1bb9e590997788fa58bcdec097a4eb4afc1b1c509cc362faf85bd03be6f5c41",
+      "test_mse": 0.22183827561420674,
+      "test_windows": 10348,
+      "validation_freeze_sha256": "9da09603d9f116a8107026d26d12bbd7daa22831545f7e40eb5d106e081a39be"
+    }
+  },
+  "status": "complete"
+}

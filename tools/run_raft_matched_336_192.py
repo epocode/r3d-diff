@@ -177,8 +177,9 @@ def build_preflight(args):
         "execution_authorized": False,
         "test_accessed": False,
     }
-    if args.output:
-        atomic_json(args.output, payload)
+    output = getattr(args, "output", None)
+    if output:
+        atomic_json(output, payload)
     return payload
 
 

@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -37,6 +38,25 @@ class RaftProtocolGuardTest(unittest.TestCase):
         test_args = SimpleNamespace(confirm_long_run=True, confirm_test_access=False)
         with self.assertRaisesRegex(RuntimeError, "confirm-test-access"):
             tool.frozen_test(test_args)
+
+    def test_train_val_preflight_does_not_require_output_argument(self):
+        tool = load_tool()
+        args = SimpleNamespace(data_root="/data", raft_root="/raft")
+        protocol = {
+            "protocol_version": "test",
+            "paper": {
+                "local_pdf": "papers/RAFT_ICML2025_2505.04163.pdf",
+                "local_pdf_sha256": "sha",
+            },
+            "source": {"expected_commit": "commit", "repository": "remote"},
+        }
+        manifest = {"datasets": {}}
+        source = {"commit": "commit", "status_short": "", "remote": "remote"}
+        with patch.object(tool, "load_json", side_effect=[protocol, manifest]), \
+             patch.object(tool, "git_identity", return_value=source), \
+             patch.object(tool, "sha256_file", return_value="sha"):
+            payload = tool.build_preflight(args)
+        self.assertEqual(payload["status"], "pass")
 
 
 @unittest.skipUnless(importlib.util.find_spec("torch"), "torch runtime is unavailable")
