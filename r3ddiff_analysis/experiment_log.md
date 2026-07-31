@@ -8894,3 +8894,15 @@ Lightweight checks:
 - Two-row frozen-test smoke passed under
   `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/smoke_frozen_test_adapter_20260731/`
   with coverage `2/2`.
+
+Launch correction:
+
+- Initial full-test launch attempt
+  `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260731T004524Z_adapter_frozen_test/`
+  inherited the smoke default `max_rows=2`, so it was a diagnostic 2-row
+  launch, not a full frozen test.
+- That tmux run was stopped before being treated as a formal result, and its
+  QQ monitor job `ratd-ettm1-adapter-frozentest-20260731T004524Z` was disabled.
+- `tools/run_ratd_matched_336_192.py` was fixed so `frozen-test` defaults to
+  full coverage (`max_rows=0`); future smokes must pass `--max-rows`
+  explicitly.

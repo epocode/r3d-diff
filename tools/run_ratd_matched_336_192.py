@@ -1453,7 +1453,7 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--output", required=True)
         if name != "preflight":
             sub.add_argument("--batch-size", type=int, default=1)
-            sub.add_argument("--max-rows", type=int, default=0 if name == "train-val" else 2)
+            sub.add_argument("--max-rows", type=int, default=0 if name in {"train-val", "frozen-test"} else 2)
             sub.add_argument(
                 "--reference-mode",
                 choices=("disabled", "nearest_train_history"),
