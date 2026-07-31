@@ -278,6 +278,21 @@ checkpoint, builds a test loader, lets test queries retrieve train memory only,
 writes resumable raw part caches, and scores the same raw 100-sample ensemble
 without calibration. A two-row ETTm1 frozen-test smoke passed under
 `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/smoke_frozen_test_adapter_20260731/`.
+An initial frozen-test launch
+`r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260731T004524Z_adapter_frozen_test/`
+inherited the smoke `max_rows=2` default and was stopped/disabled as a
+diagnostic launch; the runner default was fixed in commit `11a7e79`. The
+formal full ETTm1 RATD adapter frozen test is now running under
+`r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260731T004749Z_adapter_frozen_test/`
+from committed code `11a7e79`, with `--max-rows 0`, tmux session
+`ratd-ettm1-adapter-frozentest-20260731T004749Z`, Python PID `2356012`, and
+PID start ticks `610908399`. QQ monitor job
+`ratd-ettm1-adapter-frozentest-20260731T004749Z` is enabled. Current launch
+uses `cuda:0,1,2,3`, `batch_size=32`, `sample_chunk_size=25`,
+`reference_mode=nearest_train_history`, `--adapter-reproduction`, no AMP, and
+no post-hoc calibration. Initial full-test progress at `2026-07-31T00:50:25Z`
+showed phase `frozen_test_sampling`, part `1/355`, rows `32/11329`, with test
+queries retrieving train memory only.
 
 RATD source `/root/coding/RATD` is on `main` commit `719e400`; it is not clean
 because `exe_forecasting.py` has a local default-device change from `cuda:5` to

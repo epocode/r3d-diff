@@ -8906,3 +8906,38 @@ Launch correction:
 - `tools/run_ratd_matched_336_192.py` was fixed so `frozen-test` defaults to
   full coverage (`max_rows=0`); future smokes must pass `--max-rows`
   explicitly.
+
+## 2026-07-31 - RATD adapter ETTm1 full frozen-test launch
+
+Formal full ETTm1 RATD adapter frozen test was launched from committed code
+`11a7e79`.
+
+Run identity:
+
+- run directory:
+  `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260731T004749Z_adapter_frozen_test/`;
+- tmux session: `ratd-ettm1-adapter-frozentest-20260731T004749Z`;
+- Python PID/start ticks: `2356012` / `610908399`;
+- stdout/stderr:
+  `frozen_test.stdout.log` / `frozen_test.stderr.log`;
+- status file: `frozen_test_status.json`;
+- completion marker: `test_metrics.json`;
+- QQ monitor job: `ratd-ettm1-adapter-frozentest-20260731T004749Z`.
+
+Configuration:
+
+- validation freeze:
+  `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260730T025958Z_adapter/validation_freeze.json`;
+- dataset `ETTm1`, `seq_len=336`, `pred_len=192`, `features=M`,
+  `samples=100`, seed `2021`;
+- `--max-rows 0`, expected rows `11329`, expected parts `355`;
+- devices `cuda:0,1,2,3`;
+- `batch_size=32`;
+- `reference_mode=nearest_train_history`;
+- `--adapter-reproduction`;
+- `sample_chunk_size=25`;
+- no AMP;
+- raw-to-raw scoring, no post-hoc calibration.
+
+Initial status at `2026-07-31T00:50:25Z` showed phase
+`frozen_test_sampling`, part `1/355`, rows `32/11329`, skipped rows `0`.
