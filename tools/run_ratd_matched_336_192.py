@@ -39,6 +39,7 @@ DATASETS = {
         "split_ranges": {
             "train": [0, 34560],
             "val": [34224, 46080],
+            "test": [45744, 57600],
             "test_boundary_only": [45744, 57600],
         },
         "window_counts": {"train": 34033, "val": 11329, "test": 11329},
@@ -134,9 +135,10 @@ class RatdForecastDataset(Dataset):
     max_rows: int = 0
     train_history_matrix: np.ndarray | None = None
     reference_indices: np.ndarray | None = None
+    allow_test_access: bool = False
 
     def __post_init__(self) -> None:
-        if self.split == "test":
+        if self.split == "test" and not self.allow_test_access:
             raise RuntimeError("test split construction is forbidden in no-test phase")
         self.channels = int(self.values.shape[1])
         self.window_count = self.split_end - self.split_start - TOTAL_LEN + 1
@@ -209,6 +211,13 @@ def reference_cache_paths(cache_dir: Path) -> dict:
     return {
         "train_indices": cache_dir / "train_reference_indices.npy",
         "val_indices": cache_dir / "val_reference_indices.npy",
+        "manifest": cache_dir / "manifest.json",
+    }
+
+
+def test_reference_cache_paths(cache_dir: Path) -> dict:
+    return {
+        "test_indices": cache_dir / "test_reference_indices.npy",
         "manifest": cache_dir / "manifest.json",
     }
 
@@ -326,6 +335,66 @@ def ensure_reference_cache(
     return manifest
 
 
+def test_reference_cache_complete(cache_dir: Path, dataset: str, max_rows: int, checkpoint_sha256: str) -> bool:
+    paths = test_reference_cache_paths(cache_dir)
+    if not all(path.is_file() for path in paths.values()):
+        return False
+    try:
+        manifest = json.loads(paths["manifest"].read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return False
+    return (
+        manifest.get("dataset") == dataset
+        and int(manifest.get("max_rows", -1)) == int(max_rows)
+        and manifest.get("reference_mode") == "nearest_train_history"
+        and manifest.get("checkpoint_sha256") == checkpoint_sha256
+        and manifest.get("protocol", {}).get("seq_len") == SEQ_LEN
+        and manifest.get("protocol", {}).get("pred_len") == PRED_LEN
+    )
+
+
+def ensure_test_reference_cache(
+    cache_dir: Path,
+    dataset: str,
+    values: np.ndarray,
+    max_rows: int,
+    device_text: str,
+    checkpoint_sha256: str,
+    status_path: Path | None = None,
+    progress_interval: int = 1000,
+) -> dict:
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    paths = test_reference_cache_paths(cache_dir)
+    if test_reference_cache_complete(cache_dir, dataset, max_rows, checkpoint_sha256):
+        return json.loads(paths["manifest"].read_text(encoding="utf-8"))
+    test_start, test_end = DATASETS[dataset]["split_ranges"]["test"]
+    test_rows = test_end - test_start - TOTAL_LEN + 1
+    if max_rows:
+        test_rows = min(test_rows, int(max_rows))
+    train_windows = DATASETS[dataset]["window_counts"]["train"]
+    train_history_matrix = build_train_history_matrix(values, train_windows)
+    test_indices = compute_reference_indices(
+        values, "test", test_start, test_rows, train_history_matrix, device_text, status_path, progress_interval
+    )
+    np.save(paths["test_indices"], test_indices)
+    manifest = {
+        "status": "test_reference_cache_complete",
+        "dataset": dataset,
+        "reference_mode": "nearest_train_history",
+        "protocol": {"seq_len": SEQ_LEN, "pred_len": PRED_LEN, "features": "M", "seed": SEED},
+        "max_rows": int(max_rows),
+        "reference_source": "train_only_nearest_history_cosine",
+        "test_queries_retrieve_train_only": True,
+        "test_indices_shape": list(test_indices.shape),
+        "test_indices_sha256": sha256_array(test_indices.astype(np.float64)),
+        "checkpoint_sha256": checkpoint_sha256,
+        "device": device_text,
+        "created_at": utc_now(),
+    }
+    write_json(paths["manifest"], manifest)
+    return manifest
+
+
 def build_loaders(
     dataset: str,
     batch_size: int,
@@ -404,6 +473,59 @@ def build_loaders(
         }
     )
     return train_loader, val_loader, audit
+
+
+def build_test_loader(
+    dataset: str,
+    batch_size: int,
+    max_rows: int,
+    reference_cache_dir: Path,
+    reference_cache_device: str,
+    checkpoint_sha256: str,
+    status_path: Path | None = None,
+    progress_interval: int = 1000,
+) -> tuple[DataLoader, dict]:
+    _frame, values, _scaler, audit = load_frame(dataset)
+    test_start, test_end = DATASETS[dataset]["split_ranges"]["test"]
+    train_windows = DATASETS[dataset]["window_counts"]["train"]
+    reference_manifest = ensure_test_reference_cache(
+        reference_cache_dir,
+        dataset,
+        values,
+        max_rows,
+        reference_cache_device,
+        checkpoint_sha256,
+        status_path=status_path,
+        progress_interval=progress_interval,
+    )
+    test_reference_indices = np.load(test_reference_cache_paths(reference_cache_dir)["test_indices"], mmap_mode="r")
+    test_set = RatdForecastDataset(
+        values,
+        "test",
+        test_start,
+        test_end,
+        train_windows,
+        reference_mode="nearest_train_history",
+        max_rows=max_rows,
+        reference_indices=test_reference_indices,
+        allow_test_access=True,
+    )
+    test_loader = DataLoader(test_set, batch_size=batch_size, shuffle=False, num_workers=0)
+    first_test = next(iter(test_loader))
+    audit.update(
+        {
+            "test_access": "authorized_by_user_current_task",
+            "test_dataset_instantiated": True,
+            "test_loader_instantiated": True,
+            "reference_mode": "nearest_train_history",
+            "reference_source": "train_only_nearest_history_cosine",
+            "reference_cache": reference_manifest,
+            "test_queries_retrieve_train_only": True,
+            "test_len": len(test_set),
+            "test_batch_shapes": {key: list(value.shape) for key, value in first_test.items()},
+        }
+    )
+    return test_loader, audit
 
 
 def make_ratd_config(smoke_config: bool, use_reference: bool = True) -> dict:
@@ -612,6 +734,45 @@ def samples_target_from_parallel_output(output) -> tuple[np.ndarray, np.ndarray]
     samples = samples_bsc_l.permute(0, 1, 3, 2)[:, :, -PRED_LEN:, :].detach().cpu().numpy()
     target = observed_data.permute(0, 2, 1)[:, -PRED_LEN:, :].detach().cpu().numpy()
     return samples.astype(np.float32), target.astype(np.float32)
+
+
+def write_sample_part(part_path: Path, *, samples, target, mu, prior_y, split_name, query_indices, metadata=None) -> None:
+    part_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = part_path.with_name(part_path.name + ".tmp")
+    payload = {
+        "samples": samples.astype(np.float32, copy=False),
+        "target": target.astype(np.float32, copy=False),
+        "mu": mu.astype(np.float32, copy=False),
+        "prior_y": prior_y.astype(np.float32, copy=False),
+        "split_name": np.array(split_name),
+        "query_indices": np.asarray(query_indices, dtype=np.int64),
+    }
+    if metadata:
+        for key, value in metadata.items():
+            payload[key] = np.array(value)
+    with tmp_path.open("wb") as handle:
+        np.savez(handle, **payload)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(tmp_path, part_path)
+
+
+def existing_part_rows(part_path: Path, expected_samples: int, expected_horizon: int, expected_channels: int) -> int | None:
+    if not part_path.exists():
+        return None
+    try:
+        with np.load(part_path, allow_pickle=False) as loaded:
+            samples = loaded["samples"]
+            target = loaded["target"]
+            if samples.ndim != 4 or target.ndim != 3:
+                return None
+            if samples.shape[1:] != (expected_samples, expected_horizon, expected_channels):
+                return None
+            if target.shape != (samples.shape[0], expected_horizon, expected_channels):
+                return None
+            return int(samples.shape[0])
+    except Exception:
+        return None
 
 
 def stream_jsonl(path: Path, row: dict) -> None:
@@ -1057,13 +1218,236 @@ def command_train_val(args) -> dict:
     return freeze
 
 
+def load_validation_freeze(path: str) -> dict:
+    freeze_path = Path(path).resolve()
+    if not freeze_path.is_file():
+        raise FileNotFoundError(freeze_path)
+    freeze = json.loads(freeze_path.read_text(encoding="utf-8"))
+    if freeze.get("status") != "validation_freeze_complete":
+        raise RuntimeError(f"validation freeze is not complete: {freeze.get('status')}")
+    if freeze.get("test_access_before_freeze") is not False:
+        raise RuntimeError("validation freeze does not prove test_access_before_freeze=false")
+    selection = freeze.get("selection", {})
+    checkpoint_path = Path(selection.get("checkpoint_path", "")).resolve()
+    if not checkpoint_path.is_file():
+        raise FileNotFoundError(f"missing checkpoint: {checkpoint_path}")
+    checkpoint_sha256 = sha256_file(checkpoint_path)
+    if checkpoint_sha256 != selection.get("checkpoint_sha256"):
+        raise RuntimeError(f"checkpoint sha mismatch: {checkpoint_sha256} != {selection.get('checkpoint_sha256')}")
+    return freeze
+
+
+def command_frozen_test(args) -> dict:
+    if not args.confirm_test_access:
+        raise RuntimeError("frozen-test requires --confirm-test-access")
+    if args.reference_mode != "nearest_train_history" or not args.adapter_reproduction:
+        raise RuntimeError("RATD adapter frozen-test requires --reference-mode nearest_train_history --adapter-reproduction")
+    if args.amp:
+        raise RuntimeError("RATD adapter frozen-test keeps AMP disabled because nearest_train_history AMP produced NaN validation metrics")
+    devices = parse_devices(args.device)
+    if len(devices) > 1 and not all(device.startswith("cuda:") for device in devices):
+        raise RuntimeError("multi-device frozen-test requires cuda devices")
+    if devices[0].startswith("cuda") and not torch.cuda.is_available():
+        raise RuntimeError("CUDA unavailable for frozen-test; no CPU fallback")
+    primary_device = torch.device(devices[0])
+    torch.manual_seed(SEED)
+    np.random.seed(SEED)
+
+    freeze = load_validation_freeze(args.validation_freeze)
+    selection = freeze["selection"]
+    checkpoint_path = Path(selection["checkpoint_path"]).resolve()
+    checkpoint_sha256 = selection["checkpoint_sha256"]
+    output_root = Path(args.output_root).resolve()
+    output_root.mkdir(parents=True, exist_ok=True)
+    status_path = output_root / "frozen_test_status.json"
+    completion_marker = output_root / "test_metrics.json"
+    part_dir = output_root / "sample_part_cache" / "test_sample_parts"
+    part_dir.mkdir(parents=True, exist_ok=True)
+
+    write_status(
+        status_path,
+        status="running",
+        phase="initializing",
+        part=0,
+        parts_total=0,
+        rows_done=0,
+        rows_total=None,
+    )
+    reference_cache_dir = output_root / "reference_cache"
+    test_loader, audit = build_test_loader(
+        args.dataset,
+        args.batch_size,
+        max_rows=args.max_rows,
+        reference_cache_dir=reference_cache_dir,
+        reference_cache_device=args.reference_cache_device,
+        checkpoint_sha256=checkpoint_sha256,
+        status_path=status_path,
+        progress_interval=args.progress_interval,
+    )
+    config = make_ratd_config(smoke_config=False, use_reference=True)
+    model_cls = import_ratd_model()
+    model = model_cls(config, str(primary_device), target_dim=DATASETS[args.dataset]["channels"]).to(primary_device)
+    model.load_state_dict(torch.load(checkpoint_path, map_location=primary_device))
+    model.vectorized_sampling = not args.serial_sampling
+    model.sample_chunk_size = args.sample_chunk_size
+    task = RatdTaskModule(model).to(primary_device)
+    task.use_amp = False
+    parallel_task = maybe_data_parallel(task, devices)
+    parallel_task.eval()
+
+    manifest = {
+        "status": "frozen_test_started",
+        "started_at": utc_now(),
+        "baseline_label": "RATD_adapter_reproduction",
+        "official_faithful_reproduction": False,
+        "test_access": "authorized_by_user_current_task",
+        "raw_to_raw": True,
+        "post_hoc_calibration_used": False,
+        "protocol": {"seq_len": SEQ_LEN, "pred_len": PRED_LEN, "features": "M", "samples": SAMPLES, "seed": SEED},
+        "ratd": source_identity(),
+        "data": audit,
+        "validation_freeze": {
+            "path": str(Path(args.validation_freeze).resolve()),
+            "selected_epoch": selection["selected_epoch"],
+            "selection_metric": selection["selection_metric"],
+            "checkpoint_path": str(checkpoint_path),
+            "checkpoint_sha256": checkpoint_sha256,
+        },
+        "export": {
+            "device": devices,
+            "batch_size": args.batch_size,
+            "sample_chunk_size": args.sample_chunk_size,
+            "part_dir": str(part_dir),
+            "resume": True,
+        },
+    }
+    write_json(output_root / "frozen_test_manifest.json", manifest)
+
+    total_parts = len(test_loader)
+    rows_total = len(test_loader.dataset)
+    rows_done = 0
+    skipped_rows = 0
+    channels = DATASETS[args.dataset]["channels"]
+    with torch.no_grad():
+        for part_index, batch in enumerate(test_loader):
+            part_path = part_dir / f"part_{part_index:05d}.npz"
+            batch_rows = int(batch["observed_data"].shape[0])
+            existing_rows = existing_part_rows(part_path, SAMPLES, PRED_LEN, channels)
+            if existing_rows is not None:
+                if existing_rows != batch_rows:
+                    raise RuntimeError(f"existing part row mismatch for {part_path}: {existing_rows} != {batch_rows}")
+                rows_done += existing_rows
+                skipped_rows += existing_rows
+            else:
+                batch = tensor_batch_to_device(batch, primary_device)
+                output = task_forward(parallel_task, batch, primary_device, mode="sample", n_samples=SAMPLES)
+                samples, target = samples_target_from_parallel_output(output)
+                if samples.shape != (batch_rows, SAMPLES, PRED_LEN, channels):
+                    raise RuntimeError(f"unexpected sample shape {samples.shape}")
+                if target.shape != (batch_rows, PRED_LEN, channels):
+                    raise RuntimeError(f"unexpected target shape {target.shape}")
+                if not np.isfinite(samples).all() or not np.isfinite(target).all():
+                    raise RuntimeError(f"non-finite samples/target before writing part {part_index}")
+                mu = samples.mean(axis=1).astype(np.float32)
+                query_start = part_index * args.batch_size
+                write_sample_part(
+                    part_path,
+                    samples=samples,
+                    target=target,
+                    mu=mu,
+                    prior_y=mu.copy(),
+                    split_name="test",
+                    query_indices=np.arange(query_start, query_start + batch_rows, dtype=np.int64),
+                    metadata={
+                        "test_access": "authorized_by_user_current_task",
+                        "raw_protocol": "raw_to_raw",
+                        "baseline_label": "RATD_adapter_reproduction",
+                    },
+                )
+                rows_done += batch_rows
+            if part_index == 0 or (part_index + 1) % args.progress_interval == 0 or part_index + 1 == total_parts:
+                write_status(
+                    status_path,
+                    status="running",
+                    phase="frozen_test_sampling",
+                    part=part_index + 1,
+                    parts_total=total_parts,
+                    rows_done=rows_done,
+                    rows_total=rows_total,
+                    last_part=str(part_path),
+                    skipped_rows=skipped_rows,
+                )
+    if rows_done != rows_total:
+        raise RuntimeError(f"coverage mismatch: {rows_done} != {rows_total}")
+    from tools.score_cached_r3ddiff_samples import evaluate_scaled, load_cache_from_parts
+
+    write_status(
+        status_path,
+        status="running",
+        phase="scoring",
+        part=total_parts,
+        parts_total=total_parts,
+        rows_done=rows_done,
+        rows_total=rows_total,
+    )
+    cache = load_cache_from_parts(str(output_root), "test")
+    metrics = evaluate_scaled(cache, sum_scale=1.0, residual_scale=1.0, chunk_size=args.score_chunk_size)
+    for key, value in metrics.items():
+        if not np.isfinite(float(value)):
+            raise RuntimeError(f"non-finite metric {key}={value}")
+    result = {
+        "status": "frozen_test_complete",
+        "ended_at": utc_now(),
+        "baseline_label": "RATD_adapter_reproduction",
+        "official_faithful_reproduction": False,
+        "test_access": "authorized_by_user_current_task",
+        "raw_to_raw": True,
+        "post_hoc_calibration_used": False,
+        "protocol": manifest["protocol"],
+        "coverage": {
+            "expected_rows": rows_total,
+            "exported_rows": rows_done,
+            "skipped_existing_rows": skipped_rows,
+            "part_count": total_parts,
+        },
+        "metrics_from_same_raw_ensemble": {
+            "mse": metrics["sample_mean_mse"],
+            "mae": metrics["sample_mean_mae"],
+            "crps": metrics["crps_sample"],
+            "crps_sum": metrics["crps_sum_quantile_d3u"],
+            "picp90": metrics["picp90"],
+            "sample_std_mean": metrics["sample_std_mean"],
+        },
+        "metric_detail": metrics,
+        "validation_freeze": manifest["validation_freeze"],
+        "data": audit,
+        "part_dir": str(part_dir),
+    }
+    write_json(completion_marker, result)
+    write_status(
+        status_path,
+        status="complete",
+        phase="frozen_test_complete",
+        part=total_parts,
+        parts_total=total_parts,
+        rows_done=rows_done,
+        rows_total=rows_total,
+        mse=metrics["sample_mean_mse"],
+        mae=metrics["sample_mean_mae"],
+        crps=metrics["crps_sample"],
+        crps_sum=metrics["crps_sum_quantile_d3u"],
+        picp90=metrics["picp90"],
+    )
+    return result
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="RATD matched 336->192 adapter")
     subparsers = parser.add_subparsers(dest="command", required=True)
-    for name in ("preflight", "loader-smoke", "forward-smoke", "train-val"):
+    for name in ("preflight", "loader-smoke", "forward-smoke", "train-val", "frozen-test"):
         sub = subparsers.add_parser(name)
         sub.add_argument("--dataset", choices=sorted(DATASETS), default="ETTm1")
-        if name == "train-val":
+        if name in {"train-val", "frozen-test"}:
             sub.add_argument("--output-root", required=True)
         else:
             sub.add_argument("--output", required=True)
@@ -1099,6 +1483,17 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--confirm-long-run", action="store_true")
             sub.add_argument("--adapter-reproduction", action="store_true")
             sub.add_argument("--reference-cache-device", default="cuda:0")
+        if name == "frozen-test":
+            sub.add_argument("--device", default="cuda:0,1,2,3")
+            sub.add_argument("--validation-freeze", required=True)
+            sub.add_argument("--sample-chunk-size", type=int, default=25)
+            sub.add_argument("--serial-sampling", action="store_true")
+            sub.add_argument("--amp", action="store_true")
+            sub.add_argument("--adapter-reproduction", action="store_true")
+            sub.add_argument("--reference-cache-device", default="cuda:0")
+            sub.add_argument("--progress-interval", type=int, default=5)
+            sub.add_argument("--score-chunk-size", type=int, default=64)
+            sub.add_argument("--confirm-test-access", action="store_true")
     return parser
 
 
@@ -1112,9 +1507,11 @@ def main() -> int:
         payload = command_forward_smoke(args)
     elif args.command == "train-val":
         payload = command_train_val(args)
+    elif args.command == "frozen-test":
+        payload = command_frozen_test(args)
     else:
         raise ValueError(args.command)
-    output = args.output_root if args.command == "train-val" else args.output
+    output = args.output_root if args.command in {"train-val", "frozen-test"} else args.output
     print(json.dumps({"status": payload["status"], "output": output}, sort_keys=True))
     return 0
 

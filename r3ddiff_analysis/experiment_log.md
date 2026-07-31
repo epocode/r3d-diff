@@ -8849,3 +8849,48 @@ Launch notes:
   `2026-07-30T03:01:15Z` showed phase `train`, epoch `0`, train batch
   `320/1064`, average train loss `0.2846252789022401`, and no validation
   metric yet.
+
+## 2026-07-31 - RATD adapter ETTm1 validation freeze and frozen-test smoke
+
+The ETTm1 RATD adapter train/validation run completed:
+
+- run directory:
+  `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260730T025958Z_adapter/`;
+- completion marker: `validation_freeze.json`;
+- status: `validation_freeze_complete`;
+- selected epoch: `1`;
+- selector: validation-only proxy diffusion loss;
+- selection metric: `0.41501096658088366`;
+- checkpoint SHA256:
+  `1a99c93e22b5f8a7288d76eae98f32f6595c920b9c0f69293488d0a26abfad3f`;
+- QQ monitor outcome: `complete`.
+
+Raw validation audit from the selected checkpoint:
+
+- MSE `1.1894382410921822`;
+- MAE `0.7594895133223207`;
+- sample CRPS `0.6884665867516572`;
+- D3U-style CRPS_SUM `0.8074173960735807`;
+- PICP90 `0.23196612202564845`.
+
+The user then authorized frozen test access by saying "进行测试". The RATD
+adapter runner was extended with a `frozen-test` command that:
+
+- requires `--confirm-test-access`;
+- loads only the validation-frozen checkpoint;
+- keeps `baseline_label=RATD_adapter_reproduction`;
+- builds a test loader only after explicit authorization;
+- retrieves train memory for test queries only;
+- writes resumable raw part caches under
+  `sample_part_cache/test_sample_parts`;
+- computes MSE, MAE, sample CRPS, D3U-style CRPS_SUM, and PICP from the same
+  raw 100-sample ensemble;
+- forbids AMP and post-hoc calibration.
+
+Lightweight checks:
+
+- `.venv/bin/python -m py_compile tools/run_ratd_matched_336_192.py` passed.
+- CUDA probe found four RTX 2080 Ti devices.
+- Two-row frozen-test smoke passed under
+  `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/smoke_frozen_test_adapter_20260731/`
+  with coverage `2/2`.

@@ -262,6 +262,23 @@ progress at `2026-07-30T03:01:15Z` showed phase `train`, epoch `0`, train
 batch `320/1064`, average train loss `0.2846252789022401`, and no validation
 metric yet.
 
+The ETTm1 RATD adapter train/validation run
+`r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260730T025958Z_adapter/`
+completed with `validation_freeze_complete` at `2026-07-30T21:47:20Z`, and
+the QQ monitor now reports `complete`. Checkpoint selection used
+validation-only proxy diffusion loss and selected epoch `1` with selection
+metric `0.41501096658088366`; checkpoint SHA256 is
+`1a99c93e22b5f8a7288d76eae98f32f6595c920b9c0f69293488d0a26abfad3f`.
+The selected checkpoint received a raw 100-sample validation ensemble audit:
+MSE `1.1894382410921822`, MAE `0.7594895133223207`, sample CRPS
+`0.6884665867516572`, D3U-style CRPS_SUM `0.8074173960735807`, and PICP90
+`0.23196612202564845`. The user then authorized frozen test access. The
+runner now includes a `frozen-test` command that loads only the frozen
+checkpoint, builds a test loader, lets test queries retrieve train memory only,
+writes resumable raw part caches, and scores the same raw 100-sample ensemble
+without calibration. A two-row ETTm1 frozen-test smoke passed under
+`r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/smoke_frozen_test_adapter_20260731/`.
+
 RATD source `/root/coding/RATD` is on `main` commit `719e400`; it is not clean
 because `exe_forecasting.py` has a local default-device change from `cuda:5` to
 `cuda:0`. The stock code is **NO-GO** for matched execution: it is an
