@@ -3,11 +3,13 @@ import inspect
 import json
 import tempfile
 import unittest
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
+import torch
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -78,6 +80,37 @@ class TedmProtocolGuardTest(unittest.TestCase):
             run_dir = Path(root) / "new" / "nested" / "run"
             tool.enforce_runtime_limits(run_dir, 0)
             self.assertFalse(run_dir.exists())
+
+    def test_exact_zero_scale_guard_is_neutral_and_nonzero_exact(self):
+        tool = load_tool()
+
+        class Schedule:
+            scale_min = 1.2
+            scale_max = 3.0
+
+            @staticmethod
+            def _mean(y):
+                count = torch.arange(1, y.shape[-1] + 1, dtype=y.dtype)
+                return torch.cumsum(y, dim=-1) / count
+
+        schedule = Schedule()
+
+        def official_scale(y, from_data=False):
+            if not from_data:
+                return torch.ones_like(y)
+            mean = schedule._mean(y)
+            return torch.clamp(
+                mean / mean[..., :1], min=schedule.scale_min, max=schedule.scale_max
+            )
+
+        schedule.scale = partial(official_scale, from_data=True)
+        ordinary = torch.tensor([[[2.0, 4.0, 8.0]]])
+        expected = schedule.scale(ordinary)
+        tool.install_exact_zero_scale_guard(schedule)
+        self.assertTrue(torch.equal(schedule.scale(ordinary), expected))
+        guarded = schedule.scale(torch.tensor([[[0.0, 2.0, 4.0]]]))
+        self.assertTrue(torch.isfinite(guarded).all())
+        self.assertTrue(torch.equal(guarded, torch.full_like(guarded, 1.2)))
 
     def test_parser_has_no_test_split(self):
         tool = load_tool()

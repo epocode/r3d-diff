@@ -30,6 +30,8 @@ FROZEN = {
     "padding": 1,
 }
 
+NUMERICAL_GUARD = "tedm_exact_zero_neutral_scale_v1"
+
 DATASET_MODEL = {
     "ETTm1": "models.networks.LinearNet",
     "Weather": "models.networks.UNet",
@@ -427,9 +429,11 @@ def sample_track_chunks(runtime, model, padded_context, track_chunk, samples=100
     completed = 0
     while completed < samples:
         count = min(track_chunk, samples - completed)
+        eval_noise_schedule = model.noise_sch.eval()
+        install_exact_zero_scale_guard(eval_noise_schedule)
         sampler = runtime.Sampler(
             model.base,
-            model.noise_sch.eval(),
+            eval_noise_schedule,
             horizon=horizon,
             seq_len=FROZEN["seq_len"],
             past_k=model.config.dataloader.params.past_k,
@@ -460,6 +464,27 @@ def sample_track_chunks(runtime, model, padded_context, track_chunk, samples=100
         "track_chunk": track_chunk,
         "peak_vram_mib": runtime.torch.cuda.max_memory_allocated(model.device) / 2**20,
     }
+
+
+def install_exact_zero_scale_guard(noise_schedule):
+    if getattr(noise_schedule, "_r3ddiff_numerical_guard", None) == NUMERICAL_GUARD:
+        return noise_schedule
+    scale_keywords = getattr(noise_schedule.scale, "keywords", {}) or {}
+    if not bool(scale_keywords.get("from_data", False)):
+        raise RuntimeError("exact-zero scale guard requires data-dependent TEDM scale")
+
+    def guarded_scale(y):
+        mean = noise_schedule._mean(y)
+        denominator = mean[..., :1]
+        exact_zero = denominator == 0
+        safe_denominator = denominator.where(~exact_zero, 1.0)
+        ratio = mean / safe_denominator
+        ratio = ratio.where(~exact_zero, 1.0)
+        return ratio.clamp(min=noise_schedule.scale_min, max=noise_schedule.scale_max)
+
+    noise_schedule.scale = guarded_scale
+    noise_schedule._r3ddiff_numerical_guard = NUMERICAL_GUARD
+    return noise_schedule
 
 
 def score_ensemble(np, samples, target):
@@ -780,6 +805,7 @@ def checkpoint_payload(runtime, model, ema, optimizer, scheduler, step, batcher,
         "cuda_rng_states": runtime.torch.cuda.get_rng_state_all(),
         "protocol_sha256": sha256_file(FORMAL_PROTOCOL_PATH),
         "source_commit": git_identity(config.tedm_root)["commit"],
+        "numerical_guard": NUMERICAL_GUARD,
     }
 
 
@@ -820,6 +846,8 @@ def train_val(args):
         beta=method["ema_decay"],
         update_every=method["ema_update_interval"],
     ).to(model.device)
+    install_exact_zero_scale_guard(model.noise_sch)
+    install_exact_zero_scale_guard(ema.ema_model.noise_sch)
     run_dir = Path(args.run_dir)
     latest_path = run_dir / "checkpoints" / "latest.pt"
     best_path = run_dir / "checkpoints" / "best.pt"
@@ -959,6 +987,7 @@ def train_val(args):
         "raw_validation_audit_complete": False,
         "protocol_smoke": protocol_smoke,
         "paper_level_eligible": False if protocol_smoke else None,
+        "numerical_guard": NUMERICAL_GUARD,
     }
     atomic_json(run_dir / "validation_freeze.json", freeze)
     atomic_json(status_path, {**freeze, "phase": "validation_freeze", "step": max_steps})
@@ -1046,6 +1075,7 @@ def sample_split(args):
         raise RuntimeError("frozen checkpoint protocol identity mismatch")
     model.load_state_dict(state["model"])
     ema.load_state_dict(state["ema"])
+    install_exact_zero_scale_guard(ema.ema_model.noise_sch)
     model.base = ema.ema_model
     set_seed(runtime, FROZEN["seed"] + (3100 if args.split == "val" else 4100))
     split_key = "test_boundary_only" if args.split == "test" else "val"
@@ -1095,6 +1125,7 @@ def sample_split(args):
             "latest_part": str(part_path),
             "elapsed_seconds": time.time() - started,
             "test_accessed": args.split == "test",
+            "numerical_guard": NUMERICAL_GUARD,
         })
     metrics_path = run_dir / f"{prefix}raw_{args.split}_metrics.json"
     metrics = rescore_parts(parts_dir, metrics_path)
@@ -1114,6 +1145,7 @@ def sample_split(args):
         "test_accessed": args.split == "test",
         "protocol_smoke": protocol_smoke,
         "paper_level_eligible": False if protocol_smoke else None,
+        "numerical_guard": NUMERICAL_GUARD,
     }
     result_path = run_dir / f"{prefix}raw_{args.split}_result.json"
     atomic_json(result_path, result)
@@ -1123,6 +1155,7 @@ def sample_split(args):
         freeze["raw_validation_metrics"] = str(metrics_path)
         freeze["raw_validation_result"] = str(run_dir / "raw_val_result.json")
         freeze["raw_validation_checkpoint_sha256"] = freeze["checkpoint_sha256"]
+        freeze["numerical_guard"] = NUMERICAL_GUARD
         atomic_json(freeze_path, freeze)
     print(json.dumps(result, indent=2, sort_keys=True), flush=True)
     return result

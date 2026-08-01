@@ -15,6 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = REPO_ROOT / "tools" / "run_tedm_matched_336_192.py"
 TEDM_PYTHON = Path("/home/epoc/coding/TEDM/.venv/bin/python")
 DATASETS = ("ETTm1", "Weather", "ECL", "Traffic")
+NUMERICAL_GUARD = "tedm_exact_zero_neutral_scale_v1"
 
 
 def atomic_json(path, payload):
@@ -137,20 +138,10 @@ def run_stage(args, campaign_dir, dataset, stage, command, deadline):
             raise RuntimeError(f"{dataset} {stage} failed with exit {process.returncode}")
 
 
-def launch(args):
-    if not args.confirm_four_dataset_long_run:
-        raise RuntimeError("campaign requires --confirm-four-dataset-long-run")
-    if not args.confirm_test_access:
-        raise RuntimeError("campaign requires --confirm-test-access")
-    if not args.confirm_raw_100_samples:
-        raise RuntimeError("campaign requires --confirm-raw-100-samples")
-    if not args.confirm_monitor_exception:
-        raise RuntimeError("campaign requires --confirm-monitor-exception")
-    campaign_dir = Path(args.campaign_dir).resolve()
-    campaign_dir.mkdir(parents=True, exist_ok=True)
-    deadline = time.time() + args.max_hours * 3600.0
-    manifest = {
-        "status": "authorized_campaign_manifest",
+def prepare_manifest(args, campaign_dir, now=None):
+    now = time.time() if now is None else float(now)
+    manifest_path = Path(campaign_dir) / "campaign_manifest.json"
+    expected = {
         "datasets": list(DATASETS),
         "seed": 2021,
         "seq_len": 336,
@@ -162,9 +153,46 @@ def launch(args):
         "test_access_authorized": True,
         "cpu_fallback": False,
         "monitor": "disabled_by_explicit_user_instruction_for_this_server",
-        "deadline_unix": deadline,
     }
-    atomic_json(campaign_dir / "campaign_manifest.json", manifest)
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        for key, value in expected.items():
+            if manifest.get(key) != value:
+                raise RuntimeError(f"campaign resume manifest mismatch: {key}")
+        deadline = float(manifest["deadline_unix"])
+        if now >= deadline:
+            raise RuntimeError("campaign deadline reached before resume")
+        manifest.update({
+            "status": "authorized_campaign_manifest",
+            "numerical_guard": NUMERICAL_GUARD,
+            "resume_count": int(manifest.get("resume_count", 0)) + 1,
+            "resumed_at_unix": now,
+        })
+    else:
+        deadline = now + args.max_hours * 3600.0
+        manifest = {
+            **expected,
+            "status": "authorized_campaign_manifest",
+            "numerical_guard": NUMERICAL_GUARD,
+            "deadline_unix": deadline,
+            "resume_count": 0,
+        }
+    atomic_json(manifest_path, manifest)
+    return manifest, deadline
+
+
+def launch(args):
+    if not args.confirm_four_dataset_long_run:
+        raise RuntimeError("campaign requires --confirm-four-dataset-long-run")
+    if not args.confirm_test_access:
+        raise RuntimeError("campaign requires --confirm-test-access")
+    if not args.confirm_raw_100_samples:
+        raise RuntimeError("campaign requires --confirm-raw-100-samples")
+    if not args.confirm_monitor_exception:
+        raise RuntimeError("campaign requires --confirm-monitor-exception")
+    campaign_dir = Path(args.campaign_dir).resolve()
+    campaign_dir.mkdir(parents=True, exist_ok=True)
+    manifest, deadline = prepare_manifest(args, campaign_dir)
     try:
         for dataset in DATASETS:
             run_dir = campaign_dir / dataset / "seed_2021"

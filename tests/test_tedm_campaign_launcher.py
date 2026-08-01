@@ -61,6 +61,17 @@ class TedmCampaignGuardTest(unittest.TestCase):
             path.write_bytes(b"1234")
             self.assertEqual(tool.directory_bytes(root), 4)
 
+    def test_resume_preserves_original_deadline(self):
+        tool = load_tool()
+        args = SimpleNamespace(max_hours=96.0, max_gib=550.0, min_free_gib=250.0)
+        with tempfile.TemporaryDirectory() as root:
+            first, deadline = tool.prepare_manifest(args, root, now=100.0)
+            resumed, resumed_deadline = tool.prepare_manifest(args, root, now=200.0)
+            self.assertEqual(deadline, 100.0 + 96.0 * 3600.0)
+            self.assertEqual(resumed_deadline, deadline)
+            self.assertEqual(resumed["resume_count"], 1)
+            self.assertEqual(resumed["numerical_guard"], tool.NUMERICAL_GUARD)
+
     def test_expired_deadline_fails_closed(self):
         runner_path = REPO_ROOT / "tools" / "run_tedm_matched_336_192.py"
         spec = importlib.util.spec_from_file_location("tedm_runner_limits", runner_path)

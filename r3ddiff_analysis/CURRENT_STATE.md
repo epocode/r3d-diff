@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-01T13:49:05+08:00`
+Updated: `2026-08-01T14:45:17+08:00`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -1686,10 +1686,9 @@ Traffic query-batch-1 extrapolation is about 9.6 h for test rollout and 4.5 h
 for one selected-checkpoint validation audit, excluding I/O. Report:
 `r3ddiff_analysis/tedm_matched_336_192_preflight_result_2026-08-01.{md,json}`.
 
-The user next selected the complete four-dataset TEDM reproduction objective.
-Formal protocol and execution preparation are now complete, but no long
-training or test access has started because the required continuous resource
-envelope has not yet been explicitly confirmed. Formal protocol:
+The user selected the complete four-dataset TEDM reproduction objective and
+explicitly confirmed the complete continuous envelope with the message
+`确认按上述范围启动`. Formal protocol:
 `r3ddiff_analysis/tedm_matched_336_192_protocol_v1.json`; preparation report:
 `r3ddiff_analysis/tedm_four_dataset_protocol_preparation_2026-08-01.md`.
 
@@ -1719,8 +1718,100 @@ did not access test. These final smokes bind formal protocol SHA256
 Measured formal micro batches fit comfortably: ETTm1 128 at `22.89 MiB`,
 Weather 256 at `2,655.37 MiB`, ECL 128 at `2,033.79 MiB`, Traffic 128 at
 `3,291.44 MiB`. Expected training is about 3.7 h and raw rollout about 50.84 h.
-The proposed complete continuous envelope is 60-72 h expected, 96 h hard
+The confirmed complete continuous envelope is 60-72 h expected, 96 h hard
 deadline, 550 GiB campaign cap, 250 GiB minimum filesystem free, exclusive RTX
 5070, seed 2021, raw 100 samples, included staged test access, resumable
 checkpoints/parts, and no CPU fallback. QQ monitoring remains disabled by the
 user's explicit instruction for this server; PID/log/status tracking remains.
+
+Campaign `20260801T055500Z` was launched in tmux session
+`tedm-four-20260801T055500Z` under
+`r3ddiff_analysis/tedm_matched_336_192/campaign_20260801T055500Z`.
+Launcher PID is `25352`, start ticks `4231483`; the initial ETTm1 train child
+was PID `25355`, start ticks `4231485`. The campaign deadline is
+`2026-08-05T13:55:17+08:00`. ETTm1 completed all `1560` optimizer steps and
+`16` validation checks in `17.53 s`; the selected checkpoint is step `1560`,
+validation proxy loss `0.7400230778`, SHA256
+`2e2ceed299fda90f38037c7262b701080d70c71afe2c8518da4978812aa3a79b`.
+It then entered raw validation sampling; at `2026-08-01T13:56:35+08:00` it
+had written `176/11329` checkpoint-bound 100-sample parts. Test had not yet
+been accessed. The launch identity and command are recorded in
+`campaign_launch_record.json`; campaign and child structured status files are
+updated atomically.
+
+The campaign then failed closed at `2026-08-01T14:24:22+08:00` during ETTm1
+raw validation. It completed and retained `7070/11329` valid checkpoint-bound
+parts, then query index `7070` with deterministic seed `12191` produced
+non-finite TEDM samples. The child exited `1`; the launcher wrote
+`status=failed_closed` and exited. No tmux session or campaign process remains.
+`part_07070.npz` was not written, the validation freeze remains
+`raw_validation_audit_complete=false`, and test was never accessed. The
+context and target for query `7070` are finite, the preceding part `07069` is
+fully finite, and the selected checkpoint still matches SHA256
+`2e2ceed299fda90f38037c7262b701080d70c71afe2c8518da4978812aa3a79b`.
+Per the confirmed fail-closed policy, no retry or sampler change has been
+started. The user then explicitly authorized a same-seed validation-only,
+no-write trace replay. It reproduced the first non-finite operation at rollout
+step `132`, track `26`, channel `6`: the preconditioner input first element is
+exactly zero, and official `models/noise.py` evaluates cumulative scale as
+`mean / mean[..., :1]`, producing `0/0`. LinearNet spreads the resulting NaN
+across all `336` positions for that track/channel. A wrapper around the single
+official preconditioner `scale()` call confirmed this path without duplicating
+the computation. No part was written and test remained untouched. Report:
+`r3ddiff_analysis/tedm_ettm1_nonfinite_diagnosis_2026-08-01.{md,json}`.
+The user explicitly confirmed the minimal exact-zero neutral-scale guard. The
+matched runner now implements `tedm_exact_zero_neutral_scale_v1` without
+modifying the official TEDM source. CUDA no-write verification produced a
+finite 100-track rollout for ordinary query `7069` with zero guard hits and a
+finite rollout for failed query `7070` with two preconditioner hits. No
+sampler-side hit, part write or test access occurred. The launcher now
+preserves the original campaign deadline on resume; 18 focused tests pass.
+Campaign resume from the existing parts was the next action.
+
+The guarded campaign resumed in tmux session
+`tedm-four-20260801T055500Z-r1` at `2026-08-01T14:44:13+08:00`. Launcher
+PID/start ticks are `27068/4501040`; the resumed ETTm1 raw-validation child is
+`27118/4502060`. Manifest `resume_count=1` preserves the original deadline
+`1785909317.4176855`. The runner reused the existing `7070` valid parts,
+generated finite checkpoint-bound `part_07070.npz` under the guard, and
+continued to `7151/11329` at the audit. Test remains unaccessed. Resume logs
+are `campaign.resume1.{stdout,stderr}.log`; the original failure logs remain
+preserved separately.
+
+ETTm1 subsequently completed all `11329/11329` checkpoint-bound raw
+validation parts and the independent streaming rescore. The audit used 100
+raw samples per query and produced MSE `1.8658862302054673`, MAE
+`1.0028471790322042`, sample CRPS `0.8163555574578436`, D3U-style quantile
+CRPS_SUM `0.5990079696181165`, and mean sample standard deviation
+`0.5439943600648153`. The raw-validation metrics/result SHA256 values are
+`be1881c474106335a74b88fd5d6c39a28c11227638580047f8448d14dc133e98` and
+`73ffeb50ef0bafbb9b7332f42036f475b8b1eab89bea9e5fa68d352dc802eb66`.
+The freeze binds the same checkpoint SHA and
+`tedm_exact_zero_neutral_scale_v1`; it was completed before test access.
+
+The continuous launcher then legally entered ETTm1 frozen test with both
+`--confirm-test-access` and `--confirm-frozen-config`. Frozen-test child
+PID/start ticks are `28273/4683310`; test progress reached `472/11329` at the
+recorded audit, with `test_accessed=true` only after raw validation completion.
+The campaign remains running in tmux session
+`tedm-four-20260801T055500Z-r1` under the original deadline.
+
+ETTm1 frozen test and its independent streaming score are now complete. Both
+validation and test contain exactly `11329` contiguous raw parts, numbered
+`00000` through `11328`, with 100 samples per query. The test metrics are MSE
+`1.5452194679462319`, MAE `0.9187032390372071`, sample CRPS
+`0.7628017912686597`, D3U-style quantile CRPS_SUM `0.8184320929502032`, and
+mean sample standard deviation `0.49604884624186574`. The test metrics/result
+SHA256 values are
+`e0eb47d91517cc387a13be9928e68d8661849a1eebb935f05d15a09d98638b09` and
+`75868583b80903a0410fe857227977dbea950fbdb6917f56745e2a87a56b3665`.
+The checkpoint file, validation freeze, raw validation result and raw test
+result all bind checkpoint SHA256
+`2e2ceed299fda90f38037c7262b701080d70c71afe2c8518da4978812aa3a79b`.
+
+The launcher automatically advanced to Weather train/validation. The Weather
+child PID/start ticks are `31217/5193259`; test remains unaccessed. Its stderr
+contains only the official convolution `padding='same'` performance warning,
+not a training failure. ETTm1 large artifacts remain under
+`r3ddiff_analysis/tedm_matched_336_192/campaign_20260801T055500Z/ETTm1/seed_2021/`
+and are not tracked by Git.
