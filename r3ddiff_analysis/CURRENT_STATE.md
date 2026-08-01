@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-01T02:31:08Z`
+Updated: `2026-08-01T11:39:33+08:00`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -1631,3 +1631,33 @@ and do not change the point-only interpretation.
   work until the user confirms that separate dataset budget.
 
 The exact next-stage checklist is in `NEXT_TASK.md`.
+
+## TEDM Hardware Feasibility Audit
+
+On `2026-08-01`, a read-only audit selected TEDM as the next candidate
+baseline and checked the current RTX 5070 host against the official ICLR 2026
+implementation. No repository download, dependency installation, dataset
+access, training, validation sampling or test sampling occurred.
+
+The host has one RTX 5070 with `12,227 MiB` VRAM, an i5-12400 with 6 cores / 12
+threads, `9.7 GiB` RAM plus `8.0 GiB` swap, and `820 GiB` free ext4 space.
+TEDM makes one denoiser call per physical rollout step rather than an inner
+multi-step DDPM chain; under the frozen 100-sample protocol its main sampling
+cost is proportional to `100 * pred_len`. The diagonal TEDM noise schedule
+does not allocate a dense channel covariance.
+
+Hardware verdict: official H=96 ETTm1/Weather is feasible after a compatibility
+smoke; frozen `336/192` ETTm1/Weather is feasible with a matched adapter; ECL
+and Traffic are conditional GO pending bounded VRAM/throughput benchmarks.
+RAM is the limiting resource because official evaluation repeatedly
+`np.row_stack`s the entire ensemble. A matched runner must stream resumable
+query/track parts and metrics. The four raw float32 test ensembles are about
+`342.1 GiB`; test plus one raw validation audit per dataset is about `507.9
+GiB`, within current disk capacity if duplicate monolithic arrays are
+prohibited.
+
+The larger current risks are software and fairness: TEDM pins old
+`torch==2.0.1` while the RTX 5070 host currently uses `2.11.0+cu128`; official
+results use H=96; the live source has no ECL/Traffic configs; and stock
+`main.py` evaluates test after training. Audit:
+`r3ddiff_analysis/tedm_hardware_feasibility_audit_2026-08-01.md`.

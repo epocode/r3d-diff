@@ -1,9 +1,10 @@
-# Next Task: Select the Next Frozen Research Stage
+# Next Task: Prepare a Bounded TEDM Compatibility Preflight
 
 ## Objective
 
-Choose the next explicit research stage after completion of the SARAF matched
-four-dataset point-baseline reproduction.
+After explicit resource confirmation, pin the official TEDM source and prove
+that a protocol-safe, memory-bounded adapter can train and generate 100
+H=192 tracks on the RTX 5070 without accessing test data.
 
 ## Completed Boundary
 
@@ -15,8 +16,21 @@ four-dataset point-baseline reproduction.
   tests with full coverage and verified checkpoint hashes.
 - Authoritative result package:
   `r3ddiff_analysis/saraf_matched_336_192_result_2026-08-01.{md,json}`.
+- Read-only TEDM hardware/source audit is complete at
+  `r3ddiff_analysis/tedm_hardware_feasibility_audit_2026-08-01.md`.
+- Current hardware is capacity-feasible, but the stock evaluator is not safe
+  for the host's `9.7 GiB` RAM and the old `torch==2.0.1` pin is not accepted
+  as RTX 5070 compatible without evidence.
 
-## Next-Stage Gate
+## Required Preflight
 
-Await an explicit next-stage choice. Do not start another long experiment or
-paper edit until its scope and resource/test boundary are confirmed.
+1. Clone/pin the small official source and create an isolated environment.
+2. Implement train/validation-only frozen splits and train-only scaling.
+3. Implement query/track chunking, resumable raw parts and streaming metrics.
+4. Run ETTm1 and Traffic one-step CUDA training smokes.
+5. Run a validation-only or synthetic H=192, 100-track benchmark and report
+   peak VRAM/RAM, seconds per query and disk throughput.
+
+Do not start these downloads/installations or any long run until the user
+confirms the preflight's time and disk envelope. Do not access test, modify the
+paper, or fall back to CPU.

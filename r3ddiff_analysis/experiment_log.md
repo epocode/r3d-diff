@@ -8686,3 +8686,30 @@ status markers are complete; coverage is `11329/11329`, `10348/10348`,
 Weather is retained as an explicitly labeled out-of-paper extension. Full
 tracked result package:
 `r3ddiff_analysis/saraf_matched_336_192_result_2026-08-01.{md,json}`.
+
+## 2026-08-01 - Audited TEDM hardware and reproduction feasibility
+
+Performed a read-only audit of the official ICLR 2026 TEDM implementation and
+the current host. No TEDM clone, dependency install, dataset access, training,
+validation sampling or test sampling occurred.
+
+Hardware snapshot at `2026-08-01T11:39:33+08:00`: RTX 5070 with `12,227 MiB`
+VRAM and `10,554 MiB` free, i5-12400 6C/12T, `9.7 GiB` RAM with `8.8 GiB`
+available, `8.0 GiB` swap, and `820 GiB` free ext4 space. Current project
+PyTorch is `2.11.0+cu128`; TEDM pins `torch==2.0.1`.
+
+Official source inspection confirmed that TEDM uses one denoiser call per
+forecast rollout step, not a conventional inner multi-step DDPM chain, and
+uses a diagonal noise schedule. The stock probabilistic sampler repeats the
+whole input by `n_tracks`; the evaluator then repeatedly `np.row_stack`s all
+predictions. It is therefore unsuitable for ECL/Traffic on 9.7 GiB RAM without
+query/track chunking and streaming part caches.
+
+Verdict: official H=96 ETTm1/Weather is GO after a compatibility smoke;
+frozen `336/192`, 100-sample ETTm1/Weather is GO with an adapter; ECL and
+Traffic are conditional GO pending a bounded CUDA/throughput benchmark. Raw
+float32 frozen test ensembles total about `342.1 GiB`; retaining one raw
+validation ensemble for all four datasets raises this to about `507.9 GiB`,
+which fits the current disk only under a no-duplication, resumable part policy.
+Full audit:
+`r3ddiff_analysis/tedm_hardware_feasibility_audit_2026-08-01.md`.
