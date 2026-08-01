@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-07-31T19:01:36Z`
+Updated: `2026-08-01T01:10:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -27,6 +27,34 @@ Updated: `2026-07-31T19:01:36Z`
   `scripts/r3ddiff/`, and the upstream MIT license remain preserved.
 
 ## Current Stage
+
+SARAF matched point-baseline protocol preparation is complete and awaits one
+explicit confirmation of the full continuous resource/test scope. The KDD 2026
+paper is pinned at `papers/SARAF_KDD2026_2606.04135.pdf` (SHA256
+`233b3f115207ded537514d50b512ec56e2161f29f0ac8ace7ff9e644d20ec0bd`), and
+the official source is clean at `/home/epoc/coding/SARAF`, commit
+`d3eee1b9542af29799847c2718ec7fc5ae7e07ea`. SARAF is point-only: only MSE/MAE
+are authorized, never CRPS/CRPS_SUM.
+
+The paper uses `seq_len=720` and three-run means. The matched run instead uses
+the frozen `seq_len=336`, `pred_len=192`, `features=M`, seed `2021`. The paper
+does not evaluate Weather; its matched row is an explicitly labeled
+out-of-paper extension using the public defaults. The stock source constructs
+test retrieval before training and evaluates test after every epoch, so it is
+not used formally. `tools/run_saraf_matched_336_192.py` provides exhaustive,
+resumable blockwise Pearson plus time-aware Top-100 search, official stochastic
+MMR/Gaussian fusion, validation-only checkpoint selection, and a separately
+gated frozen test. Synthetic CUDA equivalence matches official retrieval at
+`rtol/atol=2e-5`; finite ETTm1 and Traffic validation-only smokes passed.
+Audit: `r3ddiff_analysis/saraf_local_protocol_audit_2026-08-01.md`.
+
+Proposed continuous scope is sequential ETTm1, Weather, ECL, Traffic on the
+single RTX 5070, 10 epochs each, at most 12 hours and 5 GiB, resumable candidate
+blocks/epochs, validation freeze followed by one full test, no CPU fallback,
+and stop on protocol/CUDA/non-finite/resource failure. This server's earlier
+explicit QQ-monitor exception will be recorded; PID/status/progress/watchdog
+tracking remains enabled. No long SARAF process has started and test has not
+been accessed.
 
 RAFT matched point-baseline protocol preparation is complete for the new user
 objective. The requested paper was downloaded to

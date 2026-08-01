@@ -8614,3 +8614,42 @@ and no raw prediction arrays were written. Final MSE/MAE are ETTm1
 `0.1502317113/0.2473502142`, and Traffic
 `0.4130432003/0.2870521770`. Full provenance and artifact hashes are in
 `r3ddiff_analysis/raft_matched_336_192_result_2026-08-01.{md,json}`.
+
+## 2026-08-01 - SARAF matched protocol preparation and CUDA audit
+
+Prepared the requested SARAF KDD 2026 point-baseline reproduction. Downloaded
+arXiv `2606.04135` to `papers/SARAF_KDD2026_2606.04135.pdf` and cloned the
+official source to `/home/epoc/coding/SARAF` at clean commit
+`d3eee1b9542af29799847c2718ec7fc5ae7e07ea`. All paper, source, and four-dataset
+manifest identities pass.
+
+Protocol findings:
+
+- SARAF is deterministic and authorized only for MSE/MAE.
+- The paper uses look-back 720 and three seeds; matched execution forces
+  `336/192`, `features=M`, seed `2021`.
+- Weather is absent from the paper and is explicitly an out-of-paper extension
+  using public parser defaults.
+- Stock code prepares test retrieval during model construction and scores test
+  after every epoch; it is ineligible for formal execution.
+
+Added a guarded, memory-controlled adapter and campaign launcher. Retrieval is
+exhaustive float32 Pearson plus time-aligned Top-100, followed by official
+stochastic MMR and adaptive Gaussian weighting. Top candidates and final
+indices/weights are resumable; retrieved futures are reconstructed per batch.
+Train/validation cannot instantiate test, and frozen test requires a completed
+validation freeze plus two explicit confirmations.
+
+Validation completed without long training or test access:
+
+- nine focused protocol/launcher tests pass;
+- synthetic CUDA output matches official retrieval at `rtol/atol=2e-5`;
+- ETTm1 validation smoke produces finite `(2,192,7)` output;
+- Traffic full-memory validation probe produces finite `(2,192,862)` output;
+- launcher preflight found the RTX 5070 idle and recorded the user's existing
+  server-specific QQ-monitor exception.
+
+The proposed continuous envelope is four sequential datasets, 10 epochs each,
+exclusive RTX 5070, seed 2021, validation freeze then full point test, 12-hour
+and 5-GiB watchdogs, resumable blocks/epochs, and no CPU fallback. It awaits
+explicit confirmation. No SARAF long process or test access occurred.

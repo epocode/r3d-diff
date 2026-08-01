@@ -1,0 +1,27 @@
+{
+  "cache_root": "/home/epoc/coding/r3d-diff/r3ddiff_analysis/saraf_ettm1_retrieval_forward_smoke_2026-08-01_cache",
+  "candidate_total_formal": 34033,
+  "candidates": 1024,
+  "dataset": "ETTm1",
+  "elapsed_seconds": 15.291239976882935,
+  "finite": true,
+  "formal_result": false,
+  "forward_mae": 0.613532543182373,
+  "forward_mse": 0.9235754013061523,
+  "forward_rows": 2,
+  "paper_and_source_preflight": "pass",
+  "prediction_shape": [
+    2,
+    192,
+    7
+  ],
+  "queries": 2,
+  "split": "val",
+  "status": "retrieval_smoke_complete",
+  "target_shape": [
+    2,
+    192,
+    7
+  ],
+  "test_accessed": false
+}

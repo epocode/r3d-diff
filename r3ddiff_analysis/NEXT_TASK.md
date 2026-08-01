@@ -1,23 +1,23 @@
-# Next Task: Select the Next Frozen Baseline Stage
+# Next Task: Confirm and Run SARAF Matched Reproduction
 
 ## Objective
 
-Choose the next explicit research stage after the completed RAFT matched
-four-dataset point-baseline reproduction. Do not start another long experiment
-until the user selects its scope and confirms its resource/test envelope.
+After explicit confirmation, run the guarded SARAF matched campaign through
+four sequential validation freezes and frozen tests.
 
-## Completed Boundary
+## Prepared Boundary
 
-- RAFT campaign `20260731T181812Z` completed ETTm1, Weather, ECL, and Traffic.
-- All four use `seq_len=336`, `pred_len=192`, `features=M`, seed `2021`, and
-  validation-selected checkpoints followed by full frozen tests.
-- Authoritative result package:
-  `r3ddiff_analysis/raft_matched_336_192_result_2026-08-01.{md,json}`.
-- RAFT remains a point-only supplementary baseline and is excluded from CRPS
-  and CRPS_SUM comparison units.
+- Paper/source/data identities and all frozen hyperparameters are pinned.
+- Guarded runner, campaign launcher, protocol tests, official equivalence test,
+  and real ETTm1/Traffic CUDA smokes pass.
+- Weather is explicitly an out-of-paper extension; all rows are point-only.
+- No long SARAF training or test access has occurred.
 
-## Next-Stage Gate
+## Confirmation Gate
 
-Await an explicit choice such as another frozen baseline reproduction or an
-R3D-Diff analysis stage. Before any long run, prepare and confirm its complete
-resource, validation, test-access, resume, and stop envelope.
+Await confirmation of: exclusive RTX 5070, seed `2021`, four datasets in order,
+10 epochs each, validation-selected checkpoint then one full frozen test, at
+most 12 hours and 5 GiB, resumable caches/epochs, no CPU fallback, structured
+PID/progress/watchdog tracking, and the existing server-specific QQ-monitor
+exception. After confirmation, launch the full continuous campaign without
+pausing between normal dataset phases.
