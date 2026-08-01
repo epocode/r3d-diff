@@ -8755,3 +8755,58 @@ At query batch 1, Traffic linear extrapolation is about 9.6 hours for 3,317
 test rollouts and 4.5 hours for 1,565 validation rollouts, before I/O. No test
 access or formal training occurred. Report:
 `r3ddiff_analysis/tedm_matched_336_192_preflight_result_2026-08-01.{md,json}`.
+
+## 2026-08-01 - Prepared TEDM formal four-dataset continuous campaign
+
+After the user selected full ETTm1/Weather/ECL/Traffic reproduction, prepared
+the formal protocol without starting long training or accessing test.
+
+ETTm1 and Weather inherit official dataset configs. Official `past_k=8` is
+preserved by prefixing nine copies of the first observed context point, keeping
+exactly 336 real observed steps and zero target input. ECL and Traffic use the
+official custom UNet template as explicit out-of-paper extensions. The
+selector is full-validation denoising loss under a fixed noise seed; the
+selected EMA checkpoint must complete a raw 100-sample validation audit before
+test is accessible.
+
+Extended `tools/run_tedm_matched_336_192.py` with deterministic batch cursors,
+resumable model/EMA/optimizer/scheduler/CPU-CUDA-RNG checkpoints, structured
+progress, formal protocol hash binding, checkpoint-bound parts, per-query
+sampling seeds, independent streaming scoring, disk/deadline guards and dual
+test confirmation. Added `tools/launch_tedm_four_dataset_campaign.py` for the
+sequential continuous run. Fifteen tests pass.
+
+During recovery testing, two real issues were found and fixed: checkpoint
+payloads initially stored the preflight rather than formal protocol hash, and
+CUDA map-location moved CPU RNG state onto the GPU. Checkpoints now bind the
+formal hash, load on CPU, migrate optimizer state explicitly, and restore RNG
+correctly. ETTm1 restart reproduced the same best checkpoint SHA256.
+
+All four 2-step formal protocol smokes completed and selected checkpoints under
+formal protocol SHA256
+`1895b38286dd0e45d243b588167938b17b4110ef429a8805ebddb81ddbf896a1`.
+All four then generated and independently scored one checkpoint-bound raw
+100-track H=192 validation part. Smoke freezes remain
+`raw_validation_audit_complete=false`, are paper-ineligible and cannot unlock
+formal sampling or test.
+
+Final checkpoint SHA256 values are ETTm1 `d3ee29db975713fcab90e5df84c2ef3672ec58041ff7510f0d7a527729448c15`,
+Weather `256271960477149d6f34bed7c454cd708e7d84dfb1380dabf202cf17f711f2c5`,
+ECL `b2f532fbe65ef0dea11078ae39d1d2c33dc0d362adb7e2c321da929556c5f137`
+and Traffic `a68ab9586d51090f4fe482b4bf4b53b11680071b8e6825886a1daf18087feeb7`.
+ETTm1 resume reproduced the same final hash. A fresh-directory v4 smoke found
+that the disk guard called `disk_usage` before the run directory existed; it
+now checks the nearest existing parent, with a regression test.
+
+Measured training batches: ETTm1 128 `0.354 s/22.89 MiB`, Weather 256
+`0.876 s/2655.37 MiB`, ECL 128 `0.743 s/2033.79 MiB`, Traffic 128
+`0.785 s/3291.44 MiB`. Raw rollout linear estimate is 50.84 h; training is
+about 3.7 h. Raw validation plus test storage is approximately 507.94 GiB.
+
+Proposed confirmation envelope: 60-72 h expected, 96 h hard deadline, 550 GiB
+campaign cap, stop below 250 GiB filesystem free, exclusive RTX 5070, seed
+2021, raw 100 samples, same-dataset validation audit before staged test,
+resumable checkpoints/parts, no CPU fallback or calibration, and fail-closed
+CUDA/NVML/non-finite/identity/leakage/fairness/time/disk conditions. QQ monitor
+is disabled under the user's explicit server exception; PID/log/status
+tracking remains. Formal launch is awaiting explicit confirmation.

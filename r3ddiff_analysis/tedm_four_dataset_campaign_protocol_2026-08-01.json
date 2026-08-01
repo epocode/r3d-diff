@@ -1,0 +1,57 @@
+{
+  "status": "awaiting_explicit_continuous_campaign_confirmation",
+  "campaign": "TEDM matched four-dataset 336/192 raw reproduction",
+  "datasets_in_order": ["ETTm1", "Weather", "ECL", "Traffic"],
+  "per_dataset_stages": ["train_val", "raw_validation", "frozen_test"],
+  "resources": {
+    "gpu": "exclusive NVIDIA GeForce RTX 5070",
+    "expected_training_hours": 3.7,
+    "measured_rollout_hours_linear_estimate": 50.84,
+    "expected_total_hours_with_io_and_scoring": "60-72",
+    "hard_deadline_hours": 96,
+    "raw_validation_plus_test_gib": 507.94,
+    "campaign_disk_limit_gib": 550,
+    "minimum_filesystem_free_gib": 250,
+    "currently_available_gib_at_preparation": 814
+  },
+  "frozen": {
+    "seq_len": 336,
+    "pred_len": 192,
+    "features": "M",
+    "samples": 100,
+    "seed": 2021,
+    "track_chunk": 100,
+    "query_batch": 1,
+    "calibration": false
+  },
+  "test_access": {
+    "requested": true,
+    "allowed_only_after_same_dataset_validation_freeze_and_raw_audit": true,
+    "automatic_stage_transition_after_campaign_confirmation": true
+  },
+  "recovery": {
+    "training": "latest optimizer/model/EMA/scheduler/RNG/batch-cursor checkpoint",
+    "sampling": "one checkpoint-bound float32 part per query with deterministic per-query seed",
+    "campaign": "rerun the same campaign directory; completed checkpoints and parts are verified and reused"
+  },
+  "stopping": {
+    "cpu_fallback": false,
+    "conditions": [
+      "96-hour campaign deadline",
+      "550-GiB campaign byte limit",
+      "less than 250 GiB free filesystem space",
+      "CUDA or NVML failure",
+      "non-finite training loss or sample",
+      "dataset, scaler, source, protocol, checkpoint, target or part identity mismatch",
+      "train/test leakage or fairness conflict"
+    ]
+  },
+  "monitoring": {
+    "qq_monitor": "disabled_by_explicit_user_instruction_for_this_server",
+    "replacement": "campaign PID, child PID, atomic status JSON, per-stage stdout/stderr and structured query/step progress"
+  },
+  "launcher": "tools/launch_tedm_four_dataset_campaign.py",
+  "formal_protocol": "r3ddiff_analysis/tedm_matched_336_192_protocol_v1.json",
+  "formal_protocol_sha256": "1895b38286dd0e45d243b588167938b17b4110ef429a8805ebddb81ddbf896a1",
+  "test_accessed_during_preparation": false
+}

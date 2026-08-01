@@ -1,21 +1,20 @@
-# Next Task: Freeze the TEDM ETTm1 Train/Validation Protocol
+# Next Task: Launch the Confirmed TEDM Four-Dataset Campaign
 
 ## Objective
 
-Define one fair, reproducible ETTm1 `336 -> 192` TEDM train/validation protocol
-and prepare its guarded no-test execution package. Do not start formal training
-until the resulting continuous resource envelope is explicitly confirmed.
+After the user explicitly confirms the complete continuous envelope, launch
+the resumable ETTm1, Weather, ECL and Traffic TEDM campaign and carry each
+dataset through train/validation freeze, raw validation audit and frozen test.
 
 ## Completed Boundary
 
-- Paper/source/data identities and all frozen hyperparameters are pinned.
-- Guarded runner, campaign launcher, protocol tests, official equivalence test,
-  and real ETTm1/Traffic CUDA smokes pass.
-- Weather is explicitly an out-of-paper extension; all rows are point-only.
-- Campaign `20260801T011132Z` completed all four validation freezes and frozen
-  tests with full coverage and verified checkpoint hashes.
-- Authoritative result package:
-  `r3ddiff_analysis/saraf_matched_336_192_result_2026-08-01.{md,json}`.
+- TEDM paper/source/data identities and frozen protocol are pinned.
+- Guarded runner, campaign launcher, protocol tests and final-protocol CUDA
+  smokes pass without formal test access.
+- ETTm1 and Weather are paper datasets adapted to the frozen horizon;
+  ECL and Traffic are explicitly labeled out-of-paper extensions.
+- TEDM must produce raw 100-sample ensembles and is eligible for MSE, MAE,
+  sample CRPS and D3U-style CRPS_SUM after complete matched evaluation.
 - Read-only TEDM hardware/source audit is complete at
   `r3ddiff_analysis/tedm_hardware_feasibility_audit_2026-08-01.md`.
 - Current hardware is capacity-feasible, but the stock evaluator is not safe
@@ -31,18 +30,28 @@ until the resulting continuous resource envelope is explicitly confirmed.
 - Authoritative result:
   `r3ddiff_analysis/tedm_matched_336_192_preflight_result_2026-08-01.{md,json}`.
 
-## Required Protocol Work
+## Completed Protocol Work
 
-1. Reconcile official ETTm1 H=96, `past_k=8` with the frozen 336-step observed
-   context without target leakage or hidden extra look-back.
-2. Freeze model/noise/optimizer settings and a validation-only checkpoint
-   selector; published paper values remain targets only.
-3. Extend the runner with resumable checkpoints, structured training progress,
-   validation freeze identity and one selected-checkpoint raw 100-sample
-   validation audit.
-4. Test the guarded train/validation package without constructing test data.
-5. Report total time, disk, GPU, seed, sample count, recovery, stopping and
-   future test-access boundary for user confirmation.
+- Four dataset configurations and conditioning are frozen.
+- Full-validation diffusion-loss selection, EMA checkpoint freeze, raw
+  validation audit and frozen-test gate are implemented.
+- Deterministic training and query-part resume identities pass protocol smokes.
+- Four CUDA train/validation and checkpoint-bound raw sampling smokes pass.
+- Campaign supervisor, deadline, disk reserve and stage progress are prepared.
 
-Do not start formal training, access test, modify the paper, or fall back to
-CPU during this protocol-preparation stage.
+## Confirmation Envelope
+
+- expected time: 60-72 hours; hard deadline: 96 hours;
+- disk: at most 550 GiB; stop below 250 GiB filesystem free;
+- GPU: exclusive RTX 5070; no CPU fallback;
+- protocol: `336/192`, features M, seed 2021, raw 100 samples;
+- test: authorized within the campaign only after same-dataset validation
+  freeze and complete raw validation audit;
+- recovery: exact latest checkpoint and checkpoint-bound per-query parts;
+- stop on CUDA/NVML, non-finite, identity, leakage, fairness, time or disk
+  failure;
+- QQ monitor: disabled by the user's explicit exception for this server; PID,
+  stdout/stderr and atomic structured progress remain enabled.
+
+Do not launch until the user confirms this full envelope. Once confirmed,
+normal train/validation/test stage transitions do not require another prompt.

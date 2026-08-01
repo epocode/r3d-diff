@@ -1,4 +1,5 @@
 import importlib.util
+import inspect
 import json
 import tempfile
 import unittest
@@ -32,10 +33,51 @@ class TedmProtocolGuardTest(unittest.TestCase):
         self.assertEqual(protocol["conditioning"]["target_steps_used_as_input"], 0)
         self.assertIn("sklearn_train_only_scaler_hashes", protocol["dataset_smokes"]["ETTm1"])
 
+    def test_formal_checkpoint_uses_formal_protocol_identity(self):
+        tool = load_tool()
+        source = inspect.getsource(tool.checkpoint_payload)
+        self.assertIn("FORMAL_PROTOCOL_PATH", source)
+        self.assertNotEqual(
+            tool.sha256_file(tool.PROTOCOL_PATH),
+            tool.sha256_file(tool.FORMAL_PROTOCOL_PATH),
+        )
+
     def test_smoke_requires_explicit_confirmation(self):
         tool = load_tool()
         with self.assertRaisesRegex(RuntimeError, "confirm-bounded-preflight"):
             tool.smoke(SimpleNamespace(confirm_bounded_preflight=False))
+
+    def test_formal_commands_require_gates(self):
+        tool = load_tool()
+        with self.assertRaisesRegex(RuntimeError, "confirm-long-run"):
+            tool.train_val(SimpleNamespace(confirm_long_run=False))
+        with self.assertRaisesRegex(RuntimeError, "confirm-long-run"):
+            tool.sample_split(SimpleNamespace(confirm_long_run=False))
+        with self.assertRaisesRegex(RuntimeError, "confirm-test-access"):
+            tool.sample_split(SimpleNamespace(
+                confirm_long_run=True,
+                split="test",
+                confirm_test_access=False,
+                confirm_frozen_config=False,
+                protocol_smoke=False,
+            ))
+
+    def test_deterministic_batcher_resumes_exactly(self):
+        tool = load_tool()
+        first = tool.DeterministicBatcher(17, 5, 2021)
+        rows = [first.next_indices(np).tolist() for _ in range(4)]
+        state = first.state_dict()
+        expected = first.next_indices(np).tolist()
+        resumed = tool.DeterministicBatcher(17, 5, 2021, **state)
+        self.assertEqual(resumed.next_indices(np).tolist(), expected)
+        self.assertEqual(len(rows), 4)
+
+    def test_runtime_limit_accepts_new_run_directory(self):
+        tool = load_tool()
+        with tempfile.TemporaryDirectory() as root:
+            run_dir = Path(root) / "new" / "nested" / "run"
+            tool.enforce_runtime_limits(run_dir, 0)
+            self.assertFalse(run_dir.exists())
 
     def test_parser_has_no_test_split(self):
         tool = load_tool()
@@ -83,6 +125,12 @@ class TedmProtocolGuardTest(unittest.TestCase):
         np.testing.assert_array_equal(padded[0, 1:], normalized[10:346])
         np.testing.assert_array_equal(target[0], normalized[346:538])
 
+        padded8, target8 = tool.context_target(runtime, normalized, (10, 600), 0, past_k=8)
+        self.assertEqual(padded8.shape, (1, 345, 2))
+        np.testing.assert_array_equal(padded8[0, :9], np.repeat(normalized[10:11], 9, axis=0))
+        np.testing.assert_array_equal(padded8[0, 9:], normalized[10:346])
+        np.testing.assert_array_equal(target8, target)
+
     def test_stream_metric_matches_reference(self):
         tool = load_tool()
         rng = np.random.default_rng(9)
@@ -103,6 +151,7 @@ class TedmProtocolGuardTest(unittest.TestCase):
         fake_modules = {
             "models.loss": SimpleNamespace(Model=object()),
             "training.sampler": SimpleNamespace(TEDM=object()),
+            "utils": SimpleNamespace(instantiate_from_config=object()),
         }
         try:
             with patch.dict(tool.sys.modules, fake_modules), \
@@ -112,6 +161,7 @@ class TedmProtocolGuardTest(unittest.TestCase):
                      "torch": SimpleNamespace(),
                      "omegaconf": SimpleNamespace(OmegaConf=object()),
                      "sklearn.preprocessing": SimpleNamespace(StandardScaler=object()),
+                     "ema_pytorch": SimpleNamespace(EMA=object()),
                  }):
                 runtime = tool.import_runtime(fake_root)
             self.assertEqual(tool.sys.path[0], fake_root)
@@ -137,6 +187,15 @@ class TedmProtocolGuardTest(unittest.TestCase):
             self.assertTrue(reused["reused"])
             loaded = tool.load_reusable_part(path, runtime, target, 4)
             np.testing.assert_array_equal(loaded, samples)
+
+            formal = Path(root) / "formal.npz"
+            tool.write_part(formal, runtime, samples, target, 4, checkpoint_sha256="abc")
+            loaded = tool.load_reusable_part(
+                formal, runtime, target, 4, checkpoint_sha256="abc"
+            )
+            np.testing.assert_array_equal(loaded, samples)
+            with self.assertRaisesRegex(RuntimeError, "checkpoint identity"):
+                tool.load_reusable_part(formal, runtime, target, 4, checkpoint_sha256="other")
 
 
 if __name__ == "__main__":

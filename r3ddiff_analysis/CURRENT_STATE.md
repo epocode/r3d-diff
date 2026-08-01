@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-01T13:11:45+08:00`
+Updated: `2026-08-01T13:49:05+08:00`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -1685,3 +1685,42 @@ source is H=96, its ETTm1 config uses `past_k=8`, and it has no Traffic config.
 Traffic query-batch-1 extrapolation is about 9.6 h for test rollout and 4.5 h
 for one selected-checkpoint validation audit, excluding I/O. Report:
 `r3ddiff_analysis/tedm_matched_336_192_preflight_result_2026-08-01.{md,json}`.
+
+The user next selected the complete four-dataset TEDM reproduction objective.
+Formal protocol and execution preparation are now complete, but no long
+training or test access has started because the required continuous resource
+envelope has not yet been explicitly confirmed. Formal protocol:
+`r3ddiff_analysis/tedm_matched_336_192_protocol_v1.json`; preparation report:
+`r3ddiff_analysis/tedm_four_dataset_protocol_preparation_2026-08-01.md`.
+
+ETTm1/Weather inherit their official dataset configs, including model,
+optimizer, scheduler, EMA and effective batch. Their official `past_k=8` is
+implemented with nine copies of the first context value so the observed
+look-back remains exactly 336 and no target is consumed. ECL/Traffic use the
+official custom UNet template and remain out-of-paper extensions. Checkpoint
+selection is minimum full-validation denoising loss under fixed validation
+noise. A selected EMA checkpoint must complete one full raw 100-sample
+validation audit before its separately gated frozen test.
+
+`tools/run_tedm_matched_336_192.py` now supports deterministic resumable
+training, model/EMA/optimizer/scheduler/RNG/batch-cursor checkpoints,
+checkpoint-bound query parts, per-query seeds, raw validation audit and
+frozen test gates. `tools/launch_tedm_four_dataset_campaign.py` sequences all
+four datasets and enforces campaign deadline/disk guards. Sixteen focused
+tests pass, including a fresh-run-directory disk-guard regression.
+
+All four 2-step protocol smokes created validation-selected checkpoint hashes,
+and all four checkpoint-bound one-query raw validation smokes produced finite
+`(1,100,192,C)` parts. ETTm1 exact restart reproduced the same best checkpoint
+SHA256. Smoke checkpoints remain non-paper, cannot unlock formal sampling, and
+did not access test. These final smokes bind formal protocol SHA256
+`1895b38286dd0e45d243b588167938b17b4110ef429a8805ebddb81ddbf896a1`.
+
+Measured formal micro batches fit comfortably: ETTm1 128 at `22.89 MiB`,
+Weather 256 at `2,655.37 MiB`, ECL 128 at `2,033.79 MiB`, Traffic 128 at
+`3,291.44 MiB`. Expected training is about 3.7 h and raw rollout about 50.84 h.
+The proposed complete continuous envelope is 60-72 h expected, 96 h hard
+deadline, 550 GiB campaign cap, 250 GiB minimum filesystem free, exclusive RTX
+5070, seed 2021, raw 100 samples, included staged test access, resumable
+checkpoints/parts, and no CPU fallback. QQ monitoring remains disabled by the
+user's explicit instruction for this server; PID/log/status tracking remains.
