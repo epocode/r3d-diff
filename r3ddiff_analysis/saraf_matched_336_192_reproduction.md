@@ -61,3 +61,11 @@ The launcher runs datasets sequentially, preserves the validation/test
 boundary, provides structured batch/part progress, and stops on resource or
 protocol failures. The `--monitor-disabled` flag is valid only for this server
 under the user's explicit prior instruction.
+
+## Completed results
+
+Campaign `20260801T011132Z` completed in `4,775.10 s` using `170,377,927`
+bytes. Matched MSE/MAE are ETTm1 `0.3314226610/0.3712304693`, Weather
+`0.2182196641/0.2746223686`, ECL `0.1450205914/0.2421534280`, and Traffic
+`0.4119641648/0.2902283767`. Full coverage and integrity evidence is recorded
+in `r3ddiff_analysis/saraf_matched_336_192_result_2026-08-01.{md,json}`.

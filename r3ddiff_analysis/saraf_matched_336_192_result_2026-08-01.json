@@ -1,0 +1,65 @@
+{
+  "baseline": "SARAF",
+  "campaign_id": "20260801T011132Z",
+  "campaign_status": "complete",
+  "comparison_role": "point-only supplementary baseline",
+  "completed_at_utc": "2026-08-01T02:31:08Z",
+  "disk_bytes": 170377927,
+  "elapsed_seconds": 4775.097671985626,
+  "protocol": {
+    "datasets": ["ETTm1", "Weather", "ECL", "Traffic"],
+    "features": "M",
+    "pred_len": 192,
+    "seed": 2021,
+    "seq_len": 336
+  },
+  "results": {
+    "ETTm1": {
+      "best_epoch": 10,
+      "best_val_mse": 0.47827559911555706,
+      "checkpoint_sha256": "b61c4d67e4039d6d7ed6f885e31f0d15bda694d61850a30f34fa68007126ab21",
+      "mae": 0.3712304693403017,
+      "mse": 0.3314226610107,
+      "test_windows": 11329,
+      "weather_out_of_paper_extension": false
+    },
+    "Weather": {
+      "best_epoch": 6,
+      "best_val_mse": 0.48035059313291767,
+      "checkpoint_sha256": "9e44f30322822a4b46e60de906d600605ddc709ddd4ba0fb6a9c3a995a100b9d",
+      "mae": 0.27462236857309064,
+      "mse": 0.21821966411817542,
+      "test_windows": 10348,
+      "weather_out_of_paper_extension": true
+    },
+    "ECL": {
+      "best_epoch": 10,
+      "best_val_mse": 0.12393006386293832,
+      "checkpoint_sha256": "f3513d4a61928d2ea83dc3748972074ed4a024390f428bd5a5234484532180d5",
+      "mae": 0.24215342797160735,
+      "mse": 0.14502059139647464,
+      "test_windows": 5069,
+      "weather_out_of_paper_extension": false
+    },
+    "Traffic": {
+      "best_epoch": 10,
+      "best_val_mse": 0.3407635925404118,
+      "checkpoint_sha256": "526169ba54d3100014ff89c1b1eb3da457f8af19a24c7d8d969a952ca5afc3ae",
+      "mae": 0.2902283767498154,
+      "mse": 0.41196416484786474,
+      "test_windows": 3317,
+      "weather_out_of_paper_extension": false
+    }
+  },
+  "source_commit": "d3eee1b9542af29799847c2718ec7fc5ae7e07ea",
+  "verification": {
+    "all_checkpoint_hashes_match": true,
+    "all_status_markers_complete": true,
+    "full_test_coverage": true,
+    "nonempty_stderr_logs": 0,
+    "prediction_arrays_written": false,
+    "probability_metrics_authorized": false,
+    "remaining_processes": 0,
+    "stderr_logs_checked": 9
+  }
+}

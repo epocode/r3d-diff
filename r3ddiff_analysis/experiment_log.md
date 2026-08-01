@@ -8653,3 +8653,36 @@ The proposed continuous envelope is four sequential datasets, 10 epochs each,
 exclusive RTX 5070, seed 2021, validation freeze then full point test, 12-hour
 and 5-GiB watchdogs, resumable blocks/epochs, and no CPU fallback. It awaits
 explicit confirmation. No SARAF long process or test access occurred.
+
+## 2026-08-01 - Started SARAF matched four-dataset campaign
+
+The user confirmed the previously reported continuous envelope and instructed
+execution to start. Launched campaign `20260801T011132Z` under
+`r3ddiff_analysis/saraf_matched_336_192/campaign_20260801T011132Z` with
+supervisor PID `11502`, PID start ticks `2627724`, 12-hour and 5-GiB watchdogs,
+and the explicit server-specific monitor status
+`disabled_by_explicit_user_instruction_for_this_server`.
+
+The campaign will run ETTm1, Weather, ECL, and Traffic sequentially, each with
+seed `2021`, 10 epochs, validation checkpoint freeze, then one full frozen
+test. Initial ETTm1 child PID is `11503`. Post-launch verification observed
+train retrieval at `5632/34033` candidates (`16.5%`), active RTX 5070 compute,
+empty campaign/child stderr logs, and no test access yet.
+
+Campaign `20260801T011132Z` completed normally at
+`2026-08-01T02:31:08Z` with reason
+`four_dataset_frozen_test_complete`. Total elapsed time was
+`4,775.097671985626 s`; campaign size was `170,377,927` bytes. Final matched
+MSE/MAE are ETTm1 `0.3314226610107/0.3712304693403017`, Weather
+`0.21821966411817542/0.27462236857309064`, ECL
+`0.14502059139647464/0.24215342797160735`, and Traffic
+`0.41196416484786474/0.2902283767498154`.
+
+Completion audit recomputed every selected checkpoint SHA256 and matched it to
+both validation freeze and test records. All four train/validation and test
+status markers are complete; coverage is `11329/11329`, `10348/10348`,
+`5069/5069`, and `3317/3317`; all nine stderr logs are empty; no `pred.npy`,
+`true.npy`, probability arrays, campaign process, or child process remains.
+Weather is retained as an explicitly labeled out-of-paper extension. Full
+tracked result package:
+`r3ddiff_analysis/saraf_matched_336_192_result_2026-08-01.{md,json}`.

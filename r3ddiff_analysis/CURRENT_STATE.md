@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-01T01:10:00Z`
+Updated: `2026-08-01T02:31:08Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -28,8 +28,11 @@ Updated: `2026-08-01T01:10:00Z`
 
 ## Current Stage
 
-SARAF matched point-baseline protocol preparation is complete and awaits one
-explicit confirmation of the full continuous resource/test scope. The KDD 2026
+SARAF matched point-baseline campaign `20260801T011132Z` completed under
+`r3ddiff_analysis/saraf_matched_336_192/campaign_20260801T011132Z`. The user
+confirmed the full continuous resource/test scope. The former campaign
+supervisor PID was `11502` (start ticks `2627724`); no campaign or child process
+remains. The KDD 2026
 paper is pinned at `papers/SARAF_KDD2026_2606.04135.pdf` (SHA256
 `233b3f115207ded537514d50b512ec56e2161f29f0ac8ace7ff9e644d20ec0bd`), and
 the official source is clean at `/home/epoc/coding/SARAF`, commit
@@ -48,13 +51,27 @@ gated frozen test. Synthetic CUDA equivalence matches official retrieval at
 `rtol/atol=2e-5`; finite ETTm1 and Traffic validation-only smokes passed.
 Audit: `r3ddiff_analysis/saraf_local_protocol_audit_2026-08-01.md`.
 
-Proposed continuous scope is sequential ETTm1, Weather, ECL, Traffic on the
+Confirmed continuous scope is sequential ETTm1, Weather, ECL, Traffic on the
 single RTX 5070, 10 epochs each, at most 12 hours and 5 GiB, resumable candidate
 blocks/epochs, validation freeze followed by one full test, no CPU fallback,
 and stop on protocol/CUDA/non-finite/resource failure. This server's earlier
 explicit QQ-monitor exception will be recorded; PID/status/progress/watchdog
-tracking remains enabled. No long SARAF process has started and test has not
-been accessed.
+tracking remained enabled. The campaign completed all four validation freezes
+and frozen tests in `4,775.10 s`, using `170,377,927` bytes. Every actual
+checkpoint hash matches its freeze and test record, coverage is complete, all
+nine stderr logs are empty, no prediction arrays were written, and no process
+remains.
+
+| Dataset | Best epoch | Validation MSE | Test MSE | Test MAE | Coverage |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ETTm1 | 10 | `0.4782755991` | `0.3314226610` | `0.3712304693` | `11329/11329` |
+| Weather | 6 | `0.4803505931` | `0.2182196641` | `0.2746223686` | `10348/10348` |
+| ECL | 10 | `0.1239300639` | `0.1450205914` | `0.2421534280` | `5069/5069` |
+| Traffic | 10 | `0.3407635925` | `0.4119641648` | `0.2902283767` | `3317/3317` |
+
+These are the authoritative matched point results. Weather remains explicitly
+out-of-paper. Result package:
+`r3ddiff_analysis/saraf_matched_336_192_result_2026-08-01.{md,json}`.
 
 RAFT matched point-baseline protocol preparation is complete for the new user
 objective. The requested paper was downloaded to

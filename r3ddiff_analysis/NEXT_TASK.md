@@ -1,23 +1,22 @@
-# Next Task: Confirm and Run SARAF Matched Reproduction
+# Next Task: Select the Next Frozen Research Stage
 
 ## Objective
 
-After explicit confirmation, run the guarded SARAF matched campaign through
-four sequential validation freezes and frozen tests.
+Choose the next explicit research stage after completion of the SARAF matched
+four-dataset point-baseline reproduction.
 
-## Prepared Boundary
+## Completed Boundary
 
 - Paper/source/data identities and all frozen hyperparameters are pinned.
 - Guarded runner, campaign launcher, protocol tests, official equivalence test,
   and real ETTm1/Traffic CUDA smokes pass.
 - Weather is explicitly an out-of-paper extension; all rows are point-only.
-- No long SARAF training or test access has occurred.
+- Campaign `20260801T011132Z` completed all four validation freezes and frozen
+  tests with full coverage and verified checkpoint hashes.
+- Authoritative result package:
+  `r3ddiff_analysis/saraf_matched_336_192_result_2026-08-01.{md,json}`.
 
-## Confirmation Gate
+## Next-Stage Gate
 
-Await confirmation of: exclusive RTX 5070, seed `2021`, four datasets in order,
-10 epochs each, validation-selected checkpoint then one full frozen test, at
-most 12 hours and 5 GiB, resumable caches/epochs, no CPU fallback, structured
-PID/progress/watchdog tracking, and the existing server-specific QQ-monitor
-exception. After confirmation, launch the full continuous campaign without
-pausing between normal dataset phases.
+Await an explicit next-stage choice. Do not start another long experiment or
+paper edit until its scope and resource/test boundary are confirmed.
