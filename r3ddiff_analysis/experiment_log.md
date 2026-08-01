@@ -8713,3 +8713,45 @@ validation ensemble for all four datasets raises this to about `507.9 GiB`,
 which fits the current disk only under a no-duplication, resumable part policy.
 Full audit:
 `r3ddiff_analysis/tedm_hardware_feasibility_audit_2026-08-01.md`.
+
+## 2026-08-01 - Completed bounded TEDM no-test compatibility preflight
+
+The user authorized the previously proposed envelope: at most two hours,
+15 GiB new disk, about 30 GPU minutes, seed 2021, H=192, 100 tracks, ETTm1 and
+Traffic smokes, no test access and no CPU fallback.
+
+Cloned the official source to `/home/epoc/coding/TEDM` and pinned clean commit
+`1d65888cc1ead587f738a0081a150d3c15d97b17`. Created its ignored isolated
+Python 3.10 environment with `torch 2.7.0+cu128`; the official
+`torch==2.0.1` pin was not installed because it predates RTX 5070. An actual
+compute-capability-12.0 CUDA matrix kernel and TEDM imports passed. Source plus
+environment uses `7,189,511,455` bytes.
+
+Added `tools/run_tedm_matched_336_192.py`, protocol JSON and eight focused
+tests. The adapter has no test split option, stops CSV value loading at the
+validation boundary, fits sklearn scaling on train only with pinned hashes,
+duplicates only the first observed context point for `past_k=0,padding=1`, and
+produces raw `(B,100,192,C)` float32 parts. Existing parts are verified and
+loaded before sampling. A namespace-package collision with this repository's
+`models` package was found and fixed without modifying official source.
+
+Final one-query CUDA measurements after one optimizer step:
+
+- ETTm1 official LinearNet: train `0.417 s`, `18.44 MiB` VRAM; H192/100-track
+  sample `0.358 s`, `34.22 MiB` VRAM; shape `(1,100,192,7)`.
+- Traffic official custom-template UNet resource smoke: train `0.840 s`,
+  `108.43 MiB` VRAM; H192/100-track sample `10.373 s`, `2,157.43 MiB` VRAM;
+  shape `(1,100,192,862)`.
+- Traffic track chunk 10 took `44.28 s` at `288.70 MiB`; one 100-track chunk
+  is substantially faster and safely fits.
+
+Independent part scoring matched adapter MSE/MAE/sample CRPS/CRPS_SUM within
+`5.19e-8` for ETTm1 and `4.12e-7` for Traffic. Metrics themselves are not
+scientific results because the models received only one optimizer step.
+Ignored preflight artifacts total `201,741,277` bytes; total new footprint is
+about 7.39 GB, within authorization. No GPU process remains.
+
+At query batch 1, Traffic linear extrapolation is about 9.6 hours for 3,317
+test rollouts and 4.5 hours for 1,565 validation rollouts, before I/O. No test
+access or formal training occurred. Report:
+`r3ddiff_analysis/tedm_matched_336_192_preflight_result_2026-08-01.{md,json}`.

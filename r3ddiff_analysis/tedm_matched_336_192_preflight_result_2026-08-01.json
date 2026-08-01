@@ -1,0 +1,67 @@
+{
+  "status": "bounded_no_test_preflight_complete",
+  "date": "2026-08-01",
+  "source": {
+    "path": "/home/epoc/coding/TEDM",
+    "commit": "1d65888cc1ead587f738a0081a150d3c15d97b17",
+    "clean": true
+  },
+  "environment": {
+    "path": "/home/epoc/coding/TEDM/.venv",
+    "python": "3.10.12",
+    "torch": "2.7.0+cu128",
+    "cuda": "12.8",
+    "gpu": "NVIDIA GeForce RTX 5070",
+    "source_and_environment_bytes": 7189511455
+  },
+  "frozen_sampling": {
+    "seq_len": 336,
+    "pred_len": 192,
+    "samples": 100,
+    "seed": 2021,
+    "query_batch_size": 1,
+    "track_chunk": 100
+  },
+  "smokes": {
+    "ETTm1": {
+      "architecture": "models.networks.LinearNet",
+      "architecture_status": "official_dataset_architecture",
+      "train_step_seconds": 0.41697616000601556,
+      "train_peak_vram_mib": 18.43896484375,
+      "sampling_seconds": 0.3577008080028463,
+      "sampling_peak_vram_mib": 34.21875,
+      "rss_peak_mib": 1504.28515625,
+      "sample_shape": [1, 100, 192, 7],
+      "part_bytes": 543754,
+      "part_sha256": "1a92c0ab6f25a1dd8499238ddfaafe35c904eb01d4b56e5567a269e3deb33635",
+      "independent_metric_max_abs_diff": 5.1890179375568835e-08
+    },
+    "Traffic": {
+      "architecture": "models.networks.UNet",
+      "architecture_status": "official_custom_template_resource_smoke_only",
+      "train_step_seconds": 0.8397034570007236,
+      "train_peak_vram_mib": 108.431640625,
+      "sampling_seconds": 10.373282625005231,
+      "sampling_peak_vram_mib": 2157.43212890625,
+      "rss_peak_mib": 2272.83203125,
+      "sample_shape": [1, 100, 192, 862],
+      "part_bytes": 66864394,
+      "part_sha256": "780b033042aa5f5ec6b2b8a6526fd34081b3901d3338dd4249d7f1360613c29d",
+      "independent_metric_max_abs_diff": 4.113597988908424e-07
+    }
+  },
+  "resource_usage": {
+    "ignored_preflight_artifacts_bytes": 201741277,
+    "total_new_bytes_approx": 7391252732,
+    "approved_disk_limit_gib": 15,
+    "within_disk_limit": true,
+    "gpu_process_remaining": false
+  },
+  "access": {
+    "test_accessed": false,
+    "cpu_fallback": false,
+    "long_training_started": false,
+    "paper_level_eligible": false
+  },
+  "verdict": "hardware_go_protocol_not_yet_frozen"
+}

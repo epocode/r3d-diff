@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-01T11:39:33+08:00`
+Updated: `2026-08-01T13:11:45+08:00`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -1661,3 +1661,27 @@ The larger current risks are software and fairness: TEDM pins old
 results use H=96; the live source has no ECL/Traffic configs; and stock
 `main.py` evaluates test after training. Audit:
 `r3ddiff_analysis/tedm_hardware_feasibility_audit_2026-08-01.md`.
+
+The subsequently authorized bounded TEDM compatibility preflight is complete.
+Official source is clean at `/home/epoc/coding/TEDM`, commit
+`1d65888cc1ead587f738a0081a150d3c15d97b17`; the isolated Python 3.10
+environment uses RTX-5070-compatible `torch 2.7.0+cu128`. Source plus
+environment uses `7,189,511,455` bytes, and ignored preflight artifacts use
+`201,741,277` bytes, remaining below the confirmed 15-GiB envelope. No test
+row, long training, CPU fallback or paper file was accessed.
+
+The guarded adapter `tools/run_tedm_matched_336_192.py` accepts only train/val,
+uses train-only sklearn scaling with pinned hashes, fixes `336/192/100/2021`,
+chunks or vectorizes tracks, writes identity-checked resumable float32 parts,
+and scores the same raw ensemble. Eight focused tests pass. Final one-query
+CUDA smokes after one optimizer step produced finite shapes
+`(1,100,192,7)` for official ETTm1 LinearNet and `(1,100,192,862)` for a
+Traffic custom-template UNet. ETTm1 sampling took `0.358 s` at `34.22 MiB`
+peak VRAM; Traffic took `10.373 s` at `2,157.43 MiB`. Independent rescoring
+agreed within `4.12e-7`. These are resource smokes, not baseline metrics.
+
+Hardware verdict is now **GO**. Formal protocol remains unfrozen: the official
+source is H=96, its ETTm1 config uses `past_k=8`, and it has no Traffic config.
+Traffic query-batch-1 extrapolation is about 9.6 h for test rollout and 4.5 h
+for one selected-checkpoint validation audit, excluding I/O. Report:
+`r3ddiff_analysis/tedm_matched_336_192_preflight_result_2026-08-01.{md,json}`.

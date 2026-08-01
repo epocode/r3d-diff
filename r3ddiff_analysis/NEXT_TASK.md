@@ -1,10 +1,10 @@
-# Next Task: Prepare a Bounded TEDM Compatibility Preflight
+# Next Task: Freeze the TEDM ETTm1 Train/Validation Protocol
 
 ## Objective
 
-After explicit resource confirmation, pin the official TEDM source and prove
-that a protocol-safe, memory-bounded adapter can train and generate 100
-H=192 tracks on the RTX 5070 without accessing test data.
+Define one fair, reproducible ETTm1 `336 -> 192` TEDM train/validation protocol
+and prepare its guarded no-test execution package. Do not start formal training
+until the resulting continuous resource envelope is explicitly confirmed.
 
 ## Completed Boundary
 
@@ -22,15 +22,27 @@ H=192 tracks on the RTX 5070 without accessing test data.
   for the host's `9.7 GiB` RAM and the old `torch==2.0.1` pin is not accepted
   as RTX 5070 compatible without evidence.
 
-## Required Preflight
+## Completed Preflight
 
-1. Clone/pin the small official source and create an isolated environment.
-2. Implement train/validation-only frozen splits and train-only scaling.
-3. Implement query/track chunking, resumable raw parts and streaming metrics.
-4. Run ETTm1 and Traffic one-step CUDA training smokes.
-5. Run a validation-only or synthetic H=192, 100-track benchmark and report
-   peak VRAM/RAM, seconds per query and disk throughput.
+- Official source and isolated RTX-5070-compatible environment are pinned.
+- Train/val-only adapter, scaler guards, resumable parts and raw metrics pass.
+- ETTm1 and Traffic finite H=192/100-track CUDA smokes pass.
+- Hardware is GO; no test access or long training occurred.
+- Authoritative result:
+  `r3ddiff_analysis/tedm_matched_336_192_preflight_result_2026-08-01.{md,json}`.
 
-Do not start these downloads/installations or any long run until the user
-confirms the preflight's time and disk envelope. Do not access test, modify the
-paper, or fall back to CPU.
+## Required Protocol Work
+
+1. Reconcile official ETTm1 H=96, `past_k=8` with the frozen 336-step observed
+   context without target leakage or hidden extra look-back.
+2. Freeze model/noise/optimizer settings and a validation-only checkpoint
+   selector; published paper values remain targets only.
+3. Extend the runner with resumable checkpoints, structured training progress,
+   validation freeze identity and one selected-checkpoint raw 100-sample
+   validation audit.
+4. Test the guarded train/validation package without constructing test data.
+5. Report total time, disk, GPU, seed, sample count, recovery, stopping and
+   future test-access boundary for user confirmation.
+
+Do not start formal training, access test, modify the paper, or fall back to
+CPU during this protocol-preparation stage.
