@@ -9018,3 +9018,11 @@ identity checks passed; each of the three stderr logs contains only the same
 319-byte official convolution performance warning. ECL remained unstarted at
 the stage audit. The next action is to resume the detached campaign without
 Codex goal polling.
+
+To avoid another CPU-only traversal and rescore of all completed ETTm1 and
+Weather parts, the campaign launcher gained `--start-dataset`. A non-first
+start fails closed unless every skipped dataset has matching freeze/checkpoint,
+raw validation/test result and metric payloads, 100 samples, numerical-guard
+identity, test-gate state, and exact contiguous validation/test filenames.
+Twenty focused tests pass. A real read-only prelaunch validation accepted both
+ETTm1 and Weather and selected only `(ECL, Traffic)` for the resumed loop.

@@ -1847,6 +1847,14 @@ scoring exited normally, no experiment process remains at this audit, and ECL
 has not yet been created. The next action is to resume the same campaign under
 the preserved deadline without conversational polling.
 
+The launcher now supports `--start-dataset ECL` for this resume. It fails
+closed unless every skipped dataset has a validation freeze, matching actual
+checkpoint SHA256, complete raw validation/test results, identical metric
+payloads, 100 samples, `tedm_exact_zero_neutral_scale_v1`, and exact contiguous
+validation/test part coverage. Twenty focused tests pass, and the real ETTm1
+and Weather skip identities validate. This avoids reloading and independently
+rescoring their already audited large ensembles before ECL.
+
 ETTm1 large artifacts remain under
 `r3ddiff_analysis/tedm_matched_336_192/campaign_20260801T055500Z/ETTm1/seed_2021/`
 and are not tracked by Git.

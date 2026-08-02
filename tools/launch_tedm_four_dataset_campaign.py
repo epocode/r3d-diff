@@ -2,6 +2,7 @@
 """Launch the resumable four-dataset TEDM matched campaign."""
 
 import argparse
+import hashlib
 import json
 import os
 import signal
@@ -13,6 +14,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = REPO_ROOT / "tools" / "run_tedm_matched_336_192.py"
+DATA_MANIFEST = REPO_ROOT / "r3ddiff_analysis" / "simdiff_matched_336_192_data_manifest_v1.json"
 TEDM_PYTHON = Path("/home/epoc/coding/TEDM/.venv/bin/python")
 DATASETS = ("ETTm1", "Weather", "ECL", "Traffic")
 NUMERICAL_GUARD = "tedm_exact_zero_neutral_scale_v1"
@@ -32,6 +34,85 @@ def directory_bytes(root):
         if path.is_file():
             total += path.stat().st_size
     return total
+
+
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(8 * 1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def load_json(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def require_contiguous_parts(parts_dir, count):
+    parts_dir = Path(parts_dir)
+    names = sorted(path.name for path in parts_dir.glob("part_*.npz"))
+    expected = [f"part_{index:05d}.npz" for index in range(count)]
+    if names != expected:
+        raise RuntimeError(f"completed dataset part coverage mismatch: {parts_dir}")
+
+
+def validate_completed_dataset(campaign_dir, dataset):
+    run_dir = Path(campaign_dir) / dataset / "seed_2021"
+    required = {
+        name: run_dir / name
+        for name in (
+            "validation_freeze.json",
+            "raw_val_metrics.json",
+            "raw_val_result.json",
+            "raw_test_metrics.json",
+            "raw_test_result.json",
+            "test_sampling_status.json",
+        )
+    }
+    missing = [str(path) for path in required.values() if not path.is_file()]
+    if missing:
+        raise RuntimeError(f"cannot skip incomplete {dataset}: missing {missing[0]}")
+
+    freeze = load_json(required["validation_freeze.json"])
+    val_metrics = load_json(required["raw_val_metrics.json"])
+    val_result = load_json(required["raw_val_result.json"])
+    test_metrics = load_json(required["raw_test_metrics.json"])
+    test_result = load_json(required["raw_test_result.json"])
+    test_status = load_json(required["test_sampling_status.json"])
+    checkpoint = Path(freeze.get("checkpoint", ""))
+    checkpoint_sha256 = freeze.get("checkpoint_sha256")
+    checks = (
+        freeze.get("status") == "validation_freeze_complete",
+        freeze.get("raw_validation_audit_complete") is True,
+        freeze.get("test_accessed") is False,
+        checkpoint.is_file(),
+        checkpoint_sha256 and sha256_file(checkpoint) == checkpoint_sha256,
+        val_result.get("status") == "raw_val_complete",
+        val_result.get("test_accessed") is False,
+        val_result.get("checkpoint_sha256") == checkpoint_sha256,
+        val_result.get("metrics") == val_metrics,
+        test_result.get("status") == "raw_test_complete",
+        test_result.get("test_accessed") is True,
+        test_result.get("checkpoint_sha256") == checkpoint_sha256,
+        test_result.get("metrics") == test_metrics == test_status.get("metrics"),
+        test_status.get("status") == "raw_test_complete",
+        test_status.get("phase") == "test_complete",
+        val_result.get("samples") == test_result.get("samples") == 100,
+        val_result.get("numerical_guard") == NUMERICAL_GUARD,
+        test_result.get("numerical_guard") == NUMERICAL_GUARD,
+    )
+    if not all(checks):
+        raise RuntimeError(f"cannot skip incomplete or mismatched {dataset}")
+
+    windows = load_json(DATA_MANIFEST)["datasets"][dataset]["window_counts"]
+    require_contiguous_parts(run_dir / "raw_val_parts", int(windows["val"]))
+    require_contiguous_parts(run_dir / "raw_test_parts", int(windows["test"]))
+
+
+def datasets_from_start(start_dataset):
+    if start_dataset not in DATASETS:
+        raise RuntimeError(f"unknown start dataset: {start_dataset}")
+    return DATASETS[DATASETS.index(start_dataset):]
 
 
 def stage_commands(args, dataset, run_dir):
@@ -192,9 +273,12 @@ def launch(args):
         raise RuntimeError("campaign requires --confirm-monitor-exception")
     campaign_dir = Path(args.campaign_dir).resolve()
     campaign_dir.mkdir(parents=True, exist_ok=True)
+    selected_datasets = datasets_from_start(args.start_dataset)
+    for dataset in DATASETS[:DATASETS.index(args.start_dataset)]:
+        validate_completed_dataset(campaign_dir, dataset)
     manifest, deadline = prepare_manifest(args, campaign_dir)
     try:
-        for dataset in DATASETS:
+        for dataset in selected_datasets:
             run_dir = campaign_dir / dataset / "seed_2021"
             for stage, command in stage_commands(args, dataset, run_dir):
                 if directory_bytes(campaign_dir) > int(args.max_gib * 2**30):
@@ -203,6 +287,7 @@ def launch(args):
         result = {
             **manifest,
             "status": "four_dataset_frozen_test_complete",
+            "resume_start_dataset": args.start_dataset,
             "completed_at_unix": time.time(),
             "campaign_bytes": directory_bytes(campaign_dir),
         }
@@ -229,6 +314,7 @@ def build_parser():
     parser.add_argument("--max-hours", type=float, default=96.0)
     parser.add_argument("--max-gib", type=float, default=550.0)
     parser.add_argument("--min-free-gib", type=float, default=250.0)
+    parser.add_argument("--start-dataset", choices=DATASETS, default=DATASETS[0])
     parser.add_argument("--confirm-four-dataset-long-run", action="store_true")
     parser.add_argument("--confirm-test-access", action="store_true")
     parser.add_argument("--confirm-raw-100-samples", action="store_true")

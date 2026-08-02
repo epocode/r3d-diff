@@ -61,6 +61,18 @@ class TedmCampaignGuardTest(unittest.TestCase):
             path.write_bytes(b"1234")
             self.assertEqual(tool.directory_bytes(root), 4)
 
+    def test_datasets_from_start(self):
+        tool = load_tool()
+        self.assertEqual(tool.datasets_from_start("ECL"), ("ECL", "Traffic"))
+        with self.assertRaisesRegex(RuntimeError, "unknown start dataset"):
+            tool.datasets_from_start("missing")
+
+    def test_skip_requires_completed_dataset_identity(self):
+        tool = load_tool()
+        with tempfile.TemporaryDirectory() as root:
+            with self.assertRaisesRegex(RuntimeError, "cannot skip incomplete ETTm1"):
+                tool.validate_completed_dataset(root, "ETTm1")
+
     def test_resume_preserves_original_deadline(self):
         tool = load_tool()
         args = SimpleNamespace(max_hours=96.0, max_gib=550.0, min_free_gib=250.0)

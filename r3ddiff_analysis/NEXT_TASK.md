@@ -102,5 +102,6 @@ runner and resumed campaign manifest carry the numerical-guard identity.
   `0.6558547997`, D3U-style CRPS_SUM `0.3762756313`; all checkpoint, guard,
   scaler, metric and coverage identities verified;
 - campaign launcher: currently stopped, with no experiment process remaining;
-- next transition: resume the same campaign in detached tmux so completed
-  ETTm1/Weather stages are reused and ECL begins automatically; no goal polling.
+- next transition: resume the same campaign with `--start-dataset ECL` in
+  detached tmux; the launcher must first fail-closed validate completed
+  ETTm1/Weather identities, then begin ECL automatically; no goal polling.
