@@ -9076,3 +9076,61 @@ test, calibrate outputs, replace formal raw metrics, edit the paper or resume
 ECL/Traffic. Its purpose is to decide whether the remaining out-of-paper
 extensions should resume unchanged after the inference-rule mismatch is
 quantified.
+
+## 2026-08-02 - Completed bounded TEDM SDE-versus-ODE validation diagnostic
+
+The official deterministic path was verified in clean TEDM source commit
+`1d65888cc1ead587f738a0081a150d3c15d97b17`: the same
+`training.sampler.TEDM.sample()` uses its deterministic probability-flow ODE
+branch when `deterministic=true`, while the formal raw runner uses the
+stochastic Euler-Maruyama branch with 100 tracks. Official deterministic
+`Trainer.evaluate()` uses dataset dataloader batches 128 for ETTm1 and 256 for
+Weather. Official configs use `window=96`, `horizon=96` and deterministic
+inference; the repository's corrected H=96 MSE/MAE rows are
+`0.4596/0.4288` for ETTm1 and `0.2711/0.2802` for Weather.
+
+The new tool `tools/run_tedm_sde_ode_validation_diagnostic.py` is restricted
+to ETTm1/Weather and validation only. It has no test or split argument, loads
+only data truncated through validation, validates source/checkpoint/formal
+protocol/train-only-scaler identities, requires a separate output root, and
+reuses exact frozen SDE validation parts. ODE parts bind checkpoint, target,
+query index and query-plan hash and are resumable. Twenty-five focused tests
+passed before GPU inference.
+
+Each final comparison used 512 uniform `linspace` validation indices including
+both endpoints. ETTm1 query-plan SHA256 is
+`c11cdf8b8d6d1ffcb27511740b3fc0da14258952176daadb68a6064426612851`;
+Weather is
+`e6613abe55c6016ff935efc78cda6a7d755e101c408e2dc3d9926c279907def5`.
+ETTm1 same-query SDE MSE/MAE/sample CRPS/CRPS_SUM are
+`1.8645269732/1.0025931527/0.8162013242/0.5984026452`; ODE MSE/MAE are
+`0.7053046746/0.5531655232`, improving `62.17%/44.83%`. Weather SDE values
+are `1.1998972083/0.7633882638/0.6679605555/0.8465889348`; ODE gives
+`0.9226731310/0.5634907614`, improving `23.10%/26.19%`.
+
+The first Weather serial attempt was stopped after nine committed parts when
+the measured 35--45 minute extrapolation exceeded the initially stated short
+bound. No formal file was touched. A batch-16 benchmark then took `8.22 s` for
+16 queries, and a batch-256 benchmark took `13.85 s` for 256 queries. Because
+nine common batch-1/batch-16 predictions differed by up to `0.01842698`, the
+final authoritative diagnostic was rerun with official evaluation batching.
+Final ODE sampling time was `1.46 s` for ETTm1 and `10.29 s` for Weather.
+Independent streaming aggregation reproduced ODE metrics exactly and SDE
+metrics within `5.6e-9`; targets matched exactly. The whole ignored diagnostic
+root is about `63 MiB`.
+
+No test data was accessed, no post-hoc calibration was performed, no formal
+raw part/metric/freeze/protocol was modified, and no ODE probability metric was
+invented. The ECL checkpoint remains
+`e670f5bfaf4c40ff37962b348c03b1e64254cdf573f3ed5e98b5dceff146beae`
+with exactly `144/2441` preserved validation parts; ECL test is unaccessed and
+Traffic unstarted. No TEDM process or tmux session remains.
+
+Disposition evidence: deterministic ODE is a major but incomplete explanation
+of the paper/current gap. It cannot replace raw SDE probability evidence, and
+ECL/Traffic have no official configs or paper rows. The recommended action is
+therefore to terminate the paused ECL/Traffic campaign under its current
+deadline while preserving artifacts. Completing it remains technically
+possible only as a newly authorized negative-coverage campaign with a new
+resource deadline. Report:
+`r3ddiff_analysis/tedm_sde_ode_validation_diagnostic_2026-08-02.{md,json}`.

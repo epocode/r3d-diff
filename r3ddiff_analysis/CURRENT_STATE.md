@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-02T22:04:58+08:00`
+Updated: `2026-08-02T22:25:30+08:00`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -1889,6 +1889,46 @@ formal-result replacement or paper edits. The purpose is to isolate whether
 the inference rule explains the large gap from the paper's primarily
 `seq_len=96`, `pred_len=96`, deterministic reporting. ECL/Traffic remain
 paused until the diagnostic evidence is reviewed.
+
+That bounded diagnostic is now complete. The new guarded entry point
+`tools/run_tedm_sde_ode_validation_diagnostic.py` has no test/split option,
+loads only the train+validation-truncated data path, verifies source,
+checkpoint, formal protocol and train-only scaler identities, reads existing
+SDE validation parts without regeneration, and writes ODE-only parts beneath
+a distinct diagnostic root. Twenty-five focused TEDM tests passed.
+
+Each dataset used 512 predeclared uniform validation indices including both
+endpoints. The final deterministic runs match official `Trainer.evaluate()`
+query batching: 128 for ETTm1 and 256 for Weather. ETTm1 checkpoint SHA256 is
+`2e2ceed299fda90f38037c7262b701080d70c71afe2c8518da4978812aa3a79b`;
+its same-query SDE MSE/MAE are `1.8645269732/1.0025931527`, while ODE gives
+`0.7053046746/0.5531655232`, improvements of `62.17%/44.83%`. Weather
+checkpoint SHA256 is
+`e8d000ff1a1dd9ac5073815ec7964c7c84b466f04e8b23e2f3b44659859608f2`;
+SDE MSE/MAE are `1.1998972083/0.7633882638`, while ODE gives
+`0.9226731310/0.5634907614`, improvements of `23.10%/26.19%`. SDE subset
+sample CRPS/CRPS_SUM are `0.8162013242/0.5984026452` for ETTm1 and
+`0.6679605555/0.8465889348` for Weather. ODE has no applicable probabilistic
+metrics and remains `diagnostic/non-paper-level`.
+
+Official H=96 deterministic configuration is therefore a material part of the
+paper/current-result gap, but not a sufficient explanation: the matched H=192
+ODE values remain well above the official repository's corrected H=96 rows
+ETTm1 `0.4596/0.4288` and Weather `0.2711/0.2802`. Those published/repository
+test rows remain targets only, not protocol-matched comparisons. ECL/Traffic
+have no official dataset config or paper row and are still weaker
+out-of-paper extensions.
+
+Recommendation: do not resume ECL/Traffic unchanged and do not replace the
+formal raw SDE protocol with ODE. Prefer terminating the paused campaign under
+its current deadline while preserving all ECL artifacts. Completing ECL and
+Traffic would add protocol-matched negative baseline coverage, but current
+evidence does not justify silently spending that budget; any such continuation
+requires a new explicit user decision and new resource deadline. Report:
+`r3ddiff_analysis/tedm_sde_ode_validation_diagnostic_2026-08-02.{md,json}`.
+Ignored diagnostic output occupies about `63 MiB`; no experiment process or
+tmux session remains, ECL still has `144/2441` parts, ECL test remains
+unaccessed and Traffic remains unstarted.
 
 ETTm1 large artifacts remain under
 `r3ddiff_analysis/tedm_matched_336_192/campaign_20260801T055500Z/ETTm1/seed_2021/`

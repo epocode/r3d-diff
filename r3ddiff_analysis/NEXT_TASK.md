@@ -1,67 +1,61 @@
-# Next Task: Diagnose TEDM SDE versus Deterministic ODE on Validation
+# Next Task: Resolve the Paused TEDM ECL/Traffic Disposition
 
 ## Objective
 
-Using the already frozen ETTm1 and Weather TEDM checkpoints, produce one
-bounded, validation-only diagnostic that compares deterministic ODE inference
-against the existing raw stochastic SDE behavior on identical validation
-queries. The measurable outcome is a lightweight report with exact command,
-checkpoint identities, query coverage, inference settings, MSE/MAE and any
-applicable probabilistic metrics, plus a recommendation on whether the paused
-ECL/Traffic campaign should resume unchanged.
+Obtain and apply one explicit user decision on the paused TEDM ECL/Traffic
+campaign after the completed SDE-versus-ODE diagnostic. The recommended
+decision is to terminate the current campaign while preserving every existing
+artifact, then record TEDM as complete only for ETTm1/Weather under the raw SDE
+protocol. Do not start another baseline or paper task in this stage.
 
-## Why This Is Next
+## Evidence for the Recommendation
 
-The formal matched `336 -> 192`, raw 100-sample SDE results are much worse than
-the TEDM paper's main deterministic `96 -> 96` point results. The comparison is
-not protocol matched: the paper primarily reports deterministic ODE inference,
-while the frozen probability protocol requires raw stochastic SDE ensembles.
-The diagnostic must isolate the inference-rule effect before spending the
-remaining ECL/Traffic sampling budget. It is diagnostic evidence only and
-cannot overwrite formal raw SDE results.
+- On 512 uniform validation queries, official deterministic ODE improves
+  ETTm1 MSE/MAE by `62.17%/44.83%` and Weather by `23.10%/26.19%` relative to
+  the same-query raw 100-track SDE ensemble mean.
+- ODE still remains far above the official repository's deterministic H=96
+  rows, so inference rule alone does not validate the frozen `336 -> 192`
+  reproduction.
+- ODE cannot replace TEDM in the probability table because it supplies one
+  trajectory and no raw 100-sample CRPS/CRPS_SUM semantics.
+- ECL and Traffic are unsupported out-of-paper custom-template extensions.
+  Continuing unchanged is most likely to add expensive negative baseline
+  coverage rather than close the paper gap.
 
-## Current Paused Boundary
+Authoritative diagnostic:
+`r3ddiff_analysis/tedm_sde_ode_validation_diagnostic_2026-08-02.{md,json}`.
+
+## Preserved Boundary
 
 - campaign: `20260801T055500Z`;
-- former tmux: `tedm-four-20260801T055500Z-r2`;
-- former launcher PID/start ticks: `74603/15144632`;
-- no launcher, child or tmux session remains;
-- ECL validation freeze: step `1000`, proxy loss `0.7146704039188839`,
-  checkpoint SHA256
+- no TEDM launcher, child or tmux session remains;
+- ECL checkpoint SHA256:
   `e670f5bfaf4c40ff37962b348c03b1e64254cdf573f3ed5e98b5dceff146beae`;
-- ECL raw validation: `144/2441` contiguous finite parts retained, latest
-  `part_00143.npz`, test unaccessed;
-- Traffic: not started;
+- ECL raw validation: `144/2441` contiguous parts, `part_00000.npz` through
+  `part_00143.npz`;
+- ECL test unaccessed; Traffic unstarted;
 - original campaign deadline: `2026-08-05T13:55:17+08:00`;
-- large artifacts remain under
-  `r3ddiff_analysis/tedm_matched_336_192/campaign_20260801T055500Z/` and must
-  not be moved, deleted, overwritten or committed.
+- current `failed_closed` status is the expected result of the user-requested
+  SIGTERM pause; the stale child `running` text is not authoritative.
 
-## Diagnostic Boundary
+## Decision Branches
 
-- validation only; do not access any new test data;
-- reuse existing ETTm1 and Weather frozen checkpoints and train-only scalers;
-- use identical, explicitly recorded validation query indices for SDE and ODE;
-- first inspect the official deterministic path and estimate runtime/disk;
-- keep the run bounded and write resumable lightweight outputs; obtain user
-  confirmation before any long/full-validation run outside this bound;
-- no post-hoc calibration, sampler tuning on test, seed shopping or metric
-  substitution;
-- do not alter existing raw validation/test parts, metrics, freezes or formal
-  protocol files;
-- label ODE outputs diagnostic/non-paper-level and do not place them in the
-  raw probability comparison-unit denominator;
-- do not resume ECL/Traffic in this task; finish with an evidence-based resume,
-  adapt or stop recommendation for user review;
+1. **Terminate (recommended):** do not delete or move anything. Record the
+   campaign as intentionally terminated after the diagnostic and transition
+   the next task to the user's chosen remaining baseline work.
+2. **Complete negative coverage:** first prepare a new explicit cumulative
+   runtime/disk/test-access deadline. Resume ECL from part 144 and only then
+   proceed to Traffic. This is a new resource decision, not an unchanged
+   continuation under the old deadline.
+3. **Change TEDM's role:** requires the user to explicitly amend the frozen
+   baseline scope in `AGENTS.md`. Deterministic ODE may only be point-only
+   diagnostic/supplementary evidence, never a substitute raw probability row.
+
+## Safety Boundary
+
+- Do not resume ECL/Traffic without the user's explicit branch choice.
+- Do not access any new test, calibrate, overwrite formal SDE results, or
+  promote ODE to paper-level.
+- Do not delete, move, compress or overwrite campaign/diagnostic artifacts.
+- Do not process `manual_supervisor.pid` or `supervisor.pid`.
 - QQ monitoring remains disabled on this server by explicit user instruction.
-
-## Required Verification
-
-1. Verify checkpoint/source/protocol/scaler identities before inference.
-2. Prove the diagnostic command cannot construct or access test data.
-3. Record exact query coverage and ODE/SDE inference semantics.
-4. Reuse existing SDE validation parts for the matched query subset where
-   possible instead of regenerating them.
-5. Run focused tests or no-write smokes before bounded GPU inference.
-6. Update `CURRENT_STATE.md`, this file and `experiment_log.md` after the
-   diagnostic; commit only lightweight stage artifacts with a Chinese message.
