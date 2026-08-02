@@ -8941,3 +8941,80 @@ PID/start ticks `31217/5193259`; Weather test remains unaccessed. Its stderr
 contains only PyTorch's official `padding='same'` convolution performance
 warning. ETTm1 raw validation and test parts, checkpoint and caches remain
 ignored large artifacts and were not selected for Git.
+
+Weather subsequently completed all `4000` optimizer steps and `16`
+fixed-noise full-validation proxy checks in `3227.10 s`. The selected final
+step `4000` has proxy loss `0.32116209910854293`; checkpoint SHA256
+`e8d000ff1a1dd9ac5073815ec7964c7c84b466f04e8b23e2f3b44659859608f2`
+matches the frozen checkpoint file. The freeze records the formal protocol,
+train-only scaler hashes and `tedm_exact_zero_neutral_scale_v1`, with
+`raw_validation_audit_complete=false` and `test_accessed=false`.
+
+The launcher entered Weather raw validation with child PID/start ticks
+`32816/5509869`. The audit covers `5079` validation queries with 100 raw
+samples each. Initial sustained throughput was roughly six queries per minute,
+slower than the one-query preflight extrapolation, before later returning to
+about 12 queries per minute. No deadline, disk, CUDA or non-finite violation
+occurred, and Weather test remained inaccessible until the audit and score
+completed.
+
+Weather raw validation completed all `5079/5079` contiguous parts and an
+independent streaming rescore from the same 100-sample ensemble. Metrics are
+MSE `1.204608010781225`, MAE `0.7629589193745624`, sample CRPS
+`0.667622825693331`, sample-form CRPS_SUM `3.5178561011995186`, D3U-style
+quantile CRPS `1.1931446899134355`, D3U-style quantile CRPS_SUM
+`0.8445653456255643`, and mean sample standard deviation
+`0.24911681219321677`. Metrics/result SHA256 values are
+`59f1868d920cf45de097ba8bdeaa8a2b40a5d3af6e423251aa6a179f1b872f0a` and
+`f71225db12c892f01c8ad501f915a887f7106e4393e5dc51fb536512a4e84cfd`.
+
+The validation freeze records `raw_validation_audit_complete=true`, the same
+selected checkpoint SHA256 and `tedm_exact_zero_neutral_scale_v1`, while the
+raw-validation result records `test_accessed=false`. The launcher then legally
+entered Weather frozen test using both test confirmation gates. Frozen-test
+child PID/start ticks are `45828/8657552`; the test covers `10348` queries
+with 100 raw samples per query.
+
+## 2026-08-02 - Paused TEDM campaign after Weather sampling
+
+The user explicitly requested abandoning Codex goal-based process monitoring
+and returning to one-dataset-at-a-time execution, pausing for instruction after
+each dataset. At that point Weather frozen-test sampling had reached complete
+coverage: exactly `10348/10348` contiguous raw parts with 100 samples per
+query. The independent streaming score was still running in child PID/start
+ticks `45828/8657552`; final Weather test metrics/result were not yet present
+and are therefore not claimed as complete.
+
+The campaign launcher PID `27068` was terminated. Its child had been created
+with `start_new_session=True`, so the Weather scorer remained alive and was
+reparented to PID `332`; the launcher tmux session exited. ECL did not exist
+and was not started. No further Codex monitoring loop will run. After the
+Weather child exits, the workflow remains paused until the user explicitly
+requests the next action; the next action must first audit Weather before any
+separately authorized ECL launch.
+
+The user immediately clarified that only Codex goal polling should stop; the
+background experiment itself must continue. The apparent GPU idle interval was
+the independent CPU scorer, not a stalled diffusion process: parent PID
+`45828` waited in `do_sys_poll` for scorer PID `73397`, which used about one CPU
+core and no GPU. The scorer exited normally and the parent wrote final output
+at `2026-08-02T21:39:03+08:00`.
+
+Weather test has exactly `10348/10348` contiguous raw parts with 100 samples
+per query. Final metrics are MSE `0.9473873997238429`, MAE
+`0.725524872457496`, sample CRPS `0.6558547997175657`, sample-form CRPS_SUM
+`2.268669924312553`, D3U-style quantile CRPS `1.094957485575592`, D3U-style
+quantile CRPS_SUM `0.37627563131307656`, and mean sample standard deviation
+`0.18463305426814502`. Metrics/result SHA256 values are
+`5064a2eab137d5f8778900e1c5ca596e58e7b0c6f3d088c2ecfd08a921f128f8` and
+`1877a78f1366981cf582704a70e9e78a3a5a13ad2caa76b37fcf0bbbe383d63e`.
+
+The checkpoint, validation freeze, validation/test result and every reusable
+part traversal bind checkpoint SHA256
+`e8d000ff1a1dd9ac5073815ec7964c7c84b466f04e8b23e2f3b44659859608f2`, the
+train-only scaler hashes and `tedm_exact_zero_neutral_scale_v1`. Independent
+scoring read all raw parts. All coverage, metric identity, test-gate and source
+identity checks passed; each of the three stderr logs contains only the same
+319-byte official convolution performance warning. ECL remained unstarted at
+the stage audit. The next action is to resume the detached campaign without
+Codex goal polling.

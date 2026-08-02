@@ -1,17 +1,18 @@
-# Next Task: Complete the Guarded TEDM Four-Dataset Campaign
+# Next Task: Resume TEDM ECL and Traffic in the Background
 
 ## Objective
 
-Continue campaign `20260801T055500Z` with guard
-`tedm_exact_zero_neutral_scale_v1` and the preserved original deadline. Carry
-the remaining Weather, ECL and Traffic train/validation, raw validation and
-frozen test stages to completion unless another fail-closed condition occurs.
+Resume campaign `20260801T055500Z` under its preserved original deadline and
+continue ECL followed by Traffic through train/validation selection, raw
+100-sample validation audit and frozen test. Do not use Codex goal-based
+conversational polling; rely on the detached campaign status/log files and
+report only when the user asks or a later task explicitly inspects them.
 
-The guarded resume is now running in tmux session
-`tedm-four-20260801T055500Z-r1`, launcher PID/start ticks `27068/4501040`.
-ETTm1 passed the failed query and completed both raw validation and frozen
-test, including independent streaming scores. The launcher is now running
-Weather train/validation with child PID/start ticks `31217/5193259`.
+ETTm1 and Weather have completed raw validation and frozen test, including
+independent streaming scores and identity audits. The earlier launcher was
+stopped because the request to stop goal polling was misinterpreted as a
+request to stop the experiment. The user clarified that background training
+and testing should continue. ECL and Traffic are not yet started.
 
 ## Completed Boundary
 
@@ -93,6 +94,13 @@ runner and resumed campaign manifest carry the numerical-guard identity.
 - ETTm1 test metrics: MSE `1.5452194679`, MAE `0.9187032390`, sample CRPS
   `0.7628017913`, D3U-style CRPS_SUM `0.8184320930`;
 - ETTm1 freeze/checkpoint/guard identities: verified;
-- Weather train/validation: running; test remains unaccessed;
-- next automatic transition: complete Weather raw validation audit, then
-  enter Weather frozen test under the same campaign envelope.
+- Weather train/validation: complete at step `4000`, proxy loss
+  `0.3211620991`, checkpoint SHA256 `e8d000ff...59608f2`;
+- Weather raw validation: complete, `5079/5079`, sample CRPS `0.6676228257`,
+  D3U-style CRPS_SUM `0.8445653456`;
+- Weather frozen test: complete at `10348/10348`, sample CRPS
+  `0.6558547997`, D3U-style CRPS_SUM `0.3762756313`; all checkpoint, guard,
+  scaler, metric and coverage identities verified;
+- campaign launcher: currently stopped, with no experiment process remaining;
+- next transition: resume the same campaign in detached tmux so completed
+  ETTm1/Weather stages are reused and ECL begins automatically; no goal polling.

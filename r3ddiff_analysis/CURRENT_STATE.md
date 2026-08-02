@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-01T14:45:17+08:00`
+Updated: `2026-08-02T21:39:04+08:00`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -1809,9 +1809,44 @@ The checkpoint file, validation freeze, raw validation result and raw test
 result all bind checkpoint SHA256
 `2e2ceed299fda90f38037c7262b701080d70c71afe2c8518da4978812aa3a79b`.
 
-The launcher automatically advanced to Weather train/validation. The Weather
-child PID/start ticks are `31217/5193259`; test remains unaccessed. Its stderr
-contains only the official convolution `padding='same'` performance warning,
-not a training failure. ETTm1 large artifacts remain under
+The launcher automatically advanced through Weather train/validation. It
+completed `4000` optimizer steps and `16` fixed-noise validation checks in
+`3227.10 s`; step `4000` was selected with proxy loss
+`0.32116209910854293`. The frozen checkpoint SHA256 is
+`e8d000ff1a1dd9ac5073815ec7964c7c84b466f04e8b23e2f3b44659859608f2`
+and matches the checkpoint file. Weather test remains unaccessed.
+
+Weather raw validation completed all `5079/5079` contiguous parts and its
+independent streaming score with 100 samples per query. Metrics are MSE
+`1.204608010781225`, MAE `0.7629589193745624`, sample CRPS
+`0.667622825693331`, D3U-style quantile CRPS_SUM `0.8445653456255643`, and
+mean sample standard deviation `0.24911681219321677`. Metrics/result SHA256
+values are `59f1868d920cf45de097ba8bdeaa8a2b40a5d3af6e423251aa6a179f1b872f0a`
+and `f71225db12c892f01c8ad501f915a887f7106e4393e5dc51fb536512a4e84cfd`.
+The freeze binds the selected checkpoint and guard and was completed before
+test access.
+
+Weather frozen test and its independent streaming score are complete. Raw
+validation contains exactly `5079/5079` contiguous parts and test contains
+exactly `10348/10348`, each with 100 samples per query. Test metrics are MSE
+`0.9473873997238429`, MAE `0.725524872457496`, sample CRPS
+`0.6558547997175657`, D3U-style quantile CRPS_SUM `0.37627563131307656`, and
+mean sample standard deviation `0.18463305426814502`. Test metrics/result
+SHA256 values are
+`5064a2eab137d5f8778900e1c5ca596e58e7b0c6f3d088c2ecfd08a921f128f8` and
+`1877a78f1366981cf582704a70e9e78a3a5a13ad2caa76b37fcf0bbbe383d63e`.
+The checkpoint file, validation freeze, validation result and test result all
+bind checkpoint SHA256
+`e8d000ff1a1dd9ac5073815ec7964c7c84b466f04e8b23e2f3b44659859608f2`
+and `tedm_exact_zero_neutral_scale_v1`.
+
+The launcher PID `27068` was briefly stopped after a misunderstanding of the
+user's request to stop Codex goal polling. The user clarified that only goal
+tracking should stop; background training and testing must continue. Weather
+scoring exited normally, no experiment process remains at this audit, and ECL
+has not yet been created. The next action is to resume the same campaign under
+the preserved deadline without conversational polling.
+
+ETTm1 large artifacts remain under
 `r3ddiff_analysis/tedm_matched_336_192/campaign_20260801T055500Z/ETTm1/seed_2021/`
 and are not tracked by Git.
