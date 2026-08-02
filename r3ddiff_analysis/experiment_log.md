@@ -9026,3 +9026,53 @@ raw validation/test result and metric payloads, 100 samples, numerical-guard
 identity, test-gate state, and exact contiguous validation/test filenames.
 Twenty focused tests pass. A real read-only prelaunch validation accepted both
 ETTm1 and Weather and selected only `(ECL, Traffic)` for the resumed loop.
+
+The same campaign resumed at `2026-08-02T21:45:10+08:00` in detached tmux
+session `tedm-four-20260801T055500Z-r2`, using `--start-dataset ECL` and the
+original deadline `2026-08-05T13:55:17+08:00`. Launcher PID/start ticks are
+`74603/15144632`; ECL train/validation child PID/start ticks are
+`74606/15144688`. Resume logs are `campaign.resume2.{stdout,stderr}.log`, with
+stderr empty at launch. Initial ECL progress reached step `41/1000`; test is
+unaccessed. QQ monitoring remains disabled by the server-specific user
+exception, and Codex goal polling is disabled; detached PID, atomic status and
+stage logs remain available while ECL and Traffic continue automatically.
+
+## 2026-08-02 - Paused TEDM ECL for inference-rule diagnosis
+
+After reviewing the large gap between the formal matched raw SDE results and
+the paper's mainly deterministic H=96 results, the user explicitly requested
+pausing ECL and opening a clean continuation task. The actual identities were
+re-read rather than trusting stale documentation: launcher PID/start ticks
+`74603/15144632`, ECL raw-validation child PID `74824`, dataset `ECL`, split
+`val`, and campaign `20260801T055500Z`.
+
+ECL training had already finished all `1000` steps and ten validation checks
+in `169.45 s`. The validation-selected checkpoint has proxy loss
+`0.7146704039188839` and SHA256
+`e670f5bfaf4c40ff37962b348c03b1e64254cdf573f3ed5e98b5dceff146beae`;
+its freeze records the formal protocol, train-only scaler hashes,
+`tedm_exact_zero_neutral_scale_v1`, and `test_accessed=false`.
+
+At `2026-08-02T22:04:26+08:00`, `SIGTERM` was sent only to the verified child
+process group. The launcher observed `ECL raw_validation failed with exit -15`,
+wrote its normal fail-safe status and exited; the tmux server closed. No TEDM
+experiment process remains. This was an intentional user pause, not a CUDA,
+non-finite, leakage or protocol failure.
+
+Exactly `144/2441` raw ECL validation parts are preserved as the contiguous
+range `part_00000.npz` through `part_00143.npz` (`5.899%`). The final two parts
+were opened and verified finite with samples shape `(1,100,192,321)`, target
+shape `(1,192,321)`, query identity and checkpoint binding. No part was moved,
+deleted, overwritten or regenerated. ECL test was never accessed and Traffic
+was not started. The stale child sampling file says `running` because it was
+last atomically written before termination; process and artifact facts take
+precedence. Disk has about `775 GiB` free and the official TEDM source remains
+clean at commit `1d65888cc1ead587f738a0081a150d3c15d97b17`.
+
+The next stage is a bounded ETTm1/Weather validation-only comparison of the
+existing stochastic SDE behavior against official deterministic ODE inference
+using the frozen checkpoints and matched query indices. It must not access
+test, calibrate outputs, replace formal raw metrics, edit the paper or resume
+ECL/Traffic. Its purpose is to decide whether the remaining out-of-paper
+extensions should resume unchanged after the inference-rule mismatch is
+quantified.

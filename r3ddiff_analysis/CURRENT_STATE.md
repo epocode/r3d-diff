@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-02T21:39:04+08:00`
+Updated: `2026-08-02T22:04:58+08:00`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -1854,6 +1854,41 @@ payloads, 100 samples, `tedm_exact_zero_neutral_scale_v1`, and exact contiguous
 validation/test part coverage. Twenty focused tests pass, and the real ETTm1
 and Weather skip identities validate. This avoids reloading and independently
 rescoring their already audited large ensembles before ECL.
+
+The campaign resumed at `2026-08-02T21:45:10+08:00` in tmux session
+`tedm-four-20260801T055500Z-r2` with `--start-dataset ECL`. Launcher PID/start
+ticks are `74603/15144632`; ECL train/validation child PID/start ticks are
+`74606/15144688`. The original deadline remains
+`2026-08-05T13:55:17+08:00`; resume stderr is empty, ECL test is unaccessed,
+and initial training progress reached step `41/1000`. Codex goal polling is
+disabled, while detached structured status/log tracking remains active.
+
+The user then explicitly requested pausing ECL before opening a clean task to
+diagnose the large TEDM paper/result gap. ECL training had already completed:
+best/final step `1000`, full-validation fixed-noise proxy loss
+`0.7146704039188839`, checkpoint SHA256
+`e670f5bfaf4c40ff37962b348c03b1e64254cdf573f3ed5e98b5dceff146beae`,
+and `test_accessed=false`. At `2026-08-02T22:04:26+08:00`, the verified ECL
+raw-validation process group was terminated with `SIGTERM`; the launcher
+observed child exit `-15` and closed fail-safe. No TEDM launcher, child or tmux
+session remains. Exactly `144/2441` contiguous checkpoint-bound validation
+parts (`part_00000.npz` through `part_00143.npz`, `5.899%`) are retained; the
+last two parts were shape/finite audited. The status text still says `running`
+because the sampler was interrupted between atomic progress writes, but current
+process facts are authoritative. ECL test was never accessed and Traffic was
+not started. Resume must reuse the frozen checkpoint and parts, beginning at
+the first missing part; do not delete or regenerate them. The campaign's
+original deadline is still `2026-08-05T13:55:17+08:00` and is not extended by
+this pause.
+
+Before deciding whether to resume ECL/Traffic, the next clean task is a bounded
+validation-only diagnostic on the existing ETTm1 and Weather checkpoints. It
+must compare the current raw stochastic SDE inference with TEDM's deterministic
+ODE inference on matched validation queries, without test access, calibration,
+formal-result replacement or paper edits. The purpose is to isolate whether
+the inference rule explains the large gap from the paper's primarily
+`seq_len=96`, `pred_len=96`, deterministic reporting. ECL/Traffic remain
+paused until the diagnostic evidence is reviewed.
 
 ETTm1 large artifacts remain under
 `r3ddiff_analysis/tedm_matched_336_192/campaign_20260801T055500Z/ETTm1/seed_2021/`
