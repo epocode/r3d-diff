@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage complete ETTm1 and Weather reproduction artifacts on F drive."""
+"""Stage complete per-dataset reproduction artifacts on a confirmed destination."""
 
 import argparse
 import json
@@ -16,6 +16,11 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 CAMPAIGN = REPO_ROOT / "r3ddiff_analysis/tedm_matched_336_192/campaign_20260801T055500Z"
 DIAGNOSTIC = REPO_ROOT / "r3ddiff_analysis/tedm_sde_ode_validation_diagnostic_2026-08-02"
 SPECS = {
+    "ECL": {
+        "csv": Path("/home/epoc/coding/dataset/electricity/electricity.csv"),
+        "csv_sha256": "7e45845d54c5219bad0ae6bc1b5316cf8ff9cead5d33fa998a5a51c2e4a497ad",
+        "diagnostics": [],
+    },
     "ETTm1": {
         "csv": Path("/home/epoc/coding/dataset/ETT-small/ETTm1.csv"),
         "csv_sha256": "6ce1759b1a18e3328421d5d75fadcb316c449fcd7cec32820c8dafda71986c9e",
@@ -124,6 +129,7 @@ def package_dataset(dataset, args):
         "source_policy": "read_only",
         "other_datasets_staged_by_this_process": False,
         "tedm_checkpoint_sha256": result["checkpoint_sha256"],
+        "destination_root": str(output_dir),
     }
     atomic_json(status_path, base_status)
     logs = {
@@ -152,7 +158,7 @@ def package_dataset(dataset, args):
                 "updated_at_unix": time.time(),
                 "partial_volumes": len(partials),
                 "compressed_bytes_written": sum(path.stat().st_size for path in partials),
-                "f_drive_free_bytes": free_bytes(output_dir),
+                "destination_free_bytes": free_bytes(output_dir),
             })
             time.sleep(10)
         return_codes = (tar_process.wait(), zstd_process.wait(), split_process.wait())
@@ -178,7 +184,7 @@ def package_dataset(dataset, args):
             "completed_checksum_volumes": index,
             "total_volumes": len(volumes),
             "archive_bytes": sum(path.stat().st_size for path in volumes),
-            "f_drive_free_bytes": free_bytes(output_dir),
+            "destination_free_bytes": free_bytes(output_dir),
         })
         checksums.append({"name": volume.name, "bytes": volume.stat().st_size, "sha256": sha256(volume)})
     sums_path = output_dir / "SHA256SUMS"
@@ -199,14 +205,16 @@ def package_dataset(dataset, args):
         "artifact_sources": {name: str(path) for name, path in sources.items()},
         "source_repositories_packaged": False,
         "source_identities": SOURCE_COMMITS,
-        "f_drive_free_bytes_after": free_bytes(output_dir),
+        "destination_root": str(output_dir),
+        "destination_free_bytes_after": free_bytes(output_dir),
         "sha256sums_sha256": sha256(sums_path),
     }
     atomic_json(output_dir / "MANIFEST.json", manifest)
     atomic_json(status_path, {
         "status": "complete", "phase": "complete", "dataset": dataset,
         "archive_bytes": manifest["archive_bytes"], "volume_count": len(checksums),
-        "f_drive_free_bytes": manifest["f_drive_free_bytes_after"],
+        "destination_root": str(output_dir),
+        "destination_free_bytes": manifest["destination_free_bytes_after"],
     })
     shutil.rmtree(stage_root)
     return manifest
@@ -226,11 +234,11 @@ def build_parser():
 def main(argv=None):
     args = build_parser().parse_args(argv)
     if not args.prepare_only and not args.confirm_large_transfer:
-        raise RuntimeError("ETTm1/Weather transfer requires explicit confirmation")
+        raise RuntimeError("large artifact transfer requires explicit confirmation")
     output_root = Path(args.output_root).resolve()
     output_root.mkdir(parents=True, exist_ok=True)
     if not args.prepare_only and free_bytes(output_root) < int(args.minimum_start_free_gib * 2**30):
-        raise RuntimeError("insufficient initial F-drive space")
+        raise RuntimeError("insufficient initial destination space")
     results = [package_dataset(dataset, args) for dataset in args.datasets]
     print(json.dumps(results, indent=2, sort_keys=True), flush=True)
 

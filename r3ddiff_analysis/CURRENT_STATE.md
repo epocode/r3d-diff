@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-04T23:12:00+08:00`
+Updated: `2026-08-05T00:40:27+08:00`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -2084,3 +2084,22 @@ absent and every preserved boundary path was verified present. The deleted
 artifacts are no longer locally recoverable except by extracting the F-drive
 archives. Report:
 `r3ddiff_analysis/transferred_source_cleanup_result_2026-08-04.md`.
+
+After the user expanded Windows C and explicitly requested continuing the
+remaining copy, the complete ECL package was staged at
+`/mnt/c/Users/shann/Desktop/r3ddiff_transfer_20260804/ECL/`. It contains the
+exact ECL CSV and complete ECL artifacts for SimDiff, RAFT, SARAF and TEDM;
+source repositories remain unpackaged. The archive has 17 10-GiB-split
+volumes totaling `172,416,130,577` bytes (`160.575 GiB`). SHA256 of
+`SHA256SUMS` is
+`a9f7a77852c4dfd6ac8c870fa9160d6a89d71d231895e295ae141a3b0274e389`.
+
+All final volumes were reread for SHA256. Manifest count/name/size/digest
+consistency, actual sizes, zstd magic and absence of partial files passed; all
+pipeline stderr logs are empty. Windows C has `144,224,063,488` bytes
+(`134.319 GiB`) available after completion. The reused script's manifest field
+`f_drive_free_bytes_after` refers to this C filesystem for this run. All four
+ECL source artifact roots remain present and unchanged; they must not be
+deleted until the user separately confirms the main-server copy and explicitly
+requests source cleanup. Report:
+`r3ddiff_analysis/ecl_transfer_to_c_desktop_result_2026-08-05.md`.

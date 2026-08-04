@@ -9317,3 +9317,32 @@ remains unchanged at `83,713,830,912` bytes (`77.962 GiB`) free. The deletion
 is not locally reversible; recovery is through the F-drive split archives and
 their SHA256 manifests. No ECL artifact, source repository, CSV, paper file,
 PID file or F-drive package was modified.
+
+## 2026-08-05 - Staged the complete ECL package on Windows C desktop
+
+After Windows C was expanded, the user explicitly requested continuing the
+remaining ECL copy. Initial `/mnt/c` available space was `316,748,439,552`
+bytes. The destination was
+`/mnt/c/Users/shann/Desktop/r3ddiff_transfer_20260804/ECL/`; source traversal
+was read-only and no ECL artifact was moved, deleted or overwritten.
+
+The package contains the exact ECL CSV plus complete ECL artifacts for
+SimDiff, RAFT, SARAF and TEDM, along with TEDM campaign metadata and tracked
+SDE/ODE diagnostic reports. It consists of 17 volumes totaling
+`172,416,130,577` bytes (`160.575 GiB`): 16 full 10-GiB volumes and a
+`617,438,737`-byte tail. SHA256 of `SHA256SUMS` is
+`a9f7a77852c4dfd6ac8c870fa9160d6a89d71d231895e295ae141a3b0274e389`.
+
+The packaging process reread every final volume for SHA256. Final checks
+confirmed count/name/size/digest consistency across the manifest, checksum
+index and actual files; the first volume has zstd magic `28b52ffd`; no partial
+volume remains; and tar/zstd/split/wrapper stderr logs are empty. Final C-drive
+available space is `144,224,063,488` bytes (`134.319 GiB`). The reused script's
+legacy `f_drive_free_bytes*` fields mean the C destination filesystem in this
+run; the tracked script was generalized afterward to emit `destination_*`.
+
+The four ECL source roots remain present with apparent sizes SimDiff
+`11,731,594`, RAFT `6,047,602`, SARAF `29,486,757`, and TEDM
+`187,149,089,066` bytes. They remain protected until the user separately
+confirms main-server verification and explicitly requests deletion. Report:
+`r3ddiff_analysis/ecl_transfer_to_c_desktop_result_2026-08-05.md`.
