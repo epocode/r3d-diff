@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-04T22:35:39+08:00`
+Updated: `2026-08-04T23:03:18+08:00`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -2046,3 +2046,24 @@ Caches, checkpoints, logs, results and `__pycache__` are runtime artifacts.
 The SimDiff streaming patch and environment record should be preserved in a
 dedicated SimDiff commit or patch before relying on a fresh GitHub clone for
 large ECL/Traffic reruns; no external-repository commit was made in this stage.
+
+After the user freed additional F-drive space and explicitly requested the two
+packages that fit, ETTm1 and Weather were staged beneath
+`/mnt/f/r3ddiff_transfer_20260804/` as compressed split archives. This was a
+safe copy/staging operation: no source artifact was moved, deleted or
+overwritten. Both packages contain their exact CSV, complete SimDiff/RAFT/SARAF
+and TEDM dataset artifacts, TEDM campaign metadata, and all dataset-specific
+SDE/ODE diagnostic caches. Source repositories remain unpackaged.
+
+ETTm1 consists of two volumes totaling `11,385,650,593` bytes (`10.604 GiB`);
+SHA256 of its `SHA256SUMS` is
+`7a8801555f6e0a6a06d205dff3c856f6ab4f0bd3bb7d76c34efc16a5c4d7cd83`.
+Weather consists of three volumes totaling `22,555,726,775` bytes
+(`21.007 GiB`); SHA256 of its `SHA256SUMS` is
+`0f5782cbddd1e19b030fe5430cdded6a25aed89624930f5d83517ea39b3944bd`.
+All per-volume SHA256 values were calculated, all six tar/zstd/split stderr
+logs are empty, no partial file remains, and lightweight manifest/name/size/
+checksum-index/zstd-magic checks passed. Final F-drive free space is
+`83,713,830,912` bytes (`77.962 GiB`). ECL remains unstaged and cannot fit in
+the available space as a complete package. Report:
+`r3ddiff_analysis/ettm1_weather_transfer_to_f_result_2026-08-04.md`.

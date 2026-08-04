@@ -9265,3 +9265,29 @@ adaptations are also present, while caches/checkpoints/results are runtime
 artifacts. The user was informed that the required code/environment changes
 should later be preserved as a dedicated SimDiff commit or patch. This stage
 did not modify or commit the external SimDiff repository.
+
+## 2026-08-04 - Staged ETTm1 and Weather reproduction transfers on F drive
+
+After additional F-drive space became available, the user explicitly requested
+the two remaining dataset packages that fit. The operation copied and
+compressed ETTm1 and Weather without removing or changing any canonical source
+artifact. ECL was not touched. Each package contains its exact CSV, complete
+SimDiff/RAFT/SARAF/TEDM artifacts, TEDM campaign metadata and all corresponding
+SDE/ODE diagnostic cache directories. GitHub source repositories were not
+packaged.
+
+ETTm1 completed at
+`/mnt/f/r3ddiff_transfer_20260804/ETTm1/` with two 10-GiB split volumes totaling
+`11,385,650,593` bytes (`10.604 GiB`). SHA256 of its `SHA256SUMS` is
+`7a8801555f6e0a6a06d205dff3c856f6ab4f0bd3bb7d76c34efc16a5c4d7cd83`.
+Weather completed at `/mnt/f/r3ddiff_transfer_20260804/Weather/` with three
+split volumes totaling `22,555,726,775` bytes (`21.007 GiB`). SHA256 of its
+`SHA256SUMS` is
+`0f5782cbddd1e19b030fe5430cdded6a25aed89624930f5d83517ea39b3944bd`.
+
+All five volume SHA256 values were calculated. All six tar/zstd/split stderr
+logs are zero bytes, no partial volume remains, and lightweight checks matched
+manifest volume counts, names, sizes, checksum indexes and zstd magic. Final
+F-drive free space is `83,713,830,912` bytes (`77.962 GiB`). A complete ECL
+package still needs about `161--163 GiB` compressed and cannot fit on the
+current F drive.
