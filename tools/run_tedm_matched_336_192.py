@@ -1084,11 +1084,16 @@ def sample_split(args):
     if protocol_smoke:
         count = min(count, int(args.smoke_queries))
     prefix = "protocol_smoke_" if protocol_smoke else ""
-    parts_dir = run_dir / f"{prefix}raw_{args.split}_parts"
+    configured_parts_dir = getattr(args, "parts_dir", None)
+    parts_dir = (
+        Path(configured_parts_dir).resolve()
+        if configured_parts_dir
+        else run_dir / f"{prefix}raw_{args.split}_parts"
+    )
     status_path = run_dir / f"{prefix}{args.split}_sampling_status.json"
     started = time.time()
     for index in range(count):
-        enforce_runtime_limits(run_dir, args.min_free_gib)
+        enforce_runtime_limits(parts_dir, args.min_free_gib)
         context, target = context_target(
             runtime, normalized, split_range, index, past_k=method["past_k"]
         )
@@ -1123,6 +1128,7 @@ def sample_split(args):
             "samples_per_query": FROZEN["samples"],
             "coverage": (index + 1) / count,
             "latest_part": str(part_path),
+            "parts_dir": str(parts_dir),
             "elapsed_seconds": time.time() - started,
             "test_accessed": args.split == "test",
             "numerical_guard": NUMERICAL_GUARD,
@@ -1146,6 +1152,7 @@ def sample_split(args):
         "protocol_smoke": protocol_smoke,
         "paper_level_eligible": False if protocol_smoke else None,
         "numerical_guard": NUMERICAL_GUARD,
+        "parts_dir": str(parts_dir),
     }
     result_path = run_dir / f"{prefix}raw_{args.split}_result.json"
     atomic_json(result_path, result)
@@ -1191,6 +1198,10 @@ def build_parser():
     sample_parser.add_argument("--dataset", required=True, choices=sorted(DATASET_MODEL))
     sample_parser.add_argument("--split", required=True, choices=["val", "test"])
     sample_parser.add_argument("--run-dir", required=True)
+    sample_parser.add_argument(
+        "--parts-dir",
+        help="Optional physical part directory; status and result files remain under run-dir.",
+    )
     sample_parser.add_argument("--track-chunk", type=int, default=100)
     sample_parser.add_argument("--confirm-long-run", action="store_true")
     sample_parser.add_argument("--confirm-test-access", action="store_true")

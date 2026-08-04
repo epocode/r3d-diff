@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-02T22:25:30+08:00`
+Updated: `2026-08-04T20:58:00+08:00`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -1930,6 +1930,83 @@ Ignored diagnostic output occupies about `63 MiB`; no experiment process or
 tmux session remains, ECL still has `144/2441` parts, ECL test remains
 unaccessed and Traffic remains unstarted.
 
+The user then explicitly selected the complete-negative-coverage branch and
+confirmed the newly stated continuous envelope: resume ECL validation from
+part 144, complete ECL frozen test, then train/validate/test Traffic, and only
+after all datasets finish inspect the baseline metrics. The retained campaign
+limits are deadline `2026-08-05T13:55:17+08:00`, campaign cap `550 GiB`,
+minimum filesystem free `250 GiB`, exclusive RTX 5070, seed `2021`, raw 100
+samples, staged ECL/Traffic test access, resumable parts/checkpoints and no CPU
+fallback. The remaining estimate is `36--44 h` and about `471.83 GiB` new
+parts; pre-launch free space was about `775 GiB`. QQ monitoring and Codex goal
+tracking remain disabled by explicit instruction.
+
+Resume 3 launched at `2026-08-02T22:33:25+08:00` in tmux session
+`tedm-four-20260801T055500Z-r3`. Launcher PID/start ticks are
+`77536/15421905`; initial ECL raw-validation child PID/start ticks are
+`77587/15423010`. Logs are `campaign.resume3.{stdout,stderr}.log`, structured
+status is `campaign_status.json`, and launch provenance is
+`resume3_launch_record.json`. The launcher verified and skipped completed
+ECL training, reused all 144 existing validation parts, and wrote new parts
+beginning at `part_00144.npz`; the first post-launch audit reached
+`147/2441`, latest `part_00146.npz`. ECL test remains unaccessed and Traffic
+remains unstarted at this snapshot.
+
 ETTm1 large artifacts remain under
 `r3ddiff_analysis/tedm_matched_336_192/campaign_20260801T055500Z/ETTm1/seed_2021/`
 and are not tracked by Git.
+
+The resumed campaign subsequently completed ECL validation/test and Traffic
+training/raw validation. Traffic frozen-test sampling stopped after the host C
+drive filled. Although the last atomic status claimed `2319/3317`, artifact
+inspection found `part_02316.npz` through `part_02318.npz` were zero bytes;
+the authoritative reusable prefix is therefore exactly `2316/3317`, through
+`part_02315.npz`. The zero-byte files remain in place as failure evidence.
+
+The user confirmed a split-storage recovery after a WSL mount audit showed
+only about `3.2 GB` free on C, while E had about `168.2 GiB` free. Existing
+parts were not moved or copied. E now contains 2316 lightweight links to the
+valid canonical prefix, and newly generated parts will be physical files under
+`/mnt/e/r3ddiff_artifacts/tedm_matched_336_192/campaign_20260801T055500Z/Traffic/seed_2021/raw_test_parts/`.
+The first missing part is `part_02316.npz`; estimated new storage is about
+`60.5 GiB`. E-drive atomic rename passed, its stop reserve is `100 GiB`, the
+combined campaign cap remains `550 GiB`, and the original deadline remains
+`2026-08-05T13:55:17+08:00`.
+
+External recovery launched in tmux `tedm-traffic-external-20260804` at
+`2026-08-04T08:57:50+08:00`. Wrapper PID/start ticks are `2612/116410` and
+child PID/start ticks are `2639/122603`. It uses the unchanged Traffic
+checkpoint SHA256
+`793e58b5961d797521532ce70e72ffd2ff72e59cbf363db187875f752bbe113c`,
+seed `2021`, stochastic raw SDE and 100 samples. The runner first traverses and
+validates the linked prefix before writing new E-drive parts, so structured
+progress temporarily restarts from one. Initial traversal reached `257/3317`;
+both wrapper and child stderr were empty. Run identity is recorded in
+`external_resume_launch_record.json`; no QQ monitor or Codex goal tracking is
+used per explicit instruction.
+
+The external Traffic recovery subsequently completed normally, and the TEDM
+campaign now records `status=four_dataset_frozen_test_complete` at
+`2026-08-04T17:06:57+08:00`. No TEDM launcher, child or tmux session remains.
+The final combined physical size recorded by the campaign is
+`551,361,082,442` bytes: `484,429,301,526` canonical bytes plus
+`66,931,780,916` external physical bytes. The external Traffic view contains
+exactly `2316` links to the valid canonical prefix and `1001` physical parts,
+forming `3317/3317` logical test parts. The three zero-byte canonical files
+remain preserved outside that logical view as failure evidence.
+
+The four existing raw-result files report complete 100-sample test coverage:
+
+| Dataset | Rows | MSE | MAE | sample CRPS | CRPS_SUM |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ETTm1 | 11329 | `1.5452194679` | `0.9187032390` | `0.7628017913` | `0.8184320930` |
+| Weather | 10348 | `0.9473873997` | `0.7255248725` | `0.6558547997` | `0.3762756313` |
+| ECL | 5069 | `1.3084061618` | `0.9232632475` | `0.7047624213` | `0.7708173226` |
+| Traffic | 3317 | `1.6905333316` | `0.8894965164` | `0.6719955222` | `0.8192679507` |
+
+These values are transcribed from the campaign's own frozen raw result files.
+Per the user's explicit instruction not to perform an independent audit, this
+closure did not reaggregate raw parts or independently recompute baseline
+metrics. No calibration, protocol change, CPU fallback or paper work occurred.
+The formal raw SDE outputs remain authoritative; the earlier ETTm1/Weather ODE
+results remain diagnostic/non-paper-level only.

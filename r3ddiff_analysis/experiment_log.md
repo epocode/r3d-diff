@@ -9134,3 +9134,98 @@ deadline while preserving artifacts. Completing it remains technically
 possible only as a newly authorized negative-coverage campaign with a new
 resource deadline. Report:
 `r3ddiff_analysis/tedm_sde_ode_validation_diagnostic_2026-08-02.{md,json}`.
+
+## 2026-08-02 - Resumed TEDM ECL/Traffic for complete negative coverage
+
+The user explicitly selected continuation and asked to inspect baseline
+metrics only after all datasets finish. A new resource statement was provided
+and confirmed: resume ECL at part 144, complete its gated test, then train,
+validate and test Traffic; expected remaining time `36--44 h`, approximately
+`471.83 GiB` new parts, deadline `2026-08-05T13:55:17+08:00`, campaign cap
+`550 GiB`, minimum filesystem free `250 GiB`, RTX 5070, seed `2021`, raw 100
+samples, staged ECL/Traffic test access, resumable artifacts and no CPU
+fallback. Pre-launch disk free was about `775 GiB`; estimated final free space
+is about `302 GiB`. QQ monitoring and Codex goal tracking are disabled.
+
+Preflight found no TEDM/tmux process, verified ECL checkpoint SHA256
+`e670f5bfaf4c40ff37962b348c03b1e64254cdf573f3ed5e98b5dceff146beae`,
+exactly `144/2441` existing parts, clean source commit `1d65888`, and successful
+1-GiB CUDA allocation on the RTX 5070. Resume 3 launched at
+`2026-08-02T22:33:25+08:00` in tmux
+`tedm-four-20260801T055500Z-r3`. Launcher PID/start ticks are
+`77536/15421905`; initial raw-validation child PID/start ticks are
+`77587/15423010`. The manifest now has `resume_count=3` while preserving the
+original deadline and all protocol identities.
+
+The launcher verified the completed ECL training freeze, reused the first 144
+parts and began at the first missing part. The first progress audit reached
+`147/2441`, latest `part_00146.npz`; ECL test remained unaccessed. Logs are
+`campaign.resume3.{stdout,stderr}.log`, status is `campaign_status.json`, and
+full launch provenance is in ignored `resume3_launch_record.json`.
+
+## 2026-08-04 - Resumed Traffic frozen test on E-drive overflow storage
+
+The resumed campaign completed ECL validation/test and Traffic
+training/validation, then stopped during Traffic frozen test when the Windows C
+drive filled. WSL ext4 reported about `362 GiB` logical free, but `/mnt/c` had
+only about `3.2 GB` physical free; the ext4 value was therefore not a safe host
+capacity estimate. `/mnt/e` had about `168.2 GiB` free and passed a temporary
+write plus same-directory atomic-rename probe.
+
+The stale sampling status reported `2319/3317`. Full size inspection found the
+last three nominal files, `part_02316.npz` through `part_02318.npz`, were zero
+bytes and could not be loaded. The valid reusable prefix is exactly
+`2316/3317`, ending at `part_02315.npz`; its tail has samples shape
+`(1,100,192,862)`, target shape `(1,192,862)`, correct query indices and
+checkpoint SHA256
+`793e58b5961d797521532ce70e72ffd2ff72e59cbf363db187875f752bbe113c`.
+The three zero-byte canonical files were preserved as failure evidence.
+
+After explicit user confirmation, an external parts layout was prepared at
+`/mnt/e/r3ddiff_artifacts/tedm_matched_336_192/campaign_20260801T055500Z/Traffic/seed_2021/raw_test_parts/`.
+It contains lightweight links for the 2316 valid canonical files; no existing
+sample was moved or copied. New files begin at `part_02316.npz` and are written
+atomically on E. The runner now accepts an explicit physical `--parts-dir`,
+checks the free space of that filesystem, and records the storage path in
+status/result provenance. A dedicated fail-closed wrapper enforces the original
+deadline, a combined `550 GiB` artifact cap and an E-drive `100 GiB` reserve.
+Estimated remaining physical output is about `60.5 GiB`. Twenty-five focused
+adapter/launcher/external-storage tests passed; official source commit
+`1d65888cc1ead587f738a0081a150d3c15d97b17`, source cleanliness, data identity,
+formal protocol and checkpoint identity passed before launch.
+
+The recovery launched in tmux `tedm-traffic-external-20260804` at
+`2026-08-04T08:57:50+08:00`. Wrapper PID/start ticks are `2612/116410`; child
+PID/start ticks are `2639/122603`. Initial linked-cache traversal reached
+`257/3317`; it is validation of reusable samples rather than regeneration, and
+no E-drive physical part is expected until index 2316. Wrapper and child stderr
+were empty, CUDA/NVML was healthy on the RTX 5070, and QQ/Codex goal monitoring
+remains disabled by explicit instruction. Baseline metrics remain intentionally
+uninspected until all four datasets finish.
+
+## 2026-08-04 - Completed TEDM four-dataset frozen reproduction
+
+The Traffic external-storage recovery completed normally at
+`2026-08-04T17:06:57+08:00`. `campaign_status.json` now records
+`four_dataset_frozen_test_complete`; no TEDM launcher, child or tmux session
+remains. The campaign reports `484,429,301,526` canonical physical bytes and
+`66,931,780,916` external physical bytes, or `551,361,082,442` combined.
+
+The external Traffic part view contains 2316 symlinks to the valid canonical
+prefix and 1001 newly generated physical files, giving a continuous logical
+sequence of `3317/3317` parts. The three zero-byte canonical files
+`part_02316.npz` through `part_02318.npz` remain preserved as failure evidence
+and are not part of the completed external view. The final Traffic result binds
+checkpoint SHA256
+`793e58b5961d797521532ce70e72ffd2ff72e59cbf363db187875f752bbe113c`,
+100 raw SDE samples and 3317 rows.
+
+The existing campaign result files report the following raw test rows as
+MSE/MAE/sample CRPS/D3U-style CRPS_SUM: ETTm1
+`1.5452194679/0.9187032390/0.7628017913/0.8184320930`, Weather
+`0.9473873997/0.7255248725/0.6558547997/0.3762756313`, ECL
+`1.3084061618/0.9232632475/0.7047624213/0.7708173226`, and Traffic
+`1.6905333316/0.8894965164/0.6719955222/0.8192679507`. These were read from
+the run's own frozen result files. At the user's explicit instruction, no raw
+part reaggregation or independent metric audit was performed. No calibration,
+protocol change, CPU fallback or paper work occurred.

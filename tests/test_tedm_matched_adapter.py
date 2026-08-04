@@ -121,6 +121,16 @@ class TedmProtocolGuardTest(unittest.TestCase):
                 "--run-dir", "/tmp/x", "--confirm-bounded-preflight",
             ])
 
+    def test_sample_parser_accepts_external_parts_directory(self):
+        tool = load_tool()
+        args = tool.build_parser().parse_args([
+            "sample-split", "--dataset", "Traffic", "--split", "test",
+            "--run-dir", "/canonical/run", "--parts-dir", "/external/parts",
+            "--confirm-long-run", "--confirm-test-access", "--confirm-frozen-config",
+        ])
+        self.assertEqual(args.run_dir, "/canonical/run")
+        self.assertEqual(args.parts_dir, "/external/parts")
+
     def test_preflight_does_not_mark_execution_or_test_access(self):
         tool = load_tool()
         args = SimpleNamespace(data_root="/data", tedm_root="/tedm", output=None)
