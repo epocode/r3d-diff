@@ -9291,3 +9291,29 @@ manifest volume counts, names, sizes, checksum indexes and zstd magic. Final
 F-drive free space is `83,713,830,912` bytes (`77.962 GiB`). A complete ECL
 package still needs about `161--163 GiB` compressed and cannot fit on the
 current F drive.
+
+## 2026-08-04 - Deleted source artifacts preserved in verified F packages
+
+The user explicitly requested deleting the already copied source files to free
+space. Before deletion, the three F-drive manifests were re-read, every exact
+target was constrained to the R3D artifact root or the TEDM external E-drive
+root, no ECL path was present, and no experiment process was running. A
+user-owned read-only `watch` process observing the old Traffic result path was
+left untouched.
+
+The removed WSL-root targets were the ETTm1, Weather and Traffic dataset
+directories beneath the completed SimDiff, RAFT, SARAF and TEDM campaigns,
+plus the ignored TEDM SDE/ODE diagnostic cache directory. Their measured total
+was `298,131,994,764` apparent bytes (`277.7 GiB`). The external TEDM Traffic
+directory on E was also removed; it measured `66,932,102,060` bytes
+(`62.3 GiB`) and contained the linked canonical prefix plus physical
+continuation already dereferenced into the verified Traffic package.
+
+Post-delete checks found no deletion target remaining. All ECL artifact roots,
+the three exact CSV files, shared TEDM campaign status, and all three F-drive
+manifests remain present. Root free space is now `695,301,443,584` bytes
+(`647.5 GiB`), E free space is `143,529,050,112` bytes (`133.7 GiB`), and F
+remains unchanged at `83,713,830,912` bytes (`77.962 GiB`) free. The deletion
+is not locally reversible; recovery is through the F-drive split archives and
+their SHA256 manifests. No ECL artifact, source repository, CSV, paper file,
+PID file or F-drive package was modified.

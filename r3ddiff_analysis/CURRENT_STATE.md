@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-04T23:03:18+08:00`
+Updated: `2026-08-04T23:12:00+08:00`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -2067,3 +2067,20 @@ checksum-index/zstd-magic checks passed. Final F-drive free space is
 `83,713,830,912` bytes (`77.962 GiB`). ECL remains unstaged and cannot fit in
 the available space as a complete package. Report:
 `r3ddiff_analysis/ettm1_weather_transfer_to_f_result_2026-08-04.md`.
+
+The user explicitly requested deleting source artifacts already preserved in
+the verified F-drive packages. Fourteen exact targets were removed: the
+SimDiff, RAFT, SARAF and TEDM ETTm1/Weather/Traffic artifact directories, the
+dataset-specific TEDM SDE/ODE diagnostic cache directory, and the external
+E-drive TEDM Traffic directory. This removed about `298.13 GB` (`277.7 GiB`)
+from the WSL root filesystem and `66.93 GB` (`62.3 GiB`) from E. Root free
+space is now `695,301,443,584` bytes (`647.5 GiB`), and E free space is
+`143,529,050,112` bytes (`133.7 GiB`).
+
+The deletion did not touch F-drive archives, GitHub source repositories,
+ETTm1/Weather/Traffic CSV files, shared TEDM campaign metadata, any ECL
+artifact, or the user-owned PID files. All exact deletion targets were verified
+absent and every preserved boundary path was verified present. The deleted
+artifacts are no longer locally recoverable except by extracting the F-drive
+archives. Report:
+`r3ddiff_analysis/transferred_source_cleanup_result_2026-08-04.md`.
