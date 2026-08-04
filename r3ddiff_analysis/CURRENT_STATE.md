@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-04T20:58:00+08:00`
+Updated: `2026-08-04T22:35:39+08:00`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -2010,3 +2010,39 @@ closure did not reaggregate raw parts or independently recompute baseline
 metrics. No calibration, protocol change, CPU fallback or paper work occurred.
 The formal raw SDE outputs remain authoritative; the earlier ETTm1/Weather ODE
 results remain diagnostic/non-paper-level only.
+
+The user then authorized staging only the largest per-dataset transfer package,
+Traffic, on the WSL-mounted F drive. The package completed under
+`/mnt/f/r3ddiff_transfer_20260804/Traffic/` with status `complete`. It contains
+the exact Traffic CSV plus the complete Traffic reproduction artifacts for
+SimDiff, RAFT, SARAF and TEDM. TEDM's logical raw-test directory uses the 2316
+valid canonical-prefix files through the external links and the 1001 physical
+E-drive continuation files, while retaining the three zero-byte canonical
+files under a distinct failure-evidence path. No source artifact was moved,
+deleted or overwritten, and no ETTm1, Weather or ECL transfer package was
+created.
+
+The archive is split into 15 volumes named
+`r3ddiff_Traffic_336_192_seed2021.tar.zst.part-00` through `part-14`: 14
+volumes are exactly 20 GiB and the tail is `714,745,024` bytes. Total archive
+size is `301,362,455,744` bytes (`280.666 GiB`). `MANIFEST.json` and
+`SHA256SUMS` contain all volume identities; the checksum index itself has
+SHA256 `5871809804492e171adbaf486d72a07febbf4a0c3d1bb6021c7ec9a92f0a61e0`.
+The packaging pipeline and all 15 per-volume SHA256 calculations completed;
+tar/zstd/split stderr logs are empty, no partial volume remains, and a
+lightweight manifest/name/size/checksum-index/zstd-magic consistency check
+passed. F-drive free space after completion is `80,626,880,512` bytes
+(`75.090 GiB`). Report:
+`r3ddiff_analysis/traffic_transfer_to_f_result_2026-08-04.md`.
+
+Source audit for later migration: RAFT commit `bfe2320`, SARAF `d3eee1b` and
+TEDM `1d65888` are clean GitHub clones and were not packaged. SimDiff commit
+`36bc151` is dirty. Its essential reproduction change is the streaming test
+path in `exp/exp_long_term_forecasting.py`, which accumulates metrics without
+materializing/writing complete `pred.npy` and `true.npy` arrays and adds batch
+progress. Additional local changes provide the RTX-5070/Torch-2.7 environment,
+script GPU/batch/worker overrides, executable bits and helper entry points.
+Caches, checkpoints, logs, results and `__pycache__` are runtime artifacts.
+The SimDiff streaming patch and environment record should be preserved in a
+dedicated SimDiff commit or patch before relying on a fresh GitHub clone for
+large ECL/Traffic reruns; no external-repository commit was made in this stage.

@@ -9229,3 +9229,39 @@ MSE/MAE/sample CRPS/D3U-style CRPS_SUM: ETTm1
 the run's own frozen result files. At the user's explicit instruction, no raw
 part reaggregation or independent metric audit was performed. No calibration,
 protocol change, CPU fallback or paper work occurred.
+
+## 2026-08-04 - Staged the Traffic reproduction transfer on F drive
+
+After the user authorized Traffic only, the F-drive path
+`/mnt/f/r3ddiff_transfer_20260804/Traffic/` passed a same-directory atomic
+rename probe with `355.8 GiB` initially available. The transfer was generated
+as a read-only source traversal with GNU tar, zstd level 3 and 20-GiB split
+volumes. It contains the exact Traffic CSV and complete Traffic artifacts for
+SimDiff, RAFT, SARAF and TEDM. No ETTm1, Weather or ECL artifact was staged.
+
+The TEDM package view excludes the canonical raw-test directory as a direct
+source and replaces it with the completed external logical view: 2316 links to
+the valid canonical prefix plus 1001 physical E-drive parts. The three
+zero-byte canonical failure files are included separately under
+`Traffic/artifacts/TEDM/failure_evidence/zero_byte_canonical_test_parts/`.
+Campaign-level metadata is included under TEDM campaign metadata. No source
+artifact was moved, deleted or overwritten.
+
+The final archive has 15 volumes, 14 at `21,474,836,480` bytes and one tail at
+`714,745,024` bytes, totaling `301,362,455,744` bytes (`280.666 GiB`). All 15
+volume SHA256 values are in `SHA256SUMS` and `MANIFEST.json`; SHA256 of
+`SHA256SUMS` is
+`5871809804492e171adbaf486d72a07febbf4a0c3d1bb6021c7ec9a92f0a61e0`.
+All three pipeline stderr logs are empty and no partial volume remains. A
+lightweight check confirmed manifest/file count, every name and size, checksum
+index equality and zstd magic without re-reading every volume. Final F-drive
+free space is `80,626,880,512` bytes (`75.090 GiB`).
+
+Source inspection found RAFT `bfe2320`, SARAF `d3eee1b` and TEDM `1d65888`
+clean, so their GitHub source trees were not packaged. SimDiff `36bc151` is
+dirty. The required change for large matched reruns is the streaming test
+implementation in `exp/exp_long_term_forecasting.py`; environment and launcher
+adaptations are also present, while caches/checkpoints/results are runtime
+artifacts. The user was informed that the required code/environment changes
+should later be preserved as a dedicated SimDiff commit or patch. This stage
+did not modify or commit the external SimDiff repository.
