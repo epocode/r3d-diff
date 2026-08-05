@@ -1,0 +1,90 @@
+{
+  "adapter_reproduction": true,
+  "authorization": {
+    "source": "current task explicit Weather train/validation plus conditional frozen-test instruction",
+    "test_access": "authorized only after validation_freeze_complete and identity verification"
+  },
+  "baseline_label": "RATD_adapter_reproduction",
+  "dataset": {
+    "channels": 21,
+    "path": "/root/coding/dataset/weather/weather.csv",
+    "rows": 52696,
+    "scaler_hash_method": "sha256(float64 contiguous sklearn StandardScaler arrays)",
+    "scaler_mean_sha256": "7796a7bad42925747c2c2fe7d6d7fb92f820da719c5655d41b8e44f3804b9160",
+    "scaler_std_sha256": "0c07fbdc2b0d1cd44e4139a70afc46484ffdab7b7a2a30447631c0cab7a7494f",
+    "sha256": "34ee981d07313e51da2a50bb600072c8ae4a69cb4b0651f4cb93a069d7a2ba63",
+    "split_ranges": {
+      "test": [41821, 52696],
+      "train": [0, 36887],
+      "validation": [36551, 42157]
+    },
+    "window_counts": {
+      "test": 10348,
+      "train": 36360,
+      "validation": 5079
+    }
+  },
+  "frozen_test": {
+    "access_gate": "validation_freeze_complete, dataset/checkpoint/reference identity match",
+    "amp": false,
+    "batch_size": 32,
+    "device": "cuda:0,1,2,3",
+    "expected_disk_gib": 16,
+    "expected_hours": "12--24",
+    "hard_disk_gib": 24,
+    "hard_hours": 30,
+    "metrics": ["MSE", "MAE", "sample CRPS", "D3U-style CRPS_SUM", "PICP90"],
+    "post_hoc_calibration": false,
+    "raw_to_raw": true,
+    "recovery": "immutable completed sample parts are verified and skipped in the same run root",
+    "sample_chunk_size": 25,
+    "test_retrieval_source": "train memory only"
+  },
+  "official_faithful_reproduction": false,
+  "protocol": {
+    "features": "M",
+    "pred_len": 192,
+    "samples": 100,
+    "seed": 2021,
+    "seq_len": 336
+  },
+  "resource_envelope": {
+    "cumulative_expected_hours": "36--64",
+    "cumulative_hard_hours": 78,
+    "gpus": "four exclusive RTX 2080 Ti devices cuda:0,1,2,3",
+    "host_memory_expected": "well below current 337 GiB available",
+    "initial_disk_free": "34 TiB",
+    "total_new_disk_hard_gib": 25
+  },
+  "runner": {
+    "git_head_before_launch": "1f09dbbd4a4dca45fa15eba23495e320fe94abe8",
+    "path": "tools/run_ratd_matched_336_192.py",
+    "sha256": "8157558554d9d6a6b90106d733682ef0805fcc9f0495a187de2fc32ac0d9a3a1"
+  },
+  "stop_conditions": [
+    "CUDA or NVML failure",
+    "non-finite loss, samples, targets, or metrics",
+    "dataset, split, scaler, checkpoint, freeze, or reference-cache identity mismatch",
+    "train/test leakage or protocol/fairness conflict",
+    "resource envelope risk",
+    "need to change the frozen configuration"
+  ],
+  "train_validation": {
+    "amp": false,
+    "batch_size": 32,
+    "checkpoint_selection": "validation-only proxy diffusion loss",
+    "device": "cuda:0,1,2,3",
+    "epochs": 50,
+    "expected_disk_gib": "less than 1",
+    "expected_hours": "24--40",
+    "hard_hours": 48,
+    "patience": 10,
+    "raw_validation_audit": "selected checkpoint, all 5079 rows, 100 samples",
+    "reference_mode": "nearest_train_history",
+    "recovery": "reference indices are reusable; interruption before freeze requires deterministic seed-2021 training restart",
+    "sample_chunk_size": 25,
+    "test_access": "forbidden",
+    "train_self_reference_excluded": true,
+    "validation_retrieval_source": "train memory only"
+  }
+}

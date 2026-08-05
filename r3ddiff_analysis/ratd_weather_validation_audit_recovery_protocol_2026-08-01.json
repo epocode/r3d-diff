@@ -1,0 +1,75 @@
+{
+  "authorization": "user requested recovery from the selected checkpoint without retraining",
+  "baseline_label": "RATD_adapter_reproduction",
+  "dataset": "Weather",
+  "failure_recovered": {
+    "failed_phase": "selected-checkpoint raw 100-sample validation audit",
+    "original_batch_size": 32,
+    "original_sample_chunk_size": 25,
+    "reason": "CUDA OOM on GPU 0 before validation freeze",
+    "training_repeated": false
+  },
+  "frozen_selection": {
+    "checkpoint_path": "r3ddiff_analysis/ratd_matched_336_192/Weather/seed_2021/20260731T174727Z_adapter/checkpoints/best_epoch_001.pth",
+    "checkpoint_sha256": "f54940793e6c4093d99ee2fe7f41cf9819de16734e2d740a5268de6486dfdb1b",
+    "selected_epoch": 1,
+    "selection_metric": 0.15040459290666125,
+    "selector": "validation-only proxy diffusion loss"
+  },
+  "protocol": {
+    "features": "M",
+    "pred_len": 192,
+    "samples": 100,
+    "seed": 2021,
+    "seq_len": 336
+  },
+  "recovery_audit": {
+    "amp": false,
+    "batch_size": 8,
+    "device": "cuda:0,1,2,3",
+    "expected_disk_gib": 8,
+    "expected_hours": "16--22",
+    "hard_disk_gib": 12,
+    "hard_hours": 30,
+    "max_rows": 0,
+    "post_hoc_calibration": false,
+    "raw_to_raw": true,
+    "reference_mode": "nearest_train_history",
+    "resume": "verified immutable validation sample parts are skipped in the same run root",
+    "sample_chunk_size": 10,
+    "test_access": "forbidden",
+    "validation_rows": 5079,
+    "validation_retrieval_source": "train memory only"
+  },
+  "runner": {
+    "path": "tools/run_ratd_matched_336_192.py",
+    "sha256": "a8ad932a0c834f9ed3c127f7d193db4641f6805dd06cbb7295710226f4da727a"
+  },
+  "smokes": [
+    {
+      "batch_size": 2,
+      "coverage": 2,
+      "output": "r3ddiff_analysis/ratd_matched_336_192/Weather/seed_2021/smoke_validation_audit_recovery_20260801",
+      "sample_chunk_size": 5,
+      "status": "validation_freeze_complete"
+    },
+    {
+      "batch_size": 8,
+      "coverage": 8,
+      "max_gpu_memory_mib_observed": 2261,
+      "output": "r3ddiff_analysis/ratd_matched_336_192/Weather/seed_2021/smoke_validation_audit_recovery_4gpu_20260801",
+      "sample_chunk_size": 10,
+      "status": "validation_freeze_complete"
+    }
+  ],
+  "stop_conditions": [
+    "CUDA or NVML failure",
+    "non-finite sample, target, or metric",
+    "checkpoint, history, dataset, scaler, reference-cache, or runner identity mismatch",
+    "validation coverage mismatch",
+    "disk usage above 12 GiB",
+    "wall time above 30 hours",
+    "any test access"
+  ],
+  "test_transition": "not automatic in this recovery launch; reassess the frozen-test time envelope after validation freeze"
+}

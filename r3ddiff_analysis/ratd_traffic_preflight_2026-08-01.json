@@ -1,0 +1,75 @@
+{
+  "data": {
+    "channels": 862,
+    "path": "/root/coding/dataset/traffic/traffic.csv",
+    "rows": 17544,
+    "scaler": {
+      "fit_source": "train_subset_only",
+      "mean_sha256": "3145d51d6a77cdf7b725424d7dcd51ee8e135795563951eb903eed8a14090b47",
+      "mean_shape": [
+        862
+      ],
+      "std_sha256": "99c48fc8bcf36467bef05bcf176c6e37c2fc22c84b6aa209403eea49750bce8e",
+      "std_shape": [
+        862
+      ]
+    },
+    "sha256": "cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16",
+    "split_ranges": {
+      "test": [
+        13700,
+        17544
+      ],
+      "test_boundary_only": [
+        13700,
+        17544
+      ],
+      "train": [
+        0,
+        12280
+      ],
+      "val": [
+        11944,
+        14036
+      ]
+    },
+    "window_counts": {
+      "test": 3317,
+      "train": 11753,
+      "val": 1565
+    }
+  },
+  "matched_runner": {
+    "path": "/root/coding/Time-Series-Library/tools/run_ratd_matched_336_192.py",
+    "repository_head": "1f09dbbd4a4dca45fa15eba23495e320fe94abe8",
+    "repository_status_short_branch": "## main...origin/main [ahead 11]\n M r3ddiff_analysis/CURRENT_STATE.md\n M r3ddiff_analysis/NEXT_TASK.md\n M r3ddiff_analysis/experiment_log.md\n M tools/run_ratd_matched_336_192.py\n?? r3ddiff_analysis/ratd_ecl_loader_smoke_disabled_2026-08-01.json\n?? r3ddiff_analysis/ratd_ecl_preflight_2026-08-01.json\n?? r3ddiff_analysis/ratd_weather_end_to_end_protocol_2026-07-31.json\n?? r3ddiff_analysis/ratd_weather_forward_smoke_2026-07-31.json\n?? r3ddiff_analysis/ratd_weather_loader_smoke_disabled_2026-07-31.json\n?? r3ddiff_analysis/ratd_weather_loader_smoke_nearest_ref_2026-07-31.json\n?? r3ddiff_analysis/ratd_weather_preflight_2026-07-31.json\n?? r3ddiff_analysis/ratd_weather_validation_audit_recovery_protocol_2026-08-01.json",
+    "sha256": "69dce3940f820e0c5744c5d2366ec0627b83fbf91f735f171880c944013c7cc7"
+  },
+  "protocol": {
+    "features": "M",
+    "pred_len": 192,
+    "samples": 100,
+    "seed": 2021,
+    "seq_len": 336
+  },
+  "ratd": {
+    "head": "719e4008f72e89544a621d97b5d1a69164fc14d3",
+    "head_short": "719e400",
+    "path": "/root/coding/RATD",
+    "source_hashes": {
+      "dataset_forecasting.py": "d8d55284728cc917044232cbbfe38a9ee5036dba8931ed25e78674131c388240",
+      "diff_models.py": "92fc8b80e1d228f998b9559c1762c7a1dc8c53dcb333ca640c47ee6853eaf90b",
+      "exe_forecasting.py": "c3717d1ee43ddf0f273588e9f89a875f74d1077f2b283c4d479374dd23514c0f",
+      "main_model.py": "0cb81f6b721ead7d1eb3e23ef1ab3ddcdb412b52c8b874e79468d89951ceda26",
+      "utils.py": "0c388ae62f4533835c749802ee4284580f17771479235893b6dd08bd7cc964b4"
+    },
+    "status_short_branch": "## main...origin/main\n M exe_forecasting.py\n?? __pycache__/"
+  },
+  "status": "preflight_complete",
+  "stock_test_access_risk": {
+    "exe_forecasting_calls_evaluate_after_training": true,
+    "exe_forecasting_calls_get_dataloader": true,
+    "matched_runner_uses_stock_entry": false,
+    "stock_get_dataloader_constructs_test": true
+  }
+}

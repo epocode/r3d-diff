@@ -8941,3 +8941,323 @@ Configuration:
 
 Initial status at `2026-07-31T00:50:25Z` showed phase
 `frozen_test_sampling`, part `1/355`, rows `32/11329`, skipped rows `0`.
+
+## 2026-07-31 - RATD adapter ETTm1 completion and Weather launch
+
+The ETTm1 RATD adapter frozen test completed under
+`r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260731T004749Z_adapter_frozen_test/`.
+Coverage is `11329/11329` rows in `355` parts. Same-raw-ensemble metrics are
+MSE `0.9555176697319944`, MAE `0.7334442388245296`, sample CRPS
+`0.6631295612963539`, D3U-style CRPS_SUM `1.0927050170782353`, and PICP90
+`0.21710066926850183`. This remains `RATD_adapter_reproduction`, not a
+faithful official RATD result; no calibration was used.
+
+Weather matched support was added and audited:
+
+- CSV `/root/coding/dataset/weather/weather.csv`, SHA256
+  `34ee981d07313e51da2a50bb600072c8ae4a69cb4b0651f4cb93a069d7a2ba63`;
+- `52696` rows and `21` channels;
+- train/validation/test ranges `[0,36887]`, `[36551,42157]`,
+  `[41821,52696]`;
+- windows `36360/5079/10348` at `336/192/M`;
+- runner float64 train-only scaler mean/std hashes
+  `7796a7bad42925747c2c2fe7d6d7fb92f820da719c5655d41b8e44f3804b9160` /
+  `0c07fbdc2b0d1cd44e4139a70afc46484ffdab7b7a2a30447631c0cab7a7494f`.
+
+The runner now fail-closes on data shape/window mismatches, invalid
+reference-index cache shapes/hashes, and frozen-test dataset/protocol/scaler/
+reference identity mismatches. Lightweight outputs:
+
+- `r3ddiff_analysis/ratd_weather_preflight_2026-07-31.json`;
+- `r3ddiff_analysis/ratd_weather_loader_smoke_disabled_2026-07-31.json`;
+- `r3ddiff_analysis/ratd_weather_loader_smoke_nearest_ref_2026-07-31.json`;
+- `r3ddiff_analysis/ratd_weather_forward_smoke_2026-07-31.json`;
+- one-epoch four-GPU no-test smoke
+  `r3ddiff_analysis/ratd_matched_336_192/Weather/seed_2021/smoke_adapter_trainval_20260731/`.
+
+All smokes passed without AMP or test construction. The forward smoke
+produced `(1,100,192,21)` samples and `(1,192,21)` targets. The one-epoch
+smoke completed a validation-only proxy selection and finite raw 100-sample
+audit; it is diagnostic only.
+
+The end-to-end resource and transition contract is
+`r3ddiff_analysis/ratd_weather_end_to_end_protocol_2026-07-31.json`. It records
+train/validation expected `24--40 h` with `48 h` hard limit, frozen test
+expected `12--24 h` with `30 h` / `24 GiB` hard limits, four RTX 2080 Ti
+devices, seed `2021`, no AMP, no calibration, train restart/reference-cache
+recovery semantics, and resumable frozen-test parts.
+
+Formal no-test train/validation launch:
+
+- root:
+  `r3ddiff_analysis/ratd_matched_336_192/Weather/seed_2021/20260731T174727Z_adapter/`;
+- command: `train-val --dataset Weather`, `cuda:0,1,2,3`, batch/val batch
+  `32`, epochs `50`, patience `10`, proxy-loss selector,
+  `nearest_train_history`, sample chunk `25`, no AMP, test forbidden;
+- PID/start ticks `2462944/617037958`;
+- tmux `ratd-weather-adapter-trainval-20260731T174727Z`;
+- QQ job `ratd-weather-adapter-trainval-20260731T174727Z`, confirmed running;
+- runner SHA256
+  `8157558554d9d6a6b90106d733682ef0805fcc9f0495a187de2fc32ac0d9a3a1`.
+
+A fail-closed handoff supervisor was also launched with PID/start ticks
+`2668836/617096181`, tmux
+`ratd-weather-adapter-end-to-end-20260731T174727Z`, and a separately registered
+QQ monitor job. It waits for the training PID identity to end, validates the
+Weather freeze plus finite raw validation metrics and exact runner identity,
+then and only then launches the authorized frozen test under
+`r3ddiff_analysis/ratd_matched_336_192/Weather/seed_2021/20260731T174727Z_adapter_frozen_test/`.
+The frozen test will receive its own QQ registration and is guarded by NVML,
+CUDA, disk, timeout, raw-to-raw, no-AMP, no-calibration, and train-only
+retrieval checks.
+
+## 2026-08-01 - Weather RATD validation-audit OOM recovery launch
+
+The formal Weather RATD adapter run completed its training/validation proxy
+selection but failed closed during the final selected-checkpoint raw
+100-sample validation audit:
+
+- training root:
+  `r3ddiff_analysis/ratd_matched_336_192/Weather/seed_2021/20260731T174727Z_adapter/`;
+- `12` validated epochs, early stopping `10/10`;
+- selected epoch `1` by validation-only proxy diffusion loss
+  `0.15040459290666125`;
+- checkpoint SHA256
+  `f54940793e6c4093d99ee2fe7f41cf9819de16734e2d740a5268de6486dfdb1b`;
+- original raw-audit compute: validation batch `32`, sample chunk `25`;
+- failure: GPU 0 OOM requesting `2.12 GiB` with `1.96 GiB` free;
+- no `validation_freeze.json`, no test access, and no frozen-test directory.
+
+The original end-to-end supervisor stopped with code `92` and reason
+`training_stopped_without_validation_freeze`. QQ monitor records successful
+failed/stopped notifications at `2026-07-31T21:12:48Z/21:12:49Z`. All four
+GPUs later passed NVML and CUDA checks.
+
+At the user's direction, recovery keeps the selected checkpoint and does not
+retrain. `tools/run_ratd_matched_336_192.py` now provides a guarded,
+no-test `validation-audit` command. It verifies the original launch/history,
+checkpoint hash, train-only reference-cache index hashes, data/scaler/protocol
+identity, and writes resumable raw validation sample parts before same-ensemble
+scoring. Test data is not instantiated.
+
+Smokes:
+
+- two-row primary-device audit, batch `2`, sample chunk `5`:
+  `smoke_validation_audit_recovery_20260801`, complete;
+- eight-row four-GPU audit, batch `8`, sample chunk `10`:
+  `smoke_validation_audit_recovery_4gpu_20260801`, complete;
+- four-GPU smoke used about `2251--2261 MiB` per card, versus the original
+  OOM path's roughly `8.79 GiB` process usage on GPU 0.
+
+Formal recovery protocol:
+`r3ddiff_analysis/ratd_weather_validation_audit_recovery_protocol_2026-08-01.json`.
+It freezes batch `8`, sample chunk `10`, four RTX 2080 Ti GPUs, no AMP,
+`5079` validation rows, raw `100` samples, test forbidden, expected
+`16--22 h`, `30 h` timeout, about `8 GiB` expected and `12 GiB` hard disk
+limit. Parts are resumable in the same training root.
+
+Launch identity:
+
+- started `2026-08-01T00:56:09Z`;
+- wrapper PID/start ticks `2384293/619598242`;
+- tmux `ratd-weather-validation-audit-recovery-20260801T005455Z`;
+- QQ job `ratd-weather-validation-audit-recovery-20260801T005455Z`, confirmed
+  `running` at `2026-08-01T00:56:42Z`;
+- progress `validation_audit_recovery_status.json`;
+- outer status `validation_audit_recovery_outer_status.env`;
+- completion marker `validation_freeze.json`.
+
+This recovery does not automatically enter Weather test. The memory-safe
+configuration's frozen-test runtime must be reassessed after validation
+freeze against the previously recorded `30 h` test limit.
+
+While Weather continued, a CPU-only static capacity audit instantiated the
+unchanged formal RATD model for `21`, `321`, and `862` channels. Parameter
+counts were `10,807,569`, `10,812,369`, and `10,821,025` (all about `41 MiB`),
+so weights are not the high-dimensional bottleneck. Source audit of
+`ReferenceModulatedCrossAttention` confirms feature-axis `K x K` attention.
+For FP32 batch 1, the combined `sim`, `attn`, and `context_attn` tensors across
+four residual blocks have approximate size lower bounds `0.01 GiB` for
+Weather, `2.36 GiB` for ECL, and `17.01 GiB` for Traffic, before other
+activations and gradients. Therefore ECL and Traffic each require a dedicated
+batch-1 forward/backward CUDA memory smoke after the Weather runner identity
+is released. This audit did not use a GPU, instantiate test data, or modify
+the running runner; it is a resource-risk gate, not an observed OOM result.
+
+## 2026-08-01 - Weather RATD validation freeze and frozen-test resource gate
+
+The checkpoint-only Weather raw validation-audit recovery completed under
+`r3ddiff_analysis/ratd_matched_336_192/Weather/seed_2021/20260731T174727Z_adapter/`.
+It exported `5079/5079` rows as `635` contiguous parts and wrote the canonical
+`validation_freeze.json` at `2026-08-01T19:35:33Z`. The outer wrapper exited
+code `0`; QQ job
+`ratd-weather-validation-audit-recovery-20260801T005455Z` recorded
+`outcome=complete`, `notified_outcome=complete`.
+
+Freeze identity and boundary:
+
+- label `RATD_adapter_reproduction`, not faithful official RATD;
+- selected epoch `1` by validation-only proxy diffusion loss
+  `0.15040459290666125`;
+- checkpoint SHA256
+  `f54940793e6c4093d99ee2fe7f41cf9819de16734e2d740a5268de6486dfdb1b`;
+- raw `100` samples, no AMP, no post-hoc calibration;
+- validation query retrieval is train-only; scaler is train-only;
+- no retraining; `test_access_before_freeze=false`.
+
+Same-raw-ensemble validation metrics:
+
+- MSE `1.0020101489998756`;
+- MAE `0.5632928832118542`;
+- sample CRPS `0.46186410856905175`;
+- D3U-style CRPS_SUM `1.0162963661114872`;
+- PICP90 `0.46860487238145243`.
+
+After freeze, a diagnostic two-row test-access resource smoke ran under
+`r3ddiff_analysis/ratd_matched_336_192/Weather/seed_2021/20260801T193700Z_adapter_frozen_test_smoke_rows2_b2_c50/`.
+It used one GPU, batch `2`, sample chunk `50`, no AMP, and the exact frozen
+checkpoint. Coverage was `2/2`; its metrics are explicitly ignored for model,
+checkpoint, or sampling-configuration selection. Peak observed GPU memory was
+`9709 MiB/11264 MiB`; manifest start to part write was about `95.4 s`. QQ job
+`ratd-weather-frozentest-smoke-b2c50-20260801T193700Z` recorded and notified
+`complete`.
+
+Four-GPU batch `8`, chunk `50` has the same two-row per-GPU sampling load.
+For `10348` test rows it would require `1294` parts, projecting to about
+`34.3 h` before reference-cache/scoring margin. This exceeds the frozen
+Weather contract's `30 h` hard limit. The original batch `32`, chunk `25`
+path is known to OOM, while increasing the per-GPU sample product beyond the
+smoke leaves less than a safe margin from the 11 GiB device ceiling. The
+projected full cache remains within the `24 GiB` disk hard limit.
+
+The full Weather frozen test was therefore **not launched**. No CPU fallback,
+AMP, post-hoc calibration, download, large-artifact relocation, or `paper/`
+work occurred. Continuing requires explicit authorization to expand the hard
+time budget (recommended at least `38 h`) or a separately authorized
+throughput plan.
+
+## 2026-08-01 - ECL transition stopped by CUDA/NVML failure
+
+The user approved deferring Weather frozen test and proceeding to the next
+dataset, ECL. Before any ECL registry restoration, CUDA capacity smoke, or
+training launch, the mandatory GPU health gate failed at
+`2026-08-01T22:39:20Z`:
+
+- `nvidia-smi` exited `255` with
+  `Failed to initialize NVML: Unknown Error`;
+- PyTorch `2.11.0+cu128` reported `cuda_is_available=false` and device count
+  `0`;
+- a direct `cuda:0` tensor allocation failed with
+  `RuntimeError: No CUDA GPUs are available`;
+- `/dev/nvidia0..3` remained present, which is insufficient to establish a
+  healthy CUDA runtime.
+
+Execution failed closed as required. No ECL code expansion after the gate,
+reference-cache build, CUDA forward/backward smoke, long training, test
+access, CPU fallback, post-hoc calibration, download, artifact relocation, or
+`paper/` work occurred. ECL may resume only after both NVML and a direct
+PyTorch CUDA allocation pass.
+
+## 2026-08-02 - ECL dual-RTX-3090 capacity gate and formal training launch
+
+The server changed to two RTX 3090 GPUs with `24576 MiB` each. `nvidia-smi`,
+PyTorch CUDA discovery, and direct tensors on both devices passed. The QQ
+completion daemon was absent after the server transition, so tmux session
+`training-completion-monitor` was recreated. A direct QQ connectivity message
+returned `message_sent=ok`. The later ECL two-GPU smoke completed normally and
+the daemon log explicitly recorded `QQ notification sent`, verifying the
+completion path end to end.
+
+ECL preflight and disabled/nearest-reference loader audits were regenerated
+against runner SHA256
+`c641477b413438f00369d11ff21e74b2d4a7c1840423a06198b6f0165794ea08`.
+They bind data SHA256
+`7e45845d54c5219bad0ae6bc1b5316cf8ff9cead5d33fa998a5a51c2e4a497ad`,
+`26304` rows, `321` channels, `17885/2441/5069` windows, train-only scaler
+hashes, train self-reference exclusion, validation retrieval from train only,
+and no test construction.
+
+Real-config no-AMP capacity results:
+
+- batch-1 forward/backward peak allocated `9446.99 MiB`;
+- batch-2 forward/backward peak allocated `18769.50 MiB`, reserved
+  `21058 MiB`;
+- one-row raw 100-sample forward with chunk `4` completed in `15m37.9s`,
+  peak allocated `14717.01 MiB`, shape `(1,100,192,321)`;
+- a two-GPU one-epoch train/validation raw-audit smoke completed in about
+  `15m51s`, with no test access and QQ completion notification;
+- an exact total-batch-4 proxy-only smoke completed in `43.5s` and wrote
+  `training_complete.json` without a false validation freeze.
+
+Because extrapolated full ECL raw validation is roughly `10--13 days` and
+about `60 GiB`, the runner now supports
+`--defer-raw-validation-audit` only with proxy-loss checkpoint selection.
+This writes a training-only completion manifest and requires the existing
+resumable part-cache `validation-audit` command before validation freeze. It
+does not change samples, model semantics, checkpoint selection, or test
+access.
+
+Formal ECL training launched at `2026-08-02T00:01:12Z` under
+`r3ddiff_analysis/ratd_matched_336_192/ECL/seed_2021/20260802T000030Z_adapter_trainval_dual3090/`.
+Configuration: `RATD_adapter_reproduction`, `336/192/M`, seed `2021`, raw
+samples `100` reserved for the later audit, `cuda:0,1`, batch/validation batch
+`4`, `50` epochs, patience `10`, validation-only proxy diffusion-loss
+selection, nearest-train-history reference, no AMP, no test access, and a
+`96 h` hard training limit. Wrapper PID/start ticks are `51483/749146877`,
+Python PID `51486`, tmux session
+`ratd-ecl-trainval-dual3090-20260802T000030Z`, QQ job of the same name, outer
+status `outer_status.env`, and completion marker `training_complete.json`.
+The monitor confirmed `running`; reference-cache progress reached
+`15360/17885` train rows at `2026-08-02T00:01:44Z`. No ECL test access,
+post-hoc calibration, CPU fallback, download, artifact relocation, or
+`paper/` work occurred.
+
+## 2026-08-05 - ECL server-reboot failure and fast-recovery preparation
+
+The ECL run above was terminated by a server reboot, not by a model-reported
+failure. Live verification at `2026-08-05T02:02Z` found system boot time
+`2026-08-05T00:02:58Z`, no wrapper/Python process, no training or monitor tmux
+session, two idle RTX 3090 GPUs, and no `training_complete.json` or
+`validation_freeze.json`. The training status stopped updating at
+`2026-08-04T23:55:49Z` during epoch `15` validation, batch `320/611`, rows
+`1280/2441`. Epoch `15` is partial and excluded. The last complete selected
+checkpoint is epoch `14`, full-50-step validation proxy loss
+`0.15893922633247656`, checkpoint SHA256
+`f233faa3ec7f5443bc18799a13293da001b2b5b1d0ae966311819a9f864d87fb`.
+The stale outer/QQ `running` state is not authoritative because both the job
+and daemon vanished in the reboot. No OOM, NaN, CUDA/NVML, CPU fallback, test
+access, calibration, download, relocation, or paper work occurred.
+
+The user requested continued training with a faster strategy. Inspection
+showed that every epoch validated all `2441` rows in `611` batches and RATD's
+official validation loss executed all `50` diffusion timesteps for every
+batch. Validation consumed roughly three quarters of each `4.4--4.9 h` epoch.
+The matched runner now supports a validation-only
+`balanced_single` timestep proxy. It uses fixed validation noise and
+`t=((batch_no-1)*17+2021)%50`; because 17 and 50 are coprime, every consecutive
+50 batches cover every diffusion step once. It retains the future mask, full
+validation row coverage, train-only retrieval, no test access, and no AMP,
+but is explicitly a cheaper adapter selector rather than faithful official
+RATD full-timestep validation. The warm-start checkpoint is rescored under the
+new proxy before comparisons, so old and new proxy values are not mixed.
+
+A real dual-RTX-3090 four-row benchmark using the epoch-14 checkpoint measured
+warmed `balanced_single` batches at `0.291/0.288 s`, versus `12.500 s` for the
+same batch under all 50 timesteps, about `43x` validation speedup. Three
+standard-library unit tests cover full timestep coverage, requested-timestep
+forwarding, and atomic training-state writes. Syntax, JSON, Git whitespace,
+and workspace checks pass. The runner now writes an atomic state after every
+completed epoch containing model, Adam, scheduler, scaler, best selection,
+early-stop counter, and next epoch, and supports exact same-root loading of
+that state.
+
+The user explicitly confirmed the changed protocol. Frozen recovery file:
+`r3ddiff_analysis/ratd_ecl_fast_recovery_protocol_2026-08-05.json`. It uses a
+model-only warm start from epoch `14` because the interrupted run did not save
+Adam/scheduler state, then permits epochs `15--24`, patience `5`, LR `3e-4`,
+batch `4`, validation batch `4`, two RTX 3090 GPUs, seed `2021`, no AMP, test
+forbidden, and raw 100-sample validation audit deferred. Expected time is
+`11--15 h`, hard `18 h`; expected output is below `1 GiB`, hard `2 GiB`.
+Failure gates include non-finite loss, OOM, CUDA/NVML, identity/cache mismatch,
+and resource limits. Launch and QQ registration follow after committing the
+lightweight implementation.

@@ -46,6 +46,36 @@ DATASETS = {
         "scaler_mean_sha256": "efbb44e7d11445f1b25737c4fa7b4045edfd64e3b43a36eb4cf628f64470784c",
         "scaler_std_sha256": "8509f7eee3d52da66b07e2bf06e245577d9335f7e04d2cd0efe321a9a663efa0",
     },
+    "Weather": {
+        "path": Path("/root/coding/dataset/weather/weather.csv"),
+        "sha256": "34ee981d07313e51da2a50bb600072c8ae4a69cb4b0651f4cb93a069d7a2ba63",
+        "rows": 52696,
+        "channels": 21,
+        "split_ranges": {
+            "train": [0, 36887],
+            "val": [36551, 42157],
+            "test": [41821, 52696],
+            "test_boundary_only": [41821, 52696],
+        },
+        "window_counts": {"train": 36360, "val": 5079, "test": 10348},
+        "scaler_mean_sha256": "7796a7bad42925747c2c2fe7d6d7fb92f820da719c5655d41b8e44f3804b9160",
+        "scaler_std_sha256": "0c07fbdc2b0d1cd44e4139a70afc46484ffdab7b7a2a30447631c0cab7a7494f",
+    },
+    "ECL": {
+        "path": Path("/root/coding/dataset/electricity/electricity.csv"),
+        "sha256": "7e45845d54c5219bad0ae6bc1b5316cf8ff9cead5d33fa998a5a51c2e4a497ad",
+        "rows": 26304,
+        "channels": 321,
+        "split_ranges": {
+            "train": [0, 18412],
+            "val": [18076, 21044],
+            "test": [20708, 26304],
+            "test_boundary_only": [20708, 26304],
+        },
+        "window_counts": {"train": 17885, "val": 2441, "test": 5069},
+        "scaler_mean_sha256": "121a80881f03ec6b204298bf392658d21a5b0ab3cfa75a47f752d6206dfd0e38",
+        "scaler_std_sha256": "dbfac006310f5f1775f137de1e03dee43db080249f6aac6fca8baec00e440ca0",
+    },
 }
 SEQ_LEN = 336
 PRED_LEN = 192
@@ -85,9 +115,26 @@ def source_identity() -> dict:
     }
 
 
+def matched_runner_identity() -> dict:
+    runner_path = Path(__file__).resolve()
+    return {
+        "path": str(runner_path),
+        "sha256": sha256_file(runner_path),
+        "repository_head": run_git(["rev-parse", "HEAD"], REPO_ROOT),
+        "repository_status_short_branch": run_git(["status", "--short", "--branch"], REPO_ROOT),
+    }
+
+
 def write_json(path: Path, payload: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def atomic_torch_save(payload, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    torch.save(payload, temporary)
+    os.replace(temporary, path)
 
 
 def load_frame(dataset: str) -> tuple[pd.DataFrame, np.ndarray, StandardScaler, dict]:
@@ -100,6 +147,18 @@ def load_frame(dataset: str) -> tuple[pd.DataFrame, np.ndarray, StandardScaler, 
         values = frame.drop(columns=["date"]).to_numpy(dtype=np.float64)
     else:
         values = frame.to_numpy(dtype=np.float64)
+    if values.shape != (spec["rows"], spec["channels"]):
+        raise RuntimeError(
+            f"{dataset} data shape mismatch: {values.shape} != {(spec['rows'], spec['channels'])}"
+        )
+    for split in ("train", "val", "test"):
+        split_start, split_end = spec["split_ranges"][split]
+        actual_windows = split_end - split_start - TOTAL_LEN + 1
+        if actual_windows != spec["window_counts"][split]:
+            raise RuntimeError(
+                f"{dataset} {split} window count mismatch: "
+                f"{actual_windows} != {spec['window_counts'][split]}"
+            )
     train_start, train_end = spec["split_ranges"]["train"]
     scaler = StandardScaler().fit(values[train_start:train_end])
     audit = {
@@ -230,13 +289,33 @@ def reference_cache_complete(cache_dir: Path, dataset: str, max_rows: int) -> bo
         manifest = json.loads(paths["manifest"].read_text(encoding="utf-8"))
     except json.JSONDecodeError:
         return False
-    return (
+    manifest_matches = (
         manifest.get("dataset") == dataset
         and int(manifest.get("max_rows", -1)) == int(max_rows)
         and manifest.get("reference_mode") == "nearest_train_history"
         and manifest.get("protocol", {}).get("seq_len") == SEQ_LEN
         and manifest.get("protocol", {}).get("pred_len") == PRED_LEN
     )
+    if not manifest_matches:
+        return False
+    expected_train_rows = DATASETS[dataset]["window_counts"]["train"]
+    expected_val_rows = DATASETS[dataset]["window_counts"]["val"]
+    if max_rows:
+        expected_train_rows = min(expected_train_rows, int(max_rows))
+        expected_val_rows = min(expected_val_rows, int(max_rows))
+    try:
+        train_indices = np.load(paths["train_indices"], mmap_mode="r")
+        val_indices = np.load(paths["val_indices"], mmap_mode="r")
+        return (
+            train_indices.shape == (expected_train_rows, 3)
+            and val_indices.shape == (expected_val_rows, 3)
+            and manifest.get("train_indices_shape") == list(train_indices.shape)
+            and manifest.get("val_indices_shape") == list(val_indices.shape)
+            and manifest.get("train_indices_sha256") == sha256_array(train_indices.astype(np.float64))
+            and manifest.get("val_indices_sha256") == sha256_array(val_indices.astype(np.float64))
+        )
+    except (OSError, ValueError):
+        return False
 
 
 def compute_reference_indices(
@@ -343,7 +422,7 @@ def test_reference_cache_complete(cache_dir: Path, dataset: str, max_rows: int, 
         manifest = json.loads(paths["manifest"].read_text(encoding="utf-8"))
     except json.JSONDecodeError:
         return False
-    return (
+    manifest_matches = (
         manifest.get("dataset") == dataset
         and int(manifest.get("max_rows", -1)) == int(max_rows)
         and manifest.get("reference_mode") == "nearest_train_history"
@@ -351,6 +430,20 @@ def test_reference_cache_complete(cache_dir: Path, dataset: str, max_rows: int, 
         and manifest.get("protocol", {}).get("seq_len") == SEQ_LEN
         and manifest.get("protocol", {}).get("pred_len") == PRED_LEN
     )
+    if not manifest_matches:
+        return False
+    expected_rows = DATASETS[dataset]["window_counts"]["test"]
+    if max_rows:
+        expected_rows = min(expected_rows, int(max_rows))
+    try:
+        test_indices = np.load(paths["test_indices"], mmap_mode="r")
+        return (
+            test_indices.shape == (expected_rows, 3)
+            and manifest.get("test_indices_shape") == list(test_indices.shape)
+            and manifest.get("test_indices_sha256") == sha256_array(test_indices.astype(np.float64))
+        )
+    except (OSError, ValueError):
+        return False
 
 
 def ensure_test_reference_cache(
@@ -647,13 +740,42 @@ class RatdTaskModule(nn.Module):
         self.model = model
         self.use_amp = False
 
-    def forward(self, batch, mode: str = "loss", n_samples: int = SAMPLES):
+    def forward(
+        self,
+        batch,
+        mode: str = "loss",
+        n_samples: int = SAMPLES,
+        validation_timestep: int | None = None,
+    ):
         device_type = "cuda" if batch["observed_data"].is_cuda else "cpu"
         with torch.autocast(device_type=device_type, dtype=torch.float16, enabled=self.use_amp and device_type == "cuda"):
             if mode == "loss":
                 return self.model(batch, is_train=1)
             if mode == "val_loss":
                 return self.model(batch, is_train=0)
+            if mode == "val_loss_t":
+                if validation_timestep is None:
+                    raise ValueError("val_loss_t requires validation_timestep")
+                (
+                    observed_data,
+                    observed_mask,
+                    observed_tp,
+                    gt_mask,
+                    _for_pattern_mask,
+                    _cut_length,
+                    reference,
+                ) = self.model.process_data(batch)
+                cond_mask = gt_mask
+                side_info = self.model.get_side_info(observed_tp, cond_mask)
+                return self.model.calc_loss(
+                    observed_data,
+                    cond_mask,
+                    observed_mask,
+                    side_info,
+                    is_train=0,
+                    reference=reference,
+                    set_t=int(validation_timestep),
+                )
             if mode == "sample":
                 (
                     observed_data,
@@ -817,15 +939,44 @@ def validation_metrics(module: nn.Module, loader: DataLoader, primary_device: to
     return score_raw_ensemble(samples_full, target_full)
 
 
+def balanced_proxy_timestep(batch_no: int, num_steps: int) -> int:
+    if batch_no < 1:
+        raise ValueError("batch_no must be positive")
+    if num_steps < 1:
+        raise ValueError("num_steps must be positive")
+    # 17 is coprime with RATD's 50 diffusion steps, so every consecutive
+    # 50-batch block covers every timestep exactly once without correlating
+    # adjacent time-series batches with adjacent diffusion steps.
+    return ((batch_no - 1) * 17 + SEED) % num_steps
+
+
 def validation_proxy_loss(module: nn.Module, loader: DataLoader, primary_device: torch.device, args, status_path: Path) -> float:
     total_loss = 0.0
     total_rows = 0
     total_batches = len(loader)
     module.eval()
-    with torch.no_grad():
+    task = unwrap_task(module)
+    num_steps = int(task.model.num_steps)
+    cuda_devices = module.device_ids if isinstance(module, nn.DataParallel) else []
+    with torch.no_grad(), torch.random.fork_rng(devices=cuda_devices):
+        # Reuse the same validation noise for every checkpoint so changes in
+        # the proxy reflect model changes rather than a different noise draw.
+        torch.manual_seed(SEED + 336192)
         for batch_no, batch in enumerate(loader, start=1):
             batch = tensor_batch_to_device(batch, primary_device)
-            loss = task_forward(module, batch, primary_device, mode="val_loss")
+            if args.proxy_timestep_mode == "balanced_single":
+                validation_timestep = balanced_proxy_timestep(batch_no, num_steps)
+                loss = task_forward(
+                    module,
+                    batch,
+                    primary_device,
+                    mode="val_loss_t",
+                    validation_timestep=validation_timestep,
+                )
+                phase = "validation_proxy_balanced_single"
+            else:
+                loss = task_forward(module, batch, primary_device, mode="val_loss")
+                phase = "validation_proxy_full_timesteps"
             if loss.ndim:
                 loss = loss.mean()
             if not torch.isfinite(loss):
@@ -837,7 +988,7 @@ def validation_proxy_loss(module: nn.Module, loader: DataLoader, primary_device:
                 write_status(
                     status_path,
                     status="running",
-                    phase="validation_proxy",
+                    phase=phase,
                     epoch=args._current_epoch,
                     val_batch=batch_no,
                     val_batches=total_batches,
@@ -849,12 +1000,55 @@ def validation_proxy_loss(module: nn.Module, loader: DataLoader, primary_device:
     return total_loss / max(total_rows, 1)
 
 
+def build_validation_loader_from_full_reference_cache(
+    dataset: str,
+    batch_size: int,
+    max_rows: int,
+    reference_cache_dir: Path,
+) -> tuple[DataLoader, dict]:
+    _frame, values, _scaler, audit = load_frame(dataset)
+    if not reference_cache_complete(reference_cache_dir, dataset, 0):
+        raise RuntimeError("full train/validation reference cache identity is incomplete or mismatched")
+    paths = reference_cache_paths(reference_cache_dir)
+    manifest = json.loads(paths["manifest"].read_text(encoding="utf-8"))
+    val_indices = np.load(paths["val_indices"], mmap_mode="r")
+    val_start, val_end = DATASETS[dataset]["split_ranges"]["val"]
+    val_set = RatdForecastDataset(
+        values,
+        "val",
+        val_start,
+        val_end,
+        DATASETS[dataset]["window_counts"]["train"],
+        reference_mode="nearest_train_history",
+        max_rows=max_rows,
+        reference_indices=val_indices,
+    )
+    val_loader = DataLoader(val_set, batch_size=batch_size, shuffle=False, num_workers=0)
+    first_val = next(iter(val_loader))
+    audit.update(
+        {
+            "test_access": "forbidden",
+            "test_dataset_instantiated": False,
+            "test_loader_instantiated": False,
+            "reference_mode": "nearest_train_history",
+            "reference_source": "train_only_nearest_history_cosine",
+            "reference_cache": manifest,
+            "train_self_reference_excluded": True,
+            "val_queries_retrieve_train_only": True,
+            "val_len": len(val_set),
+            "val_batch_shapes": {key: list(value.shape) for key, value in first_val.items()},
+        }
+    )
+    return val_loader, audit
+
+
 def command_preflight(args) -> dict:
     _frame, _values, _scaler, data_audit = load_frame(args.dataset)
     payload = {
         "status": "preflight_complete",
         "protocol": {"seq_len": SEQ_LEN, "pred_len": PRED_LEN, "features": "M", "samples": SAMPLES, "seed": SEED},
         "ratd": source_identity(),
+        "matched_runner": matched_runner_identity(),
         "data": data_audit,
         "stock_test_access_risk": {
             "exe_forecasting_calls_get_dataloader": True,
@@ -875,6 +1069,7 @@ def command_loader_smoke(args) -> dict:
         "status": "loader_smoke_complete",
         "protocol": {"seq_len": SEQ_LEN, "pred_len": PRED_LEN, "features": "M", "samples": SAMPLES, "seed": SEED},
         "ratd": source_identity(),
+        "matched_runner": matched_runner_identity(),
         "data": audit,
     }
     write_json(Path(args.output), payload)
@@ -901,6 +1096,7 @@ def command_forward_smoke(args) -> dict:
             "error": str(exc),
             "protocol": {"seq_len": SEQ_LEN, "pred_len": PRED_LEN, "features": "M", "samples": SAMPLES, "seed": SEED},
             "ratd": source_identity(),
+            "matched_runner": matched_runner_identity(),
             "data": audit,
             "test_access": "forbidden",
         }
@@ -917,6 +1113,38 @@ def command_forward_smoke(args) -> dict:
     loss = task(tensor_batch_to_device(batch, device), mode="loss")
     if not torch.isfinite(loss):
         raise RuntimeError(f"non-finite RATD smoke loss: {loss}")
+    if args.backward:
+        loss.backward()
+        for name, parameter in task.named_parameters():
+            if parameter.grad is not None and not torch.isfinite(parameter.grad).all():
+                raise RuntimeError(f"non-finite RATD smoke gradient: {name}")
+    cuda_memory = None
+    if device.type == "cuda":
+        torch.cuda.synchronize(device)
+        cuda_memory = {
+            "allocated_mib": torch.cuda.memory_allocated(device) / (1024**2),
+            "reserved_mib": torch.cuda.memory_reserved(device) / (1024**2),
+            "peak_allocated_mib": torch.cuda.max_memory_allocated(device) / (1024**2),
+            "peak_reserved_mib": torch.cuda.max_memory_reserved(device) / (1024**2),
+        }
+    if args.skip_sampling:
+        payload = {
+            "status": "forward_backward_smoke_complete" if args.backward else "forward_smoke_complete",
+            "protocol": {"seq_len": SEQ_LEN, "pred_len": PRED_LEN, "features": "M", "samples": SAMPLES, "seed": SEED},
+            "ratd": source_identity(),
+            "matched_runner": matched_runner_identity(),
+            "data": audit,
+            "device": str(device),
+            "smoke_config": bool(args.smoke_config),
+            "reference_mode": args.reference_mode,
+            "forward_loss": float(loss.detach().cpu().item()),
+            "backward": bool(args.backward),
+            "sampling_skipped": True,
+            "cuda_memory": cuda_memory,
+            "test_access": "forbidden",
+        }
+        write_json(Path(args.output), payload)
+        return payload
     model.eval()
     with torch.no_grad():
         raw_bsc_l, observed_data, _target_mask = task(tensor_batch_to_device(val_batch, device), mode="sample", n_samples=SAMPLES)
@@ -926,15 +1154,29 @@ def command_forward_smoke(args) -> dict:
     if target.shape != (samples.shape[0], PRED_LEN, DATASETS[args.dataset]["channels"]):
         raise RuntimeError(f"unexpected target shape {target.shape}")
     metrics = score_raw_ensemble(samples, target)
+    cuda_memory_after_sampling = None
+    if device.type == "cuda":
+        torch.cuda.synchronize(device)
+        cuda_memory_after_sampling = {
+            "allocated_mib": torch.cuda.memory_allocated(device) / (1024**2),
+            "reserved_mib": torch.cuda.memory_reserved(device) / (1024**2),
+            "peak_allocated_mib": torch.cuda.max_memory_allocated(device) / (1024**2),
+            "peak_reserved_mib": torch.cuda.max_memory_reserved(device) / (1024**2),
+        }
     payload = {
         "status": "forward_smoke_complete",
         "protocol": {"seq_len": SEQ_LEN, "pred_len": PRED_LEN, "features": "M", "samples": SAMPLES, "seed": SEED},
         "ratd": source_identity(),
+        "matched_runner": matched_runner_identity(),
         "data": audit,
         "device": str(device),
         "smoke_config": bool(args.smoke_config),
         "reference_mode": args.reference_mode,
         "forward_loss": float(loss.detach().cpu().item()),
+        "backward": bool(args.backward),
+        "sampling_skipped": False,
+        "cuda_memory_after_backward": cuda_memory,
+        "cuda_memory_after_sampling": cuda_memory_after_sampling,
         "shape": {
             "model_raw_bsc_l": list(raw_bsc_l.shape),
             "r3d_samples_bshc": list(samples.shape),
@@ -964,6 +1206,20 @@ def command_train_val(args) -> dict:
         raise RuntimeError(
             "nearest_train_history train-val with --amp is blocked because the semantics smoke produced NaN raw audit metrics; use no AMP until this path is revalidated"
         )
+    if args.defer_raw_validation_audit and args.checkpoint_selection != "proxy_loss":
+        raise RuntimeError("--defer-raw-validation-audit requires --checkpoint-selection proxy_loss")
+    if args.proxy_timestep_mode != "full" and args.checkpoint_selection != "proxy_loss":
+        raise RuntimeError("non-full proxy timestep modes require --checkpoint-selection proxy_loss")
+    if args.schedule_total_epochs is not None and args.schedule_total_epochs < args.epochs:
+        raise RuntimeError("--schedule-total-epochs must be >= --epochs")
+    if args.warm_start_checkpoint_sha256 and not args.warm_start_checkpoint:
+        raise RuntimeError("--warm-start-checkpoint-sha256 requires --warm-start-checkpoint")
+    if args.warm_start_checkpoint and args.resume_training_state:
+        raise RuntimeError("warm start and exact training-state resume are mutually exclusive")
+    if args.start_epoch < 0 or args.start_epoch >= args.epochs:
+        raise RuntimeError("--start-epoch must satisfy 0 <= start_epoch < epochs")
+    if args.warm_start_checkpoint is not None and args.start_epoch == 0:
+        raise RuntimeError("warm-start recovery requires --start-epoch > 0")
     devices = parse_devices(args.device)
     if len(devices) > 1 and not all(device.startswith("cuda:") for device in devices):
         raise RuntimeError("multi-device train-val requires cuda devices")
@@ -988,7 +1244,13 @@ def command_train_val(args) -> dict:
         best_val_crps=None,
         early_stop_counter=0,
     )
-    reference_cache_dir = output_root / "reference_cache" if args.reference_mode == "nearest_train_history" else None
+    reference_cache_dir = None
+    if args.reference_mode == "nearest_train_history":
+        reference_cache_dir = (
+            Path(args.reference_cache_root).resolve()
+            if args.reference_cache_root
+            else output_root / "reference_cache"
+        )
     train_loader, val_loader, audit = build_loaders(
         args.dataset,
         args.batch_size,
@@ -1012,6 +1274,62 @@ def command_train_val(args) -> dict:
     config = make_ratd_config(smoke_config=False, use_reference=args.reference_mode != "disabled")
     model_cls = import_ratd_model()
     model = model_cls(config, str(primary_device), target_dim=DATASETS[args.dataset]["channels"]).to(primary_device)
+    warm_start = None
+    resume_state = None
+    resume_identity = None
+    if args.resume_training_state is not None:
+        resume_path = Path(args.resume_training_state).resolve()
+        if not resume_path.is_file():
+            raise RuntimeError(f"resume training state is missing: {resume_path}")
+        resume_state = torch.load(resume_path, map_location=primary_device)
+        if resume_state.get("schema") != "ratd_adapter_training_state_v1":
+            raise RuntimeError("unsupported RATD training-state schema")
+        if resume_state.get("dataset") != args.dataset:
+            raise RuntimeError("resume training-state dataset mismatch")
+        if resume_state.get("proxy_timestep_mode") != args.proxy_timestep_mode:
+            raise RuntimeError("resume training-state proxy mode mismatch")
+        if int(resume_state.get("next_epoch", -1)) != args.start_epoch:
+            raise RuntimeError("resume training-state next_epoch does not match --start-epoch")
+        expected_protocol = {
+            "seq_len": SEQ_LEN,
+            "pred_len": PRED_LEN,
+            "features": "M",
+            "seed": SEED,
+        }
+        if resume_state.get("protocol") != expected_protocol:
+            raise RuntimeError("resume training-state protocol mismatch")
+        model.load_state_dict(resume_state["model"])
+        resume_identity = {
+            "path": str(resume_path),
+            "sha256": sha256_file(resume_path),
+            "next_epoch": args.start_epoch,
+            "saved_at": resume_state.get("saved_at"),
+            "exact_optimizer_scheduler_resume": True,
+        }
+    if args.warm_start_checkpoint is not None:
+        warm_start_path = Path(args.warm_start_checkpoint).resolve()
+        if not warm_start_path.is_file():
+            raise RuntimeError(f"warm-start checkpoint is missing: {warm_start_path}")
+        warm_start_sha256 = sha256_file(warm_start_path)
+        if (
+            args.warm_start_checkpoint_sha256
+            and warm_start_sha256 != args.warm_start_checkpoint_sha256
+        ):
+            raise RuntimeError(
+                "warm-start checkpoint SHA256 mismatch: "
+                f"{warm_start_sha256} != {args.warm_start_checkpoint_sha256}"
+            )
+        state = torch.load(warm_start_path, map_location=primary_device)
+        model.load_state_dict(state)
+        warm_start = {
+            "checkpoint_path": str(warm_start_path),
+            "checkpoint_sha256": warm_start_sha256,
+            "source_epoch": args.start_epoch - 1,
+            "source_selection_metric": args.warm_start_source_selection_metric,
+            "optimizer_state_restored": False,
+            "scheduler_state_restored": False,
+            "recovery_semantics": "model_only_warm_start_after_server_restart",
+        }
     model.vectorized_sampling = not args.serial_sampling
     model.sample_chunk_size = args.sample_chunk_size
     task = RatdTaskModule(model).to(primary_device)
@@ -1019,8 +1337,15 @@ def command_train_val(args) -> dict:
     parallel_task = maybe_data_parallel(task, devices)
     optimizer = torch.optim.Adam(parallel_task.parameters(), lr=args.lr, weight_decay=1e-6)
     scaler = torch.amp.GradScaler("cuda", enabled=args.amp and primary_device.type == "cuda")
-    milestones = [int(0.75 * args.epochs), int(0.9 * args.epochs)]
+    schedule_total_epochs = args.schedule_total_epochs or args.epochs
+    milestones = [int(0.75 * schedule_total_epochs), int(0.9 * schedule_total_epochs)]
     scheduler = torch.optim.lr_scheduler.MultiStepLR(optimizer, milestones=milestones, gamma=0.1)
+    if resume_state is not None:
+        optimizer.load_state_dict(resume_state["optimizer"])
+        scheduler.load_state_dict(resume_state["scheduler"])
+        scaler.load_state_dict(resume_state["scaler"])
+    elif args.start_epoch:
+        scheduler.last_epoch = args.start_epoch - 1
 
     launch_record = {
         "status": "train_val_started",
@@ -1034,6 +1359,7 @@ def command_train_val(args) -> dict:
             else None
         ),
         "ratd": source_identity(),
+        "matched_runner": matched_runner_identity(),
         "data": audit,
         "train": {
             "epochs": args.epochs,
@@ -1047,9 +1373,23 @@ def command_train_val(args) -> dict:
             if args.checkpoint_selection == "proxy_loss"
             else "raw validation sample CRPS",
             "raw_validation_audit": "final_selected_checkpoint_only"
+            if args.checkpoint_selection == "proxy_loss" and not args.defer_raw_validation_audit
+            else "deferred_resumable_validation_audit"
             if args.checkpoint_selection == "proxy_loss"
             else "every_validated_checkpoint",
             "validation_interval": args.validation_interval,
+            "proxy_timestep_mode": args.proxy_timestep_mode,
+            "proxy_timestep_schedule": (
+                "t=((batch_no-1)*17+2021)%50; fixed validation RNG seed"
+                if args.proxy_timestep_mode == "balanced_single"
+                else "all_50_timesteps_per_validation_batch"
+            ),
+            "start_epoch": args.start_epoch,
+            "end_epoch_exclusive": args.epochs,
+            "schedule_total_epochs": schedule_total_epochs,
+            "warm_start": warm_start,
+            "resume_training_state": resume_identity,
+            "reference_cache_root": str(reference_cache_dir) if reference_cache_dir else None,
             "test_access": "forbidden",
             "amp": bool(args.amp),
             "sample_chunk_size": args.sample_chunk_size,
@@ -1058,21 +1398,91 @@ def command_train_val(args) -> dict:
             "adapter_reproduction": bool(args.adapter_reproduction),
         },
     }
-    write_json(output_root / "launch_record.json", launch_record)
+    launch_record_path = output_root / (
+        f"resume_launch_record_{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}.json"
+        if resume_state is not None
+        else "launch_record.json"
+    )
+    write_json(launch_record_path, launch_record)
 
-    best_selection_metric = float("inf")
-    best_val_crps = None
-    best_row = None
-    early_stop_counter = 0
+    best_selection_metric = (
+        float(resume_state["best_selection_metric"])
+        if resume_state is not None
+        else float("inf")
+    )
+    best_val_crps = resume_state.get("best_val_crps") if resume_state is not None else None
+    best_row = resume_state.get("best_row") if resume_state is not None else None
+    early_stop_counter = int(resume_state.get("early_stop_counter", 0)) if resume_state is not None else 0
     train_batches = len(train_loader)
     started = time.time()
     deadline = started + args.max_hours * 3600.0
     args._best_val_crps = None
     args._best_selection_metric = None
     args._early_stop_counter = early_stop_counter
-    for epoch in range(args.epochs):
+    training_state_path = checkpoint_dir / "last_training_state.pth"
+
+    def save_training_state(next_epoch: int) -> None:
+        atomic_torch_save(
+            {
+                "schema": "ratd_adapter_training_state_v1",
+                "saved_at": utc_now(),
+                "next_epoch": next_epoch,
+                "model": unwrap_task(parallel_task).model.state_dict(),
+                "optimizer": optimizer.state_dict(),
+                "scheduler": scheduler.state_dict(),
+                "scaler": scaler.state_dict(),
+                "best_selection_metric": best_selection_metric,
+                "best_val_crps": best_val_crps,
+                "best_row": best_row,
+                "early_stop_counter": early_stop_counter,
+                "proxy_timestep_mode": args.proxy_timestep_mode,
+                "dataset": args.dataset,
+                "protocol": {
+                    "seq_len": SEQ_LEN,
+                    "pred_len": PRED_LEN,
+                    "features": "M",
+                    "seed": SEED,
+                },
+            },
+            training_state_path,
+        )
+
+    if warm_start is not None:
+        args._current_epoch = warm_start["source_epoch"]
+        warm_start_metric = validation_proxy_loss(
+            parallel_task, val_loader, primary_device, args, status_path
+        )
+        warm_start["comparable_recovery_proxy_metric"] = warm_start_metric
+        warm_start["comparable_recovery_proxy_mode"] = args.proxy_timestep_mode
+        launch_record["train"]["warm_start"] = warm_start
+        write_json(launch_record_path, launch_record)
+        best_selection_metric = warm_start_metric
+        best_row = {
+            "epoch": warm_start["source_epoch"],
+            "avg_train_loss": None,
+            "validated": True,
+            "checkpoint_selection": "proxy_loss",
+            "selection_metric_name": (
+                "balanced single-timestep validation proxy diffusion loss"
+                if args.proxy_timestep_mode == "balanced_single"
+                else "full-timestep validation proxy diffusion loss"
+            ),
+            "selection_metric": warm_start_metric,
+            "metrics": None,
+            "time": utc_now(),
+            "checkpoint_path": warm_start["checkpoint_path"],
+            "checkpoint_sha256": warm_start["checkpoint_sha256"],
+            "warm_start_baseline": True,
+        }
+        stream_jsonl(history_path, best_row)
+        args._best_selection_metric = best_selection_metric
+    budget_stop_reason = None
+    for epoch in range(args.start_epoch, args.epochs):
         if time.time() > deadline:
-            raise TimeoutError(f"train-val exceeded {args.max_hours} hours")
+            if best_row is None:
+                raise TimeoutError(f"train-val exceeded {args.max_hours} hours before checkpoint selection")
+            budget_stop_reason = "time_budget_reached_at_epoch_boundary"
+            break
         args._current_epoch = epoch
         total_loss = 0.0
         parallel_task.train()
@@ -1108,6 +1518,7 @@ def command_train_val(args) -> dict:
         should_validate = (epoch + 1) % args.validation_interval == 0 or epoch + 1 == args.epochs
         if not should_validate:
             stream_jsonl(history_path, {"epoch": epoch, "avg_train_loss": avg_loss, "validated": False, "time": utc_now()})
+            save_training_state(epoch + 1)
             continue
         args._best_val_crps = best_val_crps
         args._best_selection_metric = None if best_selection_metric == float("inf") else best_selection_metric
@@ -1116,7 +1527,11 @@ def command_train_val(args) -> dict:
         val_crps = None
         if args.checkpoint_selection == "proxy_loss":
             selection_metric = validation_proxy_loss(parallel_task, val_loader, primary_device, args, status_path)
-            selection_metric_name = "validation proxy diffusion loss"
+            selection_metric_name = (
+                "balanced single-timestep validation proxy diffusion loss"
+                if args.proxy_timestep_mode == "balanced_single"
+                else "full-timestep validation proxy diffusion loss"
+            )
         else:
             metrics = validation_metrics(parallel_task, val_loader_for_sampling, primary_device, args, status_path)
             val_crps = float(metrics["crps_sample"])
@@ -1161,11 +1576,50 @@ def command_train_val(args) -> dict:
             last_val_crps=val_crps,
             last_selection_metric=selection_metric,
         )
+        save_training_state(epoch + 1)
         if early_stop_counter >= args.patience:
             break
 
     if best_row is None:
         raise RuntimeError("no validation checkpoint was selected")
+    if args.defer_raw_validation_audit:
+        training_complete = {
+            "status": "checkpoint_selection_complete_validation_audit_deferred",
+            "ended_at": utc_now(),
+            "protocol": {"seq_len": SEQ_LEN, "pred_len": PRED_LEN, "features": "M", "samples": SAMPLES, "seed": SEED},
+            "baseline_label": "RATD_adapter_reproduction" if args.adapter_reproduction else "RATD_official_or_diagnostic",
+            "official_faithful_reproduction": False if args.adapter_reproduction else None,
+            "ratd": source_identity(),
+            "matched_runner": matched_runner_identity(),
+            "data": audit,
+            "selection": {
+                "metric": best_row["selection_metric_name"],
+                "selected_epoch": best_row["epoch"],
+                "selection_metric": best_row["selection_metric"],
+                "checkpoint_path": best_row["checkpoint_path"],
+                "checkpoint_sha256": best_row["checkpoint_sha256"],
+            },
+            "raw_validation_audit": "required_before_validation_freeze",
+            "training_stop_reason": budget_stop_reason or (
+                "validation_early_stop"
+                if early_stop_counter >= args.patience
+                else "configured_epoch_limit"
+            ),
+            "validation_freeze_created": False,
+            "test_access": "forbidden",
+            "post_hoc_calibration_used": False,
+        }
+        write_json(output_root / "training_complete.json", training_complete)
+        write_status(
+            status_path,
+            status="complete",
+            phase="checkpoint_selection_complete_validation_audit_deferred",
+            epoch=best_row["epoch"],
+            best_val_crps=None,
+            best_selection_metric=best_selection_metric,
+            early_stop_counter=early_stop_counter,
+        )
+        return training_complete
     selected_raw_validation_metrics = best_row["metrics"]
     if args.checkpoint_selection == "proxy_loss":
         best_checkpoint = torch.load(best_row["checkpoint_path"], map_location=primary_device)
@@ -1191,6 +1645,7 @@ def command_train_val(args) -> dict:
             else None
         ),
         "ratd": source_identity(),
+        "matched_runner": matched_runner_identity(),
         "data": audit,
         "selection": {
             "metric": best_row["selection_metric_name"],
@@ -1218,6 +1673,248 @@ def command_train_val(args) -> dict:
     return freeze
 
 
+def command_validation_audit(args) -> dict:
+    if not args.confirm_long_run:
+        raise RuntimeError("validation-audit requires --confirm-long-run")
+    if args.reference_mode != "nearest_train_history" or not args.adapter_reproduction:
+        raise RuntimeError(
+            "RATD adapter validation-audit requires --reference-mode nearest_train_history --adapter-reproduction"
+        )
+    if args.amp:
+        raise RuntimeError("RATD adapter validation-audit keeps AMP disabled")
+    devices = parse_devices(args.device)
+    if len(devices) > 1 and not all(device.startswith("cuda:") for device in devices):
+        raise RuntimeError("multi-device validation-audit requires cuda devices")
+    if devices[0].startswith("cuda") and not torch.cuda.is_available():
+        raise RuntimeError("CUDA unavailable for validation-audit; no CPU fallback")
+    primary_device = torch.device(devices[0])
+    torch.manual_seed(SEED)
+    np.random.seed(SEED)
+
+    training_root = Path(args.training_run_root).resolve()
+    output_root = Path(args.output_root).resolve()
+    launch_path = training_root / "launch_record.json"
+    history_path = training_root / "validation_history.jsonl"
+    reference_cache_dir = training_root / "reference_cache"
+    if not launch_path.is_file() or not history_path.is_file():
+        raise RuntimeError("training run is missing launch_record.json or validation_history.jsonl")
+    launch = json.loads(launch_path.read_text(encoding="utf-8"))
+    if launch.get("baseline_label") != "RATD_adapter_reproduction":
+        raise RuntimeError("training run is not labeled RATD_adapter_reproduction")
+    if launch.get("protocol") != {
+        "seq_len": SEQ_LEN,
+        "pred_len": PRED_LEN,
+        "features": "M",
+        "samples": SAMPLES,
+        "seed": SEED,
+    }:
+        raise RuntimeError("training run protocol identity mismatch")
+    train_config = launch.get("train", {})
+    if train_config.get("test_access") != "forbidden":
+        raise RuntimeError("training run does not preserve test_access=forbidden")
+    if train_config.get("checkpoint_selection") != "proxy_loss":
+        raise RuntimeError("validation-audit recovery requires proxy-loss checkpoint selection")
+    if train_config.get("reference_mode") != "nearest_train_history":
+        raise RuntimeError("training run reference mode mismatch")
+
+    history = [json.loads(line) for line in history_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    validated = [row for row in history if row.get("validated")]
+    if not validated:
+        raise RuntimeError("training run has no validated checkpoint candidates")
+    best_row = min(validated, key=lambda row: float(row["selection_metric"]))
+    checkpoint_path = Path(best_row.get("checkpoint_path", "")).resolve()
+    if not checkpoint_path.is_file():
+        raise FileNotFoundError(f"missing selected checkpoint: {checkpoint_path}")
+    checkpoint_sha256 = sha256_file(checkpoint_path)
+    if checkpoint_sha256 != best_row.get("checkpoint_sha256"):
+        raise RuntimeError("selected checkpoint SHA256 does not match validation history")
+
+    output_root.mkdir(parents=True, exist_ok=True)
+    status_path = output_root / "validation_audit_recovery_status.json"
+    completion_marker = output_root / "validation_freeze.json"
+    if completion_marker.exists():
+        raise RuntimeError(f"validation freeze already exists: {completion_marker}")
+    part_dir = output_root / "sample_part_cache" / "val_sample_parts"
+    part_dir.mkdir(parents=True, exist_ok=True)
+    write_status(
+        status_path,
+        status="running",
+        phase="initializing",
+        val_part=0,
+        val_parts_total=0,
+        val_rows_done=0,
+        val_rows_total=None,
+    )
+    val_loader, audit = build_validation_loader_from_full_reference_cache(
+        args.dataset,
+        args.batch_size,
+        args.max_rows,
+        reference_cache_dir,
+    )
+    config = make_ratd_config(smoke_config=False, use_reference=True)
+    model_cls = import_ratd_model()
+    model = model_cls(config, str(primary_device), target_dim=DATASETS[args.dataset]["channels"]).to(primary_device)
+    model.load_state_dict(torch.load(checkpoint_path, map_location=primary_device))
+    model.vectorized_sampling = not args.serial_sampling
+    model.sample_chunk_size = args.sample_chunk_size
+    task = RatdTaskModule(model).to(primary_device)
+    task.use_amp = False
+    parallel_task = maybe_data_parallel(task, devices)
+    parallel_task.eval()
+
+    manifest = {
+        "status": "validation_audit_recovery_started",
+        "started_at": utc_now(),
+        "baseline_label": "RATD_adapter_reproduction",
+        "official_faithful_reproduction": False,
+        "test_access": "forbidden",
+        "raw_to_raw": True,
+        "post_hoc_calibration_used": False,
+        "protocol": launch["protocol"],
+        "ratd": source_identity(),
+        "matched_runner": matched_runner_identity(),
+        "data": audit,
+        "training_run": {
+            "path": str(training_root),
+            "history_rows": len(history),
+            "validated_rows": len(validated),
+            "selected_epoch": best_row["epoch"],
+            "selection_metric": best_row["selection_metric"],
+            "selection_metric_name": best_row["selection_metric_name"],
+            "checkpoint_path": str(checkpoint_path),
+            "checkpoint_sha256": checkpoint_sha256,
+        },
+        "audit": {
+            "device": devices,
+            "batch_size": args.batch_size,
+            "sample_chunk_size": args.sample_chunk_size,
+            "part_dir": str(part_dir),
+            "resume": True,
+        },
+    }
+    write_json(output_root / "validation_audit_recovery_manifest.json", manifest)
+
+    total_parts = len(val_loader)
+    rows_total = len(val_loader.dataset)
+    rows_done = 0
+    skipped_rows = 0
+    channels = DATASETS[args.dataset]["channels"]
+    with torch.no_grad():
+        for part_index, batch in enumerate(val_loader):
+            part_path = part_dir / f"part_{part_index:05d}.npz"
+            batch_rows = int(batch["observed_data"].shape[0])
+            existing_rows = existing_part_rows(part_path, SAMPLES, PRED_LEN, channels)
+            if existing_rows is not None:
+                if existing_rows != batch_rows:
+                    raise RuntimeError(f"existing validation part row mismatch: {existing_rows} != {batch_rows}")
+                rows_done += existing_rows
+                skipped_rows += existing_rows
+            else:
+                batch = tensor_batch_to_device(batch, primary_device)
+                output = task_forward(parallel_task, batch, primary_device, mode="sample", n_samples=SAMPLES)
+                samples, target = samples_target_from_parallel_output(output)
+                if samples.shape != (batch_rows, SAMPLES, PRED_LEN, channels):
+                    raise RuntimeError(f"unexpected validation sample shape {samples.shape}")
+                if target.shape != (batch_rows, PRED_LEN, channels):
+                    raise RuntimeError(f"unexpected validation target shape {target.shape}")
+                if not np.isfinite(samples).all() or not np.isfinite(target).all():
+                    raise RuntimeError(f"non-finite validation samples/target at part {part_index}")
+                mu = samples.mean(axis=1).astype(np.float32)
+                query_start = part_index * args.batch_size
+                write_sample_part(
+                    part_path,
+                    samples=samples,
+                    target=target,
+                    mu=mu,
+                    prior_y=mu.copy(),
+                    split_name="val",
+                    query_indices=np.arange(query_start, query_start + batch_rows, dtype=np.int64),
+                    metadata={
+                        "test_access": "forbidden",
+                        "raw_protocol": "raw_to_raw",
+                        "baseline_label": "RATD_adapter_reproduction",
+                    },
+                )
+                rows_done += batch_rows
+            if part_index == 0 or (part_index + 1) % args.progress_interval == 0 or part_index + 1 == total_parts:
+                write_status(
+                    status_path,
+                    status="running",
+                    phase="validation_audit_sampling",
+                    val_part=part_index + 1,
+                    val_parts_total=total_parts,
+                    val_rows_done=rows_done,
+                    val_rows_total=rows_total,
+                    last_part=str(part_path),
+                    skipped_rows=skipped_rows,
+                )
+    if rows_done != rows_total:
+        raise RuntimeError(f"validation coverage mismatch: {rows_done} != {rows_total}")
+
+    from tools.score_cached_r3ddiff_samples import evaluate_scaled, load_cache_from_parts
+
+    write_status(
+        status_path,
+        status="running",
+        phase="validation_audit_scoring",
+        val_part=total_parts,
+        val_parts_total=total_parts,
+        val_rows_done=rows_done,
+        val_rows_total=rows_total,
+    )
+    cache = load_cache_from_parts(str(output_root), "val")
+    metrics = evaluate_scaled(cache, sum_scale=1.0, residual_scale=1.0, chunk_size=args.score_chunk_size)
+    for key, value in metrics.items():
+        if not np.isfinite(float(value)):
+            raise RuntimeError(f"non-finite validation metric {key}={value}")
+
+    freeze = {
+        "status": "validation_freeze_complete",
+        "ended_at": utc_now(),
+        "protocol": launch["protocol"],
+        "baseline_label": "RATD_adapter_reproduction",
+        "official_faithful_reproduction": False,
+        "adapter_reason": launch.get("adapter_reason"),
+        "ratd": source_identity(),
+        "matched_runner": matched_runner_identity(),
+        "data": audit,
+        "selection": {
+            "metric": best_row["selection_metric_name"],
+            "selected_epoch": best_row["epoch"],
+            "selection_metric": best_row["selection_metric"],
+            "raw_validation_audit_metric": "raw validation sample CRPS",
+            "val_crps": metrics["crps_sample"],
+            "raw_validation_metrics": metrics,
+            "checkpoint_path": str(checkpoint_path),
+            "checkpoint_sha256": checkpoint_sha256,
+        },
+        "recovery": {
+            "reason": "original full raw validation audit OOM",
+            "training_repeated": False,
+            "batch_size": args.batch_size,
+            "sample_chunk_size": args.sample_chunk_size,
+            "part_count": total_parts,
+            "coverage": rows_done,
+            "skipped_existing_rows": skipped_rows,
+        },
+        "test_access_before_freeze": False,
+        "post_hoc_calibration_used": False,
+    }
+    write_json(completion_marker, freeze)
+    write_status(
+        status_path,
+        status="complete",
+        phase="validation_freeze_complete",
+        val_part=total_parts,
+        val_parts_total=total_parts,
+        val_rows_done=rows_done,
+        val_rows_total=rows_total,
+        crps=metrics["crps_sample"],
+        crps_sum=metrics["crps_sum_quantile_d3u"],
+    )
+    return freeze
+
+
 def load_validation_freeze(path: str) -> dict:
     freeze_path = Path(path).resolve()
     if not freeze_path.is_file():
@@ -1237,6 +1934,50 @@ def load_validation_freeze(path: str) -> dict:
     return freeze
 
 
+def validate_freeze_dataset_identity(freeze: dict, dataset: str) -> None:
+    spec = DATASETS[dataset]
+    protocol = freeze.get("protocol", {})
+    expected_protocol = {
+        "seq_len": SEQ_LEN,
+        "pred_len": PRED_LEN,
+        "features": "M",
+        "samples": SAMPLES,
+        "seed": SEED,
+    }
+    for key, expected in expected_protocol.items():
+        if protocol.get(key) != expected:
+            raise RuntimeError(f"validation freeze protocol mismatch for {key}: {protocol.get(key)} != {expected}")
+    if freeze.get("baseline_label") != "RATD_adapter_reproduction":
+        raise RuntimeError("validation freeze is not labeled RATD_adapter_reproduction")
+    if freeze.get("official_faithful_reproduction") is not False:
+        raise RuntimeError("validation freeze does not preserve official_faithful_reproduction=false")
+    data = freeze.get("data", {})
+    identity_checks = {
+        "path": str(spec["path"]),
+        "sha256": spec["sha256"],
+        "rows": spec["rows"],
+        "channels": spec["channels"],
+        "window_counts": spec["window_counts"],
+    }
+    for key, expected in identity_checks.items():
+        if data.get(key) != expected:
+            raise RuntimeError(f"validation freeze dataset mismatch for {key}: {data.get(key)} != {expected}")
+    if data.get("split_ranges", {}).get("train") != spec["split_ranges"]["train"]:
+        raise RuntimeError("validation freeze train split mismatch")
+    if data.get("split_ranges", {}).get("val") != spec["split_ranges"]["val"]:
+        raise RuntimeError("validation freeze validation split mismatch")
+    if data.get("scaler", {}).get("mean_sha256") != spec["scaler_mean_sha256"]:
+        raise RuntimeError("validation freeze train-only scaler mean mismatch")
+    if data.get("scaler", {}).get("std_sha256") != spec["scaler_std_sha256"]:
+        raise RuntimeError("validation freeze train-only scaler std mismatch")
+    if data.get("reference_mode") != "nearest_train_history":
+        raise RuntimeError("validation freeze reference mode mismatch")
+    if data.get("train_self_reference_excluded") is not True:
+        raise RuntimeError("validation freeze does not prove train self-reference exclusion")
+    if data.get("test_access") != "forbidden":
+        raise RuntimeError("validation freeze data audit does not preserve test_access=forbidden")
+
+
 def command_frozen_test(args) -> dict:
     if not args.confirm_test_access:
         raise RuntimeError("frozen-test requires --confirm-test-access")
@@ -1254,6 +1995,7 @@ def command_frozen_test(args) -> dict:
     np.random.seed(SEED)
 
     freeze = load_validation_freeze(args.validation_freeze)
+    validate_freeze_dataset_identity(freeze, args.dataset)
     selection = freeze["selection"]
     checkpoint_path = Path(selection["checkpoint_path"]).resolve()
     checkpoint_sha256 = selection["checkpoint_sha256"]
@@ -1305,6 +2047,7 @@ def command_frozen_test(args) -> dict:
         "post_hoc_calibration_used": False,
         "protocol": {"seq_len": SEQ_LEN, "pred_len": PRED_LEN, "features": "M", "samples": SAMPLES, "seed": SEED},
         "ratd": source_identity(),
+        "matched_runner": matched_runner_identity(),
         "data": audit,
         "validation_freeze": {
             "path": str(Path(args.validation_freeze).resolve()),
@@ -1444,16 +2187,16 @@ def command_frozen_test(args) -> dict:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="RATD matched 336->192 adapter")
     subparsers = parser.add_subparsers(dest="command", required=True)
-    for name in ("preflight", "loader-smoke", "forward-smoke", "train-val", "frozen-test"):
+    for name in ("preflight", "loader-smoke", "forward-smoke", "train-val", "validation-audit", "frozen-test"):
         sub = subparsers.add_parser(name)
         sub.add_argument("--dataset", choices=sorted(DATASETS), default="ETTm1")
-        if name in {"train-val", "frozen-test"}:
+        if name in {"train-val", "validation-audit", "frozen-test"}:
             sub.add_argument("--output-root", required=True)
         else:
             sub.add_argument("--output", required=True)
         if name != "preflight":
             sub.add_argument("--batch-size", type=int, default=1)
-            sub.add_argument("--max-rows", type=int, default=0 if name in {"train-val", "frozen-test"} else 2)
+            sub.add_argument("--max-rows", type=int, default=0 if name in {"train-val", "validation-audit", "frozen-test"} else 2)
             sub.add_argument(
                 "--reference-mode",
                 choices=("disabled", "nearest_train_history"),
@@ -1466,6 +2209,8 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--sample-chunk-size", type=int, default=SAMPLES)
             sub.add_argument("--serial-sampling", action="store_true")
             sub.add_argument("--amp", action="store_true")
+            sub.add_argument("--backward", action="store_true")
+            sub.add_argument("--skip-sampling", action="store_true")
             sub.add_argument("--fail-on-no-go", action="store_true")
         if name == "train-val":
             sub.add_argument("--device", default="cuda:0,1,2,3")
@@ -1474,6 +2219,12 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--patience", type=int, default=10)
             sub.add_argument("--validation-interval", type=int, default=1)
             sub.add_argument("--checkpoint-selection", choices=("proxy_loss", "raw_crps"), default="proxy_loss")
+            sub.add_argument(
+                "--proxy-timestep-mode",
+                choices=("full", "balanced_single"),
+                default="full",
+                help="full reproduces RATD's 50-timestep validation loss; balanced_single uses one fixed, balanced timestep per validation batch as a cheaper validation-only selector",
+            )
             sub.add_argument("--lr", type=float, default=3e-4)
             sub.add_argument("--max-hours", type=float, default=48.0)
             sub.add_argument("--progress-interval", type=int, default=20)
@@ -1482,7 +2233,25 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--amp", action="store_true")
             sub.add_argument("--confirm-long-run", action="store_true")
             sub.add_argument("--adapter-reproduction", action="store_true")
+            sub.add_argument("--defer-raw-validation-audit", action="store_true")
             sub.add_argument("--reference-cache-device", default="cuda:0")
+            sub.add_argument("--reference-cache-root")
+            sub.add_argument("--warm-start-checkpoint")
+            sub.add_argument("--warm-start-checkpoint-sha256")
+            sub.add_argument("--warm-start-source-selection-metric", type=float)
+            sub.add_argument("--resume-training-state")
+            sub.add_argument("--start-epoch", type=int, default=0)
+            sub.add_argument("--schedule-total-epochs", type=int)
+        if name == "validation-audit":
+            sub.add_argument("--device", default="cuda:0,1,2,3")
+            sub.add_argument("--training-run-root", required=True)
+            sub.add_argument("--sample-chunk-size", type=int, default=10)
+            sub.add_argument("--serial-sampling", action="store_true")
+            sub.add_argument("--amp", action="store_true")
+            sub.add_argument("--adapter-reproduction", action="store_true")
+            sub.add_argument("--progress-interval", type=int, default=5)
+            sub.add_argument("--score-chunk-size", type=int, default=16)
+            sub.add_argument("--confirm-long-run", action="store_true")
         if name == "frozen-test":
             sub.add_argument("--device", default="cuda:0,1,2,3")
             sub.add_argument("--validation-freeze", required=True)
@@ -1507,11 +2276,13 @@ def main() -> int:
         payload = command_forward_smoke(args)
     elif args.command == "train-val":
         payload = command_train_val(args)
+    elif args.command == "validation-audit":
+        payload = command_validation_audit(args)
     elif args.command == "frozen-test":
         payload = command_frozen_test(args)
     else:
         raise ValueError(args.command)
-    output = args.output_root if args.command in {"train-val", "frozen-test"} else args.output
+    output = args.output_root if args.command in {"train-val", "validation-audit", "frozen-test"} else args.output
     print(json.dumps({"status": payload["status"], "output": output}, sort_keys=True))
     return 0
 

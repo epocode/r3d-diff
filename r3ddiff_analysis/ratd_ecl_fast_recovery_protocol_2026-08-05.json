@@ -1,0 +1,99 @@
+{
+  "adapter_label": "RATD_adapter_reproduction",
+  "authorization": {
+    "confirmed_at": "2026-08-05T02:18:00Z",
+    "long_run_confirmed": true,
+    "status": "confirmed_by_user",
+    "test_access_authorized": false
+  },
+  "dataset": "ECL",
+  "failure_boundary": {
+    "cause": "server_reboot",
+    "incomplete_epoch": 15,
+    "last_complete_epoch": 14,
+    "source_run_root": "/root/coding/Time-Series-Library/r3ddiff_analysis/ratd_matched_336_192/ECL/seed_2021/20260802T000030Z_adapter_trainval_dual3090"
+  },
+  "frozen_protocol": {
+    "amp": false,
+    "features": "M",
+    "post_hoc_calibration": false,
+    "pred_len": 192,
+    "samples": 100,
+    "seed": 2021,
+    "seq_len": 336,
+    "test_access": "forbidden",
+    "train_self_reference_excluded": true,
+    "validation_queries_retrieve_train_only": true
+  },
+  "recovery_training": {
+    "batch_size": 4,
+    "checkpoint_selection": "balanced_single_timestep_validation_proxy_loss",
+    "defer_raw_100_sample_validation_audit": true,
+    "device": [
+      "cuda:0",
+      "cuda:1"
+    ],
+    "end_epoch_exclusive": 25,
+    "learning_rate": 0.0003,
+    "new_epochs_maximum": 10,
+    "optimizer_state_restored": false,
+    "optimizer_state_reason": "the interrupted run persisted model-only best checkpoints, not Adam state",
+    "patience": 5,
+    "reference_cache_reuse": "read_only_from_source_run",
+    "schedule_total_epochs": 50,
+    "scheduler_state_restored": false,
+    "start_epoch": 15,
+    "validation_batch_size": 4,
+    "validation_interval": 1,
+    "warm_start_checkpoint": "/root/coding/Time-Series-Library/r3ddiff_analysis/ratd_matched_336_192/ECL/seed_2021/20260802T000030Z_adapter_trainval_dual3090/checkpoints/best_epoch_014.pth",
+    "warm_start_checkpoint_sha256": "f233faa3ec7f5443bc18799a13293da001b2b5b1d0ae966311819a9f864d87fb",
+    "warm_start_source_proxy_loss": 0.15893922633247656
+  },
+  "resource_envelope": {
+    "disk_expected_gib": "less_than_1",
+    "disk_hard_stop_gib": 2,
+    "gpu": "two RTX 3090 exclusively",
+    "time_expected_hours": "11-15",
+    "time_hard_stop_hours": 18
+  },
+  "resumability": {
+    "atomic_last_training_state": true,
+    "exact_same_root_resume_supported": true,
+    "checkpoint_frequency": "after_each_completed_epoch",
+    "server_restart_loss_bound": "at_most_the_incomplete_epoch",
+    "state_includes": [
+      "model",
+      "optimizer",
+      "scheduler",
+      "grad_scaler",
+      "best_selection",
+      "early_stop_counter",
+      "next_epoch"
+    ]
+  },
+  "stop_conditions": [
+    "non_finite_loss_or_gradient",
+    "CUDA_or_NVML_failure",
+    "OOM",
+    "identity_or_reference_cache_mismatch",
+    "18_hour_hard_limit",
+    "2_GiB_output_limit",
+    "validation_early_stop_5",
+    "configured_epoch_25_boundary"
+  ],
+  "validation_optimization": {
+    "benchmark_four_rows": {
+      "balanced_single_seconds_after_warmup": [
+        0.291,
+        0.288
+      ],
+      "full_50_timestep_seconds": 12.5,
+      "observed_speedup": "about_43x"
+    },
+    "comparable_warm_start_baseline": "recompute the epoch-14 checkpoint with the new proxy before further training",
+    "full_validation_rows": 2441,
+    "noise": "fixed validation RNG seed across checkpoints",
+    "timestep_formula": "t=((batch_no-1)*17+2021)%50",
+    "timestep_coverage": "each consecutive 50-batch block covers all 50 diffusion timesteps exactly once"
+  }
+}
