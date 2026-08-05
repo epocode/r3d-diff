@@ -67,3 +67,10 @@ The following ECL sources remain present in WSL and were not deleted:
 Deletion remains a separate destructive action and requires a later explicit
 user instruction after the package has been copied to and verified on the
 main server.
+
+## Subsequent cleanup
+
+The user later explicitly clarified that the locally copied ECL sources should
+also be deleted. The four source roots above were removed on
+`2026-08-05T09:37:50+08:00` after the package identity was rechecked. See
+`r3ddiff_analysis/ecl_transferred_source_cleanup_result_2026-08-05.md`.

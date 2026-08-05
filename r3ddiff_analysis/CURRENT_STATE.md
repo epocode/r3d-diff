@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-05T00:40:27+08:00`
+Updated: `2026-08-05T09:37:50+08:00`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -2103,3 +2103,21 @@ ECL source artifact roots remain present and unchanged; they must not be
 deleted until the user separately confirms the main-server copy and explicitly
 requests source cleanup. Report:
 `r3ddiff_analysis/ecl_transfer_to_c_desktop_result_2026-08-05.md`.
+
+The user subsequently clarified that transferred source artifacts should be
+deleted locally even for ECL. Before deletion, the ECL desktop package was
+rechecked as `complete` with 17 volumes and `172,416,130,577` bytes, and the
+SHA256 of `SHA256SUMS` remained
+`a9f7a77852c4dfd6ac8c870fa9160d6a89d71d231895e295ae141a3b0274e389`.
+No experiment process was running and none of the four targets contained a
+Git-tracked file.
+
+The SimDiff, RAFT, SARAF and TEDM ECL artifact roots were then permanently
+deleted. Their measured apparent total was `187,196,355,019` bytes
+(`174.340 GiB`). The ECL transfer package, ECL CSV, shared campaign metadata,
+source repositories, SimDiff modification bundle, other three dataset
+packages and user-owned PID files remain present. Root-filesystem available
+space is now `881,597,026,304` bytes (`821.051 GiB`). All four datasets'
+local reproduction artifacts now require recovery from their verified split
+archives. Report:
+`r3ddiff_analysis/ecl_transferred_source_cleanup_result_2026-08-05.md`.

@@ -2,9 +2,9 @@
 
 ## Objective
 
-Wait for the user to copy the four verified per-dataset packages to the main
-server, then perform only the explicitly requested handoff verification or
-source cleanup.
+Wait for the user to copy the four verified per-dataset packages and the
+SimDiff modification bundle to the main server, then perform only the
+explicitly requested verification, extraction and branch merge there.
 
 ## Completed Boundary
 
@@ -15,19 +15,21 @@ source cleanup.
 - every package has a manifest and per-volume SHA256 index;
 - ETTm1, Weather and Traffic WSL/E-drive source artifacts were deleted only
   after their verified F-drive copies were complete;
-- all ECL source artifacts remain intact;
-- source repositories remain unpackaged; dirty SimDiff still requires a later
-  commit-or-patch decision.
+- all four datasets' local reproduction artifacts have been deleted after
+  their verified transfer packages were completed;
+- source repositories remain unpackaged; dirty SimDiff changes are preserved
+  without a commit in the verified desktop bundle
+  `simdiff_local_modifications_20260805.tar.gz`.
 
 ## Safety Boundary
 
-- do not delete ECL sources until the user explicitly confirms that the ECL
-  package has been copied to and verified on the main server, then explicitly
-  requests deletion;
 - do not move, replace, overwrite or delete any completed F-drive or C-desktop
   package;
+- do not assume a missing local dataset artifact means the reproduction never
+  completed; recover it only from the verified transfer package;
 - do not infer permission to unpack archives or modify the main server;
 - do not process `manual_supervisor.pid` or `supervisor.pid`;
 - do not rerun metrics, access tests, calibrate outputs or modify `paper/`;
-- any later SimDiff source preservation must be a separately scoped commit or
-  patch operation.
+- apply the SimDiff patch only to a clean clone at its recorded base commit;
+  do not claim exact large-run reproducibility before that application is
+  verified on the destination server.

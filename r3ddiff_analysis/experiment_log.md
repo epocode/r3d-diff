@@ -9346,3 +9346,25 @@ The four ECL source roots remain present with apparent sizes SimDiff
 `187,149,089,066` bytes. They remain protected until the user separately
 confirms main-server verification and explicitly requests deletion. Report:
 `r3ddiff_analysis/ecl_transfer_to_c_desktop_result_2026-08-05.md`.
+
+## 2026-08-05 - Deleted ECL sources preserved in the verified desktop package
+
+The user clarified that all source artifacts already copied into verified
+transfer packages should be deleted locally, including ECL. Before deletion,
+the desktop ECL package was rechecked as `complete`, with 17 volumes totaling
+`172,416,130,577` bytes. SHA256 of its `SHA256SUMS` remained
+`a9f7a77852c4dfd6ac8c870fa9160d6a89d71d231895e295ae141a3b0274e389`.
+No experiment process was running, and none of the deletion targets contained
+a Git-tracked file.
+
+The four removed targets were the ECL directories beneath the completed
+SimDiff, RAFT, SARAF and TEDM matched reproduction roots. Their measured total
+was `187,196,355,019` apparent bytes (`174.340 GiB`). All four paths were
+verified absent afterward. Root-filesystem available space became
+`881,597,026,304` bytes (`821.051 GiB`).
+
+The deletion did not touch the ECL desktop package, ECL CSV, shared TEDM
+campaign metadata, source repositories, SimDiff modification bundle, F-drive
+packages or user-owned PID files. Local recovery now requires extracting the
+verified split archive. Report:
+`r3ddiff_analysis/ecl_transferred_source_cleanup_result_2026-08-05.md`.
