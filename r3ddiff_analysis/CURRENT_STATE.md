@@ -56,11 +56,20 @@ about `43x` validation speedup. The recovery permits at most epochs `15--24`,
 patience `5`, batch `4`, LR `3e-4`, two RTX 3090 GPUs, no AMP, no test, expected
 `11--15 h`, hard `18 h`, expected below `1 GiB`, and hard `2 GiB`. The runner
 now atomically saves full training state after every completed epoch for exact
-same-root recovery of the new run. Long recovery has not yet launched at this
-state timestamp; preflight, commit, QQ daemon restart, registration, and launch
-identity verification are the immediate next actions. Raw 100-sample
-validation audit remains a separate later stage and Weather frozen test stays
-deferred.
+same-root recovery of the new run. Implementation commit is `ff88ec5`.
+Recovery launched at `2026-08-05T02:23:56Z` under
+`r3ddiff_analysis/ratd_matched_336_192/ECL/seed_2021/20260805T022256Z_adapter_fast_recovery_dual3090/`.
+Wrapper PID/start ticks are `12002/845995`, timeout PID `12007`, Python PID
+`12012`, and tmux session `ratd-ecl-fast-recovery-20260805T022256Z`. The QQ
+daemon was restored in tmux `training-completion-monitor`, direct sender check
+returned `message_sent=ok`, and job
+`ratd-ecl-fast-recovery-20260805T022256Z` binds the exact wrapper identity,
+outer status, run root, and `training_complete.json`; its checked outcome is
+`running`. The comparable epoch-14 `validation_proxy_balanced_single` baseline
+completed over all `2441` rows with proxy loss `0.15871378314908935`, then the
+run entered epoch `15` training at batch `1/4472`; both GPUs are active. Raw
+100-sample validation audit remains a separate later stage and Weather frozen
+test stays deferred.
 
 The server has switched to two NVIDIA GeForce RTX 3090 GPUs (`24576 MiB`
 each). NVML, PyTorch CUDA discovery, and direct allocations on `cuda:0` and

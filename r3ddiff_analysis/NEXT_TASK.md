@@ -1,11 +1,10 @@
-# Next Task: Launch and Monitor ECL RATD Fast Recovery
+# Next Task: Monitor ECL RATD Fast Recovery
 
 ## Objective
 
-Launch the user-confirmed ECL `RATD_adapter_reproduction` fast recovery from
-the last complete epoch-14 checkpoint, then monitor it to checkpoint-selection
-completion or a fail-closed terminal outcome. Weather frozen test remains
-deferred.
+Monitor the launched ECL `RATD_adapter_reproduction` fast recovery to
+checkpoint-selection completion or a fail-closed terminal outcome. Weather
+frozen test remains deferred.
 
 ## Frozen Recovery
 
@@ -27,18 +26,25 @@ Protocol:
 
 ## Required Work
 
-1. Commit the lightweight runner, protocol, tests, state, and audit records.
-2. Re-run workspace, checkpoint/reference identity, NVML, dual-CUDA allocation,
-   memory, disk, and no-conflicting-process gates.
-3. Start/reconfirm tmux QQ completion daemon and verify the QQ sender.
-4. Launch a new timestamped recovery root from the committed runner, register
-   exact wrapper PID/start ticks, command fragment, run directory, outer status,
-   and `training_complete.json` marker.
-5. Verify the epoch-14 comparable proxy baseline and the first recovery train
-   batches. Report a progress-only command separately from GPU/process
-   diagnostics.
-6. On completion, verify selected checkpoint SHA256 and all no-test protocol
-   identities. Do not call training-only completion a validation freeze.
+Run root:
+`r3ddiff_analysis/ratd_matched_336_192/ECL/seed_2021/20260805T022256Z_adapter_fast_recovery_dual3090/`.
+
+- wrapper PID/start ticks `12002/845995`;
+- Python PID `12012`;
+- tmux `ratd-ecl-fast-recovery-20260805T022256Z`;
+- QQ job `ratd-ecl-fast-recovery-20260805T022256Z`;
+- structured progress `train_val_status.json`;
+- outer status `outer_status.env`;
+- completion marker `training_complete.json`.
+
+1. Verify completion of the epoch-14 comparable proxy baseline and entry into
+   epoch-15 training.
+2. Thereafter inspect only on user request or QQ completion/failure notice;
+   do not continuously poll.
+3. On completion, verify selected checkpoint SHA256, atomic training-state
+   identity, reference/data/scaler/protocol bindings, and `test_access=forbidden`.
+4. Do not call training-only completion a validation freeze. The raw
+   100-sample validation audit remains a separate resource-gated stage.
 
 ## Boundary
 

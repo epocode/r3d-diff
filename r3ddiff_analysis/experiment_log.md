@@ -9261,3 +9261,37 @@ forbidden, and raw 100-sample validation audit deferred. Expected time is
 Failure gates include non-finite loss, OOM, CUDA/NVML, identity/cache mismatch,
 and resource limits. Launch and QQ registration follow after committing the
 lightweight implementation.
+
+The implementation and accumulated lightweight RATD adapter audit package were
+committed as `ff88ec5` with Chinese message
+`完善 RATD adapter 多数据集执行与 ECL 快速恢复`. Pre-launch gates passed from
+the primary worktree: clean Git state, artifact-aware workspace check, exact
+epoch-14 checkpoint SHA, complete `17885/2441` reference indices, train self
+exclusion, validation-to-train-only retrieval, no conflicting process, two
+idle RTX 3090 GPUs, direct CUDA allocation on both devices, about `117 GiB`
+available RAM, and about `34 TiB` free NFS space.
+
+The persistent QQ daemon was recreated in tmux
+`training-completion-monitor`; a direct sender check returned
+`message_sent=ok`. It correctly reclassified and notified the rebooted source
+job as `stopped`. Fast recovery launched at `2026-08-05T02:23:56Z`:
+
+- root:
+  `r3ddiff_analysis/ratd_matched_336_192/ECL/seed_2021/20260805T022256Z_adapter_fast_recovery_dual3090/`;
+- wrapper PID/start ticks `12002/845995`;
+- timeout PID `12007`, Python PID `12012`;
+- tmux `ratd-ecl-fast-recovery-20260805T022256Z`;
+- outer status `outer_status.env`;
+- completion marker `training_complete.json`;
+- QQ job `ratd-ecl-fast-recovery-20260805T022256Z`, checked `running`;
+- exact monitor binding includes wrapper PID/start ticks, command fragment,
+  run directory, outer status, and completion marker.
+
+The wrapper enforces an outer `18 h` timeout and active `2 GiB` run-root disk
+watchdog in addition to runner fail-closed checks. The epoch-14 comparable
+`validation_proxy_balanced_single` rescore completed over all `2441` rows in
+about three minutes with proxy loss `0.15871378314908935`. The job then entered
+epoch `15` training at batch `1/4472`; wrapper/Python identities remained
+correct, both GPUs were active, and QQ status remained `running`. No test
+loader, raw 100-sample audit, AMP, calibration, CPU fallback, download,
+relocation, or paper work was started.
