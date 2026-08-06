@@ -9295,3 +9295,57 @@ epoch `15` training at batch `1/4472`; wrapper/Python identities remained
 correct, both GPUs were active, and QQ status remained `running`. No test
 loader, raw 100-sample audit, AMP, calibration, CPU fallback, download,
 relocation, or paper work was started.
+
+## 2026-08-06 - RATD submission-deadline resource protocol
+
+The ECL fast-recovery run was interrupted by another server reboot after
+complete epoch `18`. Live inspection found no RATD process or training tmux;
+the stale status stopped at partial epoch `19`, train batch `1440/4472`, at
+`2026-08-05T07:52:16Z`. Partial epoch `19` is excluded. Completed comparable
+balanced-proxy rows selected epoch `16` at `0.157357888904792`; epochs `17/18`
+were worse at `0.16181733188297964/0.1610641287570489`. Selected checkpoint
+SHA256 is
+`7f2d5201361b3b6e5d5831996a098bbea6882d7829b6e96727383a875b7ed36c`.
+Exact future continuation remains possible from atomic state SHA256
+`e815df8201ed66488ec07fd058ac897e9b3f7ec2893268c200c2ec1159722d2b`,
+but the user approved stopping at epoch `16` for the submission deadline.
+
+Measured ECL raw-100 sampling is about `15m37.9s` per query on one RTX 3090.
+Full validation/test therefore project to roughly `13.25/27.5` ideal
+dual-3090 days and `56.0/116.4 GiB` of raw float32 samples. The user approved
+the resource-capped plan in
+`r3ddiff_analysis/ratd_submission_deadline_protocol_2026-08-06.json`:
+
+- ETTm1 remains the completed formal result;
+- Weather remains the only pending formal RATD full test, with a current
+  dual-3090 gate and `48 h` hard test limit;
+- ECL uses a predeclared `64/2441` raw-100 validation diagnostic and, only
+  after its completion, a predeclared `128/5069` raw-100 test diagnostic;
+- Traffic receives only a no-test batch-1 capacity gate and records resource
+  NO-GO on failure rather than changing semantics or accessing test;
+- the total expected/hard resource envelope is `72--96/120 h`, at most
+  `40 GiB` of new artifacts, `cuda:0,1`, no AMP, no calibration, and no CPU
+  fallback.
+
+ECL validation/test query IDs were frozen before test-value access using the
+midpoint of `64/128` equal-width bins. Validation int64 query SHA256 is
+`25336eb21b7c9dd3efa2182eeac29a83c0910badd2baf01864a2b4933ea4a877`;
+test SHA256 is
+`e71fce72d8ed4949a28cd5c013b11b5eb3307021f3919e2c5a64c2cc8c46f1f3`.
+Both evidence classes are permanently `fixed_query_diagnostic`, with
+`paper_level_eligible=false` and `comparison_unit_eligible=false`; neither may
+be promoted to full-test or enter the probability comparison denominator.
+
+The matched runner now validates fixed-query file schema/count/hash, maps
+local loader positions to actual split query IDs, preserves actual IDs in
+sample parts, computes test references only for predeclared test queries, and
+writes separate `diagnostic_validation_complete.json` /
+`diagnostic_test_metrics.json` markers. It also resolves the fast-recovery
+run's external read-only full train/validation reference cache. A real no-test
+loader check covered all `64` selected validation IDs in `32` batches with
+shapes `(2,528,321)` / `(2,576,321)`, exact query hash, train-only references,
+and `test_dataset_instantiated=false`. Python compilation, six unit tests,
+JSON parsing/hash checks, Git whitespace validation, and workspace policy
+checks passed. No long diagnostic, ECL test, Weather test, Traffic training,
+AMP, calibration, artifact relocation, or paper work started in this
+preparation stage.

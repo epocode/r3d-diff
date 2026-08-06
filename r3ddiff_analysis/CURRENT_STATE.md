@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-05T02:20:20Z`
+Updated: `2026-08-06T02:55:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -27,49 +27,50 @@ Updated: `2026-08-05T02:20:20Z`
 
 ## Current Stage
 
-The formal ECL run started on `2026-08-02` did not complete checkpoint
-selection. The server rebooted at `2026-08-05T00:02:58Z`; wrapper PID `51483`,
-Python PID `51486`, the training tmux session, and the QQ monitor daemon all
-disappeared without writing a terminal outer status or completion marker. The
-last structured update was epoch `15` validation at `320/611` batches and
-`1280/2441` rows at `2026-08-04T23:55:49Z`. Epoch `15` is incomplete and
-unusable. The last complete/best checkpoint is epoch `14`, proxy loss
-`0.15893922633247656`, SHA256
-`f233faa3ec7f5443bc18799a13293da001b2b5b1d0ae966311819a9f864d87fb`.
-There is no `training_complete.json` or `validation_freeze.json`; the stale
-`outer_status.env` and monitor `running` values are superseded by live process
-and boot facts. No OOM, CUDA, NaN, or model failure was observed before the
-reboot, and no automatic restart or CPU fallback occurred.
+The ECL fast-recovery run is no longer running. A second server reboot occurred
+after epoch `18`; live verification on `2026-08-06` found no RATD wrapper,
+Python process, or training tmux. The stale structured status ended at epoch
+`19` train batch `1440/4472` at `2026-08-05T07:52:16Z`; this partial epoch is
+excluded. No automatic restart, CPU fallback, test access, AMP, or calibration
+occurred.
 
-The user confirmed a faster no-test recovery protocol on `2026-08-05`. It is
-recorded in
-`r3ddiff_analysis/ratd_ecl_fast_recovery_protocol_2026-08-05.json`. Recovery
-will warm-start the epoch-14 model weights; Adam and scheduler state from the
-interrupted run cannot be restored and this is explicitly not exact resume.
-Checkpoint selection changes to a validation-only balanced single-timestep
-proxy over all `2441` validation rows with fixed validation noise and schedule
-`t=((batch_no-1)*17+2021)%50`; every consecutive 50 batches cover all 50
-diffusion steps. The epoch-14 checkpoint is first rescored under this new
-comparable proxy. A real four-row dual-3090 benchmark measured warmed proxy
-batches at `0.288--0.291 s` versus `12.500 s` for the prior full-50-step loss,
-about `43x` validation speedup. The recovery permits at most epochs `15--24`,
-patience `5`, batch `4`, LR `3e-4`, two RTX 3090 GPUs, no AMP, no test, expected
-`11--15 h`, hard `18 h`, expected below `1 GiB`, and hard `2 GiB`. The runner
-now atomically saves full training state after every completed epoch for exact
-same-root recovery of the new run. Implementation commit is `ff88ec5`.
-Recovery launched at `2026-08-05T02:23:56Z` under
-`r3ddiff_analysis/ratd_matched_336_192/ECL/seed_2021/20260805T022256Z_adapter_fast_recovery_dual3090/`.
-Wrapper PID/start ticks are `12002/845995`, timeout PID `12007`, Python PID
-`12012`, and tmux session `ratd-ecl-fast-recovery-20260805T022256Z`. The QQ
-daemon was restored in tmux `training-completion-monitor`, direct sender check
-returned `message_sent=ok`, and job
-`ratd-ecl-fast-recovery-20260805T022256Z` binds the exact wrapper identity,
-outer status, run root, and `training_complete.json`; its checked outcome is
-`running`. The comparable epoch-14 `validation_proxy_balanced_single` baseline
-completed over all `2441` rows with proxy loss `0.15871378314908935`, then the
-run entered epoch `15` training at batch `1/4472`; both GPUs are active. Raw
-100-sample validation audit remains a separate later stage and Weather frozen
-test stays deferred.
+Completed comparable balanced-proxy rows are epochs `14--18`. Epoch `16` is
+the selected deadline checkpoint with proxy loss `0.157357888904792`, path
+`r3ddiff_analysis/ratd_matched_336_192/ECL/seed_2021/20260805T022256Z_adapter_fast_recovery_dual3090/checkpoints/best_epoch_016.pth`,
+and SHA256
+`7f2d5201361b3b6e5d5831996a098bbea6882d7829b6e96727383a875b7ed36c`.
+Epochs `17/18` did not improve (`0.16181733188297964` /
+`0.1610641287570489`), leaving early-stop counter `2/5`. Exact continuation is
+still preserved by `last_training_state.pth`, SHA256
+`e815df8201ed66488ec07fd058ac897e9b3f7ec2893268c200c2ec1159722d2b`,
+with `next_epoch=19`, optimizer/scheduler state, and best epoch `16`. The user
+approved stopping at the current deadline checkpoint without resuming epoch
+`19`; this does not create a full validation freeze.
+
+Because full ECL raw-100 validation/test projects to roughly `13.25/27.5`
+ideal dual-3090 days, the user approved the submission-deadline resource
+protocol in
+`r3ddiff_analysis/ratd_submission_deadline_protocol_2026-08-06.json`. ECL will
+use predeclared equal-width fixed query sets: `64/2441` validation queries then,
+only after diagnostic validation completion, `128/5069` test queries. Both
+retain raw `100` samples, `50` diffusion steps, seed `2021`, no AMP, no
+calibration, and train-only retrieval, but must be labeled
+`fixed_query_diagnostic`, `paper_level_eligible=false`, and
+`comparison_unit_eligible=false`. They write diagnostic-specific markers and
+cannot be promoted to full-test or enter the probability comparison-unit
+denominator. Query identities were frozen without reading test values in
+`ratd_ecl_deadline_validation_queries_2026-08-06.json` and
+`ratd_ecl_deadline_test_queries_2026-08-06.json`.
+
+The matched runner now supports identity-bound fixed query files and separate
+diagnostic validation/test markers, preserves actual split query IDs in parts,
+and resolves the fast-recovery run's external read-only full train/validation
+reference cache. A no-test loader check passed with `64` rows, `32` batches,
+first/last validation IDs `19/2421`, exact query SHA256, train-only references,
+and `test_dataset_instantiated=false`. No long diagnostic run has started yet.
+Weather remains the only pending formal full RATD test and requires a current
+dual-3090 gate; Traffic is limited to a no-test batch-1 capacity gate and must
+record resource NO-GO on failure rather than train or access test.
 
 The server has switched to two NVIDIA GeForce RTX 3090 GPUs (`24576 MiB`
 each). NVML, PyTorch CUDA discovery, and direct allocations on `cuda:0` and
@@ -93,20 +94,16 @@ about `15m51s`; its QQ job recorded `complete` and `QQ notification sent`.
 An exact total-batch-4 deferred-audit smoke also passed. These are diagnostic
 only and their metrics are not paper-level results.
 
-Formal ECL proxy-only train/validation is now running under
+The superseded original ECL proxy-only train/validation attempt ran under
 `r3ddiff_analysis/ratd_matched_336_192/ECL/seed_2021/20260802T000030Z_adapter_trainval_dual3090/`.
-It is labeled `RATD_adapter_reproduction`, uses `336/192/M`, seed `2021`, two
+It was labeled `RATD_adapter_reproduction`, used `336/192/M`, seed `2021`, two
 RTX 3090 devices, train/validation batch `4`, `50` epochs, patience `10`,
 validation-only proxy diffusion-loss selection, nearest-train-history
-conditioning, no AMP, and no test access. The final raw 100-sample validation
-audit is deliberately deferred to the existing resumable part-cache command;
-training completion writes `training_complete.json`, not
-`validation_freeze.json`. Wrapper PID/start ticks are `51483/749146877`,
-Python PID `51486`, tmux session
-`ratd-ecl-trainval-dual3090-20260802T000030Z`, and QQ job
-`ratd-ecl-trainval-dual3090-20260802T000030Z`, confirmed running. At
-`2026-08-02T00:01:44Z` the train-only reference cache was at
-`15360/17885`. Weather frozen test remains deferred.
+conditioning, no AMP, and no test access. Its wrapper/Python/tmux/QQ identities
+ended in the first server reboot and are not current processes. Its complete
+`17885/2441` train-only reference cache is retained read-only by the selected
+deadline diagnostic. It did not write `training_complete.json` or
+`validation_freeze.json`. Weather frozen test remains deferred.
 
 The ETTm1 RATD adapter frozen test is complete under
 `r3ddiff_analysis/ratd_matched_336_192/ETTm1/seed_2021/20260731T004749Z_adapter_frozen_test/`.

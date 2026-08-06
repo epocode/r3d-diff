@@ -1,54 +1,53 @@
-# Next Task: Monitor ECL RATD Fast Recovery
+# Next Task: Launch ECL Deadline Validation Diagnostic
 
 ## Objective
 
-Monitor the launched ECL `RATD_adapter_reproduction` fast recovery to
-checkpoint-selection completion or a fail-closed terminal outcome. Weather
-frozen test remains deferred.
+Complete the predeclared `64/2441`-query raw-100 ECL validation diagnostic for
+the selected epoch-16 `RATD_adapter_reproduction` checkpoint. Do not resume
+training and do not access test during this stage.
 
-## Frozen Recovery
+## Frozen Identities
 
-Protocol:
-`r3ddiff_analysis/ratd_ecl_fast_recovery_protocol_2026-08-05.json`.
-
-- source checkpoint:
-  `r3ddiff_analysis/ratd_matched_336_192/ECL/seed_2021/20260802T000030Z_adapter_trainval_dual3090/checkpoints/best_epoch_014.pth`;
+- protocol:
+  `r3ddiff_analysis/ratd_submission_deadline_protocol_2026-08-06.json`;
+- training root:
+  `r3ddiff_analysis/ratd_matched_336_192/ECL/seed_2021/20260805T022256Z_adapter_fast_recovery_dual3090/`;
+- selected epoch: `16`;
+- balanced validation proxy: `0.157357888904792`;
 - checkpoint SHA256:
-  `f233faa3ec7f5443bc18799a13293da001b2b5b1d0ae966311819a9f864d87fb`;
-- model-only warm start; interrupted Adam/scheduler state is unavailable;
-- epochs `15--24`, patience `5`, LR `3e-4`, train/validation batch `4`;
-- balanced single-timestep validation proxy over all `2441` rows with fixed
-  validation RNG and full 50-timestep coverage per 50-batch block;
-- `cuda:0,1`, no AMP, no test access, no calibration;
-- expected `11--15 h`, hard `18 h`; expected below `1 GiB`, hard `2 GiB`;
-- reuse the source run's verified reference cache read-only;
-- defer raw 100-sample validation audit.
+  `7f2d5201361b3b6e5d5831996a098bbea6882d7829b6e96727383a875b7ed36c`;
+- validation query file:
+  `r3ddiff_analysis/ratd_ecl_deadline_validation_queries_2026-08-06.json`;
+- validation query int64 SHA256:
+  `25336eb21b7c9dd3efa2182eeac29a83c0910badd2baf01864a2b4933ea4a877`;
+- output root:
+  `r3ddiff_analysis/ratd_matched_336_192/ECL/seed_2021/20260806_deadline_validation_diagnostic_q64_dual3090/`;
+- `336/192/M`, `100` samples, `50` diffusion steps, seed `2021`;
+- `cuda:0,1`, batch `2`, sample chunk `4`, no AMP, no calibration;
+- expected `8--11 h`, hard `14 h`; expected `1.6 GiB`, hard `3 GiB`;
+- immutable NPZ part resume; test access forbidden;
+- completion marker: `diagnostic_validation_complete.json`, never
+  `validation_freeze.json`.
 
 ## Required Work
 
-Run root:
-`r3ddiff_analysis/ratd_matched_336_192/ECL/seed_2021/20260805T022256Z_adapter_fast_recovery_dual3090/`.
-
-- wrapper PID/start ticks `12002/845995`;
-- Python PID `12012`;
-- tmux `ratd-ecl-fast-recovery-20260805T022256Z`;
-- QQ job `ratd-ecl-fast-recovery-20260805T022256Z`;
-- structured progress `train_val_status.json`;
-- outer status `outer_status.env`;
-- completion marker `training_complete.json`.
-
-1. Verify completion of the epoch-14 comparable proxy baseline and entry into
-   epoch-15 training.
-2. Thereafter inspect only on user request or QQ completion/failure notice;
-   do not continuously poll.
-3. On completion, verify selected checkpoint SHA256, atomic training-state
-   identity, reference/data/scaler/protocol bindings, and `test_access=forbidden`.
-4. Do not call training-only completion a validation freeze. The raw
-   100-sample validation audit remains a separate resource-gated stage.
+1. Commit the lightweight deadline-protocol/runner preparation after all
+   tests and workspace checks pass.
+2. Before launch, verify both RTX 3090 devices, free disk, checkpoint/query/
+   runner identities, QQ sender, and completion-monitor daemon.
+3. Obtain/record the complete long-run resource confirmation, then launch the
+   diagnostic with an exact PID-bound QQ monitor registration.
+4. Report a single-line progress command showing part and query coverage.
+5. On completion, verify `64/64` coverage, finite same-ensemble metrics,
+   checkpoint/query/reference/scaler identities, `test_access=forbidden`, and
+   both eligibility flags false.
+6. Only after this diagnostic marker is complete may the already predeclared
+   `128/5069` fixed test diagnostic be considered; it remains a separately
+   monitored long task and cannot be promoted to paper-level/full-test.
 
 ## Boundary
 
-Do not open ECL test, start raw 100-sample validation audit, run Weather frozen
-test, enable AMP, use post-hoc calibration, fall back to CPU, download or move
-large artifacts, or touch `paper/`. Keep the label
-`RATD_adapter_reproduction`, not faithful official RATD.
+Do not resume ECL training, instantiate/read ECL test, start Weather full test,
+train Traffic, enable AMP, calibrate, use CPU fallback, alter fixed query IDs,
+move/delete large artifacts, or touch `paper/`. Keep the label
+`RATD_adapter_reproduction` and evidence class `fixed_query_diagnostic`.

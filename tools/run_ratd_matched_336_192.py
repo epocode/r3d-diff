@@ -97,6 +97,42 @@ def sha256_array(array: np.ndarray) -> str:
     return hashlib.sha256(np.ascontiguousarray(array, dtype=np.float64).tobytes()).hexdigest()
 
 
+def sha256_int64_array(array: np.ndarray) -> str:
+    return hashlib.sha256(np.ascontiguousarray(array, dtype=np.int64).tobytes()).hexdigest()
+
+
+def load_fixed_query_indices(path_text: str | None, dataset: str, split: str) -> tuple[np.ndarray | None, dict | None]:
+    if path_text is None:
+        return None, None
+    path = Path(path_text).resolve()
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if payload.get("schema") != "r3ddiff_fixed_query_set_v1":
+        raise RuntimeError("fixed-query file schema mismatch")
+    if payload.get("dataset") != dataset or payload.get("split") != split:
+        raise RuntimeError("fixed-query file dataset/split mismatch")
+    expected_count = DATASETS[dataset]["window_counts"]["val" if split == "validation" else "test"]
+    if int(payload.get("full_query_count", -1)) != expected_count:
+        raise RuntimeError("fixed-query file full query count mismatch")
+    indices = np.asarray(payload.get("indices"), dtype=np.int64)
+    if indices.ndim != 1 or len(indices) == 0:
+        raise RuntimeError("fixed-query file must contain a non-empty 1D indices list")
+    if np.any(indices < 0) or np.any(indices >= expected_count):
+        raise RuntimeError("fixed-query file contains an out-of-range index")
+    if len(np.unique(indices)) != len(indices):
+        raise RuntimeError("fixed-query file indices must be unique")
+    actual_sha = sha256_int64_array(indices)
+    if payload.get("indices_int64_sha256") != actual_sha:
+        raise RuntimeError("fixed-query file indices SHA256 mismatch")
+    return indices, {
+        "path": str(path),
+        "sha256": sha256_file(path),
+        "indices_int64_sha256": actual_sha,
+        "count": len(indices),
+        "full_query_count": expected_count,
+        "selection_method": payload.get("selection_method"),
+    }
+
+
 def run_git(args, cwd: Path) -> str:
     try:
         return subprocess.check_output(["git", *args], cwd=str(cwd), text=True).strip()
@@ -194,15 +230,30 @@ class RatdForecastDataset(Dataset):
     max_rows: int = 0
     train_history_matrix: np.ndarray | None = None
     reference_indices: np.ndarray | None = None
+    query_indices: np.ndarray | None = None
     allow_test_access: bool = False
 
     def __post_init__(self) -> None:
         if self.split == "test" and not self.allow_test_access:
             raise RuntimeError("test split construction is forbidden in no-test phase")
         self.channels = int(self.values.shape[1])
-        self.window_count = self.split_end - self.split_start - TOTAL_LEN + 1
-        if self.window_count <= 0:
+        self.full_window_count = self.split_end - self.split_start - TOTAL_LEN + 1
+        if self.full_window_count <= 0:
             raise RuntimeError(f"{self.split} split has no windows")
+        if self.query_indices is not None:
+            if self.max_rows:
+                raise RuntimeError("query_indices and max_rows are mutually exclusive")
+            indices = np.asarray(self.query_indices, dtype=np.int64)
+            if indices.ndim != 1 or len(indices) == 0:
+                raise RuntimeError("query_indices must be a non-empty 1D array")
+            if np.any(indices < 0) or np.any(indices >= self.full_window_count):
+                raise RuntimeError(f"{self.split} query index is out of range")
+            if len(np.unique(indices)) != len(indices):
+                raise RuntimeError(f"{self.split} query indices must be unique")
+            self.query_indices = indices
+            self.window_count = len(indices)
+        else:
+            self.window_count = self.full_window_count
         if self.max_rows:
             self.window_count = min(self.window_count, int(self.max_rows))
         if (
@@ -215,18 +266,23 @@ class RatdForecastDataset(Dataset):
     def __len__(self) -> int:
         return self.window_count
 
-    def _reference_indices(self, index: int) -> list[int]:
+    def actual_query_index(self, index: int) -> int:
+        if self.query_indices is None:
+            return int(index)
+        return int(self.query_indices[int(index)])
+
+    def _reference_indices(self, local_index: int, actual_index: int) -> list[int]:
         if self.reference_mode == "disabled":
             return [0, 0, 0]
         if self.reference_indices is not None:
-            return [int(item) for item in self.reference_indices[int(index)]]
+            return [int(item) for item in self.reference_indices[int(local_index)]]
         assert self.train_history_matrix is not None
-        begin = self.split_start + int(index)
+        begin = self.split_start + int(actual_index)
         query = self.values[begin : begin + SEQ_LEN].reshape(1, -1).astype(np.float32, copy=False)
         query = query / max(float(np.linalg.norm(query)), 1e-12)
         scores = np.matmul(self.train_history_matrix, query.reshape(-1))
-        if self.split == "train" and 0 <= index < len(scores):
-            scores[int(index)] = -np.inf
+        if self.split == "train" and 0 <= actual_index < len(scores):
+            scores[int(actual_index)] = -np.inf
         if len(scores) < 3:
             return [int(np.argmax(scores))] * 3
         top = np.argpartition(-scores, kth=2)[:3]
@@ -234,7 +290,9 @@ class RatdForecastDataset(Dataset):
         return [int(item) for item in top]
 
     def __getitem__(self, index: int) -> dict:
-        begin = self.split_start + int(index)
+        local_index = int(index)
+        actual_index = self.actual_query_index(local_index)
+        begin = self.split_start + actual_index
         end = begin + TOTAL_LEN
         observed = self.values[begin:end]
         observed_mask = np.ones_like(observed, dtype=np.float32)
@@ -242,7 +300,7 @@ class RatdForecastDataset(Dataset):
         gt_mask[-PRED_LEN:] = 0.0
         reference = np.zeros((3 * PRED_LEN, self.channels), dtype=np.float32)
         if self.reference_mode != "disabled":
-            for slot, ref_index in enumerate(self._reference_indices(int(index))):
+            for slot, ref_index in enumerate(self._reference_indices(local_index, actual_index)):
                 ref_begin = ref_index + SEQ_LEN
                 ref_end = ref_begin + PRED_LEN
                 reference[slot * PRED_LEN : (slot + 1) * PRED_LEN] = self.values[ref_begin:ref_end]
@@ -327,6 +385,7 @@ def compute_reference_indices(
     device_text: str,
     status_path: Path | None,
     progress_interval: int,
+    query_indices: np.ndarray | None = None,
 ) -> np.ndarray:
     device = torch.device(device_text)
     if device.type == "cuda" and not torch.cuda.is_available():
@@ -338,7 +397,8 @@ def compute_reference_indices(
         for start in range(0, rows, chunk_size):
             end = min(rows, start + chunk_size)
             queries = np.empty((end - start, SEQ_LEN * values.shape[1]), dtype=np.float32)
-            for offset, index in enumerate(range(start, end)):
+            for offset, local_index in enumerate(range(start, end)):
+                index = int(query_indices[local_index]) if query_indices is not None else local_index
                 begin = split_start + index
                 queries[offset] = values[begin : begin + SEQ_LEN].reshape(-1)
             norms = np.linalg.norm(queries, axis=1, keepdims=True)
@@ -346,7 +406,11 @@ def compute_reference_indices(
             queries /= norms
             scores = torch.matmul(torch.from_numpy(queries).to(device), matrix.T)
             if split == "train":
-                diagonal = torch.arange(start, end, device=device)
+                diagonal = (
+                    torch.from_numpy(query_indices[start:end]).to(device)
+                    if query_indices is not None
+                    else torch.arange(start, end, device=device)
+                )
                 scores[torch.arange(end - start, device=device), diagonal] = -torch.inf
             top = torch.topk(scores, k=3, dim=1).indices.detach().cpu().numpy()
             out[start:end] = top
@@ -414,7 +478,13 @@ def ensure_reference_cache(
     return manifest
 
 
-def test_reference_cache_complete(cache_dir: Path, dataset: str, max_rows: int, checkpoint_sha256: str) -> bool:
+def test_reference_cache_complete(
+    cache_dir: Path,
+    dataset: str,
+    max_rows: int,
+    checkpoint_sha256: str,
+    query_indices: np.ndarray | None = None,
+) -> bool:
     paths = test_reference_cache_paths(cache_dir)
     if not all(path.is_file() for path in paths.values()):
         return False
@@ -427,13 +497,15 @@ def test_reference_cache_complete(cache_dir: Path, dataset: str, max_rows: int, 
         and int(manifest.get("max_rows", -1)) == int(max_rows)
         and manifest.get("reference_mode") == "nearest_train_history"
         and manifest.get("checkpoint_sha256") == checkpoint_sha256
+        and manifest.get("query_indices_int64_sha256")
+        == (sha256_int64_array(query_indices) if query_indices is not None else None)
         and manifest.get("protocol", {}).get("seq_len") == SEQ_LEN
         and manifest.get("protocol", {}).get("pred_len") == PRED_LEN
     )
     if not manifest_matches:
         return False
-    expected_rows = DATASETS[dataset]["window_counts"]["test"]
-    if max_rows:
+    expected_rows = len(query_indices) if query_indices is not None else DATASETS[dataset]["window_counts"]["test"]
+    if max_rows and query_indices is None:
         expected_rows = min(expected_rows, int(max_rows))
     try:
         test_indices = np.load(paths["test_indices"], mmap_mode="r")
@@ -455,19 +527,28 @@ def ensure_test_reference_cache(
     checkpoint_sha256: str,
     status_path: Path | None = None,
     progress_interval: int = 1000,
+    query_indices: np.ndarray | None = None,
 ) -> dict:
     cache_dir.mkdir(parents=True, exist_ok=True)
     paths = test_reference_cache_paths(cache_dir)
-    if test_reference_cache_complete(cache_dir, dataset, max_rows, checkpoint_sha256):
+    if test_reference_cache_complete(cache_dir, dataset, max_rows, checkpoint_sha256, query_indices):
         return json.loads(paths["manifest"].read_text(encoding="utf-8"))
     test_start, test_end = DATASETS[dataset]["split_ranges"]["test"]
-    test_rows = test_end - test_start - TOTAL_LEN + 1
-    if max_rows:
+    test_rows = len(query_indices) if query_indices is not None else test_end - test_start - TOTAL_LEN + 1
+    if max_rows and query_indices is None:
         test_rows = min(test_rows, int(max_rows))
     train_windows = DATASETS[dataset]["window_counts"]["train"]
     train_history_matrix = build_train_history_matrix(values, train_windows)
     test_indices = compute_reference_indices(
-        values, "test", test_start, test_rows, train_history_matrix, device_text, status_path, progress_interval
+        values,
+        "test",
+        test_start,
+        test_rows,
+        train_history_matrix,
+        device_text,
+        status_path,
+        progress_interval,
+        query_indices=query_indices,
     )
     np.save(paths["test_indices"], test_indices)
     manifest = {
@@ -476,6 +557,8 @@ def ensure_test_reference_cache(
         "reference_mode": "nearest_train_history",
         "protocol": {"seq_len": SEQ_LEN, "pred_len": PRED_LEN, "features": "M", "seed": SEED},
         "max_rows": int(max_rows),
+        "query_indices_int64_sha256": sha256_int64_array(query_indices) if query_indices is not None else None,
+        "query_count": len(query_indices) if query_indices is not None else None,
         "reference_source": "train_only_nearest_history_cosine",
         "test_queries_retrieve_train_only": True,
         "test_indices_shape": list(test_indices.shape),
@@ -577,6 +660,7 @@ def build_test_loader(
     checkpoint_sha256: str,
     status_path: Path | None = None,
     progress_interval: int = 1000,
+    query_indices: np.ndarray | None = None,
 ) -> tuple[DataLoader, dict]:
     _frame, values, _scaler, audit = load_frame(dataset)
     test_start, test_end = DATASETS[dataset]["split_ranges"]["test"]
@@ -590,6 +674,7 @@ def build_test_loader(
         checkpoint_sha256,
         status_path=status_path,
         progress_interval=progress_interval,
+        query_indices=query_indices,
     )
     test_reference_indices = np.load(test_reference_cache_paths(reference_cache_dir)["test_indices"], mmap_mode="r")
     test_set = RatdForecastDataset(
@@ -601,6 +686,7 @@ def build_test_loader(
         reference_mode="nearest_train_history",
         max_rows=max_rows,
         reference_indices=test_reference_indices,
+        query_indices=query_indices,
         allow_test_access=True,
     )
     test_loader = DataLoader(test_set, batch_size=batch_size, shuffle=False, num_workers=0)
@@ -615,6 +701,9 @@ def build_test_loader(
             "reference_cache": reference_manifest,
             "test_queries_retrieve_train_only": True,
             "test_len": len(test_set),
+            "fixed_query_indices_int64_sha256": (
+                sha256_int64_array(query_indices) if query_indices is not None else None
+            ),
             "test_batch_shapes": {key: list(value.shape) for key, value in first_test.items()},
         }
     )
@@ -879,7 +968,13 @@ def write_sample_part(part_path: Path, *, samples, target, mu, prior_y, split_na
     os.replace(tmp_path, part_path)
 
 
-def existing_part_rows(part_path: Path, expected_samples: int, expected_horizon: int, expected_channels: int) -> int | None:
+def existing_part_rows(
+    part_path: Path,
+    expected_samples: int,
+    expected_horizon: int,
+    expected_channels: int,
+    expected_query_indices: np.ndarray | None = None,
+) -> int | None:
     if not part_path.exists():
         return None
     try:
@@ -892,6 +987,10 @@ def existing_part_rows(part_path: Path, expected_samples: int, expected_horizon:
                 return None
             if target.shape != (samples.shape[0], expected_horizon, expected_channels):
                 return None
+            if expected_query_indices is not None:
+                part_query_indices = np.asarray(loaded["query_indices"], dtype=np.int64)
+                if not np.array_equal(part_query_indices, np.asarray(expected_query_indices, dtype=np.int64)):
+                    return None
             return int(samples.shape[0])
     except Exception:
         return None
@@ -1005,13 +1104,15 @@ def build_validation_loader_from_full_reference_cache(
     batch_size: int,
     max_rows: int,
     reference_cache_dir: Path,
+    query_indices: np.ndarray | None = None,
 ) -> tuple[DataLoader, dict]:
     _frame, values, _scaler, audit = load_frame(dataset)
     if not reference_cache_complete(reference_cache_dir, dataset, 0):
         raise RuntimeError("full train/validation reference cache identity is incomplete or mismatched")
     paths = reference_cache_paths(reference_cache_dir)
     manifest = json.loads(paths["manifest"].read_text(encoding="utf-8"))
-    val_indices = np.load(paths["val_indices"], mmap_mode="r")
+    full_val_indices = np.load(paths["val_indices"], mmap_mode="r")
+    val_indices = full_val_indices[query_indices] if query_indices is not None else full_val_indices
     val_start, val_end = DATASETS[dataset]["split_ranges"]["val"]
     val_set = RatdForecastDataset(
         values,
@@ -1022,6 +1123,7 @@ def build_validation_loader_from_full_reference_cache(
         reference_mode="nearest_train_history",
         max_rows=max_rows,
         reference_indices=val_indices,
+        query_indices=query_indices,
     )
     val_loader = DataLoader(val_set, batch_size=batch_size, shuffle=False, num_workers=0)
     first_val = next(iter(val_loader))
@@ -1036,6 +1138,9 @@ def build_validation_loader_from_full_reference_cache(
             "train_self_reference_excluded": True,
             "val_queries_retrieve_train_only": True,
             "val_len": len(val_set),
+            "fixed_query_indices_int64_sha256": (
+                sha256_int64_array(query_indices) if query_indices is not None else None
+            ),
             "val_batch_shapes": {key: list(value.shape) for key, value in first_val.items()},
         }
     )
@@ -1682,6 +1787,14 @@ def command_validation_audit(args) -> dict:
         )
     if args.amp:
         raise RuntimeError("RATD adapter validation-audit keeps AMP disabled")
+    query_indices, query_identity = load_fixed_query_indices(
+        args.query_index_file, args.dataset, "validation"
+    )
+    diagnostic_mode = bool(args.deadline_diagnostic)
+    if diagnostic_mode != (query_indices is not None):
+        raise RuntimeError("deadline diagnostic mode requires exactly one fixed validation query file")
+    if query_indices is not None and args.max_rows:
+        raise RuntimeError("fixed validation query file and --max-rows are mutually exclusive")
     devices = parse_devices(args.device)
     if len(devices) > 1 and not all(device.startswith("cuda:") for device in devices):
         raise RuntimeError("multi-device validation-audit requires cuda devices")
@@ -1695,10 +1808,15 @@ def command_validation_audit(args) -> dict:
     output_root = Path(args.output_root).resolve()
     launch_path = training_root / "launch_record.json"
     history_path = training_root / "validation_history.jsonl"
-    reference_cache_dir = training_root / "reference_cache"
     if not launch_path.is_file() or not history_path.is_file():
         raise RuntimeError("training run is missing launch_record.json or validation_history.jsonl")
     launch = json.loads(launch_path.read_text(encoding="utf-8"))
+    reference_cache_root = launch.get("train", {}).get("reference_cache_root")
+    reference_cache_dir = (
+        Path(reference_cache_root).resolve()
+        if reference_cache_root
+        else training_root / "reference_cache"
+    )
     if launch.get("baseline_label") != "RATD_adapter_reproduction":
         raise RuntimeError("training run is not labeled RATD_adapter_reproduction")
     if launch.get("protocol") != {
@@ -1731,7 +1849,9 @@ def command_validation_audit(args) -> dict:
 
     output_root.mkdir(parents=True, exist_ok=True)
     status_path = output_root / "validation_audit_recovery_status.json"
-    completion_marker = output_root / "validation_freeze.json"
+    completion_marker = output_root / (
+        "diagnostic_validation_complete.json" if diagnostic_mode else "validation_freeze.json"
+    )
     if completion_marker.exists():
         raise RuntimeError(f"validation freeze already exists: {completion_marker}")
     part_dir = output_root / "sample_part_cache" / "val_sample_parts"
@@ -1750,6 +1870,7 @@ def command_validation_audit(args) -> dict:
         args.batch_size,
         args.max_rows,
         reference_cache_dir,
+        query_indices=query_indices,
     )
     config = make_ratd_config(smoke_config=False, use_reference=True)
     model_cls = import_ratd_model()
@@ -1767,6 +1888,11 @@ def command_validation_audit(args) -> dict:
         "started_at": utc_now(),
         "baseline_label": "RATD_adapter_reproduction",
         "official_faithful_reproduction": False,
+        "evidence_class": "fixed_query_diagnostic" if diagnostic_mode else "full_validation_audit",
+        "paper_level_eligible": not diagnostic_mode,
+        "comparison_unit_eligible": not diagnostic_mode,
+        "allows_only_fixed_query_diagnostic_test": diagnostic_mode,
+        "fixed_query_set": query_identity,
         "test_access": "forbidden",
         "raw_to_raw": True,
         "post_hoc_calibration_used": False,
@@ -1790,6 +1916,7 @@ def command_validation_audit(args) -> dict:
             "sample_chunk_size": args.sample_chunk_size,
             "part_dir": str(part_dir),
             "resume": True,
+            "full_validation_query_count": DATASETS[args.dataset]["window_counts"]["val"],
         },
     }
     write_json(output_root / "validation_audit_recovery_manifest.json", manifest)
@@ -1803,7 +1930,19 @@ def command_validation_audit(args) -> dict:
         for part_index, batch in enumerate(val_loader):
             part_path = part_dir / f"part_{part_index:05d}.npz"
             batch_rows = int(batch["observed_data"].shape[0])
-            existing_rows = existing_part_rows(part_path, SAMPLES, PRED_LEN, channels)
+            query_start = part_index * args.batch_size
+            part_query_indices = (
+                query_indices[query_start : query_start + batch_rows]
+                if query_indices is not None
+                else np.arange(query_start, query_start + batch_rows, dtype=np.int64)
+            )
+            existing_rows = existing_part_rows(
+                part_path,
+                SAMPLES,
+                PRED_LEN,
+                channels,
+                expected_query_indices=part_query_indices,
+            )
             if existing_rows is not None:
                 if existing_rows != batch_rows:
                     raise RuntimeError(f"existing validation part row mismatch: {existing_rows} != {batch_rows}")
@@ -1820,7 +1959,6 @@ def command_validation_audit(args) -> dict:
                 if not np.isfinite(samples).all() or not np.isfinite(target).all():
                     raise RuntimeError(f"non-finite validation samples/target at part {part_index}")
                 mu = samples.mean(axis=1).astype(np.float32)
-                query_start = part_index * args.batch_size
                 write_sample_part(
                     part_path,
                     samples=samples,
@@ -1828,11 +1966,14 @@ def command_validation_audit(args) -> dict:
                     mu=mu,
                     prior_y=mu.copy(),
                     split_name="val",
-                    query_indices=np.arange(query_start, query_start + batch_rows, dtype=np.int64),
+                    query_indices=part_query_indices,
                     metadata={
                         "test_access": "forbidden",
                         "raw_protocol": "raw_to_raw",
                         "baseline_label": "RATD_adapter_reproduction",
+                        "evidence_class": (
+                            "fixed_query_diagnostic" if diagnostic_mode else "full_validation_audit"
+                        ),
                     },
                 )
                 rows_done += batch_rows
@@ -1869,11 +2010,16 @@ def command_validation_audit(args) -> dict:
             raise RuntimeError(f"non-finite validation metric {key}={value}")
 
     freeze = {
-        "status": "validation_freeze_complete",
+        "status": "diagnostic_validation_complete" if diagnostic_mode else "validation_freeze_complete",
         "ended_at": utc_now(),
         "protocol": launch["protocol"],
         "baseline_label": "RATD_adapter_reproduction",
         "official_faithful_reproduction": False,
+        "evidence_class": "fixed_query_diagnostic" if diagnostic_mode else "full_validation_audit",
+        "paper_level_eligible": not diagnostic_mode,
+        "comparison_unit_eligible": not diagnostic_mode,
+        "allows_only_fixed_query_diagnostic_test": diagnostic_mode,
+        "fixed_query_set": query_identity,
         "adapter_reason": launch.get("adapter_reason"),
         "ratd": source_identity(),
         "matched_runner": matched_runner_identity(),
@@ -1889,12 +2035,17 @@ def command_validation_audit(args) -> dict:
             "checkpoint_sha256": checkpoint_sha256,
         },
         "recovery": {
-            "reason": "original full raw validation audit OOM",
+            "reason": (
+                "submission_deadline_resource_cap"
+                if diagnostic_mode
+                else "original full raw validation audit OOM"
+            ),
             "training_repeated": False,
             "batch_size": args.batch_size,
             "sample_chunk_size": args.sample_chunk_size,
             "part_count": total_parts,
             "coverage": rows_done,
+            "full_validation_query_count": DATASETS[args.dataset]["window_counts"]["val"],
             "skipped_existing_rows": skipped_rows,
         },
         "test_access_before_freeze": False,
@@ -1904,7 +2055,7 @@ def command_validation_audit(args) -> dict:
     write_status(
         status_path,
         status="complete",
-        phase="validation_freeze_complete",
+        phase="diagnostic_validation_complete" if diagnostic_mode else "validation_freeze_complete",
         val_part=total_parts,
         val_parts_total=total_parts,
         val_rows_done=rows_done,
@@ -1915,13 +2066,21 @@ def command_validation_audit(args) -> dict:
     return freeze
 
 
-def load_validation_freeze(path: str) -> dict:
+def load_validation_freeze(path: str, diagnostic_mode: bool = False) -> dict:
     freeze_path = Path(path).resolve()
     if not freeze_path.is_file():
         raise FileNotFoundError(freeze_path)
     freeze = json.loads(freeze_path.read_text(encoding="utf-8"))
-    if freeze.get("status") != "validation_freeze_complete":
+    expected_status = "diagnostic_validation_complete" if diagnostic_mode else "validation_freeze_complete"
+    if freeze.get("status") != expected_status:
         raise RuntimeError(f"validation freeze is not complete: {freeze.get('status')}")
+    if diagnostic_mode:
+        if freeze.get("evidence_class") != "fixed_query_diagnostic":
+            raise RuntimeError("diagnostic validation marker has the wrong evidence class")
+        if freeze.get("paper_level_eligible") is not False:
+            raise RuntimeError("diagnostic validation marker must not be paper-level eligible")
+        if freeze.get("allows_only_fixed_query_diagnostic_test") is not True:
+            raise RuntimeError("diagnostic validation marker does not authorize diagnostic-only test")
     if freeze.get("test_access_before_freeze") is not False:
         raise RuntimeError("validation freeze does not prove test_access_before_freeze=false")
     selection = freeze.get("selection", {})
@@ -1985,6 +2144,12 @@ def command_frozen_test(args) -> dict:
         raise RuntimeError("RATD adapter frozen-test requires --reference-mode nearest_train_history --adapter-reproduction")
     if args.amp:
         raise RuntimeError("RATD adapter frozen-test keeps AMP disabled because nearest_train_history AMP produced NaN validation metrics")
+    query_indices, query_identity = load_fixed_query_indices(args.query_index_file, args.dataset, "test")
+    diagnostic_mode = bool(args.deadline_diagnostic)
+    if diagnostic_mode != (query_indices is not None):
+        raise RuntimeError("deadline diagnostic mode requires exactly one fixed test query file")
+    if query_indices is not None and args.max_rows:
+        raise RuntimeError("fixed test query file and --max-rows are mutually exclusive")
     devices = parse_devices(args.device)
     if len(devices) > 1 and not all(device.startswith("cuda:") for device in devices):
         raise RuntimeError("multi-device frozen-test requires cuda devices")
@@ -1994,7 +2159,7 @@ def command_frozen_test(args) -> dict:
     torch.manual_seed(SEED)
     np.random.seed(SEED)
 
-    freeze = load_validation_freeze(args.validation_freeze)
+    freeze = load_validation_freeze(args.validation_freeze, diagnostic_mode=diagnostic_mode)
     validate_freeze_dataset_identity(freeze, args.dataset)
     selection = freeze["selection"]
     checkpoint_path = Path(selection["checkpoint_path"]).resolve()
@@ -2002,7 +2167,9 @@ def command_frozen_test(args) -> dict:
     output_root = Path(args.output_root).resolve()
     output_root.mkdir(parents=True, exist_ok=True)
     status_path = output_root / "frozen_test_status.json"
-    completion_marker = output_root / "test_metrics.json"
+    completion_marker = output_root / (
+        "diagnostic_test_metrics.json" if diagnostic_mode else "test_metrics.json"
+    )
     part_dir = output_root / "sample_part_cache" / "test_sample_parts"
     part_dir.mkdir(parents=True, exist_ok=True)
 
@@ -2025,6 +2192,7 @@ def command_frozen_test(args) -> dict:
         checkpoint_sha256=checkpoint_sha256,
         status_path=status_path,
         progress_interval=args.progress_interval,
+        query_indices=query_indices,
     )
     config = make_ratd_config(smoke_config=False, use_reference=True)
     model_cls = import_ratd_model()
@@ -2045,6 +2213,10 @@ def command_frozen_test(args) -> dict:
         "test_access": "authorized_by_user_current_task",
         "raw_to_raw": True,
         "post_hoc_calibration_used": False,
+        "evidence_class": "fixed_query_diagnostic" if diagnostic_mode else "full_frozen_test",
+        "paper_level_eligible": not diagnostic_mode,
+        "comparison_unit_eligible": not diagnostic_mode,
+        "fixed_query_set": query_identity,
         "protocol": {"seq_len": SEQ_LEN, "pred_len": PRED_LEN, "features": "M", "samples": SAMPLES, "seed": SEED},
         "ratd": source_identity(),
         "matched_runner": matched_runner_identity(),
@@ -2062,6 +2234,7 @@ def command_frozen_test(args) -> dict:
             "sample_chunk_size": args.sample_chunk_size,
             "part_dir": str(part_dir),
             "resume": True,
+            "full_test_query_count": DATASETS[args.dataset]["window_counts"]["test"],
         },
     }
     write_json(output_root / "frozen_test_manifest.json", manifest)
@@ -2075,7 +2248,19 @@ def command_frozen_test(args) -> dict:
         for part_index, batch in enumerate(test_loader):
             part_path = part_dir / f"part_{part_index:05d}.npz"
             batch_rows = int(batch["observed_data"].shape[0])
-            existing_rows = existing_part_rows(part_path, SAMPLES, PRED_LEN, channels)
+            query_start = part_index * args.batch_size
+            part_query_indices = (
+                query_indices[query_start : query_start + batch_rows]
+                if query_indices is not None
+                else np.arange(query_start, query_start + batch_rows, dtype=np.int64)
+            )
+            existing_rows = existing_part_rows(
+                part_path,
+                SAMPLES,
+                PRED_LEN,
+                channels,
+                expected_query_indices=part_query_indices,
+            )
             if existing_rows is not None:
                 if existing_rows != batch_rows:
                     raise RuntimeError(f"existing part row mismatch for {part_path}: {existing_rows} != {batch_rows}")
@@ -2092,7 +2277,6 @@ def command_frozen_test(args) -> dict:
                 if not np.isfinite(samples).all() or not np.isfinite(target).all():
                     raise RuntimeError(f"non-finite samples/target before writing part {part_index}")
                 mu = samples.mean(axis=1).astype(np.float32)
-                query_start = part_index * args.batch_size
                 write_sample_part(
                     part_path,
                     samples=samples,
@@ -2100,11 +2284,14 @@ def command_frozen_test(args) -> dict:
                     mu=mu,
                     prior_y=mu.copy(),
                     split_name="test",
-                    query_indices=np.arange(query_start, query_start + batch_rows, dtype=np.int64),
+                    query_indices=part_query_indices,
                     metadata={
                         "test_access": "authorized_by_user_current_task",
                         "raw_protocol": "raw_to_raw",
                         "baseline_label": "RATD_adapter_reproduction",
+                        "evidence_class": (
+                            "fixed_query_diagnostic" if diagnostic_mode else "full_frozen_test"
+                        ),
                     },
                 )
                 rows_done += batch_rows
@@ -2139,10 +2326,14 @@ def command_frozen_test(args) -> dict:
         if not np.isfinite(float(value)):
             raise RuntimeError(f"non-finite metric {key}={value}")
     result = {
-        "status": "frozen_test_complete",
+        "status": "diagnostic_test_complete" if diagnostic_mode else "frozen_test_complete",
         "ended_at": utc_now(),
         "baseline_label": "RATD_adapter_reproduction",
         "official_faithful_reproduction": False,
+        "evidence_class": "fixed_query_diagnostic" if diagnostic_mode else "full_frozen_test",
+        "paper_level_eligible": not diagnostic_mode,
+        "comparison_unit_eligible": not diagnostic_mode,
+        "fixed_query_set": query_identity,
         "test_access": "authorized_by_user_current_task",
         "raw_to_raw": True,
         "post_hoc_calibration_used": False,
@@ -2150,6 +2341,7 @@ def command_frozen_test(args) -> dict:
         "coverage": {
             "expected_rows": rows_total,
             "exported_rows": rows_done,
+            "full_test_query_count": DATASETS[args.dataset]["window_counts"]["test"],
             "skipped_existing_rows": skipped_rows,
             "part_count": total_parts,
         },
@@ -2170,7 +2362,7 @@ def command_frozen_test(args) -> dict:
     write_status(
         status_path,
         status="complete",
-        phase="frozen_test_complete",
+        phase="diagnostic_test_complete" if diagnostic_mode else "frozen_test_complete",
         part=total_parts,
         parts_total=total_parts,
         rows_done=rows_done,
@@ -2252,6 +2444,8 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--progress-interval", type=int, default=5)
             sub.add_argument("--score-chunk-size", type=int, default=16)
             sub.add_argument("--confirm-long-run", action="store_true")
+            sub.add_argument("--deadline-diagnostic", action="store_true")
+            sub.add_argument("--query-index-file")
         if name == "frozen-test":
             sub.add_argument("--device", default="cuda:0,1,2,3")
             sub.add_argument("--validation-freeze", required=True)
@@ -2263,6 +2457,8 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--progress-interval", type=int, default=5)
             sub.add_argument("--score-chunk-size", type=int, default=64)
             sub.add_argument("--confirm-test-access", action="store_true")
+            sub.add_argument("--deadline-diagnostic", action="store_true")
+            sub.add_argument("--query-index-file")
     return parser
 
 

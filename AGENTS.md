@@ -91,6 +91,14 @@ Oracle Retrieval / Oracle Reliability 只作分析。
   loss）选择，但必须明确记录 selector；冻结后至少对被选 checkpoint 做一次
   raw 100-sample validation ensemble 审计。不得用 test、test-time calibration
   或 post-hoc spread 调整补偿不同模型的 validation 策略差异；
+- 若用户因明确的投稿截止时间和已实测资源上限，单独批准 external baseline
+  的 resource-capped fixed-query diagnostic，可在 test 数据值读取前冻结
+  validation/test query ID、checkpoint、sampler 和全部协议身份。此路径必须
+  使用不同于正式 freeze/test 的 completion marker，显式记录完整 split 分母、
+  实际覆盖、`paper_level_eligible=false` 和 `comparison_unit_eligible=false`；
+  validation diagnostic 完成后只能访问预先冻结的 diagnostic test query，不能
+  将其提升为 full-test/paper-level 结果，也不能进入正式概率 comparison-unit
+  分母。未被该显式例外覆盖的方法和数据集仍须执行完整 raw 100-sample audit；
 - test 不得用于修改 checkpoint、scale grid、noise 或模型结构；
 - fixed-query、diagnostic、pilot 与 full-test/paper-level 必须明确区分；
 - published paper-average 只能作为 target，不得冒充 protocol-matched baseline；

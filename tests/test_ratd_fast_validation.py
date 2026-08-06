@@ -1,8 +1,10 @@
 import importlib.util
+import json
 from pathlib import Path
 import tempfile
 import unittest
 
+import numpy as np
 import torch
 
 
@@ -64,6 +66,60 @@ class RatdFastValidationTest(unittest.TestCase):
             RUNNER.atomic_torch_save({"value": torch.tensor([3])}, target)
             self.assertEqual(torch.load(target)["value"].item(), 3)
             self.assertFalse(target.with_name(target.name + ".tmp").exists())
+
+    def test_fixed_query_dataset_maps_local_to_actual_index(self):
+        values = np.arange(700, dtype=np.float32).reshape(-1, 1)
+        dataset = RUNNER.RatdForecastDataset(
+            values=values,
+            split="val",
+            split_start=0,
+            split_end=len(values),
+            train_window_count=100,
+            query_indices=np.asarray([2, 17], dtype=np.int64),
+        )
+        self.assertEqual(len(dataset), 2)
+        self.assertEqual(dataset.actual_query_index(0), 2)
+        self.assertEqual(dataset.actual_query_index(1), 17)
+        self.assertEqual(float(dataset[1]["observed_data"][0, 0]), 17.0)
+
+    def test_fixed_query_file_binds_indices_hash(self):
+        indices = np.asarray([19, 57, 95], dtype=np.int64)
+        payload = {
+            "schema": "r3ddiff_fixed_query_set_v1",
+            "dataset": "ECL",
+            "split": "validation",
+            "full_query_count": 2441,
+            "selection_method": "test_fixture",
+            "indices": indices.tolist(),
+            "indices_int64_sha256": RUNNER.sha256_int64_array(indices),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "queries.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            loaded, identity = RUNNER.load_fixed_query_indices(str(path), "ECL", "validation")
+        np.testing.assert_array_equal(loaded, indices)
+        self.assertEqual(identity["indices_int64_sha256"], payload["indices_int64_sha256"])
+
+    def test_existing_part_resume_binds_actual_query_indices(self):
+        with tempfile.TemporaryDirectory() as directory:
+            part = Path(directory) / "part_00000.npz"
+            RUNNER.write_sample_part(
+                part,
+                samples=np.zeros((2, 3, 4, 1), dtype=np.float32),
+                target=np.zeros((2, 4, 1), dtype=np.float32),
+                mu=np.zeros((2, 4, 1), dtype=np.float32),
+                prior_y=np.zeros((2, 4, 1), dtype=np.float32),
+                split_name="val",
+                query_indices=np.asarray([19, 57], dtype=np.int64),
+            )
+            matching = RUNNER.existing_part_rows(
+                part, 3, 4, 1, expected_query_indices=np.asarray([19, 57], dtype=np.int64)
+            )
+            mismatched = RUNNER.existing_part_rows(
+                part, 3, 4, 1, expected_query_indices=np.asarray([0, 1], dtype=np.int64)
+            )
+        self.assertEqual(matching, 2)
+        self.assertIsNone(mismatched)
 
 
 if __name__ == "__main__":

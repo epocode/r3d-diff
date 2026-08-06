@@ -1,0 +1,102 @@
+{
+  "schema": "ratd_submission_deadline_protocol_v1",
+  "approved_by_user": true,
+  "approved_at": "2026-08-06",
+  "baseline_label": "RATD_adapter_reproduction",
+  "objective": "Finish the defensible remaining RATD evidence within seven wall-clock days while preserving raw-100 semantics and explicit evidence classes.",
+  "global_boundary": {
+    "seq_len": 336,
+    "pred_len": 192,
+    "features": "M",
+    "samples": 100,
+    "seed": 2021,
+    "diffusion_steps": 50,
+    "devices": ["cuda:0", "cuda:1"],
+    "amp": false,
+    "post_hoc_calibration": false,
+    "validation_and_test_retrieval": "train memory only",
+    "train_self_retrieval": "exclude query itself",
+    "total_expected_hours": "72-96",
+    "total_hard_hours": 120,
+    "total_hard_disk_gib_for_new_artifacts": 40,
+    "paper_directory_access": "forbidden"
+  },
+  "ECL": {
+    "training": {
+      "action": "stop_without_resuming_partial_epoch_19",
+      "selection_source": "balanced single-timestep validation proxy",
+      "selected_epoch": 16,
+      "selection_metric": 0.157357888904792,
+      "checkpoint": "r3ddiff_analysis/ratd_matched_336_192/ECL/seed_2021/20260805T022256Z_adapter_fast_recovery_dual3090/checkpoints/best_epoch_016.pth",
+      "checkpoint_sha256": "7f2d5201361b3b6e5d5831996a098bbea6882d7829b6e96727383a875b7ed36c",
+      "continuation_preserved": true
+    },
+    "validation_diagnostic": {
+      "evidence_class": "fixed_query_diagnostic",
+      "output_root": "r3ddiff_analysis/ratd_matched_336_192/ECL/seed_2021/20260806_deadline_validation_diagnostic_q64_dual3090",
+      "query_file": "r3ddiff_analysis/ratd_ecl_deadline_validation_queries_2026-08-06.json",
+      "query_count": 64,
+      "full_query_count": 2441,
+      "samples_per_query": 100,
+      "batch_size": 2,
+      "sample_chunk_size": 4,
+      "expected_hours": "8-11",
+      "hard_hours": 14,
+      "expected_disk_gib": 1.6,
+      "hard_disk_gib": 3,
+      "test_access": "forbidden",
+      "completion_marker": "diagnostic_validation_complete.json",
+      "paper_level_eligible": false,
+      "comparison_unit_eligible": false,
+      "resume": "immutable NPZ parts"
+    },
+    "test_diagnostic": {
+      "precondition": "diagnostic_validation_complete.json and frozen checkpoint/sampler/query identities",
+      "evidence_class": "fixed_query_diagnostic",
+      "output_root": "r3ddiff_analysis/ratd_matched_336_192/ECL/seed_2021/20260806_deadline_test_diagnostic_q128_dual3090",
+      "query_file": "r3ddiff_analysis/ratd_ecl_deadline_test_queries_2026-08-06.json",
+      "query_count": 128,
+      "full_query_count": 5069,
+      "samples_per_query": 100,
+      "batch_size": 2,
+      "sample_chunk_size": 4,
+      "expected_hours": "16-22",
+      "hard_hours": 28,
+      "expected_disk_gib": 3.2,
+      "hard_disk_gib": 6,
+      "test_access": "only the predeclared 128 indices after diagnostic validation completion",
+      "completion_marker": "diagnostic_test_metrics.json",
+      "paper_level_eligible": false,
+      "comparison_unit_eligible": false,
+      "resume": "immutable NPZ parts"
+    }
+  },
+  "Weather": {
+    "training_and_validation": "already frozen",
+    "action": "full raw-100 frozen test after a current dual-3090 throughput and memory gate",
+    "full_test_query_count": 10348,
+    "expected_hours": "30-42",
+    "hard_hours": 48,
+    "expected_disk_gib": 16,
+    "hard_disk_gib": 24,
+    "paper_level_eligible": true,
+    "comparison_unit_eligible": true,
+    "resume": "immutable NPZ parts"
+  },
+  "Traffic": {
+    "action": "no-test batch-1 capacity gate only",
+    "hard_hours": 1,
+    "test_access": "forbidden",
+    "on_capacity_failure": "record resource NO-GO; do not train, change feature interactions, use CPU, or access test",
+    "paper_level_eligible": false,
+    "comparison_unit_eligible": false
+  },
+  "stop_conditions": [
+    "CUDA or NVML failure",
+    "OOM or non-finite value",
+    "checkpoint, data, scaler, query-set, retrieval, or runner identity mismatch",
+    "test access before the corresponding freeze boundary",
+    "time or disk hard limit",
+    "QQ completion monitor registration or notification path failure"
+  ]
+}
