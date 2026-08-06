@@ -67,7 +67,30 @@ diagnostic validation/test markers, preserves actual split query IDs in parts,
 and resolves the fast-recovery run's external read-only full train/validation
 reference cache. A no-test loader check passed with `64` rows, `32` batches,
 first/last validation IDs `19/2421`, exact query SHA256, train-only references,
-and `test_dataset_instantiated=false`. No long diagnostic run has started yet.
+and `test_dataset_instantiated=false`.
+
+The ECL fixed-q64 raw-100 validation diagnostic completed normally after
+launching at
+`2026-08-06T03:05:32Z` under
+`r3ddiff_analysis/ratd_matched_336_192/ECL/seed_2021/20260806_deadline_validation_diagnostic_q64_dual3090/`.
+Wrapper PID/start ticks are `107011/6910317`, timeout PID `107019`, Python PID
+`107021`, and tmux is
+`ratd-ecl-deadline-valdiag-q64-20260806T030358Z`. QQ direct send passed, the
+daemon was restored in tmux `training-completion-monitor`, and monitor job
+`ratd-ecl-deadline-valdiag-q64-20260806T030358Z` checked `complete` and sent QQ
+at `2026-08-06T11:14:21Z`. Outer status is exit `0`, reason
+`diagnostic_validation_complete`. Exact coverage is `32/32` parts and `64/64`
+predeclared queries, first/last IDs `19/2421`; output is about `1.6 GiB`.
+Marker SHA256 is
+`a0794b21724c2d7ee34ca76ef7beff76875be7ecf5d3d266b1e203646051b4e8`.
+Same-ensemble diagnostic metrics are MSE `0.2550170003191828`, MAE
+`0.327717152711387`, sample CRPS `0.281264781377521`, D3U-style CRPS_SUM
+`0.1732313555343799`, and PICP90 `0.37273529781606957`. Every part is finite
+and its actual query IDs exactly match the frozen int64 SHA. Checkpoint epoch
+`16`, checkpoint/query/reference/scaler identities, train-only retrieval,
+`test_access=forbidden`, `test_dataset_instantiated=false`, and both
+eligibility flags were reverified. This completion authorizes only the
+predeclared 128-query diagnostic test, never a full or paper-level test.
 Weather remains the only pending formal full RATD test and requires a current
 dual-3090 gate; Traffic is limited to a no-test batch-1 capacity gate and must
 record resource NO-GO on failure rather than train or access test.

@@ -9349,3 +9349,62 @@ JSON parsing/hash checks, Git whitespace validation, and workspace policy
 checks passed. No long diagnostic, ECL test, Weather test, Traffic training,
 AMP, calibration, artifact relocation, or paper work started in this
 preparation stage.
+
+After the user confirmed the complete resource envelope, pre-launch gates
+passed: commit `a90c925`, clean tracked worktree, exact epoch-16 checkpoint and
+query hashes, complete read-only train/validation reference cache, two idle
+RTX 3090 GPUs with direct CUDA allocations, about `33.9 TiB` free disk, and no
+conflicting RATD process. The server reboot had removed the QQ completion
+daemon; it was restored in tmux `training-completion-monitor`. A direct QQ send
+returned `message_sent=ok id_present=yes`.
+
+The ECL fixed-q64 raw-100 validation diagnostic launched at
+`2026-08-06T03:05:32Z`:
+
+- run root:
+  `r3ddiff_analysis/ratd_matched_336_192/ECL/seed_2021/20260806_deadline_validation_diagnostic_q64_dual3090/`;
+- wrapper SHA256:
+  `24bca979324bc12bb8e0cf694e02cbf3b0bd890f21995f184f6231ef828bd777`;
+- wrapper PID/start ticks `107011/6910317`, timeout PID `107019`, Python PID
+  `107021`;
+- tmux `ratd-ecl-deadline-valdiag-q64-20260806T030358Z`;
+- QQ job `ratd-ecl-deadline-valdiag-q64-20260806T030358Z`, first checked
+  `running` with exact process identity and marker bindings;
+- dual RTX 3090, batch `2`, sample chunk `4`, raw `100`, 50 diffusion steps,
+  no AMP, no calibration, test forbidden;
+- expected `8--11 h`, hard `14 h`; expected `1.6 GiB`, hard `3 GiB`;
+- immutable NPZ resume, NVML/disk/timeout/process/marker watchdogs;
+- completion marker `diagnostic_validation_complete.json`, never
+  `validation_freeze.json`.
+
+Initial status is `initializing` until the first two-query part completes.
+Both GPUs entered active finite sampling; no CUDA, OOM, NaN, identity, disk,
+or monitor error was observed. No ECL test, Weather test, Traffic training,
+CPU fallback, calibration, artifact relocation, or paper work started.
+
+The ECL fixed-q64 validation diagnostic completed normally at
+`2026-08-06T11:13:59Z`; the outer wrapper ended at `11:14:14Z` with exit `0`
+and QQ notified completion at `11:14:21Z`. Coverage is exactly `32/32` parts,
+`64/64` queries, IDs `19..2421` matching frozen int64 SHA256
+`25336eb21b7c9dd3efa2182eeac29a83c0910badd2baf01864a2b4933ea4a877`.
+The output occupies about `1.6 GiB`, below the `3 GiB` hard gate. Completion
+marker SHA256 is
+`a0794b21724c2d7ee34ca76ef7beff76875be7ecf5d3d266b1e203646051b4e8`.
+
+Same raw-100 ensemble diagnostic metrics:
+
+- sample-mean MSE `0.2550170003191828`;
+- sample-mean MAE `0.327717152711387`;
+- sample CRPS `0.281264781377521`;
+- D3U-style CRPS_SUM `0.1732313555343799`;
+- PICP90 `0.37273529781606957`;
+- mean sample standard deviation `0.10563961219193407`.
+
+Independent completion verification loaded all parts, checked shape
+`(B,100,192,321)`, finite samples/targets, exact actual query order, epoch-16
+checkpoint/query/reference/scaler identities, validation-to-train-only
+retrieval, `test_access=forbidden`, `test_dataset_instantiated=false`,
+`paper_level_eligible=false`, and `comparison_unit_eligible=false`. This is not
+a full validation freeze. It authorizes only the test query set that was
+predeclared before test-value access; it cannot be promoted to a formal
+comparison unit. No ECL test value had been read at this completion boundary.
