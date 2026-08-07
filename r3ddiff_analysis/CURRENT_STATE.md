@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-07T04:50:00Z`
+Updated: `2026-08-07T05:50:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -179,6 +179,41 @@ selected, no test data were accessed, and no full test is authorized. A retry
 requires explicit user approval and a corrected per-GPU process design rather
 than the failed `torch.compile` plus `nn.DataParallel` path. Lightweight
 result: `r3ddiff_analysis/ratd_weather_validation_acceleration_gate_failure_2026-08-07.json`.
+
+After explicit user approval, the corrected validation-only retry ran under
+`r3ddiff_analysis/ratd_matched_336_192/Weather/seed_2021/20260807T045712Z_validation_acceleration_gate_q64_twoprocess_dual3090/`.
+It replaces `nn.DataParallel` with two independent single-GPU worker processes,
+each compiling only its local RATD model. The first stage is an exact-shape
+compile-FP32 smoke with 4 frozen validation queries per GPU; only if both
+workers complete does the suite run eager FP32, compile FP32, and compile TF32
+on two contiguous 32-query shards of the same frozen q64 set. Protocol and
+acceptance remain raw 100, 50 steps, seed 2021, batch 4/chunk 50 per worker,
+no AMP/calibration/test access, speedup at least `1.52x`, and each metric delta
+at most 1%. The shared hard envelope remains `3 h / 1 GiB`, including compile
+caches. Wrapper PID/start ticks are `509271/16223810`; tmux and QQ job are
+`ratd-weather-accel-twoproc-q64-20260807T045712Z`. QQ checked it `running` at
+`2026-08-07T04:58:15Z`, then classified/notified `stopped` after a lightweight
+aggregation exception.
+
+The compile-FP32 smoke itself succeeded on both GPUs. Per-worker compile
+warm-ups were `177.53/177.28 s`; measured 4-query sampling was
+`152.75/146.33 s`, finite and complete. The two-process eager-FP32 q64 control
+also completed both `32/32` shards and all 16 finite parts. Its slower worker
+defines sampling wall `1808.11 s`; aggregate metrics are MSE
+`0.864040073894319`, MAE `0.5403328131115626`, sample CRPS
+`0.4437735403151739`, and CRPS_SUM `0.9525224359111107`.
+
+The suite failed only because the lightweight aggregator tried to read device
+metadata from the worker completion marker's nonexistent `audit` field instead
+of its manifest, raising `KeyError: audit`. The aggregator was corrected and
+successfully rescored the existing eager caches without resampling.
+`compile_fp32` q64 and `compile_tf32` q64 have not started, so no backend is
+selected. Root size is `205,574,083` bytes and elapsed suite wall was
+`2178.24 s`, inside the original limits. Resuming only the two remaining q64
+variants requires explicit approval; it may reuse the completed smoke/eager
+control under the original cumulative `3 h / 1 GiB` cap. No test access or
+full-test authorization occurred. Lightweight result:
+`r3ddiff_analysis/ratd_weather_twoprocess_acceleration_partial_2026-08-07.json`.
 
 Weather remains the only pending formal full RATD test and requires a current
 dual-3090 gate; Traffic is limited to a no-test batch-1 capacity gate and must

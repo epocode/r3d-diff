@@ -9605,3 +9605,54 @@ long retry is not authorized; a corrected design should compile inside
 independent one-GPU worker processes and first pass a short validation-only
 smoke. Lightweight result:
 `r3ddiff_analysis/ratd_weather_validation_acceleration_gate_failure_2026-08-07.json`.
+
+## 2026-08-07 - Corrected two-process Weather acceleration gate launched
+
+After the user explicitly approved a retry with independent single-GPU
+workers under the same `3 h / 1 GiB` validation-only boundary, a new suite
+started at `2026-08-07T04:57:46Z` under
+`r3ddiff_analysis/ratd_matched_336_192/Weather/seed_2021/20260807T045712Z_validation_acceleration_gate_q64_twoprocess_dual3090/`.
+Wrapper PID/start ticks are `509271/16223810`; tmux and QQ job are
+`ratd-weather-accel-twoproc-q64-20260807T045712Z`. The monitor is bound to the
+exact PID, start ticks, command fragment, run directory, suite status, and
+completion marker, and checked `running` at `04:58:15Z`.
+
+The corrected design uses one process per RTX 3090 and never wraps a compiled
+module in `nn.DataParallel`. It first runs compile FP32 on 4 validation queries
+per GPU at the exact formal per-worker batch 4/chunk 50 shape. Only if both
+smokes complete will it rerun all three q64 controls in the same two-process
+architecture: each worker receives a contiguous 32-query shard, and aggregate
+scoring streams both workers' parts without copying them. Compile caches count
+toward the shared 1 GiB cap. Raw 100, 50 steps, seed 2021, epoch-1 checkpoint,
+train-only retrieval, no AMP/calibration, test forbidden, and `1.52x / 1%`
+acceptance remain unchanged. No full test is authorized by this run. This is a
+running record, not a completed result.
+
+### Corrected run interruption and recoverable evidence
+
+Both exact-shape compile-FP32 smoke workers completed normally at
+`05:03:22Z/05:03:28Z`. Compile warm-up took `177.53/177.28 s`; formal 4-query
+sampling took `152.75/146.33 s`, with finite raw-100 output. This proves the
+independent-process correction avoids the earlier `nn.DataParallel` failure.
+The small smoke suggests roughly `1.48--1.55x` speedup relative to the eager
+q64 per-part rate, but is not sufficient for backend acceptance.
+
+The eager-FP32 q64 control then completed normally: both workers covered their
+exact frozen `32/32` shards in 8 parts each, for combined `64/64` and 16 finite
+parts. Worker sampling walls were `1808.1099600309972` and
+`1687.3233837390144 s`. After repairing the aggregator, existing-cache scoring
+gave MSE `0.864040073894319`, MAE `0.5403328131115626`, sample CRPS
+`0.4437735403151739`, and CRPS_SUM `0.9525224359111107`.
+
+At `2026-08-07T05:34:05Z`, before either compile q64 variant started, the suite
+failed in lightweight aggregation because the aggregator read device metadata
+from `marker["audit"]`; worker completion markers omit `audit`, while their
+manifests contain it. The resulting `KeyError: audit` stopped the wrapper. The
+aggregator now binds each worker manifest and successfully aggregated the
+existing eager cache without resampling. QQ classified/notified `stopped`;
+suite status is authoritatively `failed`. GPUs are idle, test remained
+forbidden, root size is `205,574,083` bytes, and elapsed suite wall is
+`2178.2408893530082 s`. No backend is selected. Explicit approval is required
+to resume only compile-FP32 and compile-TF32 q64 under the remaining original
+cumulative `3 h / 1 GiB` budget. Lightweight result:
+`r3ddiff_analysis/ratd_weather_twoprocess_acceleration_partial_2026-08-07.json`.

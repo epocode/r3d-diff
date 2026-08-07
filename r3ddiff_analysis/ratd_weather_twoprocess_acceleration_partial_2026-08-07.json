@@ -1,0 +1,49 @@
+{
+  "schema": "ratd_weather_twoprocess_acceleration_partial_v1",
+  "status": "interrupted_after_eager_aggregation",
+  "run_root": "r3ddiff_analysis/ratd_matched_336_192/Weather/seed_2021/20260807T045712Z_validation_acceleration_gate_q64_twoprocess_dual3090",
+  "test_access": "forbidden",
+  "paper_level_eligible": false,
+  "comparison_unit_eligible": false,
+  "resource_envelope": {
+    "hard_hours_cumulative": 3,
+    "hard_bytes_cumulative": 1073741824,
+    "used_seconds": 2178.2408893530082,
+    "used_bytes": 205574083
+  },
+  "compile_fp32_smoke": {
+    "status": "complete_both_workers",
+    "coverage_per_worker": 4,
+    "warmup_seconds": [177.5256188309868, 177.2759279529855],
+    "sampling_seconds": [152.7502953109797, 146.3314451930055],
+    "finite": true
+  },
+  "eager_fp32_q64": {
+    "status": "complete_and_aggregated",
+    "coverage": 64,
+    "parts": 16,
+    "sampling_wall_seconds": 1808.1099600309972,
+    "metrics": {
+      "mse": 0.864040073894319,
+      "mae": 0.5403328131115626,
+      "crps": 0.4437735403151739,
+      "crps_sum": 0.9525224359111107
+    }
+  },
+  "compile_fp32_q64": {"status": "not_started"},
+  "compile_tf32_q64": {"status": "not_started"},
+  "failure": {
+    "stage": "lightweight_eager_aggregation",
+    "error_type": "KeyError",
+    "error": "aggregator read device metadata from marker audit instead of worker manifest",
+    "repair": "aggregator now reads and binds validation_audit_recovery_manifest.json",
+    "existing_cache_aggregation_reverified": true
+  },
+  "selected_backend": null,
+  "disposition": "await_explicit_resume_authorization",
+  "qq_monitor": {
+    "job": "ratd-weather-accel-twoproc-q64-20260807T045712Z",
+    "outcome": "stopped",
+    "notified_outcome": "stopped"
+  }
+}
