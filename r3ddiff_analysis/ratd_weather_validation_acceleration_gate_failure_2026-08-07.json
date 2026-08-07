@@ -1,0 +1,46 @@
+{
+  "schema": "ratd_weather_validation_acceleration_gate_failure_v1",
+  "status": "failed_closed",
+  "ended_at": "2026-08-07T04:34:06Z",
+  "run_root": "r3ddiff_analysis/ratd_matched_336_192/Weather/seed_2021/20260807T040334Z_validation_acceleration_gate_q64_dual3090",
+  "test_access": "forbidden",
+  "paper_level_eligible": false,
+  "comparison_unit_eligible": false,
+  "resource_envelope": {
+    "hard_hours": 3,
+    "hard_bytes": 1073741824,
+    "actual_seconds": 1807.423965718015,
+    "actual_bytes": 106366706
+  },
+  "eager_fp32": {
+    "status": "complete",
+    "coverage": 64,
+    "parts": 8,
+    "finite": true,
+    "sampling_wall_seconds": 1770.2055980839941,
+    "query_indices_int64_sha256": "71b6300d1439b5634759cf6aa7065c968e56ca389e074bde7a6a76f704b2993c",
+    "metrics": {
+      "mse": 0.8619653724488758,
+      "mae": 0.5418221988375225,
+      "crps": 0.4451777315518213,
+      "crps_sum": 0.9529023654836731
+    }
+  },
+  "compile_fp32": {
+    "status": "failed_before_sampling",
+    "sample_parts_written": 0,
+    "error_type": "AttributeError",
+    "error": "DataParallel replica of torch.compile-wrapped diff_RATD could not resolve input_projection"
+  },
+  "compile_tf32": {
+    "status": "not_started"
+  },
+  "selected_backend": null,
+  "disposition": "no_go_pending_explicit_corrected_retry_authorization",
+  "qq_monitor": {
+    "job": "ratd-weather-accel-q64-20260807T040334Z",
+    "outcome": "stopped",
+    "notified_outcome": "stopped",
+    "suite_status_authority": "failed"
+  }
+}

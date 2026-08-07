@@ -1,0 +1,14 @@
+{
+  "schema": "r3ddiff_fixed_query_set_v1",
+  "dataset": "Weather",
+  "split": "validation",
+  "full_query_count": 5079,
+  "selection_method": "64 equal-width bins; choose floor((i+0.5)*5079/64), frozen before acceleration benchmarking; test access forbidden",
+  "indices_int64_sha256": "71b6300d1439b5634759cf6aa7065c968e56ca389e074bde7a6a76f704b2993c",
+  "indices": [
+    39, 119, 198, 277, 357, 436, 515, 595, 674, 753, 833, 912, 991, 1071, 1150, 1230,
+    1309, 1388, 1468, 1547, 1626, 1706, 1785, 1864, 1944, 2023, 2103, 2182, 2261, 2341, 2420, 2499,
+    2579, 2658, 2737, 2817, 2896, 2975, 3055, 3134, 3214, 3293, 3372, 3452, 3531, 3610, 3690, 3769,
+    3848, 3928, 4007, 4087, 4166, 4245, 4325, 4404, 4483, 4563, 4642, 4721, 4801, 4880, 4959, 5039
+  ]
+}

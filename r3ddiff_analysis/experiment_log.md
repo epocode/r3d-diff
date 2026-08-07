@@ -9554,3 +9554,54 @@ under the current envelope, not a model or memory failure. A new explicit
 authorization expanding the hard limit to a recommended `80 h` is required;
 the disk hard cap can remain `24 GiB`. Result:
 `r3ddiff_analysis/ratd_weather_dual3090_frozen_test_gate_result_2026-08-07.json`.
+
+## 2026-08-07 - Weather validation-only acceleration gate launched
+
+The user authorized a bounded `3 h / 1 GiB` dual-RTX-3090 validation-only
+equivalence gate, with test access forbidden. Sixty-four Weather validation
+query IDs were frozen by equal-width bins before execution in
+`r3ddiff_analysis/ratd_weather_acceleration_validation_queries_2026-08-07.json`;
+their int64 SHA256 is
+`71b6300d1439b5634759cf6aa7065c968e56ca389e074bde7a6a76f704b2993c`.
+
+The suite started at `2026-08-07T04:03:58Z` under
+`r3ddiff_analysis/ratd_matched_336_192/Weather/seed_2021/20260807T040334Z_validation_acceleration_gate_q64_dual3090/`.
+Wrapper PID/start ticks are `506449/15900981`; tmux is
+`ratd-weather-accel-q64-20260807T040334Z`. QQ job
+`ratd-weather-accel-q64-20260807T040334Z` is bound to the exact PID, start
+ticks, command fragment, run directory, suite status, and completion marker,
+and checked `running`. The suite sequentially compares eager FP32, compiled
+FP32, and compiled TF32 while preserving raw 100 samples, 50 diffusion steps,
+epoch-1 checkpoint SHA256
+`f54940793e6c4093d99ee2fe7f41cf9819de16734e2d740a5268de6486dfdb1b`,
+seed 2021, batch 8/chunk 50, train-only retrieval, and no AMP/calibration.
+Compile variants perform one validation-only warm-up and reset all RNG seeds
+before measured sampling. Acceptance requires `>=1.52x` speedup and `<=1%`
+relative difference for each of MSE, MAE, CRPS, and CRPS_SUM. All outputs are
+`validation_acceleration_gate`, ineligible for paper/comparison units, and do
+not authorize test. This is a running record, not a completed stage result.
+
+### Failure and verified disposition
+
+The eager FP32 control completed at `2026-08-07T04:33:41Z`: `8/8` parts and
+`64/64` frozen validation queries, all finite, with exact query int64 SHA256
+`71b6300d1439b5634759cf6aa7065c968e56ca389e074bde7a6a76f704b2993c`.
+Sampling wall was `1770.2055980839941 s`. Same-ensemble diagnostic metrics are
+MSE `0.8619653724488758`, MAE `0.5418221988375225`, sample CRPS
+`0.4451777315518213`, and CRPS_SUM `0.9529023654836731`. They remain
+validation acceleration evidence only.
+
+The suite failed closed at `2026-08-07T04:34:06Z` when `compile_fp32` entered
+its first compile warm-up. The compiled RATD `diff_RATD` module was replicated
+through `nn.DataParallel`; replica 0 then raised `AttributeError: 'diff_RATD'
+object has no attribute 'input_projection'`. No compile-FP32 sample part was
+written and compile-TF32 never started. This is a `torch.compile` plus
+`nn.DataParallel` compatibility failure, not CUDA OOM or non-finite output.
+No test data were accessed. Total suite wall was `1807.423965718015 s`, output
+size was `106,366,706` bytes, and both GPUs returned idle. QQ reported and
+notified `stopped` after the wrapper exited, while the suite status file
+authoritatively records `failed`. No backend passed or was selected. A new
+long retry is not authorized; a corrected design should compile inside
+independent one-GPU worker processes and first pass a short validation-only
+smoke. Lightweight result:
+`r3ddiff_analysis/ratd_weather_validation_acceleration_gate_failure_2026-08-07.json`.

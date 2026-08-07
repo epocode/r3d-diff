@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-07T03:55:00Z`
+Updated: `2026-08-07T04:50:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -155,6 +155,30 @@ were `80/78 C`, `100%` utilization, with no NVML/CUDA error. QQ job
 explicit expansion to a recommended `80 h` hard time limit while retaining the
 existing `24 GiB` disk cap and all frozen semantics. Lightweight result:
 `r3ddiff_analysis/ratd_weather_dual3090_frozen_test_gate_result_2026-08-07.json`.
+
+The user-authorized bounded validation-only acceleration equivalence gate
+failed closed under
+`r3ddiff_analysis/ratd_matched_336_192/Weather/seed_2021/20260807T040334Z_validation_acceleration_gate_q64_dual3090/`
+`ratd-weather-accel-q64-20260807T040334Z`. The eager FP32 baseline completed
+all `64/64` fixed Weather validation queries in 8 finite raw-100 parts, with
+sampling wall `1770.21 s`; query SHA256 exactly matches the frozen q64 set.
+Its diagnostic metrics are MSE `0.8619653724488758`, MAE
+`0.5418221988375225`, sample CRPS `0.4451777315518213`, and CRPS_SUM
+`0.9529023654836731`. These metrics are acceleration-gate evidence only.
+
+The next `compile_fp32` variant failed during its first validation-only compile
+warm-up, before writing any sample part. `torch.compile` wrapped RATD's
+`diff_RATD`, then `nn.DataParallel` replication produced a replica whose
+compiled forward could not resolve `input_projection`, raising
+`AttributeError`. This is a compile/DataParallel integration failure, not OOM,
+NaN, model/data failure, or protocol evidence. `compile_tf32` never ran. The
+suite stopped after `1807.42 s`, used `106,366,706` bytes, and stayed inside
+`3 h / 1 GiB`; both GPUs are idle. QQ classified/notified the vanished wrapper
+as `stopped`, while the authoritative suite status is `failed`. No backend was
+selected, no test data were accessed, and no full test is authorized. A retry
+requires explicit user approval and a corrected per-GPU process design rather
+than the failed `torch.compile` plus `nn.DataParallel` path. Lightweight
+result: `r3ddiff_analysis/ratd_weather_validation_acceleration_gate_failure_2026-08-07.json`.
 
 Weather remains the only pending formal full RATD test and requires a current
 dual-3090 gate; Traffic is limited to a no-test batch-1 capacity gate and must

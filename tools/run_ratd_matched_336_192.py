@@ -752,6 +752,7 @@ def import_ratd_model():
     class MatchedRATD(RATD_Forecasting):
         vectorized_sampling = True
         sample_chunk_size = SAMPLES
+        cache_sampling_invariants = False
 
         def _sync_runtime_device(self, device=None) -> None:
             if device is None:
@@ -817,9 +818,19 @@ def import_ratd_model():
                     expanded_reference = reference.repeat_interleave(current_n, dim=0)
                 current_sample = torch.randn_like(expanded_observed)
                 expanded_batch = current_sample.shape[0]
+                cached_cond_obs = None
+                cached_target_mask = None
+                if self.cache_sampling_invariants:
+                    cached_cond_obs = (expanded_cond * expanded_observed).unsqueeze(1)
+                    cached_target_mask = 1 - expanded_cond
                 for step in range(self.num_steps - 1, -1, -1):
-                    cond_obs = (expanded_cond * expanded_observed).unsqueeze(1)
-                    noisy_target = ((1 - expanded_cond) * current_sample).unsqueeze(1)
+                    cond_obs = (
+                        cached_cond_obs
+                        if cached_cond_obs is not None
+                        else (expanded_cond * expanded_observed).unsqueeze(1)
+                    )
+                    target_mask = cached_target_mask if cached_target_mask is not None else 1 - expanded_cond
+                    noisy_target = (target_mask * current_sample).unsqueeze(1)
                     diff_input = torch.cat([cond_obs, noisy_target], dim=1)
                     diffusion_step = torch.full((expanded_batch,), step, dtype=torch.long, device=current_sample.device)
                     predicted = self.diffmodel(diff_input, expanded_side, diffusion_step, reference=expanded_reference)
@@ -1806,8 +1817,12 @@ def command_validation_audit(args) -> dict:
         args.query_index_file, args.dataset, "validation"
     )
     diagnostic_mode = bool(args.deadline_diagnostic)
-    if diagnostic_mode != (query_indices is not None):
-        raise RuntimeError("deadline diagnostic mode requires exactly one fixed validation query file")
+    acceleration_gate_mode = bool(args.acceleration_gate)
+    if diagnostic_mode and acceleration_gate_mode:
+        raise RuntimeError("deadline diagnostic and acceleration gate modes are mutually exclusive")
+    fixed_query_mode = diagnostic_mode or acceleration_gate_mode
+    if fixed_query_mode != (query_indices is not None):
+        raise RuntimeError("fixed validation modes require exactly one fixed validation query file")
     if query_indices is not None and args.max_rows:
         raise RuntimeError("fixed validation query file and --max-rows are mutually exclusive")
     devices = parse_devices(args.device)
@@ -1865,7 +1880,11 @@ def command_validation_audit(args) -> dict:
     output_root.mkdir(parents=True, exist_ok=True)
     status_path = output_root / "validation_audit_recovery_status.json"
     completion_marker = output_root / (
-        "diagnostic_validation_complete.json" if diagnostic_mode else "validation_freeze.json"
+        "diagnostic_validation_complete.json"
+        if diagnostic_mode
+        else "acceleration_gate_validation_complete.json"
+        if acceleration_gate_mode
+        else "validation_freeze.json"
     )
     if completion_marker.exists():
         raise RuntimeError(f"validation freeze already exists: {completion_marker}")
@@ -1893,20 +1912,51 @@ def command_validation_audit(args) -> dict:
     model.load_state_dict(torch.load(checkpoint_path, map_location=primary_device))
     model.vectorized_sampling = not args.serial_sampling
     model.sample_chunk_size = args.sample_chunk_size
+    sampling_backend = args.sampling_backend
+    optimized_backend = sampling_backend != "eager_fp32"
+    tf32_enabled = sampling_backend == "compile_tf32"
+    torch.backends.cuda.matmul.allow_tf32 = tf32_enabled
+    model.cache_sampling_invariants = optimized_backend
+    if sampling_backend in {"compile_fp32", "compile_tf32"}:
+        model.diffmodel = torch.compile(model.diffmodel, mode="default", fullgraph=False)
     task = RatdTaskModule(model).to(primary_device)
     task.use_amp = False
     parallel_task = maybe_data_parallel(task, devices)
     parallel_task.eval()
+    compile_warmup_seconds = 0.0
+    if sampling_backend in {"compile_fp32", "compile_tf32"}:
+        warmup_batch = next(iter(val_loader))
+        warmup_batch = tensor_batch_to_device(warmup_batch, primary_device)
+        warmup_started = time.monotonic()
+        with torch.inference_mode():
+            warmup_output = task_forward(
+                parallel_task, warmup_batch, primary_device, mode="sample", n_samples=SAMPLES
+            )
+        if primary_device.type == "cuda":
+            torch.cuda.synchronize(primary_device)
+        compile_warmup_seconds = time.monotonic() - warmup_started
+        del warmup_output, warmup_batch
+        torch.manual_seed(SEED)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(SEED)
+        np.random.seed(SEED)
 
     manifest = {
         "status": "validation_audit_recovery_started",
         "started_at": utc_now(),
         "baseline_label": "RATD_adapter_reproduction",
         "official_faithful_reproduction": False,
-        "evidence_class": "fixed_query_diagnostic" if diagnostic_mode else "full_validation_audit",
-        "paper_level_eligible": not diagnostic_mode,
-        "comparison_unit_eligible": not diagnostic_mode,
+        "evidence_class": (
+            "fixed_query_diagnostic"
+            if diagnostic_mode
+            else "validation_acceleration_gate"
+            if acceleration_gate_mode
+            else "full_validation_audit"
+        ),
+        "paper_level_eligible": not fixed_query_mode,
+        "comparison_unit_eligible": not fixed_query_mode,
         "allows_only_fixed_query_diagnostic_test": diagnostic_mode,
+        "test_authorized_by_this_result": False,
         "fixed_query_set": query_identity,
         "test_access": "forbidden",
         "raw_to_raw": True,
@@ -1932,6 +1982,12 @@ def command_validation_audit(args) -> dict:
             "part_dir": str(part_dir),
             "resume": True,
             "full_validation_query_count": DATASETS[args.dataset]["window_counts"]["val"],
+            "sampling_backend": sampling_backend,
+            "inference_mode": optimized_backend,
+            "cache_sampling_invariants": optimized_backend,
+            "compile_diffmodel": sampling_backend in {"compile_fp32", "compile_tf32"},
+            "matmul_tf32": tf32_enabled,
+            "compile_warmup_seconds": compile_warmup_seconds,
         },
     }
     write_json(output_root / "validation_audit_recovery_manifest.json", manifest)
@@ -1941,7 +1997,10 @@ def command_validation_audit(args) -> dict:
     rows_done = 0
     skipped_rows = 0
     channels = DATASETS[args.dataset]["channels"]
-    with torch.no_grad():
+    inference_context = torch.inference_mode if optimized_backend else torch.no_grad
+    sampling_started_at = utc_now()
+    sampling_started_monotonic = time.monotonic()
+    with inference_context():
         for part_index, batch in enumerate(val_loader):
             part_path = part_dir / f"part_{part_index:05d}.npz"
             batch_rows = int(batch["observed_data"].shape[0])
@@ -1987,7 +2046,11 @@ def command_validation_audit(args) -> dict:
                         "raw_protocol": "raw_to_raw",
                         "baseline_label": "RATD_adapter_reproduction",
                         "evidence_class": (
-                            "fixed_query_diagnostic" if diagnostic_mode else "full_validation_audit"
+                            "fixed_query_diagnostic"
+                            if diagnostic_mode
+                            else "validation_acceleration_gate"
+                            if acceleration_gate_mode
+                            else "full_validation_audit"
                         ),
                     },
                 )
@@ -2004,6 +2067,10 @@ def command_validation_audit(args) -> dict:
                     last_part=str(part_path),
                     skipped_rows=skipped_rows,
                 )
+    if primary_device.type == "cuda":
+        torch.cuda.synchronize(primary_device)
+    sampling_wall_seconds = time.monotonic() - sampling_started_monotonic
+    sampling_ended_at = utc_now()
     if rows_done != rows_total:
         raise RuntimeError(f"validation coverage mismatch: {rows_done} != {rows_total}")
 
@@ -2025,15 +2092,28 @@ def command_validation_audit(args) -> dict:
             raise RuntimeError(f"non-finite validation metric {key}={value}")
 
     freeze = {
-        "status": "diagnostic_validation_complete" if diagnostic_mode else "validation_freeze_complete",
+        "status": (
+            "diagnostic_validation_complete"
+            if diagnostic_mode
+            else "acceleration_gate_validation_complete"
+            if acceleration_gate_mode
+            else "validation_freeze_complete"
+        ),
         "ended_at": utc_now(),
         "protocol": launch["protocol"],
         "baseline_label": "RATD_adapter_reproduction",
         "official_faithful_reproduction": False,
-        "evidence_class": "fixed_query_diagnostic" if diagnostic_mode else "full_validation_audit",
-        "paper_level_eligible": not diagnostic_mode,
-        "comparison_unit_eligible": not diagnostic_mode,
+        "evidence_class": (
+            "fixed_query_diagnostic"
+            if diagnostic_mode
+            else "validation_acceleration_gate"
+            if acceleration_gate_mode
+            else "full_validation_audit"
+        ),
+        "paper_level_eligible": not fixed_query_mode,
+        "comparison_unit_eligible": not fixed_query_mode,
         "allows_only_fixed_query_diagnostic_test": diagnostic_mode,
+        "test_authorized_by_this_result": False,
         "fixed_query_set": query_identity,
         "adapter_reason": launch.get("adapter_reason"),
         "ratd": source_identity(),
@@ -2062,6 +2142,15 @@ def command_validation_audit(args) -> dict:
             "coverage": rows_done,
             "full_validation_query_count": DATASETS[args.dataset]["window_counts"]["val"],
             "skipped_existing_rows": skipped_rows,
+            "sampling_backend": sampling_backend,
+            "inference_mode": optimized_backend,
+            "cache_sampling_invariants": optimized_backend,
+            "compile_diffmodel": sampling_backend in {"compile_fp32", "compile_tf32"},
+            "matmul_tf32": tf32_enabled,
+            "compile_warmup_seconds": compile_warmup_seconds,
+            "sampling_started_at": sampling_started_at,
+            "sampling_ended_at": sampling_ended_at,
+            "sampling_wall_seconds": sampling_wall_seconds,
         },
         "test_access_before_freeze": False,
         "post_hoc_calibration_used": False,
@@ -2070,7 +2159,13 @@ def command_validation_audit(args) -> dict:
     write_status(
         status_path,
         status="complete",
-        phase="diagnostic_validation_complete" if diagnostic_mode else "validation_freeze_complete",
+        phase=(
+            "diagnostic_validation_complete"
+            if diagnostic_mode
+            else "acceleration_gate_validation_complete"
+            if acceleration_gate_mode
+            else "validation_freeze_complete"
+        ),
         val_part=total_parts,
         val_parts_total=total_parts,
         val_rows_done=rows_done,
@@ -2493,6 +2588,12 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--score-chunk-size", type=int, default=16)
             sub.add_argument("--confirm-long-run", action="store_true")
             sub.add_argument("--deadline-diagnostic", action="store_true")
+            sub.add_argument("--acceleration-gate", action="store_true")
+            sub.add_argument(
+                "--sampling-backend",
+                choices=("eager_fp32", "optimized_fp32", "compile_fp32", "compile_tf32"),
+                default="eager_fp32",
+            )
             sub.add_argument("--query-index-file")
         if name == "frozen-test":
             sub.add_argument("--device", default="cuda:0,1,2,3")
