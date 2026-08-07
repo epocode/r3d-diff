@@ -2161,6 +2161,7 @@ def command_frozen_test(args) -> dict:
         raise RuntimeError("RATD adapter frozen-test keeps AMP disabled because nearest_train_history AMP produced NaN validation metrics")
     query_indices, query_identity = load_fixed_query_indices(args.query_index_file, args.dataset, "test")
     diagnostic_mode = bool(args.deadline_diagnostic)
+    resource_gate_mode = not diagnostic_mode and int(args.max_rows) > 0
     if diagnostic_mode != (query_indices is not None):
         raise RuntimeError("deadline diagnostic mode requires exactly one fixed test query file")
     if query_indices is not None and args.max_rows:
@@ -2183,7 +2184,11 @@ def command_frozen_test(args) -> dict:
     output_root.mkdir(parents=True, exist_ok=True)
     status_path = output_root / "frozen_test_status.json"
     completion_marker = output_root / (
-        "diagnostic_test_metrics.json" if diagnostic_mode else "test_metrics.json"
+        "diagnostic_test_metrics.json"
+        if diagnostic_mode
+        else "resource_gate_metrics.json"
+        if resource_gate_mode
+        else "test_metrics.json"
     )
     part_dir = output_root / "sample_part_cache" / "test_sample_parts"
     part_dir.mkdir(parents=True, exist_ok=True)
@@ -2228,9 +2233,15 @@ def command_frozen_test(args) -> dict:
         "test_access": "authorized_by_user_current_task",
         "raw_to_raw": True,
         "post_hoc_calibration_used": False,
-        "evidence_class": "fixed_query_diagnostic" if diagnostic_mode else "full_frozen_test",
-        "paper_level_eligible": not diagnostic_mode,
-        "comparison_unit_eligible": not diagnostic_mode,
+        "evidence_class": (
+            "fixed_query_diagnostic"
+            if diagnostic_mode
+            else "frozen_test_resource_gate"
+            if resource_gate_mode
+            else "full_frozen_test"
+        ),
+        "paper_level_eligible": not diagnostic_mode and not resource_gate_mode,
+        "comparison_unit_eligible": not diagnostic_mode and not resource_gate_mode,
         "fixed_query_set": query_identity,
         "protocol": {"seq_len": SEQ_LEN, "pred_len": PRED_LEN, "features": "M", "samples": SAMPLES, "seed": SEED},
         "ratd": source_identity(),
@@ -2305,7 +2316,11 @@ def command_frozen_test(args) -> dict:
                         "raw_protocol": "raw_to_raw",
                         "baseline_label": "RATD_adapter_reproduction",
                         "evidence_class": (
-                            "fixed_query_diagnostic" if diagnostic_mode else "full_frozen_test"
+                            "fixed_query_diagnostic"
+                            if diagnostic_mode
+                            else "frozen_test_resource_gate"
+                            if resource_gate_mode
+                            else "full_frozen_test"
                         ),
                     },
                 )
@@ -2341,13 +2356,25 @@ def command_frozen_test(args) -> dict:
         if not np.isfinite(float(value)):
             raise RuntimeError(f"non-finite metric {key}={value}")
     result = {
-        "status": "diagnostic_test_complete" if diagnostic_mode else "frozen_test_complete",
+        "status": (
+            "diagnostic_test_complete"
+            if diagnostic_mode
+            else "resource_gate_complete"
+            if resource_gate_mode
+            else "frozen_test_complete"
+        ),
         "ended_at": utc_now(),
         "baseline_label": "RATD_adapter_reproduction",
         "official_faithful_reproduction": False,
-        "evidence_class": "fixed_query_diagnostic" if diagnostic_mode else "full_frozen_test",
-        "paper_level_eligible": not diagnostic_mode,
-        "comparison_unit_eligible": not diagnostic_mode,
+        "evidence_class": (
+            "fixed_query_diagnostic"
+            if diagnostic_mode
+            else "frozen_test_resource_gate"
+            if resource_gate_mode
+            else "full_frozen_test"
+        ),
+        "paper_level_eligible": not diagnostic_mode and not resource_gate_mode,
+        "comparison_unit_eligible": not diagnostic_mode and not resource_gate_mode,
         "fixed_query_set": query_identity,
         "test_access": "authorized_by_user_current_task",
         "raw_to_raw": True,
@@ -2377,7 +2404,13 @@ def command_frozen_test(args) -> dict:
     write_status(
         status_path,
         status="complete",
-        phase="diagnostic_test_complete" if diagnostic_mode else "frozen_test_complete",
+        phase=(
+            "diagnostic_test_complete"
+            if diagnostic_mode
+            else "resource_gate_complete"
+            if resource_gate_mode
+            else "frozen_test_complete"
+        ),
         part=total_parts,
         parts_total=total_parts,
         rows_done=rows_done,

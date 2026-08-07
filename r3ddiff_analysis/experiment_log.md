@@ -9520,3 +9520,37 @@ feature interactions even at batch `1`. Per protocol, there will be no retry
 with AMP, CPU, changed feature interactions, reduced semantics, training, or
 Traffic test access. Lightweight result:
 `r3ddiff_analysis/ratd_traffic_capacity_gate_result_2026-08-07.json`.
+
+## 2026-08-07 - Weather dual-3090 frozen-test throughput gate
+
+After the user requested launch, the exact Weather validation freeze, epoch-1
+checkpoint SHA256
+`f54940793e6c4093d99ee2fe7f41cf9819de16734e2d740a5268de6486dfdb1b`,
+Weather CSV/scaler/reference identities, primary worktree, current runner,
+two idle RTX 3090 cards, CUDA/NVML, disk, process exclusivity, and QQ daemon
+were reverified. The runner was hardened so any `--max-rows > 0` frozen-test
+gate writes `resource_gate_metrics.json`, evidence class
+`frozen_test_resource_gate`, and both eligibility flags false; only
+`max_rows=0` may be labeled full/paper/comparison eligible.
+
+The gate launched under
+`r3ddiff_analysis/ratd_matched_336_192/Weather/seed_2021/20260807T034654Z_adapter_frozen_test_gate_rows8_b8_c50_dual3090/`
+with dual RTX 3090, batch `8`, chunk `50`, raw `100`, 50 steps, no AMP or
+calibration, and exact train-only reference conditioning. QQ job
+`ratd-weather-gate-20260807T034654Z` first checked running and later completed
+and notified normally. Coverage is one finite part, `8/8` rows, shape
+`(8,100,192,21)`. The gate result is diagnostic resource evidence only.
+
+Outer wall time was `203 s` (`03:48:01Z--03:51:24Z`); runner-active wall was
+`190 s`. Peak observed memory was `19787/19649 MiB`, peak temperature
+`80/78 C`, and utilization `100/100%`; no OOM, non-finite value, NVML, CUDA,
+or thermal-slowdown error occurred. Gate root size is only `13,315,623` bytes.
+
+The full test needs `ceil(10348/8)=1294` parts. Direct projection is
+`72.96 h` from outer wall or `68.29 h` from runner-active wall, before a
+conservative full scoring margin. This exceeds the authorized `48 h` hard
+limit, so the full test was not launched. Disposition is throughput NO-GO
+under the current envelope, not a model or memory failure. A new explicit
+authorization expanding the hard limit to a recommended `80 h` is required;
+the disk hard cap can remain `24 GiB`. Result:
+`r3ddiff_analysis/ratd_weather_dual3090_frozen_test_gate_result_2026-08-07.json`.

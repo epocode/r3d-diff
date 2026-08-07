@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-07T03:45:00Z`
+Updated: `2026-08-07T03:55:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -138,6 +138,23 @@ classified/notified `failed`. Both RTX 3090 devices returned idle with about
 feature interactions, enabling AMP, reducing semantics, using CPU, training,
 or accessing Traffic test. Lightweight result:
 `r3ddiff_analysis/ratd_traffic_capacity_gate_result_2026-08-07.json`.
+
+The current dual-RTX-3090 Weather full-test gate completed normally but issued
+a throughput **NO-GO** under the frozen `48 h` hard limit. Gate root:
+`r3ddiff_analysis/ratd_matched_336_192/Weather/seed_2021/20260807T034654Z_adapter_frozen_test_gate_rows8_b8_c50_dual3090/`.
+It used the exact epoch-1 checkpoint, raw `100`, 50 steps, batch `8`, chunk
+`50`, no AMP/calibration, and train-only references for 8 test queries. The
+part is finite and is correctly labeled `frozen_test_resource_gate`, with
+both eligibility flags false. Outer wall time was `203 s`; runner-active wall
+was `190 s`. At `1294` full-test parts this projects to `72.96 h` conservatively
+or `68.29 h` before outer overhead, already above `48 h` before full scoring.
+Peak GPU memory was `19787/19649 MiB`, leaving a safe memory margin; maxima
+were `80/78 C`, `100%` utilization, with no NVML/CUDA error. QQ job
+`ratd-weather-gate-20260807T034654Z` completed and notified. The full
+`10348`-query test was therefore not launched. Starting it now requires an
+explicit expansion to a recommended `80 h` hard time limit while retaining the
+existing `24 GiB` disk cap and all frozen semantics. Lightweight result:
+`r3ddiff_analysis/ratd_weather_dual3090_frozen_test_gate_result_2026-08-07.json`.
 
 Weather remains the only pending formal full RATD test and requires a current
 dual-3090 gate; Traffic is limited to a no-test batch-1 capacity gate and must

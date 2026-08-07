@@ -1,0 +1,47 @@
+{
+  "baseline_label": "RATD_adapter_reproduction",
+  "comparison_unit_eligible": false,
+  "created_at": "2026-08-07T03:52:02Z",
+  "evidence_class": "frozen_test_resource_gate",
+  "gate": {
+    "batch_size": 8,
+    "coverage": 8,
+    "device": ["cuda:0", "cuda:1"],
+    "ended_at": "2026-08-07T03:51:24Z",
+    "outer_wall_seconds": 203,
+    "raw_samples": 100,
+    "run_root": "r3ddiff_analysis/ratd_matched_336_192/Weather/seed_2021/20260807T034654Z_adapter_frozen_test_gate_rows8_b8_c50_dual3090",
+    "runner_active_seconds": 190,
+    "sample_chunk_size": 50,
+    "started_at": "2026-08-07T03:48:01Z"
+  },
+  "gpu_observation": {
+    "cuda:0": {"max_memory_used_mib": 19787, "max_temperature_c": 80, "max_utilization_percent": 100},
+    "cuda:1": {"max_memory_used_mib": 19649, "max_temperature_c": 78, "max_utilization_percent": 100},
+    "nvml_or_cuda_error": false
+  },
+  "identities": {
+    "checkpoint_sha256": "f54940793e6c4093d99ee2fe7f41cf9819de16734e2d740a5268de6486dfdb1b",
+    "data_sha256": "34ee981d07313e51da2a50bb600072c8ae4a69cb4b0651f4cb93a069d7a2ba63",
+    "gate_marker_sha256": "e52ee9c657c1928d495b0368bf429b28393916ed244fb3070cd650f2b6b3a25c",
+    "runner_sha256": "0b4dc2e751a69638061c7433fc14dc1170d17872561a2feb073351ea4272caf5",
+    "validation_freeze_sha256": "9faa44491f9b2108ac28c2e21cacd51ff075225e83863629f670638d44d75cf7",
+    "wrapper_sha256": "8e75fbbe374b6e4670146408709134427962bc14ea881bb0193b27d4a05cdd87"
+  },
+  "monitor": {"job": "ratd-weather-gate-20260807T034654Z", "notified_outcome": "complete", "outcome": "complete"},
+  "paper_level_eligible": false,
+  "projection": {
+    "current_hard_limit_hours": 48,
+    "full_query_count": 10348,
+    "full_test_parts_at_batch_8": 1294,
+    "projected_hours_from_outer_wall": 72.96,
+    "projected_hours_from_runner_active_wall": 68.29,
+    "required_safe_hard_limit_hours": 80,
+    "result": "time_budget_no_go"
+  },
+  "protocol": {"amp": false, "diffusion_steps": 50, "features": "M", "post_hoc_calibration": false, "pred_len": 192, "seed": 2021, "seq_len": 336},
+  "schema": "ratd_weather_dual3090_frozen_test_gate_result_v1",
+  "status": "resource_gate_complete_but_full_test_no_go",
+  "test_access": "authorized_resource_gate_only",
+  "training_or_selection_changed": false
+}
