@@ -76,6 +76,21 @@ DATASETS = {
         "scaler_mean_sha256": "121a80881f03ec6b204298bf392658d21a5b0ab3cfa75a47f752d6206dfd0e38",
         "scaler_std_sha256": "dbfac006310f5f1775f137de1e03dee43db080249f6aac6fca8baec00e440ca0",
     },
+    "Traffic": {
+        "path": Path("/root/coding/dataset/traffic/traffic.csv"),
+        "sha256": "cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16",
+        "rows": 17544,
+        "channels": 862,
+        "split_ranges": {
+            "train": [0, 12280],
+            "val": [11944, 14036],
+            "test": [13700, 17544],
+            "test_boundary_only": [13700, 17544],
+        },
+        "window_counts": {"train": 11753, "val": 1565, "test": 3317},
+        "scaler_mean_sha256": "3145d51d6a77cdf7b725424d7dcd51ee8e135795563951eb903eed8a14090b47",
+        "scaler_std_sha256": "99c48fc8bcf36467bef05bcf176c6e37c2fc22c84b6aa209403eea49750bce8e",
+    },
 }
 SEQ_LEN = 336
 PRED_LEN = 192

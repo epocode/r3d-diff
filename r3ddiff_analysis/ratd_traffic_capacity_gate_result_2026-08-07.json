@@ -1,0 +1,59 @@
+{
+  "baseline_label": "RATD_adapter_reproduction",
+  "comparison_unit_eligible": false,
+  "created_at": "2026-08-07T03:42:11Z",
+  "data": {
+    "channels": 862,
+    "path": "/root/coding/dataset/traffic/traffic.csv",
+    "rows": 17544,
+    "scaler_fit_source": "train_subset_only",
+    "scaler_mean_sha256": "3145d51d6a77cdf7b725424d7dcd51ee8e135795563951eb903eed8a14090b47",
+    "scaler_std_sha256": "99c48fc8bcf36467bef05bcf176c6e37c2fc22c84b6aa209403eea49750bce8e",
+    "sha256": "cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16",
+    "test_access": "forbidden",
+    "test_dataset_instantiated": false,
+    "test_loader_instantiated": false,
+    "window_counts": {
+      "test": 3317,
+      "train": 11753,
+      "validation": 1565
+    }
+  },
+  "ended_at": "2026-08-07T03:40:59Z",
+  "failure": {
+    "allocated_by_pytorch_gib": 22.13,
+    "device": "cuda:0",
+    "device_capacity_gib": 23.69,
+    "exception": "torch.OutOfMemoryError",
+    "failed_operation": "RMA feature-axis attention einsum",
+    "free_at_failure_mib": 1008.44,
+    "process_memory_in_use_gib": 22.70,
+    "requested_allocation_gib": 1.42
+  },
+  "launch": {
+    "batch_size": 1,
+    "command": "forward-smoke --dataset Traffic --batch-size 1 --max-rows 1 --reference-mode nearest_train_history --device cuda:0 --backward --skip-sampling --fail-on-no-go",
+    "monitor_job": "ratd-traffic-capacity-20260807T033922Z",
+    "monitor_notified_outcome": "failed",
+    "monitor_notified_at": "2026-08-07T03:41:25Z",
+    "runner_sha256": "c1bf7bd8f9698e332424fae89e12f6e7e57b1947636cbe81f33c84160f39dfea",
+    "run_root": "r3ddiff_analysis/ratd_matched_336_192/Traffic/seed_2021/20260807T033922Z_capacity_gate_dual3090",
+    "wrapper_pid": 503745,
+    "wrapper_pid_start_ticks": "15756176",
+    "wrapper_sha256": "16351b2497ed370194c4ebfe1fd7ef3a6af722e69e2eb28ed9616a9f2cb88e24"
+  },
+  "paper_level_eligible": false,
+  "protocol": {
+    "amp": false,
+    "features": "M",
+    "post_hoc_calibration": false,
+    "pred_len": 192,
+    "seed": 2021,
+    "seq_len": 336
+  },
+  "result": "resource_no_go",
+  "schema": "ratd_traffic_capacity_gate_result_v1",
+  "started_at": "2026-08-07T03:39:50Z",
+  "status": "capacity_gate_failed",
+  "training_started": false
+}

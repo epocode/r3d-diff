@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-07T03:40:00Z`
+Updated: `2026-08-07T03:45:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -122,9 +122,27 @@ was used. Same raw-100 ensemble diagnostic metrics are MSE
 `fixed_query_diagnostic`, `paper_level_eligible=false`, and
 `comparison_unit_eligible=false`.
 
+The approved Traffic no-test batch-1 capacity gate failed closed with a real
+CUDA OOM and is a resource **NO-GO**. Run root:
+`r3ddiff_analysis/ratd_matched_336_192/Traffic/seed_2021/20260807T033922Z_capacity_gate_dual3090/`.
+It ran only one exact `nearest_train_history` train-batch forward/backward
+attempt on `cuda:0`, batch `1`, no AMP, with test access forbidden and no test
+dataset/loader construction. At RATD RMA feature-axis attention `einsum`, the
+process had `22.70 GiB` in use (`22.13 GiB` PyTorch allocated) on a
+`23.69 GiB` device, only `1008.44 MiB` free, and failed while requesting
+another `1.42 GiB`. Outer status is exit `1`, reason `resource_no_go`, ended
+`2026-08-07T03:40:59Z`; no capacity result marker or checkpoint was written,
+and no training started. QQ job `ratd-traffic-capacity-20260807T033922Z`
+classified/notified `failed`. Both RTX 3090 devices returned idle with about
+`24.25 GiB` free. Per the frozen deadline protocol, do not retry by changing
+feature interactions, enabling AMP, reducing semantics, using CPU, training,
+or accessing Traffic test. Lightweight result:
+`r3ddiff_analysis/ratd_traffic_capacity_gate_result_2026-08-07.json`.
+
 Weather remains the only pending formal full RATD test and requires a current
 dual-3090 gate; Traffic is limited to a no-test batch-1 capacity gate and must
-record resource NO-GO on failure rather than train or access test.
+record resource NO-GO on failure rather than train or access test. That
+Traffic gate has now produced the required resource NO-GO.
 
 The server has switched to two NVIDIA GeForce RTX 3090 GPUs (`24576 MiB`
 each). NVML, PyTorch CUDA discovery, and direct allocations on `cuda:0` and

@@ -9479,3 +9479,44 @@ Both `paper_level_eligible` and `comparison_unit_eligible` are false. This
 result cannot be promoted to a full test or enter a formal probability
 comparison unit. The next approved action is only the no-test Traffic batch-1
 capacity gate from the submission-deadline protocol.
+
+## 2026-08-07 - Traffic RATD no-test capacity gate resource NO-GO
+
+Traffic registry support was added to the matched RATD runner using the
+verified local CSV SHA256
+`cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16`,
+`17544` rows, `862` channels, train/validation/test window counts
+`11753/1565/3317`, and float64 train-only scaler mean/std SHA256
+`3145d51d6a77cdf7b725424d7dcd51ee8e135795563951eb903eed8a14090b47` /
+`99c48fc8bcf36467bef05bcf176c6e37c2fc22c84b6aa209403eea49750bce8e`.
+Preflight, a train/validation-only batch-1 loader check, Python compilation,
+and six focused unit tests passed. The loader audit explicitly recorded
+`test_access=forbidden`, `test_dataset_instantiated=false`, and
+`test_loader_instantiated=false`.
+
+The submission-deadline protocol's Traffic gate launched at
+`2026-08-07T03:39:50Z` under
+`r3ddiff_analysis/ratd_matched_336_192/Traffic/seed_2021/20260807T033922Z_capacity_gate_dual3090/`.
+It used the full RATD adapter configuration, `nearest_train_history`, train
+batch `1`, one exact forward/backward attempt on `cuda:0`, no AMP, skipped
+sampling, and did not train. Wrapper PID/start ticks were
+`503745/15756176`; wrapper/runner SHA256 were
+`16351b2497ed370194c4ebfe1fd7ef3a6af722e69e2eb28ed9616a9f2cb88e24` /
+`c1bf7bd8f9698e332424fae89e12f6e7e57b1947636cbe81f33c84160f39dfea`.
+QQ job `ratd-traffic-capacity-20260807T033922Z` first checked running, then
+classified and notified failure.
+
+The gate failed at `2026-08-07T03:40:59Z` with exit `1`, reason
+`resource_no_go`. The traceback is an actual `torch.OutOfMemoryError` at RATD
+RMA feature-axis attention `einsum`. GPU 0 capacity was `23.69 GiB`; the
+process had `22.70 GiB` in use, PyTorch had allocated `22.13 GiB`, only
+`1008.44 MiB` remained free, and the next allocation requested `1.42 GiB`.
+No result marker, checkpoint, validation sample, or test artifact was written.
+No training or test access occurred. Both RTX 3090 devices returned idle with
+about `24.25 GiB` free.
+
+Disposition is resource **NO-GO** for Traffic RATD adapter at the frozen
+feature interactions even at batch `1`. Per protocol, there will be no retry
+with AMP, CPU, changed feature interactions, reduced semantics, training, or
+Traffic test access. Lightweight result:
+`r3ddiff_analysis/ratd_traffic_capacity_gate_result_2026-08-07.json`.
