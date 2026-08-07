@@ -1,51 +1,38 @@
-# Next Task: Launch ECL Deadline Test Diagnostic
+# Next Task: Run Traffic RATD Capacity Gate
 
 ## Objective
 
-Launch and monitor the predeclared `128/5069`-query raw-100 ECL test
-diagnostic after the fixed-q64 validation diagnostic completed and froze all
-selection/sampler/query identities. This is diagnostic-only and cannot enter a
-paper-level/full-test comparison unit.
+Execute only the submission-deadline protocol's no-test Traffic batch-1 CUDA
+capacity gate. Decide `capacity_go` or resource `no_go` without training,
+validation sampling, or test access.
 
-## Frozen Identities
+## Frozen Boundary
 
-- protocol:
-  `r3ddiff_analysis/ratd_submission_deadline_protocol_2026-08-06.json`;
-- diagnostic validation marker:
-  `r3ddiff_analysis/ratd_matched_336_192/ECL/seed_2021/20260806_deadline_validation_diagnostic_q64_dual3090/diagnostic_validation_complete.json`;
-- marker SHA256:
-  `a0794b21724c2d7ee34ca76ef7beff76875be7ecf5d3d266b1e203646051b4e8`;
-- selected epoch/checkpoint SHA256: `16` /
-  `7f2d5201361b3b6e5d5831996a098bbea6882d7829b6e96727383a875b7ed36c`;
-- test query file:
-  `r3ddiff_analysis/ratd_ecl_deadline_test_queries_2026-08-06.json`;
-- test query int64 SHA256:
-  `e71fce72d8ed4949a28cd5c013b11b5eb3307021f3919e2c5a64c2cc8c46f1f3`;
-- output root:
-  `r3ddiff_analysis/ratd_matched_336_192/ECL/seed_2021/20260806_deadline_test_diagnostic_q128_dual3090/`;
-- `336/192/M`, `100` samples, `50` diffusion steps, seed `2021`;
-- `cuda:0,1`, batch `2`, sample chunk `4`, no AMP, no calibration;
-- expected `16--22 h`, hard `28 h`; expected `3.2 GiB`, hard `6 GiB`;
-- test access is limited to the predeclared 128 actual split indices;
-- immutable NPZ part resume;
-- completion marker: `diagnostic_test_metrics.json`, never `test_metrics.json`.
+- Authoritative protocol:
+  `r3ddiff_analysis/ratd_submission_deadline_protocol_2026-08-06.json`.
+- Label: `RATD_adapter_reproduction`.
+- Dataset/protocol: Traffic, `336/192/M`, seed `2021`, no AMP, no
+  calibration, no CPU fallback.
+- Devices: current dual RTX 3090 `cuda:0,1`.
+- Scope: batch-1 forward/backward capacity gate only, hard limit `1 h`.
+- Test access is forbidden; do not instantiate a test dataset or loader.
+- Do not train, change feature interactions, or alter model semantics.
+- On OOM/non-finite/CUDA/NVML failure, record resource `NO-GO` and stop.
 
 ## Required Work
 
-1. Commit the completed validation-diagnostic stage after lightweight checks.
-2. Reverify both RTX 3090 devices, disk, validation marker, checkpoint/query/
-   runner identities, QQ sender, and completion-monitor daemon.
-3. Launch with a `28 h` timeout, `6 GiB` disk watchdog, exact PID-bound QQ
-   registration, and a one-line part/query progress command.
-4. Inspect only on user request or QQ completion/failure notice.
-5. On completion verify `128/128` exact query coverage, finite same-ensemble
-   metrics, train-only retrieval, marker/checkpoint/query identities, and both
-   eligibility flags false.
+1. Reverify Traffic data/scaler/split identities and construct train/validation
+   only; explicitly prove no test dataset/loader instantiation.
+2. Reverify both RTX 3090 devices, CUDA allocation, disk, process conflicts,
+   and the QQ completion-monitor daemon.
+3. Run one bounded batch-1 forward/backward capacity check with exact RATD
+   adapter feature interactions, no AMP, and fail-closed telemetry. Register
+   the exact PID/status/completion identity if it can run unattended.
+4. Record observed peak allocation and `capacity_go` or resource `no_go`.
 
 ## Boundary
 
-Do not resume ECL training, access any ECL test query outside the predeclared
-128 IDs, call the result full-test/paper-level, start Weather test or Traffic
-training concurrently, enable AMP, calibrate, use CPU fallback, alter query
-IDs, move/delete large artifacts, or touch `paper/`. Keep
-`RATD_adapter_reproduction` and `fixed_query_diagnostic` labels.
+Do not start Traffic training/validation sampling, instantiate or access
+Traffic test, start Weather frozen test, resume ECL, enable AMP, calibrate,
+use CPU fallback, change feature interactions, move/delete large artifacts,
+or touch `paper/`. A capacity pass is not authorization to train.

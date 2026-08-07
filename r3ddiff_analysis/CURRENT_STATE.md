@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-06T02:55:00Z`
+Updated: `2026-08-07T03:40:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -91,6 +91,37 @@ and its actual query IDs exactly match the frozen int64 SHA. Checkpoint epoch
 `test_access=forbidden`, `test_dataset_instantiated=false`, and both
 eligibility flags were reverified. This completion authorizes only the
 predeclared 128-query diagnostic test, never a full or paper-level test.
+
+The authorized ECL fixed-q128 raw-100 test diagnostic completed normally under
+`r3ddiff_analysis/ratd_matched_336_192/ECL/seed_2021/20260806_deadline_test_diagnostic_q128_dual3090/`.
+It started at `2026-08-06T11:19:17Z`, wrote the completion marker at
+`2026-08-07T03:29:45Z`, and the outer wrapper ended with exit `0`, reason
+`diagnostic_test_complete`, at `03:30:15Z`. Former wrapper PID/start ticks were
+`237861/9872862`; no matching process remains. QQ job
+`ratd-ecl-deadline-testdiag-q128-20260806T111821Z` reports `complete` and sent
+the completion notification at `03:29:51Z`.
+The completed run root is `3,250,434,938` bytes (about `3.03 GiB`), below the
+`6 GiB` hard limit; launch-to-marker time was about `16 h 10 m 28 s`, below
+the `28 h` hard limit.
+
+Independent verification loaded all `64/64` NPZ parts and found exact
+`128/128` coverage, finite samples/targets with shape `(B,100,192,321)`, and
+actual query int64 SHA256
+`e71fce72d8ed4949a28cd5c013b11b5eb3307021f3919e2c5a64c2cc8c46f1f3`,
+exactly equal to the frozen query file in order (`19..5049`, 128 unique IDs).
+The epoch-16 checkpoint SHA256 remains
+`7f2d5201361b3b6e5d5831996a098bbea6882d7829b6e96727383a875b7ed36c`;
+the validation-diagnostic marker SHA256 remains
+`a0794b21724c2d7ee34ca76ef7beff76875be7ecf5d3d266b1e203646051b4e8`.
+References are train-only, the scaler is train-only, and no AMP or calibration
+was used. Same raw-100 ensemble diagnostic metrics are MSE
+`0.32688054414553064`, MAE `0.39241554581116295`, sample CRPS
+`0.3426926794799813`, D3U-style CRPS_SUM `0.28740059396648815`, PICP90
+`0.3058699214693666`, and mean sample standard deviation
+`0.109495141919652`. This remains permanently
+`fixed_query_diagnostic`, `paper_level_eligible=false`, and
+`comparison_unit_eligible=false`.
+
 Weather remains the only pending formal full RATD test and requires a current
 dual-3090 gate; Traffic is limited to a no-test batch-1 capacity gate and must
 record resource NO-GO on failure rather than train or access test.

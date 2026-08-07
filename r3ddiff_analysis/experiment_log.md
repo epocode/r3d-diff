@@ -9408,3 +9408,74 @@ retrieval, `test_access=forbidden`, `test_dataset_instantiated=false`,
 a full validation freeze. It authorizes only the test query set that was
 predeclared before test-value access; it cannot be promoted to a formal
 comparison unit. No ECL test value had been read at this completion boundary.
+
+The completed validation-diagnostic stage was committed as `8163b71` with
+Chinese message `记录 ECL 固定查询验证诊断完成`. Before diagnostic test access,
+the exact validation marker SHA, epoch-16 checkpoint SHA, frozen 128-query
+int64 SHA, runner identity, two RTX 3090 CUDA allocations, about `33.8 TiB`
+free disk, QQ sender, and persistent monitor daemon all passed. Direct QQ send
+again returned `message_sent=ok id_present=yes`.
+
+The ECL fixed-q128 raw-100 test diagnostic launched at
+`2026-08-06T11:19:17Z`:
+
+- root:
+  `r3ddiff_analysis/ratd_matched_336_192/ECL/seed_2021/20260806_deadline_test_diagnostic_q128_dual3090/`;
+- wrapper SHA256:
+  `7ea2a43756bec595457d3bafb41c2f70f3431c7225f9162dce0e4883eacf53f1`;
+- wrapper PID/start ticks `237861/9872862`, timeout PID `237872`, Python PID
+  `237874`;
+- tmux `ratd-ecl-deadline-testdiag-q128-20260806T111821Z`;
+- QQ job `ratd-ecl-deadline-testdiag-q128-20260806T111821Z`, checked running
+  with exact process/status/completion bindings;
+- access is restricted to the predeclared `128/5069` test query IDs with
+  int64 SHA256
+  `e71fce72d8ed4949a28cd5c013b11b5eb3307021f3919e2c5a64c2cc8c46f1f3`;
+- raw `100`, 50 steps, dual RTX 3090, batch `2`, chunk `4`, seed `2021`, no
+  AMP, no calibration, train-only retrieval;
+- expected `16--22 h`, hard `28 h`; expected `3.2 GiB`, hard `6 GiB`;
+- immutable NPZ resume and NVML/disk/timeout/process/marker watchdogs;
+- completion marker `diagnostic_test_metrics.json`, never `test_metrics.json`.
+
+The query-restricted test reference cache completed `128/128` using train
+memory only, the QQ monitor first checked `running`, and both GPUs entered
+sampling without CUDA, OOM, NaN, identity, disk, or monitor error. The result
+is permanently fixed-query diagnostic and ineligible for paper-level/full-test
+or comparison-unit promotion.
+
+The ECL fixed-q128 test diagnostic completed normally. Its marker was written
+at `2026-08-07T03:29:45Z`; the outer wrapper ended at `03:30:15Z` with
+`exit_code=0` and `reason=diagnostic_test_complete`. No matching wrapper,
+timeout, Python, or RATD process remains. QQ job
+`ratd-ecl-deadline-testdiag-q128-20260806T111821Z` classified it `complete`
+and sent the completion notification at `03:29:51Z`.
+Launch-to-marker time was about `16 h 10 m 28 s`. The completed run root is
+`3,250,434,938` bytes (about `3.03 GiB`), within the `28 h / 6 GiB` hard
+limits.
+
+Independent verification loaded all `64` contiguous NPZ parts. Coverage is
+exactly `128/128` rows with shape `(B,100,192,321)`; every sample and target is
+finite. Actual query IDs are 128 unique frozen IDs from `19` through `5049` in
+the declared order, and their int64 SHA256 is exactly
+`e71fce72d8ed4949a28cd5c013b11b5eb3307021f3919e2c5a64c2cc8c46f1f3`.
+Part metadata consistently records `RATD_adapter_reproduction`,
+`fixed_query_diagnostic`, `raw_to_raw`, and the test split. Checkpoint SHA256
+`7f2d5201361b3b6e5d5831996a098bbea6882d7829b6e96727383a875b7ed36c`
+and validation marker SHA256
+`a0794b21724c2d7ee34ca76ef7beff76875be7ecf5d3d266b1e203646051b4e8`
+match the frozen identities. Retrieval and scaling remain train-only; no AMP,
+post-hoc calibration, CPU fallback, or extra test query was used.
+
+Same raw-100 ensemble diagnostic metrics are:
+
+- MSE `0.32688054414553064`;
+- MAE `0.39241554581116295`;
+- sample CRPS `0.3426926794799813`;
+- D3U-style CRPS_SUM `0.28740059396648815`;
+- PICP90 `0.3058699214693666`;
+- mean sample standard deviation `0.109495141919652`.
+
+Both `paper_level_eligible` and `comparison_unit_eligible` are false. This
+result cannot be promoted to a full test or enter a formal probability
+comparison unit. The next approved action is only the no-test Traffic batch-1
+capacity gate from the submission-deadline protocol.
