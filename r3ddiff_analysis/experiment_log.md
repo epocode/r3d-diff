@@ -9656,3 +9656,51 @@ forbidden, root size is `205,574,083` bytes, and elapsed suite wall is
 to resume only compile-FP32 and compile-TF32 q64 under the remaining original
 cumulative `3 h / 1 GiB` budget. Lightweight result:
 `r3ddiff_analysis/ratd_weather_twoprocess_acceleration_partial_2026-08-07.json`.
+
+### Remaining q64 variants resumed
+
+The user explicitly approved reuse of the completed smoke/eager caches and
+execution of only compile FP32 and compile TF32 q64 under the original
+cumulative `3 h / 1 GiB` cap. The resume started at
+`2026-08-07T06:05:25Z`, charging prior elapsed
+`2178.2408893530082 s`. Wrapper PID/start ticks are `512532/16629632`; tmux
+and QQ job are `ratd-weather-accel-resume-20260807T060456Z`. QQ is bound to
+the exact PID, start ticks, command fragment, shared run root, distinct
+`acceleration_gate_resume_status.json`, and final
+`acceleration_gate_complete.json`; it checked `running` at `06:06:00Z`.
+Resume preflight confirmed both GPUs idle, the eager aggregate and both smoke
+markers complete with exact epoch-1 checkpoint identity, compile q64 roots
+absent, final marker absent, and test forbidden. Compile FP32 is the active
+variant. This remains a running record and does not authorize full test.
+
+### Acceleration gate completed and backend frozen
+
+The resume completed at `2026-08-07T06:45:06Z`; QQ job
+`ratd-weather-accel-resume-20260807T060456Z` reports and notified `complete`.
+Cumulative wall was `4559.341823680996 s` versus the `10800 s` cap; final root
+size was `588,047,673` bytes versus `1 GiB`. Both GPUs returned idle. Test
+access remained forbidden throughout.
+
+Independent verification streamed all 16 parts for each of eager FP32,
+compile FP32, and compile TF32. Every variant has exact `64/64` q64 coverage,
+finite `(B,100,192,21)` samples and `(B,192,21)` targets, exact query int64
+SHA256 `71b6300d1439b5634759cf6aa7065c968e56ca389e074bde7a6a76f704b2993c`,
+and checkpoint SHA256
+`f54940793e6c4093d99ee2fe7f41cf9819de16734e2d740a5268de6486dfdb1b`.
+Worker manifests confirm `cuda:0/cuda:1`, train-only references, no test
+dataset/loader, no AMP/calibration, and TF32 enabled only for compile TF32.
+Independent metric recomputation exactly equals the aggregate markers.
+
+Eager sampling wall was `1808.1099600309972 s`. Compile FP32 took
+`1341.064011594979 s`, speedup `1.348265216572729x`, and failed the frozen
+`1.52x` speed threshold; its maximum metric delta was only
+`3.507335685345939e-7`. Compile TF32 took `715.3707999699982 s`, speedup
+`2.5275143465554186x`, and projected full outer time `28.8663 h`. Relative
+metric deltas versus eager were MSE `6.61236e-5`, MAE `2.42194e-5`, CRPS
+`1.12219e-5`, and CRPS_SUM `1.66145e-5`; the maximum is `0.006612%`, far below
+the frozen 1% threshold. Compile TF32 is therefore the validation-selected
+Weather inference backend. Marker SHA256 is
+`9c013c3029242cec2c0e5615b9874fa0b51352c211436376e5200adc8627b0ee`.
+Backend freeze:
+`r3ddiff_analysis/ratd_weather_inference_backend_freeze_2026-08-07.json`.
+This result does not authorize or launch full test.

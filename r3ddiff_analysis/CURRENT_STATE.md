@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-07T05:50:00Z`
+Updated: `2026-08-07T07:10:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -214,6 +214,27 @@ variants requires explicit approval; it may reuse the completed smoke/eager
 control under the original cumulative `3 h / 1 GiB` cap. No test access or
 full-test authorization occurred. Lightweight result:
 `r3ddiff_analysis/ratd_weather_twoprocess_acceleration_partial_2026-08-07.json`.
+
+The explicitly approved resume completed normally at
+`2026-08-07T06:45:06Z`; QQ job
+`ratd-weather-accel-resume-20260807T060456Z` reports `complete` and notified.
+Independent verification streamed every part for eager FP32, compile FP32,
+and compile TF32: each has exact `64/64` frozen-query coverage in 16 finite
+raw-100 parts, exact q64/checkpoint identities, train-only retrieval, no test
+loader, and the intended backend/TF32 flags. Independently recomputed metrics
+exactly match all aggregate markers.
+
+Compile FP32 took `1341.06 s`, speedup `1.3483x`, and failed the frozen
+`1.52x` speed threshold despite negligible metric deltas. Compile TF32 took
+`715.37 s`, speedup `2.5275x`; its maximum relative metric delta versus eager
+was only `0.00006612` (`0.006612%`), below the 1% limit. It is therefore the
+validation-frozen Weather inference backend. Projected full outer time is
+`28.87 h`, below the existing `48 h` envelope. Cumulative gate wall was
+`4559.34 s` and root size `588,047,673` bytes, both within `3 h / 1 GiB`.
+No test access occurred. The freeze is recorded in
+`r3ddiff_analysis/ratd_weather_inference_backend_freeze_2026-08-07.json`.
+This selection does not itself authorize or launch full test; a resumable
+two-worker frozen-test runner and explicit launch decision are still required.
 
 Weather remains the only pending formal full RATD test and requires a current
 dual-3090 gate; Traffic is limited to a no-test batch-1 capacity gate and must

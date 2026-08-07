@@ -78,12 +78,19 @@ def main() -> int:
     parser.add_argument("--query-index-file", required=True)
     parser.add_argument("--max-hours", type=float, default=3.0)
     parser.add_argument("--max-bytes", type=int, default=1073741824)
+    parser.add_argument("--resume-after-eager", action="store_true")
+    parser.add_argument("--prior-elapsed-seconds", type=float, default=0.0)
     args = parser.parse_args()
     root = Path(args.output_root).resolve()
     root.mkdir(parents=True, exist_ok=True)
     source_query = Path(args.query_index_file).resolve()
-    status_path = root / "acceleration_gate_status.json"
+    variants = ("compile_fp32", "compile_tf32") if args.resume_after_eager else VARIANTS
+    status_path = root / (
+        "acceleration_gate_resume_status.json" if args.resume_after_eager else "acceleration_gate_status.json"
+    )
     completion_marker = root / "acceleration_gate_complete.json"
+    if completion_marker.exists():
+        raise RuntimeError(f"completion marker already exists: {completion_marker}")
     started = time.monotonic()
     status = {
         "status": "running",
@@ -91,14 +98,17 @@ def main() -> int:
         "started_at": utc_now(),
         "current_variant": None,
         "variants_done": 0,
-        "variants_total": len(VARIANTS),
+        "variants_total": len(variants),
         "test_access": "forbidden",
         "worker_architecture": "two_independent_single_gpu_processes",
+        "resume_after_eager": args.resume_after_eager,
+        "prior_elapsed_seconds": args.prior_elapsed_seconds,
     }
     write_json(status_path, status)
 
     def enforce_limits() -> float:
-        elapsed = time.monotonic() - started
+        resume_elapsed = time.monotonic() - started
+        elapsed = args.prior_elapsed_seconds + resume_elapsed
         if elapsed >= args.max_hours * 3600:
             raise TimeoutError("3-hour suite limit reached")
         size = tree_bytes(root)
@@ -141,7 +151,8 @@ def main() -> int:
                     phase="compile_smoke" if stage_name == "compile_smoke" else "running_variant",
                     current_variant=stage_name,
                     workers=worker_status,
-                    elapsed_seconds=time.monotonic() - started,
+                    resume_elapsed_seconds=time.monotonic() - started,
+                    cumulative_elapsed_seconds=args.prior_elapsed_seconds + time.monotonic() - started,
                     disk_bytes=tree_bytes(root),
                 )
                 write_json(status_path, status)
@@ -167,16 +178,33 @@ def main() -> int:
 
     try:
         smoke_root = root / "compile_smoke"
-        smoke_queries = write_query_shards(smoke_root, source_query, limit=8)
-        run_pair(smoke_root, "compile_fp32", smoke_queries, "compile_smoke")
-        for worker in range(2):
-            marker = smoke_root / f"worker{worker}" / "acceleration_gate_validation_complete.json"
-            if not marker.is_file():
-                raise RuntimeError(f"compile smoke worker{worker} marker missing")
+        if args.resume_after_eager:
+            required = [
+                root / "eager_fp32" / "acceleration_gate_validation_complete.json",
+                smoke_root / "worker0" / "acceleration_gate_validation_complete.json",
+                smoke_root / "worker1" / "acceleration_gate_validation_complete.json",
+            ]
+            for marker in required:
+                if not marker.is_file():
+                    raise RuntimeError(f"required completed resume marker missing: {marker}")
+            eager = json.loads(required[0].read_text(encoding="utf-8"))
+            if eager.get("recovery", {}).get("coverage") != 64:
+                raise RuntimeError("completed eager aggregate does not cover q64")
+            if eager.get("test_access_before_freeze") is not False:
+                raise RuntimeError("completed eager aggregate violates test boundary")
+        else:
+            smoke_queries = write_query_shards(smoke_root, source_query, limit=8)
+            run_pair(smoke_root, "compile_fp32", smoke_queries, "compile_smoke")
+            for worker in range(2):
+                marker = smoke_root / f"worker{worker}" / "acceleration_gate_validation_complete.json"
+                if not marker.is_file():
+                    raise RuntimeError(f"compile smoke worker{worker} marker missing")
         full_queries = write_query_shards(root, source_query)
-        for variant_index, variant in enumerate(VARIANTS):
+        for variant_index, variant in enumerate(variants):
             enforce_limits()
             variant_root = root / variant
+            if args.resume_after_eager and variant_root.exists():
+                raise RuntimeError(f"resume refuses pre-existing variant root: {variant_root}")
             run_pair(variant_root, variant, full_queries, variant)
             subprocess.run(
                 [sys.executable, "tools/aggregate_ratd_acceleration_workers.py", "--variant-root", str(variant_root), "--full-query-file", str(source_query)],
@@ -191,8 +219,10 @@ def main() -> int:
         result = json.loads(completion_marker.read_text(encoding="utf-8"))
         status.update(
             status="complete", phase="acceleration_gate_complete", ended_at=utc_now(),
-            current_variant=None, variants_done=len(VARIANTS),
-            elapsed_seconds=time.monotonic() - started, disk_bytes=tree_bytes(root),
+            current_variant=None, variants_done=len(variants),
+            resume_elapsed_seconds=time.monotonic() - started,
+            cumulative_elapsed_seconds=args.prior_elapsed_seconds + time.monotonic() - started,
+            disk_bytes=tree_bytes(root),
             disposition=result["disposition"], selected_backend=result["selected_backend"],
         )
         write_json(status_path, status)
@@ -200,7 +230,9 @@ def main() -> int:
     except Exception as exc:
         status.update(
             status="failed", phase="acceleration_gate_failed", ended_at=utc_now(),
-            elapsed_seconds=time.monotonic() - started, disk_bytes=tree_bytes(root),
+            resume_elapsed_seconds=time.monotonic() - started,
+            cumulative_elapsed_seconds=args.prior_elapsed_seconds + time.monotonic() - started,
+            disk_bytes=tree_bytes(root),
             error=f"{type(exc).__name__}: {exc}",
         )
         write_json(status_path, status)

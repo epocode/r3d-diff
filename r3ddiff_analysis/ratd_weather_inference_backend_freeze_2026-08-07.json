@@ -1,0 +1,91 @@
+{
+  "schema": "ratd_weather_inference_backend_freeze_v1",
+  "status": "inference_backend_frozen",
+  "frozen_at": "2026-08-07T06:45:06Z",
+  "baseline_label": "RATD_adapter_reproduction",
+  "dataset": "Weather",
+  "protocol": {
+    "seq_len": 336,
+    "pred_len": 192,
+    "features": "M",
+    "samples": 100,
+    "diffusion_steps": 50,
+    "seed": 2021,
+    "amp": false,
+    "post_hoc_calibration": false
+  },
+  "selection_source": "validation_only_fixed_q64_acceleration_equivalence_gate",
+  "test_access_before_backend_freeze": false,
+  "paper_level_eligible_gate": false,
+  "comparison_unit_eligible_gate": false,
+  "acceptance": {
+    "minimum_speedup": 1.52,
+    "maximum_relative_metric_delta": 0.01
+  },
+  "selected_backend": {
+    "name": "compile_tf32",
+    "worker_architecture": "two_independent_single_gpu_processes",
+    "device_per_worker": ["cuda:0", "cuda:1"],
+    "batch_size_per_worker": 4,
+    "sample_chunk_size": 50,
+    "torch_compile_diffmodel": true,
+    "matmul_tf32": true,
+    "amp": false,
+    "sampling_wall_seconds": 715.3707999699982,
+    "speedup_vs_eager": 2.5275143465554186,
+    "projected_full_outer_hours": 28.866304992267334,
+    "maximum_relative_metric_delta": 0.00006612357343967653
+  },
+  "validation_metrics": {
+    "eager_fp32": {
+      "mse": 0.864040073894319,
+      "mae": 0.5403328131115626,
+      "crps": 0.4437735403151739,
+      "crps_sum": 0.9525224359111107
+    },
+    "compile_tf32": {
+      "mse": 0.8640972073116,
+      "mae": 0.5403458996424599,
+      "crps": 0.443778520292706,
+      "crps_sum": 0.9525382615625643
+    },
+    "relative_deltas": {
+      "mse": 0.00006612357343967653,
+      "mae": 0.000024219389568471618,
+      "crps": 0.000011221889273827613,
+      "crps_sum": 0.000016614465819263802
+    }
+  },
+  "rejected_backend": {
+    "name": "compile_fp32",
+    "reason": "speedup_below_frozen_threshold",
+    "speedup_vs_eager": 1.348265216572729,
+    "projected_full_outer_hours": 54.11398225155084,
+    "maximum_relative_metric_delta": 0.0000003507335685345939
+  },
+  "identities": {
+    "checkpoint_sha256": "f54940793e6c4093d99ee2fe7f41cf9819de16734e2d740a5268de6486dfdb1b",
+    "query_indices_int64_sha256": "71b6300d1439b5634759cf6aa7065c968e56ca389e074bde7a6a76f704b2993c",
+    "gate_marker_sha256": "9c013c3029242cec2c0e5615b9874fa0b51352c211436376e5200adc8627b0ee",
+    "resume_status_sha256": "e2073c2c0efe6ac02b3b4d59e9a2fe058621cfccc5fdd0f4a70157c7ced8c05c",
+    "matched_runner_sha256": "1e941e8328ae4317a1b29b415e6144f5676b63bbecd64d32b0551f01c941c3f3",
+    "suite_runner_sha256": "53e3595430b48824fc6b45eb19f50c5ef562534eda14b5e7e873151abe98c47d",
+    "aggregator_sha256": "beccbed0b0f0442e5cd97e73e38f127f567b9baa84473da2db175cc3cc3f1651",
+    "evaluator_sha256": "3f80b74fc01b3590e2d4f6a897750396c7c1a419b9f53875bbd82e6c97deb547"
+  },
+  "resource_result": {
+    "cumulative_elapsed_seconds": 4559.341823680996,
+    "hard_elapsed_seconds": 10800,
+    "bytes": 588047673,
+    "hard_bytes": 1073741824
+  },
+  "full_test_boundary": {
+    "authorized_by_this_freeze": false,
+    "expected_hours": 28.87,
+    "hard_hours_if_authorized": 48,
+    "expected_disk_gib": 16,
+    "hard_disk_gib_if_authorized": 24,
+    "requires_new_resumable_two_worker_runner": true,
+    "requires_new_exact_qq_registration": true
+  }
+}
