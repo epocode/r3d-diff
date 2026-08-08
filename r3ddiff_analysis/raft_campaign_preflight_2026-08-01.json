@@ -1,0 +1,99 @@
+{
+  "checked_at_utc": "2026-07-31T18:16:41Z",
+  "errors": [],
+  "facts": {
+    "gpu": {
+      "compute_processes": [],
+      "index": 0,
+      "memory_total_mib": 12227,
+      "memory_used_mib": 1340,
+      "name": "NVIDIA GeForce RTX 5070",
+      "temperature_c": 39,
+      "utilization_percent": 3
+    },
+    "monitor": {
+      "status": "disabled_by_explicit_user_instruction_for_this_server"
+    },
+    "runner": {
+      "checked_at_unix": 1785521801.0407758,
+      "data_root": "/home/epoc/coding/dataset",
+      "datasets": {
+        "ECL": {
+          "dataset": "ECL",
+          "errors": [],
+          "features": 321,
+          "header_tail": [
+            "318",
+            "319",
+            "OT"
+          ],
+          "path": "/home/epoc/coding/dataset/electricity/electricity.csv",
+          "rows": 26304,
+          "sha256": "7e45845d54c5219bad0ae6bc1b5316cf8ff9cead5d33fa998a5a51c2e4a497ad",
+          "status": "pass"
+        },
+        "ETTm1": {
+          "dataset": "ETTm1",
+          "errors": [],
+          "features": 7,
+          "header_tail": [
+            "LUFL",
+            "LULL",
+            "OT"
+          ],
+          "path": "/home/epoc/coding/dataset/ETT-small/ETTm1.csv",
+          "rows": 69680,
+          "sha256": "6ce1759b1a18e3328421d5d75fadcb316c449fcd7cec32820c8dafda71986c9e",
+          "status": "pass"
+        },
+        "Traffic": {
+          "dataset": "Traffic",
+          "errors": [],
+          "features": 862,
+          "header_tail": [
+            "859",
+            "860",
+            "OT"
+          ],
+          "path": "/home/epoc/coding/dataset/traffic/traffic.csv",
+          "rows": 17544,
+          "sha256": "cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16",
+          "status": "pass"
+        },
+        "Weather": {
+          "dataset": "Weather",
+          "errors": [],
+          "features": 21,
+          "header_tail": [
+            "max. PAR (\ufffdmol/m\ufffd/s)",
+            "Tlog (degC)",
+            "OT"
+          ],
+          "path": "/home/epoc/coding/dataset/weather/weather.csv",
+          "rows": 52696,
+          "sha256": "34ee981d07313e51da2a50bb600072c8ae4a69cb4b0651f4cb93a069d7a2ba63",
+          "status": "pass"
+        }
+      },
+      "errors": [],
+      "execution_authorized": false,
+      "manifest_sha256": "791a4fc9c589d05732bfef782af4d3fefc5b00a85cd6a5e29421307403fc012d",
+      "paper_pdf": "/home/epoc/coding/r3d-diff/papers/RAFT_ICML2025_2505.04163.pdf",
+      "paper_pdf_sha256": "d6dfa9d3eb056c83159b6bf5dd8dde3e3e2c2b73d91aef415611d0e2955a460c",
+      "protocol": "raft_matched_336_192_protocol_v1",
+      "protocol_sha256": "17e724a06a8e52c127cde24f63647c56f62431afcbcaafbd8c71fa1670790d06",
+      "raft_source": {
+        "branch": "main",
+        "commit": "bfe2320f5d719d1e2a024330de3410b370bbb2a9",
+        "path": "/home/epoc/coding/RAFT",
+        "remote": "https://github.com/archon159/RAFT.git",
+        "status_short": ""
+      },
+      "status": "pass",
+      "test_accessed": false
+    }
+  },
+  "launch_authorized": false,
+  "status": "pass",
+  "test_accessed": false
+}

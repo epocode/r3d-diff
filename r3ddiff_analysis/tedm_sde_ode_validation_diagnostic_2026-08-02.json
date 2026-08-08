@@ -1,0 +1,86 @@
+{
+  "diagnostic_version": "tedm_sde_ode_validation_diagnostic_v1",
+  "status": "complete",
+  "evidence_class": "bounded_validation_only_diagnostic_non_paper_level",
+  "test_accessed": false,
+  "formal_results_modified": false,
+  "source": {
+    "path": "/home/epoc/coding/TEDM",
+    "commit": "1d65888cc1ead587f738a0081a150d3c15d97b17",
+    "clean": true,
+    "official_sampler_sha256": "5d37d9ac0deeb0432c8757945d0f878f214c73a7f0b94bddef6169464949bb3f"
+  },
+  "formal_protocol_sha256": "1895b38286dd0e45d243b588167938b17b4110ef429a8805ebddb81ddbf896a1",
+  "selection": {
+    "rule": "512 uniform linspace validation indices including both endpoints",
+    "ETTm1_query_plan_sha256": "c11cdf8b8d6d1ffcb27511740b3fc0da14258952176daadb68a6064426612851",
+    "Weather_query_plan_sha256": "e6613abe55c6016ff935efc78cda6a7d755e101c408e2dc3d9926c279907def5"
+  },
+  "inference_semantics": {
+    "SDE": "existing official TEDM stochastic Euler-Maruyama branch, raw 100-track validation parts, read-only reuse",
+    "ODE": "official TEDM deterministic probability-flow ODE Euler branch, one trajectory, official deterministic evaluation query batch",
+    "numerical_guard": "tedm_exact_zero_neutral_scale_v1"
+  },
+  "results": {
+    "ETTm1": {
+      "validation_queries": "512/11329",
+      "checkpoint_sha256": "2e2ceed299fda90f38037c7262b701080d70c71afe2c8518da4978812aa3a79b",
+      "scaler_mean_sha256": "efbb44e7d11445f1b25737c4fa7b4045edfd64e3b43a36eb4cf628f64470784c",
+      "scaler_std_sha256": "8509f7eee3d52da66b07e2bf06e245577d9335f7e04d2cd0efe321a9a663efa0",
+      "official_ode_query_batch": 128,
+      "SDE": {
+        "mse": 1.8645269731584728,
+        "mae": 1.002593152748484,
+        "sample_crps": 0.8162013242378149,
+        "crps_sum_quantile_d3u": 0.5984026452079324,
+        "sample_std_mean": 0.5431424156109382
+      },
+      "ODE": {
+        "mse": 0.7053046746490085,
+        "mae": 0.5531655232434819
+      },
+      "ode_change_vs_sde_mean_percent": {
+        "mse": -62.17246064001767,
+        "mae": -44.82652093453384
+      },
+      "ode_sampling_seconds": 1.4633294969971757
+    },
+    "Weather": {
+      "validation_queries": "512/5079",
+      "checkpoint_sha256": "e8d000ff1a1dd9ac5073815ec7964c7c84b466f04e8b23e2f3b44659859608f2",
+      "scaler_mean_sha256": "7796a7bad42925747c2c2fe7d6d7fb92f820da719c5655d41b8e44f3804b9160",
+      "scaler_std_sha256": "0c07fbdc2b0d1cd44e4139a70afc46484ffdab7b7a2a30447631c0cab7a7494f",
+      "official_ode_query_batch": 256,
+      "SDE": {
+        "mse": 1.1998972083195283,
+        "mae": 0.7633882637676932,
+        "sample_crps": 0.6679605555385967,
+        "crps_sum_quantile_d3u": 0.846588934754157,
+        "sample_std_mean": 0.2492367004236518
+      },
+      "ODE": {
+        "mse": 0.9226731309836975,
+        "mae": 0.5634907613532626
+      },
+      "ode_change_vs_sde_mean_percent": {
+        "mse": -23.10398552590073,
+        "mae": -26.18556138495488
+      },
+      "ode_sampling_seconds": 10.287496363045648
+    }
+  },
+  "paper_context": {
+    "official_config": "window=96, horizon=96, deterministic=true",
+    "official_repository_corrected_H96_rows": {
+      "ETTm1_mse_mae": [0.4596, 0.4288],
+      "Weather_mse_mae": [0.2711, 0.2802]
+    },
+    "comparison_warning": "Published/repository H=96 test rows are targets only and are not protocol-matched to this H=192 validation diagnostic."
+  },
+  "recommendation": {
+    "resume_unchanged": false,
+    "replace_raw_SDE_with_ODE": false,
+    "preferred_disposition": "terminate the paused ECL/Traffic campaign under the current deadline and preserve all artifacts",
+    "reason": "ODE explains a large part of the point-error gap but not the remaining H=96/H=192 and extension gap; ODE has no raw 100-sample probability semantics, while ECL/Traffic are unsupported out-of-paper extensions with weak transfer evidence."
+  }
+}

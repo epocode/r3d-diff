@@ -1,0 +1,85 @@
+{
+  "protocol_version": "raft_matched_336_192_protocol_v1",
+  "status": "execution guard; long train/validation and frozen-test require explicit resource and test-access authorization",
+  "paper": {
+    "title": "Retrieval Augmented Time Series Forecasting",
+    "arxiv": "2505.04163",
+    "venue": "ICML 2025",
+    "local_pdf": "papers/RAFT_ICML2025_2505.04163.pdf",
+    "local_pdf_sha256": "d6dfa9d3eb056c83159b6bf5dd8dde3e3e2c2b73d91aef415611d0e2955a460c"
+  },
+  "source": {
+    "repository": "https://github.com/archon159/RAFT.git",
+    "expected_commit": "bfe2320f5d719d1e2a024330de3410b370bbb2a9",
+    "default_local_path": "/home/epoc/coding/RAFT"
+  },
+  "comparison_role": "point-only supplementary baseline",
+  "frozen_comparison_protocol": {
+    "datasets": [
+      "ETTm1",
+      "Weather",
+      "ECL",
+      "Traffic"
+    ],
+    "seq_len": 336,
+    "pred_len": 192,
+    "features": "M",
+    "seed": 2021,
+    "metrics": [
+      "MSE",
+      "MAE"
+    ],
+    "probability_metrics": "excluded: RAFT produces one deterministic forecast, not a raw probabilistic ensemble"
+  },
+  "paper_frozen_hyperparameters_for_horizon_192": {
+    "ETTm1": {
+      "learning_rate": 0.001,
+      "topm": 20
+    },
+    "Weather": {
+      "learning_rate": 0.001,
+      "topm": 1
+    },
+    "ECL": {
+      "learning_rate": 0.001,
+      "topm": 1
+    },
+    "Traffic": {
+      "learning_rate": 0.001,
+      "topm": 1
+    }
+  },
+  "shared_model_hyperparameters": {
+    "periods": [
+      4,
+      2,
+      1
+    ],
+    "temperature": 0.1,
+    "batch_size": 32,
+    "epochs": 10,
+    "optimizer": "Adam",
+    "loss": "MSE",
+    "learning_rate_schedule": "official type1: multiply by 0.5 after each epoch",
+    "checkpoint_selector": "minimum validation MSE across the 10 epochs"
+  },
+  "data_manifest": "r3ddiff_analysis/simdiff_matched_336_192_data_manifest_v1.json",
+  "execution_boundaries": [
+    "Training and checkpoint selection instantiate only train and validation windows.",
+    "Validation and test queries retrieve only from normalized train memory.",
+    "Training queries exclude every train candidate whose key/value interval overlaps the query key/value interval, matching the official RAFT implementation.",
+    "The scaler is fitted only on the train range.",
+    "The validation-selected checkpoint is frozen before any test dataset is instantiated.",
+    "Frozen test requires --confirm-test-access and streams MSE/MAE without writing prediction arrays.",
+    "No CPU fallback is permitted after a CUDA failure.",
+    "Long commands require --confirm-long-run and external QQ monitor registration by the launcher."
+  ],
+  "matched_difference_from_paper": "The paper-selected look-back window for these horizon-192 rows is 720. This project intentionally forces seq_len=336 for protocol matching; published paper metrics are targets only and are not protocol-matched results.",
+  "retrieval_implementation": {
+    "semantics": "exact full train-memory Pearson top-m search in float32, period-wise, with temperature-weighted values",
+    "storage": "persist only top-m indices, scores, and weights; reconstruct retrieved future values per batch",
+    "resume_unit": "completed candidate block per period and split",
+    "formal_stride": 1,
+    "approximate_nearest_neighbors": false
+  }
+}

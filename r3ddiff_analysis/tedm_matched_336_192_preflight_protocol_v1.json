@@ -1,0 +1,61 @@
+{
+  "protocol_version": "tedm_matched_336_192_preflight_v1",
+  "status": "bounded_no_test_preflight_only",
+  "source": {
+    "repository": "https://gitlab.com/dlr-dw/tedm.git",
+    "expected_commit": "1d65888cc1ead587f738a0081a150d3c15d97b17"
+  },
+  "environment": {
+    "python": "3.10",
+    "official_torch_pin": "2.0.1",
+    "preflight_torch": "2.7.0+cu128",
+    "reason_for_override": "The official pin predates RTX 5070 compute capability 12.0."
+  },
+  "frozen_shape": {
+    "seq_len": 336,
+    "pred_len": 192,
+    "features": "M",
+    "samples": 100,
+    "seed": 2021
+  },
+  "conditioning": {
+    "past_k": 0,
+    "padding": 1,
+    "padding_value": "duplicate_first_context_step",
+    "observed_context_steps": 336,
+    "target_steps_used_as_input": 0
+  },
+  "dataset_smokes": {
+    "ETTm1": {
+      "architecture": "models.networks.LinearNet",
+      "architecture_status": "official_dataset_architecture",
+      "sklearn_train_only_scaler_hashes": {
+        "mean_sha256": "efbb44e7d11445f1b25737c4fa7b4045edfd64e3b43a36eb4cf628f64470784c",
+        "std_sha256": "8509f7eee3d52da66b07e2bf06e245577d9335f7e04d2cd0efe321a9a663efa0"
+      }
+    },
+    "Traffic": {
+      "architecture": "models.networks.UNet",
+      "architecture_status": "official_custom_template_resource_smoke_only",
+      "sklearn_train_only_scaler_hashes": {
+        "mean_sha256": "3145d51d6a77cdf7b725424d7dcd51ee8e135795563951eb903eed8a14090b47",
+        "std_sha256": "99c48fc8bcf36467bef05bcf176c6e37c2fc22c84b6aa209403eea49750bce8e"
+      }
+    }
+  },
+  "access_policy": {
+    "allowed_splits": ["train", "val"],
+    "test_access": false,
+    "cpu_fallback": false,
+    "formal_checkpoint_selection": false,
+    "paper_level_eligible": false
+  },
+  "resource_envelope": {
+    "elapsed_hours_max": 2,
+    "new_disk_gib_max": 15,
+    "gpu_minutes_target_max": 30,
+    "query_batch_size": 1,
+    "track_chunk_required": true,
+    "resumable_parts_required": true
+  }
+}

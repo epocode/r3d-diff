@@ -1,0 +1,134 @@
+{
+  "protocol_version": "tedm_matched_336_192_v1",
+  "status": "prepared_awaiting_continuous_campaign_confirmation",
+  "source": {
+    "repository": "https://gitlab.com/dlr-dw/tedm.git",
+    "commit": "1d65888cc1ead587f738a0081a150d3c15d97b17",
+    "environment": "/home/epoc/coding/TEDM/.venv",
+    "python": "3.10.12",
+    "torch": "2.7.0+cu128",
+    "official_torch_pin_not_used": "2.0.1 predates RTX 5070 compute capability 12.0"
+  },
+  "frozen_comparison": {
+    "datasets": ["ETTm1", "Weather", "ECL", "Traffic"],
+    "seq_len": 336,
+    "pred_len": 192,
+    "features": "M",
+    "samples": 100,
+    "seed": 2021,
+    "sample_shape": "(B,S,H,C)",
+    "point_forecast": "sample mean",
+    "metrics": ["MSE", "MAE", "sample CRPS", "D3U-style CRPS_SUM"],
+    "sum_scale": 1.0,
+    "residual_scale": 1.0,
+    "post_hoc_calibration": false
+  },
+  "conditioning": {
+    "padding": 1,
+    "observed_context_steps": 336,
+    "target_steps_used_as_input": 0,
+    "ETTm1": {
+      "past_k": 8,
+      "prefix": "9 copies of first observed context point",
+      "reason": "preserve official past_k without hidden extra look-back"
+    },
+    "Weather": {
+      "past_k": 8,
+      "prefix": "9 copies of first observed context point",
+      "reason": "preserve official past_k without hidden extra look-back"
+    },
+    "ECL": {
+      "past_k": 0,
+      "prefix": "1 copy of first observed context point"
+    },
+    "Traffic": {
+      "past_k": 0,
+      "prefix": "1 copy of first observed context point"
+    }
+  },
+  "datasets": {
+    "ETTm1": {
+      "evidence_role": "official dataset, matched horizon adaptation",
+      "config_source": "config/ettm1.yaml",
+      "architecture": "models.networks.LinearNet",
+      "effective_batch": 256,
+      "micro_batch": 128,
+      "gradient_accumulation": 2,
+      "optimizer_steps": 1560,
+      "validation_interval": 100,
+      "optimizer": {"lr": 0.0018432413914746938, "betas": [0.8089369119522346, 0.9800010788929501], "weight_decay": 0.003097878410230462},
+      "ema": {"decay": 0.9970658030994561, "update_interval": 10},
+      "sklearn_train_only_scaler_hashes": {"mean_sha256": "efbb44e7d11445f1b25737c4fa7b4045edfd64e3b43a36eb4cf628f64470784c", "std_sha256": "8509f7eee3d52da66b07e2bf06e245577d9335f7e04d2cd0efe321a9a663efa0"}
+    },
+    "Weather": {
+      "evidence_role": "official dataset, matched horizon adaptation",
+      "config_source": "config/weather.yaml",
+      "architecture": "models.networks.UNet",
+      "effective_batch": 768,
+      "micro_batch": 256,
+      "gradient_accumulation": 3,
+      "optimizer_steps": 4000,
+      "validation_interval": 250,
+      "optimizer": {"lr": 2.5450983118699e-05, "betas": [0.8000840660079692, 0.9160572867929465], "weight_decay": 6.6341912753608e-07},
+      "ema": {"decay": 0.9987464054287827, "update_interval": 10},
+      "sklearn_train_only_scaler_hashes": {"mean_sha256": "7796a7bad42925747c2c2fe7d6d7fb92f820da719c5655d41b8e44f3804b9160", "std_sha256": "0c07fbdc2b0d1cd44e4139a70afc46484ffdab7b7a2a30447631c0cab7a7494f"}
+    },
+    "ECL": {
+      "evidence_role": "out-of-paper extension",
+      "config_source": "config/custom.yaml",
+      "architecture": "models.networks.UNet",
+      "effective_batch": 128,
+      "micro_batch": 128,
+      "gradient_accumulation": 1,
+      "optimizer_steps": 1000,
+      "validation_interval": 100,
+      "optimizer": {"lr": 0.001, "betas": [0.9, 0.96], "weight_decay": 0.0},
+      "ema": {"decay": 0.995, "update_interval": 10},
+      "sklearn_train_only_scaler_hashes": {"mean_sha256": "121a80881f03ec6b204298bf392658d21a5b0ab3cfa75a47f752d6206dfd0e38", "std_sha256": "dbfac006310f5f1775f137de1e03dee43db080249f6aac6fca8baec00e440ca0"}
+    },
+    "Traffic": {
+      "evidence_role": "out-of-paper extension",
+      "config_source": "config/custom.yaml",
+      "architecture": "models.networks.UNet",
+      "effective_batch": 128,
+      "micro_batch": 128,
+      "gradient_accumulation": 1,
+      "optimizer_steps": 1000,
+      "validation_interval": 100,
+      "optimizer": {"lr": 0.001, "betas": [0.9, 0.96], "weight_decay": 0.0},
+      "ema": {"decay": 0.995, "update_interval": 10},
+      "sklearn_train_only_scaler_hashes": {"mean_sha256": "3145d51d6a77cdf7b725424d7dcd51ee8e135795563951eb903eed8a14090b47", "std_sha256": "99c48fc8bcf36467bef05bcf176c6e37c2fc22c84b6aa209403eea49750bce8e"}
+    }
+  },
+  "selection": {
+    "selector": "minimum full-validation denoising loss",
+    "validation_noise_seed": 3722,
+    "validation_rows": "all frozen validation windows",
+    "sampled_validation_used_for_selection": false,
+    "selected_checkpoint_raw_audit": "one complete raw 100-sample validation ensemble",
+    "test_before_validation_freeze": false
+  },
+  "sampling": {
+    "sampler": "training.sampler.TEDM stochastic SDE",
+    "query_batch": 1,
+    "track_chunk": 100,
+    "part_rows": 1,
+    "part_dtype": "float32",
+    "query_seed": "2021 + split_offset + query_index",
+    "resumable_identity": ["dataset", "split", "query index", "target", "checkpoint SHA256"],
+    "validation_must_complete_before_test": true,
+    "same_ensemble_metrics": true
+  },
+  "access_and_stopping": {
+    "test_requires_flags": ["confirm-test-access", "confirm-frozen-config"],
+    "cpu_fallback": false,
+    "stop_on": [
+      "CUDA or NVML failure",
+      "non-finite loss or sample",
+      "dataset, scaler, source, protocol, checkpoint or part identity mismatch",
+      "train/test leakage",
+      "disk reserve breach",
+      "campaign deadline breach"
+    ]
+  }
+}

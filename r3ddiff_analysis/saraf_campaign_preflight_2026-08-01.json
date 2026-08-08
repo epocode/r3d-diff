@@ -1,0 +1,78 @@
+{
+  "checked_at_unix": 1785546172.8164124,
+  "data_root": "/home/epoc/coding/dataset",
+  "datasets": {
+    "ECL": {
+      "dataset": "ECL",
+      "errors": [],
+      "features": 321,
+      "header_tail": [
+        "318",
+        "319",
+        "OT"
+      ],
+      "path": "/home/epoc/coding/dataset/electricity/electricity.csv",
+      "rows": 26304,
+      "sha256": "7e45845d54c5219bad0ae6bc1b5316cf8ff9cead5d33fa998a5a51c2e4a497ad",
+      "status": "pass"
+    },
+    "ETTm1": {
+      "dataset": "ETTm1",
+      "errors": [],
+      "features": 7,
+      "header_tail": [
+        "LUFL",
+        "LULL",
+        "OT"
+      ],
+      "path": "/home/epoc/coding/dataset/ETT-small/ETTm1.csv",
+      "rows": 69680,
+      "sha256": "6ce1759b1a18e3328421d5d75fadcb316c449fcd7cec32820c8dafda71986c9e",
+      "status": "pass"
+    },
+    "Traffic": {
+      "dataset": "Traffic",
+      "errors": [],
+      "features": 862,
+      "header_tail": [
+        "859",
+        "860",
+        "OT"
+      ],
+      "path": "/home/epoc/coding/dataset/traffic/traffic.csv",
+      "rows": 17544,
+      "sha256": "cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16",
+      "status": "pass"
+    },
+    "Weather": {
+      "dataset": "Weather",
+      "errors": [],
+      "features": 21,
+      "header_tail": [
+        "max. PAR (\ufffdmol/m\ufffd/s)",
+        "Tlog (degC)",
+        "OT"
+      ],
+      "path": "/home/epoc/coding/dataset/weather/weather.csv",
+      "rows": 52696,
+      "sha256": "34ee981d07313e51da2a50bb600072c8ae4a69cb4b0651f4cb93a069d7a2ba63",
+      "status": "pass"
+    }
+  },
+  "errors": [],
+  "execution_authorized": false,
+  "manifest_sha256": "791a4fc9c589d05732bfef782af4d3fefc5b00a85cd6a5e29421307403fc012d",
+  "paper_pdf": "/home/epoc/coding/r3d-diff/papers/SARAF_KDD2026_2606.04135.pdf",
+  "paper_pdf_sha256": "233b3f115207ded537514d50b512ec56e2161f29f0ac8ace7ff9e644d20ec0bd",
+  "protocol": "saraf_matched_336_192_protocol_v1",
+  "protocol_sha256": "5b33483b9b64f289623951ea2a96ea441ff9c50d4350c9ccb75f8b04b27ddc33",
+  "saraf_source": {
+    "branch": "main",
+    "commit": "d3eee1b9542af29799847c2718ec7fc5ae7e07ea",
+    "path": "/home/epoc/coding/SARAF",
+    "remote": "https://github.com/ShiqiaoZhou/SARAF.git",
+    "status_short": ""
+  },
+  "status": "pass",
+  "test_accessed": false
+}

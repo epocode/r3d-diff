@@ -1,0 +1,27 @@
+{
+  "cache_root": "/home/epoc/coding/r3d-diff/r3ddiff_analysis/raft_ettm1_retrieval_forward_smoke_2026-08-01_cache",
+  "candidate_total_formal": 34033,
+  "candidates": 1024,
+  "dataset": "ETTm1",
+  "elapsed_seconds": 0.6166143417358398,
+  "finite": true,
+  "formal_result": false,
+  "forward_mae": 0.6295669078826904,
+  "forward_mse": 0.9677690863609314,
+  "forward_rows": 2,
+  "paper_and_source_preflight": "pass",
+  "prediction_shape": [
+    2,
+    192,
+    7
+  ],
+  "queries": 2,
+  "split": "val",
+  "status": "retrieval_smoke_complete",
+  "target_shape": [
+    2,
+    192,
+    7
+  ],
+  "test_accessed": false
+}
