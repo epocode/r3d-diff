@@ -1,0 +1,74 @@
+{
+  "protocol_version": "saraf_matched_336_192_protocol_v1",
+  "status": "execution guard; long train/validation and frozen-test require explicit resource and test-access authorization",
+  "paper": {
+    "title": "Stationarity-Aware Retrieval-Augmented Time Series Forecasting",
+    "arxiv": "2606.04135",
+    "venue": "KDD 2026",
+    "local_pdf": "papers/SARAF_KDD2026_2606.04135.pdf",
+    "local_pdf_sha256": "233b3f115207ded537514d50b512ec56e2161f29f0ac8ace7ff9e644d20ec0bd"
+  },
+  "source": {
+    "repository": "https://github.com/ShiqiaoZhou/SARAF.git",
+    "expected_commit": "d3eee1b9542af29799847c2718ec7fc5ae7e07ea",
+    "default_local_path": "/home/epoc/coding/SARAF"
+  },
+  "comparison_role": "point-only supplementary baseline",
+  "frozen_comparison_protocol": {
+    "datasets": ["ETTm1", "Weather", "ECL", "Traffic"],
+    "seq_len": 336,
+    "pred_len": 192,
+    "features": "M",
+    "seed": 2021,
+    "metrics": ["MSE", "MAE"],
+    "probability_metrics": "excluded: SARAF produces one deterministic forecast, not a raw probabilistic ensemble"
+  },
+  "horizon_192_hyperparameters": {
+    "ETTm1": {"learning_rate": 0.0001, "time_aware_weight": 0.1, "topm": 20, "provenance": "official ETTm1 script"},
+    "Weather": {"learning_rate": 0.001, "time_aware_weight": 0.5, "topm": 20, "provenance": "public parser defaults; out-of-paper extension"},
+    "ECL": {"learning_rate": 0.01, "time_aware_weight": 0.9, "topm": 20, "provenance": "official Electricity script"},
+    "Traffic": {"learning_rate": 0.001, "time_aware_weight": 0.5, "topm": 10, "provenance": "official Traffic script and parser default"}
+  },
+  "shared_model_hyperparameters": {
+    "periods": [1],
+    "candidate_pool": 100,
+    "mmr_temperature": 0.1,
+    "sigma_min": 0.05,
+    "sigma_max": 0.3,
+    "lambda_min": 0.3,
+    "lambda_max": 0.9,
+    "stationarity_windows": 6,
+    "batch_size": 32,
+    "epochs": 10,
+    "optimizer": "Adam",
+    "loss": "MSE",
+    "learning_rate_schedule": "official type1: base_lr * 0.5 ** (epoch - 1) after each one-based epoch",
+    "checkpoint_selector": "minimum validation MSE across the 10 epochs"
+  },
+  "data_manifest": "r3ddiff_analysis/simdiff_matched_336_192_data_manifest_v1.json",
+  "paper_protocol_differences": [
+    "The paper uses seq_len=720 and reports the mean of three runs; this project forces seq_len=336 and seed=2021.",
+    "The paper does not evaluate Weather; the Weather row is an explicitly labeled method extension using public defaults.",
+    "Published paper metrics are targets only and are not protocol-matched results."
+  ],
+  "official_source_audit": [
+    "The public training path constructs train, validation, and test retrievals before training.",
+    "The public training loop evaluates test loss after every epoch.",
+    "The matched runner removes both behaviors and freezes the validation-selected checkpoint before test access."
+  ],
+  "execution_boundaries": [
+    "Training and checkpoint selection instantiate only train and validation windows.",
+    "Validation and test queries retrieve only from normalized train memory.",
+    "Training retrieval excludes all candidates whose key/value interval overlaps the query key/value interval.",
+    "The scaler and stationarity score use train data only.",
+    "Frozen test requires --confirm-test-access and streams MSE/MAE without writing prediction arrays.",
+    "No CPU fallback is permitted after a CUDA failure."
+  ],
+  "retrieval_implementation": {
+    "semantics": "exact full train-memory Pearson plus time-aligned Top-100 search in float32, stochastic MMR selection, and adaptive Gaussian aggregation",
+    "storage": "persist Top-100 scores/indices and final selected indices/weights; reconstruct retrieved future values per batch",
+    "resume_unit": "completed candidate block per split; stochastic selection is deterministically regenerated from the frozen seed",
+    "formal_stride": 1,
+    "approximate_nearest_neighbors": false
+  }
+}

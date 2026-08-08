@@ -1,0 +1,37 @@
+{
+  "checked_at_unix": 1785561026.3810086,
+  "datasets": {
+    "ETTm1": {
+      "dataset": "ETTm1",
+      "errors": [],
+      "features": 7,
+      "path": "/home/epoc/coding/dataset/ETT-small/ETTm1.csv",
+      "rows": 69680,
+      "sha256": "6ce1759b1a18e3328421d5d75fadcb316c449fcd7cec32820c8dafda71986c9e",
+      "status": "pass"
+    },
+    "Traffic": {
+      "dataset": "Traffic",
+      "errors": [],
+      "features": 862,
+      "path": "/home/epoc/coding/dataset/traffic/traffic.csv",
+      "rows": 17544,
+      "sha256": "cb06463d56fa17d87f47027cd9389ceae82a69eddee51cdb61480e120dab0b16",
+      "status": "pass"
+    }
+  },
+  "errors": [],
+  "execution_authorized": false,
+  "manifest_sha256": "791a4fc9c589d05732bfef782af4d3fefc5b00a85cd6a5e29421307403fc012d",
+  "protocol": "tedm_matched_336_192_preflight_v1",
+  "protocol_sha256": "94e0659da8a27163cb2266ce8c4443f1bc2dbf10896c1bfc8258ff148d601d63",
+  "status": "pass",
+  "tedm_source": {
+    "branch": "main",
+    "commit": "1d65888cc1ead587f738a0081a150d3c15d97b17",
+    "path": "/home/epoc/coding/TEDM",
+    "remote": "https://gitlab.com/dlr-dw/tedm.git",
+    "status_short": ""
+  },
+  "test_accessed": false
+}

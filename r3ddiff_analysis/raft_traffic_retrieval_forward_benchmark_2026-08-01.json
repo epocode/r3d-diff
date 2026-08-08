@@ -1,0 +1,27 @@
+{
+  "cache_root": "/home/epoc/coding/r3d-diff/r3ddiff_analysis/raft_traffic_retrieval_forward_benchmark_2026-08-01_cache",
+  "candidate_total_formal": 11753,
+  "candidates": 11753,
+  "dataset": "Traffic",
+  "elapsed_seconds": 11.237088203430176,
+  "finite": true,
+  "formal_result": false,
+  "forward_mae": 1.6878043413162231,
+  "forward_mse": 5.772636890411377,
+  "forward_rows": 4,
+  "paper_and_source_preflight": "pass",
+  "prediction_shape": [
+    4,
+    192,
+    862
+  ],
+  "queries": 32,
+  "split": "val",
+  "status": "retrieval_smoke_complete",
+  "target_shape": [
+    4,
+    192,
+    862
+  ],
+  "test_accessed": false
+}

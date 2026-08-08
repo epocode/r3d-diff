@@ -1,0 +1,73 @@
+{
+  "status": "root_cause_confirmed_guard_verified_campaign_resumed",
+  "checked_at": "2026-08-01T14:45:17+08:00",
+  "campaign": "20260801T055500Z",
+  "dataset": "ETTm1",
+  "split": "val",
+  "query_index": 7070,
+  "query_seed": 12191,
+  "checkpoint_sha256": "2e2ceed299fda90f38037c7262b701080d70c71afe2c8518da4978812aa3a79b",
+  "protocol_sha256": "1895b38286dd0e45d243b588167938b17b4110ef429a8805ebddb81ddbf896a1",
+  "first_nonfinite": {
+    "rollout_step": 132,
+    "track": 26,
+    "channel": 6,
+    "tensor": "preconditioner noise schedule scale",
+    "cause": "the first preconditioner input is exactly zero, so cumulative mean normalization evaluates 0/0",
+    "propagation": "LinearNet spreads the scale NaN across all 336 positions of that track and channel"
+  },
+  "finite_before_failure": [
+    "context",
+    "target",
+    "x_cur",
+    "sampler scale",
+    "cumulative variance",
+    "cumulative standard deviation",
+    "variance and scale deltas",
+    "stochastic noise"
+  ],
+  "official_code_location": "/home/epoc/coding/TEDM/models/noise.py:220",
+  "trace_policy": {
+    "same_seed": true,
+    "validation_only": true,
+    "part_written": false,
+    "test_accessed": false,
+    "checkpoint_or_cache_modified": false
+  },
+  "proposed_minimal_fix": {
+    "status": "confirmed_implemented_and_no_write_verified",
+    "behavior": "when the first cumulative mean is exactly zero, use a neutral finite ratio before applying the frozen scale bounds",
+    "forbidden_alternatives": [
+      "skip the query",
+      "change the query seed",
+      "retry until finite",
+      "replace NaN samples post hoc"
+    ]
+  },
+  "guard_verification": {
+    "guard": "tedm_exact_zero_neutral_scale_v1",
+    "ordinary_query_7069": {
+      "finite": true,
+      "preconditioner_hits": 0,
+      "sampler_hits": 0
+    },
+    "failed_query_7070": {
+      "finite": true,
+      "preconditioner_hits": 2,
+      "sampler_hits": 0
+    },
+    "samples": 100,
+    "horizon": 192,
+    "part_written": false,
+    "test_accessed": false
+  },
+  "resume": {
+    "status": "running",
+    "tmux_session": "tedm-four-20260801T055500Z-r1",
+    "launcher_pid": 27068,
+    "deadline_preserved": true,
+    "part_07070_finite": true,
+    "progress_at_audit": "7151/11329",
+    "test_accessed": false
+  }
+}

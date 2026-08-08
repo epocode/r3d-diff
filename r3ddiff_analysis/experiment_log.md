@@ -9773,3 +9773,880 @@ deviation `0.2752338401869613`. The result is raw/full/paper/comparison-unit
 eligible, labeled `RATD_adapter_reproduction`, not faithful official RATD.
 Lightweight result:
 `r3ddiff_analysis/ratd_weather_compile_tf32_full_test_result_2026-08-08.json`.
+## 2026-07-30 - Completed SimDiff matched 336/192 point baseline
+
+Completed and verified the SimDiff matched supplementary point baseline for
+all four frozen datasets. These results are point-only MSE/MAE evidence and
+remain excluded from sample CRPS and CRPS_SUM because SimDiff raw sample
+probabilistic semantics were not audited.
+
+Matched protocol:
+
+- `seq_len=336`, `pred_len=192`, `features=M`, seed `2021`;
+- datasets: ETTm1, Weather, ECL, Traffic;
+- data root: `/home/epoc/coding/dataset`;
+- clean SimDiff source was made from commit
+  `36bc1514a9dc46d3d10f36053ff1675dc2b67ce7` rather than relying on the dirty
+  original `/home/epoc/coding/SimDiff` worktree;
+- no SimDiff official-default horizon such as ETTm1 `1440/192`, Weather
+  `1440/672`, ECL `720/168`, or Traffic `1440/168` was used.
+
+Final verified metrics:
+
+| Dataset | Run directory | Coverage | MSE | MAE |
+| --- | --- | ---: | ---: | ---: |
+| ETTm1 | `r3ddiff_analysis/simdiff_matched_336_192/ETTm1/seed_2021/20260729T113146Z_fullcoverage_test/` | `11329/11329` | 0.32941296696662903 | 0.35957810282707214 |
+| Weather | `r3ddiff_analysis/simdiff_matched_336_192/Weather/seed_2021/20260729T142430Z_point_test/` | `10348/10348` | 0.19371134042739868 | 0.23237276077270508 |
+| ECL | `r3ddiff_analysis/simdiff_matched_336_192/ECL/seed_2021/20260730T090600Z_stream_point_test/` | `5069/5069` | 0.15649972559592437 | 0.2539099246660722 |
+| Traffic | `r3ddiff_analysis/simdiff_matched_336_192/Traffic/seed_2021/20260729T144300Z_b4/` | `3317/3317` | 0.4151488070911861 | 0.2713382745723193 |
+
+Verification:
+
+- Each final run has a zero exit marker, empty stderr, full `test shape`, a
+  final stdout MSE/MAE line, and a `metrics.npy` whose first two values match
+  MAE and MSE.
+- ECL and Traffic used stream point-test recovery from the selected checkpoint
+  and wrote no `pred.npy` or `true.npy`; only `metrics.npy` is authoritative.
+- ETTm1 and Weather retain stock-style `pred.npy`/`true.npy` from earlier
+  point-test recovery, but those arrays are ignored large artifacts and are
+  not probability samples.
+- `/home/epoc/coding/SimDiff/.venv/bin/python tools/check_r3ddiff_workspace.py`
+  executed from the primary worktree; it warned that unrelated ignored
+  R3D-Diff artifacts such as `r3ddiff_memory/` and `checkpoints/` are missing,
+  which does not affect this SimDiff point-baseline verification.
+
+No CPU fallback, paper edits, official SimDiff script promotion, CRPS/CRPS_SUM
+scoring, additional baseline download, or large artifact relocation occurred.
+
+## 2026-08-01 - RAFT matched protocol preparation and bounded CUDA audit
+
+Started the requested reproduction of arXiv `2505.04163`, identified as the
+ICML 2025 deterministic point forecaster RAFT. Downloaded the paper to
+`papers/RAFT_ICML2025_2505.04163.pdf` and cloned the official source to
+`/home/epoc/coding/RAFT`. PDF and source identities are recorded in
+`r3ddiff_analysis/raft_matched_336_192_protocol_v1.json`.
+
+The official execution path was rejected for formal use because it creates
+test retrieval before training, evaluates test every epoch, and materializes
+retrieval tensors that exceed the current 9.7 GiB RAM on ECL/Traffic. Added
+`tools/run_raft_matched_336_192.py`, which performs exact float32 Pearson
+top-m search in resumable blocks, persists only indices/scores/weights,
+reconstructs retrieved train futures per batch, separates train/validation
+from frozen test, and streams point metrics without prediction arrays.
+
+Validation completed without training or test access:
+
+- all four data/source/PDF preflight checks pass;
+- syntax and fail-closed gate tests pass;
+- synthetic CUDA retrieval matches the official implementation at
+  `rtol/atol=2e-5`;
+- ETTm1 2-query/1,024-candidate validation retrieval and forward pass in
+  about 0.62 seconds with finite `(2,192,7)` predictions;
+- Traffic 32-query/full-11,753-candidate validation benchmark and forward pass
+  in about 11.24 seconds with finite `(4,192,862)` predictions.
+
+The proposed continuous envelope is up to 12 hours, 5 GiB, one exclusive RTX
+5070, seed 2021, sequential four-dataset validation freeze and post-freeze
+point test, no CPU fallback, and QQ monitor registration. Long execution has
+not started and test access has not occurred; it awaits explicit confirmation.
+
+Follow-up launcher preparation added a guarded four-dataset campaign
+supervisor with campaign/child QQ registrations, time/disk watchdogs, and a
+structured progress command. Unit tests pass. A real dry preflight found the
+RTX 5070 idle with no compute process and reconfirmed every RAFT identity, but
+failed closed on the monitor: the current `epoc` user cannot traverse `/root`
+to execute `/root/.local/bin/training-completion-monitor`, passwordless `sudo`
+is unavailable, and no user-local monitor copy exists. No campaign directory,
+training process, or test access was created.
+
+## 2026-08-01 - Started RAFT matched four-dataset campaign
+
+The user explicitly confirmed that QQ monitoring is provided only on another
+server, waived it for this server, and instructed training to start. The
+launcher now supports an explicit `--monitor-disabled` path that records
+`disabled_by_explicit_user_instruction_for_this_server`; the 12-hour and
+5-GiB watchdogs, exact PID/start-tick provenance, structured progress, CUDA-only
+execution, validation freeze, and test gates remain enforced. Eight focused
+launcher/protocol tests passed.
+
+Attempt `20260731T181649Z` stopped before data loading or test access because
+the shared runner preflight accessed the preflight-only argparse `output`
+field from the `train-val` namespace. It failed with exit code 1 after about
+31 seconds and wrote no checkpoint. The field access was made optional and a
+regression test was added.
+
+Replacement campaign `20260731T181812Z` started under
+`r3ddiff_analysis/raft_matched_336_192/campaign_20260731T181812Z` with campaign
+PID `5259` (start ticks `229519`) and initial ETTm1 child PID `5262`. Launch
+preflight found one NVIDIA GeForce RTX 5070, no compute process, 1,340 MiB
+used, 2% utilization, and 39 C; all four dataset hashes, clean RAFT commit
+`bfe2320f5d719d1e2a024330de3410b370bbb2a9`, and paper identity passed. Initial
+runtime verification observed ETTm1 train retrieval at 28,160/34,033 candidates
+(82.7%), live CPU/GPU activity, empty stderr, and no opened test split. The
+campaign then continued without intervention across every validation freeze
+and frozen test.
+
+Campaign `20260731T181812Z` completed normally at
+`2026-07-31T19:01:36Z` with `reason=four_dataset_frozen_test_complete`. Total
+elapsed time was `2,604.3137278556824 s`; total campaign size was `64,444,263`
+bytes. All eight train/test stderr logs are empty, every checkpoint SHA256
+matches its validation freeze and test metrics, all test windows are covered,
+and no raw prediction arrays were written. Final MSE/MAE are ETTm1
+`0.3302930948/0.3668812807`, Weather `0.2218382756/0.2734715486`, ECL
+`0.1502317113/0.2473502142`, and Traffic
+`0.4130432003/0.2870521770`. Full provenance and artifact hashes are in
+`r3ddiff_analysis/raft_matched_336_192_result_2026-08-01.{md,json}`.
+
+## 2026-08-01 - SARAF matched protocol preparation and CUDA audit
+
+Prepared the requested SARAF KDD 2026 point-baseline reproduction. Downloaded
+arXiv `2606.04135` to `papers/SARAF_KDD2026_2606.04135.pdf` and cloned the
+official source to `/home/epoc/coding/SARAF` at clean commit
+`d3eee1b9542af29799847c2718ec7fc5ae7e07ea`. All paper, source, and four-dataset
+manifest identities pass.
+
+Protocol findings:
+
+- SARAF is deterministic and authorized only for MSE/MAE.
+- The paper uses look-back 720 and three seeds; matched execution forces
+  `336/192`, `features=M`, seed `2021`.
+- Weather is absent from the paper and is explicitly an out-of-paper extension
+  using public parser defaults.
+- Stock code prepares test retrieval during model construction and scores test
+  after every epoch; it is ineligible for formal execution.
+
+Added a guarded, memory-controlled adapter and campaign launcher. Retrieval is
+exhaustive float32 Pearson plus time-aligned Top-100, followed by official
+stochastic MMR and adaptive Gaussian weighting. Top candidates and final
+indices/weights are resumable; retrieved futures are reconstructed per batch.
+Train/validation cannot instantiate test, and frozen test requires a completed
+validation freeze plus two explicit confirmations.
+
+Validation completed without long training or test access:
+
+- nine focused protocol/launcher tests pass;
+- synthetic CUDA output matches official retrieval at `rtol/atol=2e-5`;
+- ETTm1 validation smoke produces finite `(2,192,7)` output;
+- Traffic full-memory validation probe produces finite `(2,192,862)` output;
+- launcher preflight found the RTX 5070 idle and recorded the user's existing
+  server-specific QQ-monitor exception.
+
+The proposed continuous envelope is four sequential datasets, 10 epochs each,
+exclusive RTX 5070, seed 2021, validation freeze then full point test, 12-hour
+and 5-GiB watchdogs, resumable blocks/epochs, and no CPU fallback. It awaits
+explicit confirmation. No SARAF long process or test access occurred.
+
+## 2026-08-01 - Started SARAF matched four-dataset campaign
+
+The user confirmed the previously reported continuous envelope and instructed
+execution to start. Launched campaign `20260801T011132Z` under
+`r3ddiff_analysis/saraf_matched_336_192/campaign_20260801T011132Z` with
+supervisor PID `11502`, PID start ticks `2627724`, 12-hour and 5-GiB watchdogs,
+and the explicit server-specific monitor status
+`disabled_by_explicit_user_instruction_for_this_server`.
+
+The campaign will run ETTm1, Weather, ECL, and Traffic sequentially, each with
+seed `2021`, 10 epochs, validation checkpoint freeze, then one full frozen
+test. Initial ETTm1 child PID is `11503`. Post-launch verification observed
+train retrieval at `5632/34033` candidates (`16.5%`), active RTX 5070 compute,
+empty campaign/child stderr logs, and no test access yet.
+
+Campaign `20260801T011132Z` completed normally at
+`2026-08-01T02:31:08Z` with reason
+`four_dataset_frozen_test_complete`. Total elapsed time was
+`4,775.097671985626 s`; campaign size was `170,377,927` bytes. Final matched
+MSE/MAE are ETTm1 `0.3314226610107/0.3712304693403017`, Weather
+`0.21821966411817542/0.27462236857309064`, ECL
+`0.14502059139647464/0.24215342797160735`, and Traffic
+`0.41196416484786474/0.2902283767498154`.
+
+Completion audit recomputed every selected checkpoint SHA256 and matched it to
+both validation freeze and test records. All four train/validation and test
+status markers are complete; coverage is `11329/11329`, `10348/10348`,
+`5069/5069`, and `3317/3317`; all nine stderr logs are empty; no `pred.npy`,
+`true.npy`, probability arrays, campaign process, or child process remains.
+Weather is retained as an explicitly labeled out-of-paper extension. Full
+tracked result package:
+`r3ddiff_analysis/saraf_matched_336_192_result_2026-08-01.{md,json}`.
+
+## 2026-08-01 - Audited TEDM hardware and reproduction feasibility
+
+Performed a read-only audit of the official ICLR 2026 TEDM implementation and
+the current host. No TEDM clone, dependency install, dataset access, training,
+validation sampling or test sampling occurred.
+
+Hardware snapshot at `2026-08-01T11:39:33+08:00`: RTX 5070 with `12,227 MiB`
+VRAM and `10,554 MiB` free, i5-12400 6C/12T, `9.7 GiB` RAM with `8.8 GiB`
+available, `8.0 GiB` swap, and `820 GiB` free ext4 space. Current project
+PyTorch is `2.11.0+cu128`; TEDM pins `torch==2.0.1`.
+
+Official source inspection confirmed that TEDM uses one denoiser call per
+forecast rollout step, not a conventional inner multi-step DDPM chain, and
+uses a diagonal noise schedule. The stock probabilistic sampler repeats the
+whole input by `n_tracks`; the evaluator then repeatedly `np.row_stack`s all
+predictions. It is therefore unsuitable for ECL/Traffic on 9.7 GiB RAM without
+query/track chunking and streaming part caches.
+
+Verdict: official H=96 ETTm1/Weather is GO after a compatibility smoke;
+frozen `336/192`, 100-sample ETTm1/Weather is GO with an adapter; ECL and
+Traffic are conditional GO pending a bounded CUDA/throughput benchmark. Raw
+float32 frozen test ensembles total about `342.1 GiB`; retaining one raw
+validation ensemble for all four datasets raises this to about `507.9 GiB`,
+which fits the current disk only under a no-duplication, resumable part policy.
+Full audit:
+`r3ddiff_analysis/tedm_hardware_feasibility_audit_2026-08-01.md`.
+
+## 2026-08-01 - Completed bounded TEDM no-test compatibility preflight
+
+The user authorized the previously proposed envelope: at most two hours,
+15 GiB new disk, about 30 GPU minutes, seed 2021, H=192, 100 tracks, ETTm1 and
+Traffic smokes, no test access and no CPU fallback.
+
+Cloned the official source to `/home/epoc/coding/TEDM` and pinned clean commit
+`1d65888cc1ead587f738a0081a150d3c15d97b17`. Created its ignored isolated
+Python 3.10 environment with `torch 2.7.0+cu128`; the official
+`torch==2.0.1` pin was not installed because it predates RTX 5070. An actual
+compute-capability-12.0 CUDA matrix kernel and TEDM imports passed. Source plus
+environment uses `7,189,511,455` bytes.
+
+Added `tools/run_tedm_matched_336_192.py`, protocol JSON and eight focused
+tests. The adapter has no test split option, stops CSV value loading at the
+validation boundary, fits sklearn scaling on train only with pinned hashes,
+duplicates only the first observed context point for `past_k=0,padding=1`, and
+produces raw `(B,100,192,C)` float32 parts. Existing parts are verified and
+loaded before sampling. A namespace-package collision with this repository's
+`models` package was found and fixed without modifying official source.
+
+Final one-query CUDA measurements after one optimizer step:
+
+- ETTm1 official LinearNet: train `0.417 s`, `18.44 MiB` VRAM; H192/100-track
+  sample `0.358 s`, `34.22 MiB` VRAM; shape `(1,100,192,7)`.
+- Traffic official custom-template UNet resource smoke: train `0.840 s`,
+  `108.43 MiB` VRAM; H192/100-track sample `10.373 s`, `2,157.43 MiB` VRAM;
+  shape `(1,100,192,862)`.
+- Traffic track chunk 10 took `44.28 s` at `288.70 MiB`; one 100-track chunk
+  is substantially faster and safely fits.
+
+Independent part scoring matched adapter MSE/MAE/sample CRPS/CRPS_SUM within
+`5.19e-8` for ETTm1 and `4.12e-7` for Traffic. Metrics themselves are not
+scientific results because the models received only one optimizer step.
+Ignored preflight artifacts total `201,741,277` bytes; total new footprint is
+about 7.39 GB, within authorization. No GPU process remains.
+
+At query batch 1, Traffic linear extrapolation is about 9.6 hours for 3,317
+test rollouts and 4.5 hours for 1,565 validation rollouts, before I/O. No test
+access or formal training occurred. Report:
+`r3ddiff_analysis/tedm_matched_336_192_preflight_result_2026-08-01.{md,json}`.
+
+## 2026-08-01 - Prepared TEDM formal four-dataset continuous campaign
+
+After the user selected full ETTm1/Weather/ECL/Traffic reproduction, prepared
+the formal protocol without starting long training or accessing test.
+
+ETTm1 and Weather inherit official dataset configs. Official `past_k=8` is
+preserved by prefixing nine copies of the first observed context point, keeping
+exactly 336 real observed steps and zero target input. ECL and Traffic use the
+official custom UNet template as explicit out-of-paper extensions. The
+selector is full-validation denoising loss under a fixed noise seed; the
+selected EMA checkpoint must complete a raw 100-sample validation audit before
+test is accessible.
+
+Extended `tools/run_tedm_matched_336_192.py` with deterministic batch cursors,
+resumable model/EMA/optimizer/scheduler/CPU-CUDA-RNG checkpoints, structured
+progress, formal protocol hash binding, checkpoint-bound parts, per-query
+sampling seeds, independent streaming scoring, disk/deadline guards and dual
+test confirmation. Added `tools/launch_tedm_four_dataset_campaign.py` for the
+sequential continuous run. Fifteen tests pass.
+
+During recovery testing, two real issues were found and fixed: checkpoint
+payloads initially stored the preflight rather than formal protocol hash, and
+CUDA map-location moved CPU RNG state onto the GPU. Checkpoints now bind the
+formal hash, load on CPU, migrate optimizer state explicitly, and restore RNG
+correctly. ETTm1 restart reproduced the same best checkpoint SHA256.
+
+All four 2-step formal protocol smokes completed and selected checkpoints under
+formal protocol SHA256
+`1895b38286dd0e45d243b588167938b17b4110ef429a8805ebddb81ddbf896a1`.
+All four then generated and independently scored one checkpoint-bound raw
+100-track H=192 validation part. Smoke freezes remain
+`raw_validation_audit_complete=false`, are paper-ineligible and cannot unlock
+formal sampling or test.
+
+Final checkpoint SHA256 values are ETTm1 `d3ee29db975713fcab90e5df84c2ef3672ec58041ff7510f0d7a527729448c15`,
+Weather `256271960477149d6f34bed7c454cd708e7d84dfb1380dabf202cf17f711f2c5`,
+ECL `b2f532fbe65ef0dea11078ae39d1d2c33dc0d362adb7e2c321da929556c5f137`
+and Traffic `a68ab9586d51090f4fe482b4bf4b53b11680071b8e6825886a1daf18087feeb7`.
+ETTm1 resume reproduced the same final hash. A fresh-directory v4 smoke found
+that the disk guard called `disk_usage` before the run directory existed; it
+now checks the nearest existing parent, with a regression test.
+
+Measured training batches: ETTm1 128 `0.354 s/22.89 MiB`, Weather 256
+`0.876 s/2655.37 MiB`, ECL 128 `0.743 s/2033.79 MiB`, Traffic 128
+`0.785 s/3291.44 MiB`. Raw rollout linear estimate is 50.84 h; training is
+about 3.7 h. Raw validation plus test storage is approximately 507.94 GiB.
+
+Proposed confirmation envelope: 60-72 h expected, 96 h hard deadline, 550 GiB
+campaign cap, stop below 250 GiB filesystem free, exclusive RTX 5070, seed
+2021, raw 100 samples, same-dataset validation audit before staged test,
+resumable checkpoints/parts, no CPU fallback or calibration, and fail-closed
+CUDA/NVML/non-finite/identity/leakage/fairness/time/disk conditions. QQ monitor
+is disabled under the user's explicit server exception; PID/log/status
+tracking remains. Formal launch is awaiting explicit confirmation.
+
+## 2026-08-01 - Started TEDM matched four-dataset campaign
+
+The user explicitly confirmed the complete envelope with
+`确认按上述范围启动`. Started campaign `20260801T055500Z` in tmux session
+`tedm-four-20260801T055500Z`, launcher PID/start ticks `25352/4231483`, under
+`r3ddiff_analysis/tedm_matched_336_192/campaign_20260801T055500Z`. The initial
+ETTm1 train child was PID/start ticks `25355/4231485`. The exact command,
+authorization, protocol SHA, status file, completion marker, logs and disabled
+QQ-monitor exception are recorded in `campaign_launch_record.json`.
+
+The launcher enforces the confirmed 96-hour deadline (ending
+`2026-08-05T13:55:17+08:00`), 550-GiB campaign cap, 250-GiB free-space floor,
+no CPU fallback and automatic validation-audit-before-test gate. It sequences
+ETTm1, Weather, ECL and Traffic through train/validation, raw validation and
+frozen test without further prompts unless a fail-closed condition occurs.
+
+Initial audit: ETTm1 completed all `1560` optimizer steps and `16` fixed-noise
+validation checks in `17.53 s`. Best step was `1560`, proxy loss
+`0.7400230777969701`, checkpoint SHA256
+`2e2ceed299fda90f38037c7262b701080d70c71afe2c8518da4978812aa3a79b`.
+The campaign then entered raw validation; at
+`2026-08-01T13:56:35+08:00`, coverage was `176/11329` query parts, each with
+100 raw samples. Test had not yet been accessed.
+
+At `2026-08-01T14:24:22+08:00`, the ETTm1 raw-validation child failed closed
+with `RuntimeError: non-finite TEDM samples`. It had completed `7070/11329`
+valid parts; query index `7070` uses deterministic validation seed `12191` and
+did not write `part_07070.npz`. The launcher recorded
+`status=failed_closed`, exited, and left no process or tmux session. Validation
+freeze remains `raw_validation_audit_complete=false`; test was not accessed.
+
+Read-only triage verified that query `7070` context `(1,345,7)` and target
+`(1,192,7)` are finite, the preceding checkpoint-bound part `07069` is fully
+finite, and checkpoint SHA256 remains
+`2e2ceed299fda90f38037c7262b701080d70c71afe2c8518da4978812aa3a79b`.
+The non-finite therefore arose inside the official stochastic TEDM rollout,
+not from a non-finite input, target, cached part or changed checkpoint. No
+retry, query skip, seed change, non-finite replacement, sampler modification
+or test access was performed. A validation-only same-seed trace replay is
+awaiting explicit user authorization under the fail-closed policy.
+
+The user then authorized the same-seed no-write trace. Query `7070`, seed
+`12191`, reproduced the first non-finite operation at rollout step `132`,
+track `26`, channel `6`. Immediately before the denoiser, sampler `x_cur`,
+scale, cumulative variance/std, delta terms and stochastic noise were finite.
+The official preconditioner received an exact zero at its first temporal
+position for that track/channel. Its data-dependent noise schedule computes
+`mean / mean[..., :1]`, producing `0/0`; LinearNet then propagated the NaN to
+all `336` positions in the affected channel. Wrapping the official single
+`scale()` call confirmed the exact bad input and output without adding a
+duplicate model computation.
+
+The trace wrote no sample part, modified no checkpoint/cache, and accessed no
+test data. A minimal exact-zero denominator fallback to a neutral finite scale
+ratio is proposed but not applied. Query skipping, seed changes, retry-until-
+finite and post-hoc NaN replacement remain forbidden. Evidence:
+`r3ddiff_analysis/tedm_ettm1_nonfinite_diagnosis_2026-08-01.{md,json}`.
+
+The user explicitly confirmed applying the exact-zero guard and resuming the
+campaign. Implemented `tedm_exact_zero_neutral_scale_v1` in the matched runner
+without modifying `/home/epoc/coding/TEDM`. The guard substitutes a neutral
+ratio only where the first cumulative mean is exactly zero, then applies the
+unchanged frozen scale bounds. Nonzero denominators retain the original
+formula exactly. Numerical-guard identity is recorded in checkpoints,
+validation freezes, sampling status/results and the resumed campaign manifest.
+
+CUDA no-write verification with the frozen ETTm1 checkpoint and 100 tracks
+showed query `7069` finite with zero preconditioner/sampler guard hits. Query
+`7070`, seed `12191`, completed all `192` steps finitely with two
+preconditioner guard hits and zero sampler hits. No part or test artifact was
+written. Added regression coverage for zero/nonzero scale behavior and for
+preserving the original campaign deadline across resume; 18 focused tests
+pass. The launcher will reuse deadline `1785909317.4176855` rather than issue
+a fresh 96-hour window.
+
+Resumed the same campaign directory at `2026-08-01T14:44:13+08:00` in tmux
+session `tedm-four-20260801T055500Z-r1`, launcher PID/start ticks
+`27068/4501040`. The raw-validation child PID/start ticks are
+`27118/4502060`. Manifest `resume_count=1` retains the original deadline and
+records `tedm_exact_zero_neutral_scale_v1`; QQ monitoring remains disabled
+under the user exception.
+
+The resumed train-val identity pass retained the selected checkpoint hash and
+added numerical-guard provenance to the freeze. Raw validation reused the
+existing `7070` finite parts, generated `part_07070.npz` under the guard, and
+continued to `7151/11329`. The formerly failing part is finite with shape
+`(1,100,192,7)`, query index `7070`, finite target and the frozen checkpoint
+SHA. Test remained unaccessed. Original failure logs are preserved; resume
+launcher logs use `campaign.resume1.{stdout,stderr}.log`.
+
+ETTm1 raw validation then completed all `11329/11329` parts and an independent
+streaming rescore from the same raw 100-sample ensemble. Metrics are MSE
+`1.8658862302054673`, MAE `1.0028471790322042`, sample CRPS
+`0.8163555574578436`, sample-form CRPS_SUM `2.021922177401933`, D3U-style
+quantile CRPS `0.965535690727432`, D3U-style quantile CRPS_SUM
+`0.5990079696181165`, and mean sample standard deviation
+`0.5439943600648153`. Metrics/result SHA256 values are
+`be1881c474106335a74b88fd5d6c39a28c11227638580047f8448d14dc133e98` and
+`73ffeb50ef0bafbb9b7332f42036f475b8b1eab89bea9e5fa68d352dc802eb66`.
+
+The validation freeze records the same selected checkpoint SHA256 and
+`tedm_exact_zero_neutral_scale_v1`, with the raw validation audit complete
+before any test access. The launcher therefore entered ETTm1 frozen test using
+both confirmation gates. Frozen-test child PID/start ticks are
+`28273/4683310`; structured progress reached `472/11329` at this audit. The
+campaign remains under the original deadline and no new resource envelope was
+issued.
+
+ETTm1 frozen test later completed all `11329/11329` raw parts and an
+independent streaming rescore. Validation and test filenames are each exactly
+the contiguous range `part_00000.npz` through `part_11328.npz`; each part
+contains 100 samples. Final test metrics are MSE `1.5452194679462319`, MAE
+`0.9187032390372071`, sample CRPS `0.7628017912686597`, sample-form CRPS_SUM
+`1.943904909953003`, D3U-style quantile CRPS `0.9896412133658288`, D3U-style
+quantile CRPS_SUM `0.8184320929502032`, and mean sample standard deviation
+`0.49604884624186574`.
+
+The test metrics/result SHA256 values are
+`e0eb47d91517cc387a13be9928e68d8661849a1eebb935f05d15a09d98638b09` and
+`75868583b80903a0410fe857227977dbea950fbdb6917f56745e2a87a56b3665`.
+The checkpoint file, freeze, validation result and test result all bind
+checkpoint SHA256
+`2e2ceed299fda90f38037c7262b701080d70c71afe2c8518da4978812aa3a79b`
+and the formal outputs record `tedm_exact_zero_neutral_scale_v1`.
+
+The continuous launcher advanced to Weather train/validation with child
+PID/start ticks `31217/5193259`; Weather test remains unaccessed. Its stderr
+contains only PyTorch's official `padding='same'` convolution performance
+warning. ETTm1 raw validation and test parts, checkpoint and caches remain
+ignored large artifacts and were not selected for Git.
+
+Weather subsequently completed all `4000` optimizer steps and `16`
+fixed-noise full-validation proxy checks in `3227.10 s`. The selected final
+step `4000` has proxy loss `0.32116209910854293`; checkpoint SHA256
+`e8d000ff1a1dd9ac5073815ec7964c7c84b466f04e8b23e2f3b44659859608f2`
+matches the frozen checkpoint file. The freeze records the formal protocol,
+train-only scaler hashes and `tedm_exact_zero_neutral_scale_v1`, with
+`raw_validation_audit_complete=false` and `test_accessed=false`.
+
+The launcher entered Weather raw validation with child PID/start ticks
+`32816/5509869`. The audit covers `5079` validation queries with 100 raw
+samples each. Initial sustained throughput was roughly six queries per minute,
+slower than the one-query preflight extrapolation, before later returning to
+about 12 queries per minute. No deadline, disk, CUDA or non-finite violation
+occurred, and Weather test remained inaccessible until the audit and score
+completed.
+
+Weather raw validation completed all `5079/5079` contiguous parts and an
+independent streaming rescore from the same 100-sample ensemble. Metrics are
+MSE `1.204608010781225`, MAE `0.7629589193745624`, sample CRPS
+`0.667622825693331`, sample-form CRPS_SUM `3.5178561011995186`, D3U-style
+quantile CRPS `1.1931446899134355`, D3U-style quantile CRPS_SUM
+`0.8445653456255643`, and mean sample standard deviation
+`0.24911681219321677`. Metrics/result SHA256 values are
+`59f1868d920cf45de097ba8bdeaa8a2b40a5d3af6e423251aa6a179f1b872f0a` and
+`f71225db12c892f01c8ad501f915a887f7106e4393e5dc51fb536512a4e84cfd`.
+
+The validation freeze records `raw_validation_audit_complete=true`, the same
+selected checkpoint SHA256 and `tedm_exact_zero_neutral_scale_v1`, while the
+raw-validation result records `test_accessed=false`. The launcher then legally
+entered Weather frozen test using both test confirmation gates. Frozen-test
+child PID/start ticks are `45828/8657552`; the test covers `10348` queries
+with 100 raw samples per query.
+
+## 2026-08-02 - Paused TEDM campaign after Weather sampling
+
+The user explicitly requested abandoning Codex goal-based process monitoring
+and returning to one-dataset-at-a-time execution, pausing for instruction after
+each dataset. At that point Weather frozen-test sampling had reached complete
+coverage: exactly `10348/10348` contiguous raw parts with 100 samples per
+query. The independent streaming score was still running in child PID/start
+ticks `45828/8657552`; final Weather test metrics/result were not yet present
+and are therefore not claimed as complete.
+
+The campaign launcher PID `27068` was terminated. Its child had been created
+with `start_new_session=True`, so the Weather scorer remained alive and was
+reparented to PID `332`; the launcher tmux session exited. ECL did not exist
+and was not started. No further Codex monitoring loop will run. After the
+Weather child exits, the workflow remains paused until the user explicitly
+requests the next action; the next action must first audit Weather before any
+separately authorized ECL launch.
+
+The user immediately clarified that only Codex goal polling should stop; the
+background experiment itself must continue. The apparent GPU idle interval was
+the independent CPU scorer, not a stalled diffusion process: parent PID
+`45828` waited in `do_sys_poll` for scorer PID `73397`, which used about one CPU
+core and no GPU. The scorer exited normally and the parent wrote final output
+at `2026-08-02T21:39:03+08:00`.
+
+Weather test has exactly `10348/10348` contiguous raw parts with 100 samples
+per query. Final metrics are MSE `0.9473873997238429`, MAE
+`0.725524872457496`, sample CRPS `0.6558547997175657`, sample-form CRPS_SUM
+`2.268669924312553`, D3U-style quantile CRPS `1.094957485575592`, D3U-style
+quantile CRPS_SUM `0.37627563131307656`, and mean sample standard deviation
+`0.18463305426814502`. Metrics/result SHA256 values are
+`5064a2eab137d5f8778900e1c5ca596e58e7b0c6f3d088c2ecfd08a921f128f8` and
+`1877a78f1366981cf582704a70e9e78a3a5a13ad2caa76b37fcf0bbbe383d63e`.
+
+The checkpoint, validation freeze, validation/test result and every reusable
+part traversal bind checkpoint SHA256
+`e8d000ff1a1dd9ac5073815ec7964c7c84b466f04e8b23e2f3b44659859608f2`, the
+train-only scaler hashes and `tedm_exact_zero_neutral_scale_v1`. Independent
+scoring read all raw parts. All coverage, metric identity, test-gate and source
+identity checks passed; each of the three stderr logs contains only the same
+319-byte official convolution performance warning. ECL remained unstarted at
+the stage audit. The next action is to resume the detached campaign without
+Codex goal polling.
+
+To avoid another CPU-only traversal and rescore of all completed ETTm1 and
+Weather parts, the campaign launcher gained `--start-dataset`. A non-first
+start fails closed unless every skipped dataset has matching freeze/checkpoint,
+raw validation/test result and metric payloads, 100 samples, numerical-guard
+identity, test-gate state, and exact contiguous validation/test filenames.
+Twenty focused tests pass. A real read-only prelaunch validation accepted both
+ETTm1 and Weather and selected only `(ECL, Traffic)` for the resumed loop.
+
+The same campaign resumed at `2026-08-02T21:45:10+08:00` in detached tmux
+session `tedm-four-20260801T055500Z-r2`, using `--start-dataset ECL` and the
+original deadline `2026-08-05T13:55:17+08:00`. Launcher PID/start ticks are
+`74603/15144632`; ECL train/validation child PID/start ticks are
+`74606/15144688`. Resume logs are `campaign.resume2.{stdout,stderr}.log`, with
+stderr empty at launch. Initial ECL progress reached step `41/1000`; test is
+unaccessed. QQ monitoring remains disabled by the server-specific user
+exception, and Codex goal polling is disabled; detached PID, atomic status and
+stage logs remain available while ECL and Traffic continue automatically.
+
+## 2026-08-02 - Paused TEDM ECL for inference-rule diagnosis
+
+After reviewing the large gap between the formal matched raw SDE results and
+the paper's mainly deterministic H=96 results, the user explicitly requested
+pausing ECL and opening a clean continuation task. The actual identities were
+re-read rather than trusting stale documentation: launcher PID/start ticks
+`74603/15144632`, ECL raw-validation child PID `74824`, dataset `ECL`, split
+`val`, and campaign `20260801T055500Z`.
+
+ECL training had already finished all `1000` steps and ten validation checks
+in `169.45 s`. The validation-selected checkpoint has proxy loss
+`0.7146704039188839` and SHA256
+`e670f5bfaf4c40ff37962b348c03b1e64254cdf573f3ed5e98b5dceff146beae`;
+its freeze records the formal protocol, train-only scaler hashes,
+`tedm_exact_zero_neutral_scale_v1`, and `test_accessed=false`.
+
+At `2026-08-02T22:04:26+08:00`, `SIGTERM` was sent only to the verified child
+process group. The launcher observed `ECL raw_validation failed with exit -15`,
+wrote its normal fail-safe status and exited; the tmux server closed. No TEDM
+experiment process remains. This was an intentional user pause, not a CUDA,
+non-finite, leakage or protocol failure.
+
+Exactly `144/2441` raw ECL validation parts are preserved as the contiguous
+range `part_00000.npz` through `part_00143.npz` (`5.899%`). The final two parts
+were opened and verified finite with samples shape `(1,100,192,321)`, target
+shape `(1,192,321)`, query identity and checkpoint binding. No part was moved,
+deleted, overwritten or regenerated. ECL test was never accessed and Traffic
+was not started. The stale child sampling file says `running` because it was
+last atomically written before termination; process and artifact facts take
+precedence. Disk has about `775 GiB` free and the official TEDM source remains
+clean at commit `1d65888cc1ead587f738a0081a150d3c15d97b17`.
+
+The next stage is a bounded ETTm1/Weather validation-only comparison of the
+existing stochastic SDE behavior against official deterministic ODE inference
+using the frozen checkpoints and matched query indices. It must not access
+test, calibrate outputs, replace formal raw metrics, edit the paper or resume
+ECL/Traffic. Its purpose is to decide whether the remaining out-of-paper
+extensions should resume unchanged after the inference-rule mismatch is
+quantified.
+
+## 2026-08-02 - Completed bounded TEDM SDE-versus-ODE validation diagnostic
+
+The official deterministic path was verified in clean TEDM source commit
+`1d65888cc1ead587f738a0081a150d3c15d97b17`: the same
+`training.sampler.TEDM.sample()` uses its deterministic probability-flow ODE
+branch when `deterministic=true`, while the formal raw runner uses the
+stochastic Euler-Maruyama branch with 100 tracks. Official deterministic
+`Trainer.evaluate()` uses dataset dataloader batches 128 for ETTm1 and 256 for
+Weather. Official configs use `window=96`, `horizon=96` and deterministic
+inference; the repository's corrected H=96 MSE/MAE rows are
+`0.4596/0.4288` for ETTm1 and `0.2711/0.2802` for Weather.
+
+The new tool `tools/run_tedm_sde_ode_validation_diagnostic.py` is restricted
+to ETTm1/Weather and validation only. It has no test or split argument, loads
+only data truncated through validation, validates source/checkpoint/formal
+protocol/train-only-scaler identities, requires a separate output root, and
+reuses exact frozen SDE validation parts. ODE parts bind checkpoint, target,
+query index and query-plan hash and are resumable. Twenty-five focused tests
+passed before GPU inference.
+
+Each final comparison used 512 uniform `linspace` validation indices including
+both endpoints. ETTm1 query-plan SHA256 is
+`c11cdf8b8d6d1ffcb27511740b3fc0da14258952176daadb68a6064426612851`;
+Weather is
+`e6613abe55c6016ff935efc78cda6a7d755e101c408e2dc3d9926c279907def5`.
+ETTm1 same-query SDE MSE/MAE/sample CRPS/CRPS_SUM are
+`1.8645269732/1.0025931527/0.8162013242/0.5984026452`; ODE MSE/MAE are
+`0.7053046746/0.5531655232`, improving `62.17%/44.83%`. Weather SDE values
+are `1.1998972083/0.7633882638/0.6679605555/0.8465889348`; ODE gives
+`0.9226731310/0.5634907614`, improving `23.10%/26.19%`.
+
+The first Weather serial attempt was stopped after nine committed parts when
+the measured 35--45 minute extrapolation exceeded the initially stated short
+bound. No formal file was touched. A batch-16 benchmark then took `8.22 s` for
+16 queries, and a batch-256 benchmark took `13.85 s` for 256 queries. Because
+nine common batch-1/batch-16 predictions differed by up to `0.01842698`, the
+final authoritative diagnostic was rerun with official evaluation batching.
+Final ODE sampling time was `1.46 s` for ETTm1 and `10.29 s` for Weather.
+Independent streaming aggregation reproduced ODE metrics exactly and SDE
+metrics within `5.6e-9`; targets matched exactly. The whole ignored diagnostic
+root is about `63 MiB`.
+
+No test data was accessed, no post-hoc calibration was performed, no formal
+raw part/metric/freeze/protocol was modified, and no ODE probability metric was
+invented. The ECL checkpoint remains
+`e670f5bfaf4c40ff37962b348c03b1e64254cdf573f3ed5e98b5dceff146beae`
+with exactly `144/2441` preserved validation parts; ECL test is unaccessed and
+Traffic unstarted. No TEDM process or tmux session remains.
+
+Disposition evidence: deterministic ODE is a major but incomplete explanation
+of the paper/current gap. It cannot replace raw SDE probability evidence, and
+ECL/Traffic have no official configs or paper rows. The recommended action is
+therefore to terminate the paused ECL/Traffic campaign under its current
+deadline while preserving artifacts. Completing it remains technically
+possible only as a newly authorized negative-coverage campaign with a new
+resource deadline. Report:
+`r3ddiff_analysis/tedm_sde_ode_validation_diagnostic_2026-08-02.{md,json}`.
+
+## 2026-08-02 - Resumed TEDM ECL/Traffic for complete negative coverage
+
+The user explicitly selected continuation and asked to inspect baseline
+metrics only after all datasets finish. A new resource statement was provided
+and confirmed: resume ECL at part 144, complete its gated test, then train,
+validate and test Traffic; expected remaining time `36--44 h`, approximately
+`471.83 GiB` new parts, deadline `2026-08-05T13:55:17+08:00`, campaign cap
+`550 GiB`, minimum filesystem free `250 GiB`, RTX 5070, seed `2021`, raw 100
+samples, staged ECL/Traffic test access, resumable artifacts and no CPU
+fallback. Pre-launch disk free was about `775 GiB`; estimated final free space
+is about `302 GiB`. QQ monitoring and Codex goal tracking are disabled.
+
+Preflight found no TEDM/tmux process, verified ECL checkpoint SHA256
+`e670f5bfaf4c40ff37962b348c03b1e64254cdf573f3ed5e98b5dceff146beae`,
+exactly `144/2441` existing parts, clean source commit `1d65888`, and successful
+1-GiB CUDA allocation on the RTX 5070. Resume 3 launched at
+`2026-08-02T22:33:25+08:00` in tmux
+`tedm-four-20260801T055500Z-r3`. Launcher PID/start ticks are
+`77536/15421905`; initial raw-validation child PID/start ticks are
+`77587/15423010`. The manifest now has `resume_count=3` while preserving the
+original deadline and all protocol identities.
+
+The launcher verified the completed ECL training freeze, reused the first 144
+parts and began at the first missing part. The first progress audit reached
+`147/2441`, latest `part_00146.npz`; ECL test remained unaccessed. Logs are
+`campaign.resume3.{stdout,stderr}.log`, status is `campaign_status.json`, and
+full launch provenance is in ignored `resume3_launch_record.json`.
+
+## 2026-08-04 - Resumed Traffic frozen test on E-drive overflow storage
+
+The resumed campaign completed ECL validation/test and Traffic
+training/validation, then stopped during Traffic frozen test when the Windows C
+drive filled. WSL ext4 reported about `362 GiB` logical free, but `/mnt/c` had
+only about `3.2 GB` physical free; the ext4 value was therefore not a safe host
+capacity estimate. `/mnt/e` had about `168.2 GiB` free and passed a temporary
+write plus same-directory atomic-rename probe.
+
+The stale sampling status reported `2319/3317`. Full size inspection found the
+last three nominal files, `part_02316.npz` through `part_02318.npz`, were zero
+bytes and could not be loaded. The valid reusable prefix is exactly
+`2316/3317`, ending at `part_02315.npz`; its tail has samples shape
+`(1,100,192,862)`, target shape `(1,192,862)`, correct query indices and
+checkpoint SHA256
+`793e58b5961d797521532ce70e72ffd2ff72e59cbf363db187875f752bbe113c`.
+The three zero-byte canonical files were preserved as failure evidence.
+
+After explicit user confirmation, an external parts layout was prepared at
+`/mnt/e/r3ddiff_artifacts/tedm_matched_336_192/campaign_20260801T055500Z/Traffic/seed_2021/raw_test_parts/`.
+It contains lightweight links for the 2316 valid canonical files; no existing
+sample was moved or copied. New files begin at `part_02316.npz` and are written
+atomically on E. The runner now accepts an explicit physical `--parts-dir`,
+checks the free space of that filesystem, and records the storage path in
+status/result provenance. A dedicated fail-closed wrapper enforces the original
+deadline, a combined `550 GiB` artifact cap and an E-drive `100 GiB` reserve.
+Estimated remaining physical output is about `60.5 GiB`. Twenty-five focused
+adapter/launcher/external-storage tests passed; official source commit
+`1d65888cc1ead587f738a0081a150d3c15d97b17`, source cleanliness, data identity,
+formal protocol and checkpoint identity passed before launch.
+
+The recovery launched in tmux `tedm-traffic-external-20260804` at
+`2026-08-04T08:57:50+08:00`. Wrapper PID/start ticks are `2612/116410`; child
+PID/start ticks are `2639/122603`. Initial linked-cache traversal reached
+`257/3317`; it is validation of reusable samples rather than regeneration, and
+no E-drive physical part is expected until index 2316. Wrapper and child stderr
+were empty, CUDA/NVML was healthy on the RTX 5070, and QQ/Codex goal monitoring
+remains disabled by explicit instruction. Baseline metrics remain intentionally
+uninspected until all four datasets finish.
+
+## 2026-08-04 - Completed TEDM four-dataset frozen reproduction
+
+The Traffic external-storage recovery completed normally at
+`2026-08-04T17:06:57+08:00`. `campaign_status.json` now records
+`four_dataset_frozen_test_complete`; no TEDM launcher, child or tmux session
+remains. The campaign reports `484,429,301,526` canonical physical bytes and
+`66,931,780,916` external physical bytes, or `551,361,082,442` combined.
+
+The external Traffic part view contains 2316 symlinks to the valid canonical
+prefix and 1001 newly generated physical files, giving a continuous logical
+sequence of `3317/3317` parts. The three zero-byte canonical files
+`part_02316.npz` through `part_02318.npz` remain preserved as failure evidence
+and are not part of the completed external view. The final Traffic result binds
+checkpoint SHA256
+`793e58b5961d797521532ce70e72ffd2ff72e59cbf363db187875f752bbe113c`,
+100 raw SDE samples and 3317 rows.
+
+The existing campaign result files report the following raw test rows as
+MSE/MAE/sample CRPS/D3U-style CRPS_SUM: ETTm1
+`1.5452194679/0.9187032390/0.7628017913/0.8184320930`, Weather
+`0.9473873997/0.7255248725/0.6558547997/0.3762756313`, ECL
+`1.3084061618/0.9232632475/0.7047624213/0.7708173226`, and Traffic
+`1.6905333316/0.8894965164/0.6719955222/0.8192679507`. These were read from
+the run's own frozen result files. At the user's explicit instruction, no raw
+part reaggregation or independent metric audit was performed. No calibration,
+protocol change, CPU fallback or paper work occurred.
+
+## 2026-08-04 - Staged the Traffic reproduction transfer on F drive
+
+After the user authorized Traffic only, the F-drive path
+`/mnt/f/r3ddiff_transfer_20260804/Traffic/` passed a same-directory atomic
+rename probe with `355.8 GiB` initially available. The transfer was generated
+as a read-only source traversal with GNU tar, zstd level 3 and 20-GiB split
+volumes. It contains the exact Traffic CSV and complete Traffic artifacts for
+SimDiff, RAFT, SARAF and TEDM. No ETTm1, Weather or ECL artifact was staged.
+
+The TEDM package view excludes the canonical raw-test directory as a direct
+source and replaces it with the completed external logical view: 2316 links to
+the valid canonical prefix plus 1001 physical E-drive parts. The three
+zero-byte canonical failure files are included separately under
+`Traffic/artifacts/TEDM/failure_evidence/zero_byte_canonical_test_parts/`.
+Campaign-level metadata is included under TEDM campaign metadata. No source
+artifact was moved, deleted or overwritten.
+
+The final archive has 15 volumes, 14 at `21,474,836,480` bytes and one tail at
+`714,745,024` bytes, totaling `301,362,455,744` bytes (`280.666 GiB`). All 15
+volume SHA256 values are in `SHA256SUMS` and `MANIFEST.json`; SHA256 of
+`SHA256SUMS` is
+`5871809804492e171adbaf486d72a07febbf4a0c3d1bb6021c7ec9a92f0a61e0`.
+All three pipeline stderr logs are empty and no partial volume remains. A
+lightweight check confirmed manifest/file count, every name and size, checksum
+index equality and zstd magic without re-reading every volume. Final F-drive
+free space is `80,626,880,512` bytes (`75.090 GiB`).
+
+Source inspection found RAFT `bfe2320`, SARAF `d3eee1b` and TEDM `1d65888`
+clean, so their GitHub source trees were not packaged. SimDiff `36bc151` is
+dirty. The required change for large matched reruns is the streaming test
+implementation in `exp/exp_long_term_forecasting.py`; environment and launcher
+adaptations are also present, while caches/checkpoints/results are runtime
+artifacts. The user was informed that the required code/environment changes
+should later be preserved as a dedicated SimDiff commit or patch. This stage
+did not modify or commit the external SimDiff repository.
+
+## 2026-08-04 - Staged ETTm1 and Weather reproduction transfers on F drive
+
+After additional F-drive space became available, the user explicitly requested
+the two remaining dataset packages that fit. The operation copied and
+compressed ETTm1 and Weather without removing or changing any canonical source
+artifact. ECL was not touched. Each package contains its exact CSV, complete
+SimDiff/RAFT/SARAF/TEDM artifacts, TEDM campaign metadata and all corresponding
+SDE/ODE diagnostic cache directories. GitHub source repositories were not
+packaged.
+
+ETTm1 completed at
+`/mnt/f/r3ddiff_transfer_20260804/ETTm1/` with two 10-GiB split volumes totaling
+`11,385,650,593` bytes (`10.604 GiB`). SHA256 of its `SHA256SUMS` is
+`7a8801555f6e0a6a06d205dff3c856f6ab4f0bd3bb7d76c34efc16a5c4d7cd83`.
+Weather completed at `/mnt/f/r3ddiff_transfer_20260804/Weather/` with three
+split volumes totaling `22,555,726,775` bytes (`21.007 GiB`). SHA256 of its
+`SHA256SUMS` is
+`0f5782cbddd1e19b030fe5430cdded6a25aed89624930f5d83517ea39b3944bd`.
+
+All five volume SHA256 values were calculated. All six tar/zstd/split stderr
+logs are zero bytes, no partial volume remains, and lightweight checks matched
+manifest volume counts, names, sizes, checksum indexes and zstd magic. Final
+F-drive free space is `83,713,830,912` bytes (`77.962 GiB`). A complete ECL
+package still needs about `161--163 GiB` compressed and cannot fit on the
+current F drive.
+
+## 2026-08-04 - Deleted source artifacts preserved in verified F packages
+
+The user explicitly requested deleting the already copied source files to free
+space. Before deletion, the three F-drive manifests were re-read, every exact
+target was constrained to the R3D artifact root or the TEDM external E-drive
+root, no ECL path was present, and no experiment process was running. A
+user-owned read-only `watch` process observing the old Traffic result path was
+left untouched.
+
+The removed WSL-root targets were the ETTm1, Weather and Traffic dataset
+directories beneath the completed SimDiff, RAFT, SARAF and TEDM campaigns,
+plus the ignored TEDM SDE/ODE diagnostic cache directory. Their measured total
+was `298,131,994,764` apparent bytes (`277.7 GiB`). The external TEDM Traffic
+directory on E was also removed; it measured `66,932,102,060` bytes
+(`62.3 GiB`) and contained the linked canonical prefix plus physical
+continuation already dereferenced into the verified Traffic package.
+
+Post-delete checks found no deletion target remaining. All ECL artifact roots,
+the three exact CSV files, shared TEDM campaign status, and all three F-drive
+manifests remain present. Root free space is now `695,301,443,584` bytes
+(`647.5 GiB`), E free space is `143,529,050,112` bytes (`133.7 GiB`), and F
+remains unchanged at `83,713,830,912` bytes (`77.962 GiB`) free. The deletion
+is not locally reversible; recovery is through the F-drive split archives and
+their SHA256 manifests. No ECL artifact, source repository, CSV, paper file,
+PID file or F-drive package was modified.
+
+## 2026-08-05 - Staged the complete ECL package on Windows C desktop
+
+After Windows C was expanded, the user explicitly requested continuing the
+remaining ECL copy. Initial `/mnt/c` available space was `316,748,439,552`
+bytes. The destination was
+`/mnt/c/Users/shann/Desktop/r3ddiff_transfer_20260804/ECL/`; source traversal
+was read-only and no ECL artifact was moved, deleted or overwritten.
+
+The package contains the exact ECL CSV plus complete ECL artifacts for
+SimDiff, RAFT, SARAF and TEDM, along with TEDM campaign metadata and tracked
+SDE/ODE diagnostic reports. It consists of 17 volumes totaling
+`172,416,130,577` bytes (`160.575 GiB`): 16 full 10-GiB volumes and a
+`617,438,737`-byte tail. SHA256 of `SHA256SUMS` is
+`a9f7a77852c4dfd6ac8c870fa9160d6a89d71d231895e295ae141a3b0274e389`.
+
+The packaging process reread every final volume for SHA256. Final checks
+confirmed count/name/size/digest consistency across the manifest, checksum
+index and actual files; the first volume has zstd magic `28b52ffd`; no partial
+volume remains; and tar/zstd/split/wrapper stderr logs are empty. Final C-drive
+available space is `144,224,063,488` bytes (`134.319 GiB`). The reused script's
+legacy `f_drive_free_bytes*` fields mean the C destination filesystem in this
+run; the tracked script was generalized afterward to emit `destination_*`.
+
+The four ECL source roots remain present with apparent sizes SimDiff
+`11,731,594`, RAFT `6,047,602`, SARAF `29,486,757`, and TEDM
+`187,149,089,066` bytes. They remain protected until the user separately
+confirms main-server verification and explicitly requests deletion. Report:
+`r3ddiff_analysis/ecl_transfer_to_c_desktop_result_2026-08-05.md`.
+
+## 2026-08-05 - Deleted ECL sources preserved in the verified desktop package
+
+The user clarified that all source artifacts already copied into verified
+transfer packages should be deleted locally, including ECL. Before deletion,
+the desktop ECL package was rechecked as `complete`, with 17 volumes totaling
+`172,416,130,577` bytes. SHA256 of its `SHA256SUMS` remained
+`a9f7a77852c4dfd6ac8c870fa9160d6a89d71d231895e295ae141a3b0274e389`.
+No experiment process was running, and none of the deletion targets contained
+a Git-tracked file.
+
+The four removed targets were the ECL directories beneath the completed
+SimDiff, RAFT, SARAF and TEDM matched reproduction roots. Their measured total
+was `187,196,355,019` apparent bytes (`174.340 GiB`). All four paths were
+verified absent afterward. Root-filesystem available space became
+`881,597,026,304` bytes (`821.051 GiB`).
+
+The deletion did not touch the ECL desktop package, ECL CSV, shared TEDM
+campaign metadata, source repositories, SimDiff modification bundle, F-drive
+packages or user-owned PID files. Local recovery now requires extracting the
+verified split archive. Report:
+`r3ddiff_analysis/ecl_transferred_source_cleanup_result_2026-08-05.md`.

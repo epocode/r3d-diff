@@ -1,0 +1,27 @@
+{
+  "cache_root": "/home/epoc/coding/r3d-diff/r3ddiff_analysis/saraf_traffic_retrieval_forward_benchmark_2026-08-01_cache",
+  "candidate_total_formal": 11753,
+  "candidates": 11751,
+  "dataset": "Traffic",
+  "elapsed_seconds": 14.066035985946655,
+  "finite": true,
+  "formal_result": false,
+  "forward_mae": 1.9513041973114014,
+  "forward_mse": 7.080838203430176,
+  "forward_rows": 2,
+  "paper_and_source_preflight": "pass",
+  "prediction_shape": [
+    2,
+    192,
+    862
+  ],
+  "queries": 2,
+  "split": "val",
+  "status": "retrieval_smoke_complete",
+  "target_shape": [
+    2,
+    192,
+    862
+  ],
+  "test_accessed": false
+}
