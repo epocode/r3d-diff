@@ -1,0 +1,70 @@
+{
+  "status": "external_baseline_restore_complete",
+  "completed_at": "2026-08-08T18:34:07Z",
+  "repository": "/root/coding/Time-Series-Library",
+  "source_branch": "simdiff-matched-preflight",
+  "source_branch_tip": "e7d0d9fb5b4a382bdfb552779eabf93ec2f11789",
+  "prepared_integration_commit": "e0cf75b",
+  "main_merge_commit": "d41c392",
+  "models": ["SimDiff", "RAFT", "SARAF", "TEDM"],
+  "datasets": ["ETTm1", "Weather", "ECL", "Traffic"],
+  "transfer": {
+    "root": "/root/coding/r3ddiff_transfer_20260804",
+    "archive_bytes": 507719963689,
+    "volume_count": 37,
+    "manifest_count": 4,
+    "archive_hashes_rechecked": false,
+    "reason": "user stated the archives were already verified",
+    "source_archives_preserved": true,
+    "restore_staging_removed_after_success": true
+  },
+  "restored_roots": {
+    "SimDiff": {
+      "path": "r3ddiff_analysis/simdiff_matched_336_192",
+      "bytes": 606730299,
+      "dataset_directories": 4
+    },
+    "RAFT": {
+      "path": "r3ddiff_analysis/raft_matched_336_192/campaign_20260731T181812Z",
+      "bytes": 64440658,
+      "dataset_directories": 4
+    },
+    "SARAF": {
+      "path": "r3ddiff_analysis/saraf_matched_336_192/campaign_20260801T011132Z",
+      "bytes": 170374156,
+      "dataset_directories": 4
+    },
+    "TEDM": {
+      "path": "r3ddiff_analysis/tedm_matched_336_192/campaign_20260801T055500Z",
+      "bytes": 551361134403,
+      "dataset_directories": 4
+    },
+    "TEDM_SDE_ODE_diagnostic": {
+      "path": "r3ddiff_analysis/tedm_sde_ode_validation_diagnostic_2026-08-02",
+      "bytes": 57463297
+    }
+  },
+  "placement_checks": {
+    "model_dataset_directories_present": 16,
+    "model_dataset_directories_expected": 16,
+    "restored_symlinks": 0,
+    "raft_test_metric_files": 4,
+    "saraf_test_metric_files": 4,
+    "tedm_raw_test_result_files": 4
+  },
+  "execution": {
+    "initial_pid": 582535,
+    "initial_pid_start_ticks": 28846939,
+    "initial_outcome": "failed_closed_during_ETTm1_placement",
+    "initial_error": "duplicate temporary-directory rmdir after successful recursive merge",
+    "overwritten_artifacts": false,
+    "resume_pid": 582845,
+    "resume_pid_start_ticks": 28880464,
+    "resume_outcome": "complete",
+    "monitor_job": "r3ddiff-restore-20260808",
+    "monitor_outcome": "complete",
+    "monitor_notified_outcome": "complete"
+  },
+  "external_source_repositories_packaged": false,
+  "external_source_note": "RAFT, SARAF, TEDM and the dirty SimDiff source repository were explicitly excluded from the transfer packages; restored artifacts and Git-tracked matched runners/results are present."
+}

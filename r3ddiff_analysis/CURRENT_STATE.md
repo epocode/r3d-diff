@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-08T15:59:38Z`
+Updated: `2026-08-08T18:34:32Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -261,10 +261,43 @@ eligible but remains labeled `RATD_adapter_reproduction`, not faithful
 official RATD. Lightweight verification:
 `r3ddiff_analysis/ratd_weather_compile_tf32_full_test_result_2026-08-08.json`.
 
-Weather remains the only pending formal full RATD test and requires a current
-dual-3090 gate; Traffic is limited to a no-test batch-1 capacity gate and must
-record resource NO-GO on failure rather than train or access test. That
-Traffic gate has now produced the required resource NO-GO.
+Weather is no longer pending: its formal full RATD adapter test is complete.
+Traffic remains limited to the recorded no-test batch-1 capacity NO-GO; do not
+train it or access its test split under the failed resource gate.
+
+The external branch `simdiff-matched-preflight` has been merged into `main`.
+The source tip is `e7d0d9f`, the isolated integration commit is `e0cf75b`, and
+the main merge commit is `d41c392`. This imports the completed matched work for
+SimDiff, RAFT, SARAF, and TEDM, including runners, launchers, tests, protocols,
+audits, lightweight result summaries, and the original branch history. The
+newer main-worktree `CURRENT_STATE.md`, `NEXT_TASK.md`, canonical workspace
+path, and RATD history remained authoritative; the external experiment-log
+history was appended rather than discarded.
+
+All four verified transfer packages from
+`/root/coding/r3ddiff_transfer_20260804` were restored into the canonical
+workspace without re-hashing the archives, as requested. The 37 source volumes
+(`507,719,963,689` compressed bytes) and four manifests remain intact. All 16
+model/dataset directories are present under the canonical SimDiff, RAFT,
+SARAF, and TEDM campaign roots. Restored sizes are `606,730,299` bytes for
+SimDiff, `64,440,658` for RAFT, `170,374,156` for SARAF,
+`551,361,134,403` for TEDM, plus `57,463,297` bytes of TEDM SDE/ODE diagnostic
+caches. The temporary staging root was removed after success.
+
+The first restore process failed closed during ETTm1 placement after a
+duplicate temporary-directory `rmdir`; it did not overwrite targets. The
+idempotent fix resumed from already placed ETTm1 files, then completed Weather,
+ECL, and Traffic. Resume PID/start ticks were `582845/28880464`; QQ job
+`r3ddiff-restore-20260808` classified and notified `complete` at
+`2026-08-08T18:34:32Z`. Lightweight record:
+`r3ddiff_analysis/external_baseline_restore_result_2026-08-08.json`.
+
+The transfer archives explicitly excluded the external source repositories.
+The restored artifacts and Git-tracked matched runners/results are complete,
+but RAFT/SARAF equivalence tests that import `/home/epoc/coding/RAFT` or
+`/home/epoc/coding/SARAF` cannot run on this server until those repositories
+are separately provisioned. This does not invalidate the transferred finished
+artifacts, but it is an execution-environment limitation.
 
 The server has switched to two NVIDIA GeForce RTX 3090 GPUs (`24576 MiB`
 each). NVML, PyTorch CUDA discovery, and direct allocations on `cuda:0` and
@@ -1970,8 +2003,11 @@ The frozen query backbone has MSE `0.154789` and MAE `0.247953`; both point metr
   full test is complete; Full R3D loses CRPS and wins CRPS_SUM against it.
 - Aggregate probability rates are descriptive only under the current
   no-fixed-threshold policy.
-- Matched D3U is complete for all four datasets; matched NsDiff, RATD, TEDM
-  and point-only supplementary methods still require active-protocol work.
+- Matched D3U and NsDiff are complete for all four datasets. The merged TEDM
+  campaign and point-only SimDiff/RAFT/SARAF rows are restored for all four
+  datasets. RATD adapter has full ETTm1 and Weather rows, an ECL fixed-query
+  diagnostic only, and a Traffic resource NO-GO; eligibility must remain
+  separated accordingly.
 
 Primary report: `main_table_336_192.md`.
 

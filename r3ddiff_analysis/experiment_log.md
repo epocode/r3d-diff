@@ -10650,3 +10650,58 @@ campaign metadata, source repositories, SimDiff modification bundle, F-drive
 packages or user-owned PID files. Local recovery now requires extracting the
 verified split archive. Report:
 `r3ddiff_analysis/ecl_transferred_source_cleanup_result_2026-08-05.md`.
+
+## 2026-08-08 - Merged external reproductions and restored artifacts
+
+The completed `simdiff-matched-preflight` branch was audited from merge base
+`08f93b6` through tip `e7d0d9f`. Its 19 commits cover the completed SimDiff,
+RAFT, SARAF, and TEDM matched reproductions plus transfer/cleanup records. The
+full diff added the RAFT/SARAF/TEDM runners and launchers, eight focused test
+modules, protocols, audits, lightweight result summaries, and two method
+PDFs. The only semantic conflicts were the current state, next task, and
+append-only experiment log. The newer main state/next-task and canonical path
+`/root/coding/Time-Series-Library` were preserved; both histories were retained
+in this log. Isolated integration commit `e0cf75b` and final main merge commit
+`d41c392` preserve the source branch as a second-parent history.
+
+Syntax checks and `git diff --check` on text files passed. The imported
+standard-library suite ran 48 tests: 46 passed, while two retrieval-equivalence
+tests could not import the explicitly un-packaged source paths
+`/home/epoc/coding/RAFT/models/RAFT.py` and
+`/home/epoc/coding/SARAF/models/SARAF.py`. This is a missing external-source
+environment limitation, not a merged-code assertion failure. The transfer
+manifests explicitly state that source repositories were not packaged.
+
+The user authorized restoring the already verified split packages without
+repeating archive hashes. A resumable restore read the 37 volumes totaling
+`507,719,963,689` compressed bytes and mapped each package's staged layout into
+the canonical per-model campaign roots. The first process
+`582535/28846939` failed closed during ETTm1 placement because the temporary
+tree merger attempted a duplicate `rmdir` after its recursive call had already
+removed that directory. SimDiff/RAFT/SARAF/TEDM ETTm1 directories had already
+been moved without overwrite. The restore logic was made idempotent and resumed
+under `582845/28880464`; it accepted already placed ETTm1 targets, then
+completed Weather, ECL, and Traffic. No archive was re-read for SHA256 and no
+existing artifact directory was overwritten.
+
+Completion marker `/root/coding/r3ddiff_transfer_20260804/RESTORE_COMPLETE.json`
+was written at `2026-08-08T18:34:07Z`; outer exit is `0`. QQ job
+`r3ddiff-restore-20260808` classified/notified `complete` at `18:34:32Z`.
+All 16 model/dataset directories exist, temporary staging is absent, and all
+37 source volumes plus four manifests remain. Apparent restored sizes are:
+
+- SimDiff: `606,730,299` bytes at
+  `r3ddiff_analysis/simdiff_matched_336_192/`;
+- RAFT: `64,440,658` bytes at
+  `r3ddiff_analysis/raft_matched_336_192/campaign_20260731T181812Z/`;
+- SARAF: `170,374,156` bytes at
+  `r3ddiff_analysis/saraf_matched_336_192/campaign_20260801T011132Z/`;
+- TEDM: `551,361,134,403` bytes at
+  `r3ddiff_analysis/tedm_matched_336_192/campaign_20260801T055500Z/`;
+- TEDM SDE/ODE diagnostic cache: `57,463,297` bytes at
+  `r3ddiff_analysis/tedm_sde_ode_validation_diagnostic_2026-08-02/`.
+
+Lightweight record:
+`r3ddiff_analysis/external_baseline_restore_result_2026-08-08.json`. Large
+restored checkpoints, sample arrays, raw parts, caches, logs, and the source
+transfer volumes remain ignored and uncommitted.

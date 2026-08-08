@@ -1,28 +1,24 @@
-# Next Task: Integrate External Baseline Reproduction Work
+# Next Task: Reconcile the Frozen Baseline Comparison Matrix
 
 ## Objective
 
-Merge `simdiff-matched-preflight` into the current `main` history without
-overwriting newer authoritative state, then restore the transferred per-dataset
-artifacts into the canonical workspace.
+Build one lightweight, protocol-aware comparison inventory from the now-local
+SimDiff, RAFT, SARAF, TEDM, D3U, NsDiff, RATD, and internal-control result
+records, without changing any experiment or paper artifact.
 
 ## Required Work
 
-1. Preserve the completed external branch history and its SimDiff, RAFT, SARAF,
-   and TEDM code, tests, protocols, audits, and lightweight results.
-2. Keep the current canonical workspace and newer RATD state authoritative
-   when resolving the three overlapping state/log files.
-3. Extract the four verified split archives from
-   `/root/coding/r3ddiff_transfer_20260804` without re-hashing them, place each
-   model's dataset artifacts under its canonical `r3ddiff_analysis/` campaign
-   root, and preserve the source archive volumes.
-4. Fail closed rather than overwrite any existing artifact directory; record
-   exact restored paths and sizes.
-5. Run lightweight checks, update state/log/next-task, and commit only tracked
-   integration records, never checkpoints or sample arrays.
+1. Enumerate the authoritative `336/192/M` result marker for every frozen
+   dataset/baseline pair and record its coverage, protocol label, metrics, and
+   provenance.
+2. Keep point-only SimDiff/RAFT/SARAF outside probability comparison units.
+3. Keep RATD ECL fixed-query diagnostics and Traffic resource NO-GO outside
+   paper-level/full-test denominators; label RATD as adapter reproduction.
+4. Identify missing or protocol-mismatched cells without starting training,
+   sampling, downloading external repositories, calibration, or paper work.
+5. Update state/log/next-task and commit the lightweight audit package.
 
 ## Boundary
 
-Do not delete the transfer archives, external artifacts, checkpoints, or part
-caches. Do not start training/test sampling, calibrate results, alter baseline
-eligibility, or touch `paper/`.
+Do not modify or recompute raw ensembles, delete transfer archives, alter
+eligibility labels, access new test data, launch long jobs, or touch `paper/`.
