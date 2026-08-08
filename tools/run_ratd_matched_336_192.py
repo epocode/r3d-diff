@@ -2256,12 +2256,20 @@ def command_frozen_test(args) -> dict:
         raise RuntimeError("RATD adapter frozen-test keeps AMP disabled because nearest_train_history AMP produced NaN validation metrics")
     query_indices, query_identity = load_fixed_query_indices(args.query_index_file, args.dataset, "test")
     diagnostic_mode = bool(args.deadline_diagnostic)
+    worker_shard_mode = bool(args.full_test_worker_shard)
+    if diagnostic_mode and worker_shard_mode:
+        raise RuntimeError("deadline diagnostic and full-test worker shard modes are mutually exclusive")
     resource_gate_mode = not diagnostic_mode and int(args.max_rows) > 0
-    if diagnostic_mode != (query_indices is not None):
-        raise RuntimeError("deadline diagnostic mode requires exactly one fixed test query file")
+    fixed_query_mode = diagnostic_mode or worker_shard_mode
+    if fixed_query_mode != (query_indices is not None):
+        raise RuntimeError("fixed test modes require exactly one fixed test query file")
     if query_indices is not None and args.max_rows:
         raise RuntimeError("fixed test query file and --max-rows are mutually exclusive")
     devices = parse_devices(args.device)
+    if worker_shard_mode and (len(devices) != 1 or not devices[0].startswith("cuda:")):
+        raise RuntimeError("full-test worker shard requires exactly one CUDA device")
+    if worker_shard_mode and args.sampling_backend != "compile_tf32":
+        raise RuntimeError("Weather full-test worker shard requires validation-frozen compile_tf32")
     if len(devices) > 1 and not all(device.startswith("cuda:") for device in devices):
         raise RuntimeError("multi-device frozen-test requires cuda devices")
     if devices[0].startswith("cuda") and not torch.cuda.is_available():
@@ -2281,6 +2289,8 @@ def command_frozen_test(args) -> dict:
     completion_marker = output_root / (
         "diagnostic_test_metrics.json"
         if diagnostic_mode
+        else "full_test_worker_shard_complete.json"
+        if worker_shard_mode
         else "resource_gate_metrics.json"
         if resource_gate_mode
         else "test_metrics.json"
@@ -2315,6 +2325,15 @@ def command_frozen_test(args) -> dict:
     model.load_state_dict(torch.load(checkpoint_path, map_location=primary_device))
     model.vectorized_sampling = not args.serial_sampling
     model.sample_chunk_size = args.sample_chunk_size
+    sampling_backend = args.sampling_backend
+    optimized_backend = sampling_backend != "eager_fp32"
+    tf32_enabled = sampling_backend == "compile_tf32"
+    torch.backends.cuda.matmul.allow_tf32 = tf32_enabled
+    model.cache_sampling_invariants = optimized_backend
+    if sampling_backend in {"compile_fp32", "compile_tf32"}:
+        if len(devices) != 1:
+            raise RuntimeError("compiled frozen-test backend requires one independent process per GPU")
+        model.diffmodel = torch.compile(model.diffmodel, mode="default", fullgraph=False)
     task = RatdTaskModule(model).to(primary_device)
     task.use_amp = False
     parallel_task = maybe_data_parallel(task, devices)
@@ -2331,12 +2350,14 @@ def command_frozen_test(args) -> dict:
         "evidence_class": (
             "fixed_query_diagnostic"
             if diagnostic_mode
+            else "full_frozen_test_worker_shard"
+            if worker_shard_mode
             else "frozen_test_resource_gate"
             if resource_gate_mode
             else "full_frozen_test"
         ),
-        "paper_level_eligible": not diagnostic_mode and not resource_gate_mode,
-        "comparison_unit_eligible": not diagnostic_mode and not resource_gate_mode,
+        "paper_level_eligible": not diagnostic_mode and not resource_gate_mode and not worker_shard_mode,
+        "comparison_unit_eligible": not diagnostic_mode and not resource_gate_mode and not worker_shard_mode,
         "fixed_query_set": query_identity,
         "protocol": {"seq_len": SEQ_LEN, "pred_len": PRED_LEN, "features": "M", "samples": SAMPLES, "seed": SEED},
         "ratd": source_identity(),
@@ -2356,6 +2377,11 @@ def command_frozen_test(args) -> dict:
             "part_dir": str(part_dir),
             "resume": True,
             "full_test_query_count": DATASETS[args.dataset]["window_counts"]["test"],
+            "sampling_backend": sampling_backend,
+            "inference_mode": optimized_backend,
+            "cache_sampling_invariants": optimized_backend,
+            "compile_diffmodel": sampling_backend in {"compile_fp32", "compile_tf32"},
+            "matmul_tf32": tf32_enabled,
         },
     }
     write_json(output_root / "frozen_test_manifest.json", manifest)
@@ -2365,7 +2391,8 @@ def command_frozen_test(args) -> dict:
     rows_done = 0
     skipped_rows = 0
     channels = DATASETS[args.dataset]["channels"]
-    with torch.no_grad():
+    inference_context = torch.inference_mode if optimized_backend else torch.no_grad
+    with inference_context():
         for part_index, batch in enumerate(test_loader):
             part_path = part_dir / f"part_{part_index:05d}.npz"
             batch_rows = int(batch["observed_data"].shape[0])
@@ -2385,6 +2412,12 @@ def command_frozen_test(args) -> dict:
             if existing_rows is not None:
                 if existing_rows != batch_rows:
                     raise RuntimeError(f"existing part row mismatch for {part_path}: {existing_rows} != {batch_rows}")
+                if worker_shard_mode:
+                    with np.load(part_path, allow_pickle=False) as loaded:
+                        if "cuda_rng_state_after" not in loaded.files:
+                            raise RuntimeError(f"worker shard resume part lacks CUDA RNG state: {part_path}")
+                        rng_state = np.asarray(loaded["cuda_rng_state_after"], dtype=np.uint8)
+                    torch.cuda.set_rng_state(torch.from_numpy(rng_state.copy()), device=primary_device)
                 rows_done += existing_rows
                 skipped_rows += existing_rows
             else:
@@ -2398,6 +2431,24 @@ def command_frozen_test(args) -> dict:
                 if not np.isfinite(samples).all() or not np.isfinite(target).all():
                     raise RuntimeError(f"non-finite samples/target before writing part {part_index}")
                 mu = samples.mean(axis=1).astype(np.float32)
+                part_metadata = {
+                    "test_access": "authorized_by_user_current_task",
+                    "raw_protocol": "raw_to_raw",
+                    "baseline_label": "RATD_adapter_reproduction",
+                    "evidence_class": (
+                        "fixed_query_diagnostic"
+                        if diagnostic_mode
+                        else "full_frozen_test_worker_shard"
+                        if worker_shard_mode
+                        else "frozen_test_resource_gate"
+                        if resource_gate_mode
+                        else "full_frozen_test"
+                    ),
+                }
+                if worker_shard_mode:
+                    part_metadata["cuda_rng_state_after"] = (
+                        torch.cuda.get_rng_state(primary_device).detach().cpu().numpy().astype(np.uint8)
+                    )
                 write_sample_part(
                     part_path,
                     samples=samples,
@@ -2406,18 +2457,7 @@ def command_frozen_test(args) -> dict:
                     prior_y=mu.copy(),
                     split_name="test",
                     query_indices=part_query_indices,
-                    metadata={
-                        "test_access": "authorized_by_user_current_task",
-                        "raw_protocol": "raw_to_raw",
-                        "baseline_label": "RATD_adapter_reproduction",
-                        "evidence_class": (
-                            "fixed_query_diagnostic"
-                            if diagnostic_mode
-                            else "frozen_test_resource_gate"
-                            if resource_gate_mode
-                            else "full_frozen_test"
-                        ),
-                    },
+                    metadata=part_metadata,
                 )
                 rows_done += batch_rows
             if part_index == 0 or (part_index + 1) % args.progress_interval == 0 or part_index + 1 == total_parts:
@@ -2434,6 +2474,50 @@ def command_frozen_test(args) -> dict:
                 )
     if rows_done != rows_total:
         raise RuntimeError(f"coverage mismatch: {rows_done} != {rows_total}")
+    if worker_shard_mode:
+        result = {
+            "status": "full_test_worker_shard_complete",
+            "ended_at": utc_now(),
+            "baseline_label": "RATD_adapter_reproduction",
+            "official_faithful_reproduction": False,
+            "evidence_class": "full_frozen_test_worker_shard",
+            "paper_level_eligible": False,
+            "comparison_unit_eligible": False,
+            "test_access": "authorized_by_user_current_task",
+            "raw_to_raw": True,
+            "post_hoc_calibration_used": False,
+            "protocol": manifest["protocol"],
+            "fixed_query_set": query_identity,
+            "coverage": {
+                "expected_rows": rows_total,
+                "exported_rows": rows_done,
+                "full_test_query_count": DATASETS[args.dataset]["window_counts"]["test"],
+                "skipped_existing_rows": skipped_rows,
+                "part_count": total_parts,
+            },
+            "sampling_backend": {
+                "name": sampling_backend,
+                "inference_mode": optimized_backend,
+                "cache_sampling_invariants": optimized_backend,
+                "compile_diffmodel": sampling_backend in {"compile_fp32", "compile_tf32"},
+                "matmul_tf32": tf32_enabled,
+                "amp": False,
+            },
+            "validation_freeze": manifest["validation_freeze"],
+            "data": audit,
+            "part_dir": str(part_dir),
+        }
+        write_json(completion_marker, result)
+        write_status(
+            status_path,
+            status="complete",
+            phase="full_test_worker_shard_complete",
+            part=total_parts,
+            parts_total=total_parts,
+            rows_done=rows_done,
+            rows_total=rows_total,
+        )
+        return result
     from tools.score_cached_r3ddiff_samples import evaluate_scaled, load_cache_from_parts
 
     write_status(
@@ -2607,6 +2691,12 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--score-chunk-size", type=int, default=64)
             sub.add_argument("--confirm-test-access", action="store_true")
             sub.add_argument("--deadline-diagnostic", action="store_true")
+            sub.add_argument("--full-test-worker-shard", action="store_true")
+            sub.add_argument(
+                "--sampling-backend",
+                choices=("eager_fp32", "optimized_fp32", "compile_fp32", "compile_tf32"),
+                default="eager_fp32",
+            )
             sub.add_argument("--query-index-file")
     return parser
 

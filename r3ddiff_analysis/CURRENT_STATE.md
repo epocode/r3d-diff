@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-07T07:10:00Z`
+Updated: `2026-08-08T15:59:38Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -235,6 +235,31 @@ No test access occurred. The freeze is recorded in
 `r3ddiff_analysis/ratd_weather_inference_backend_freeze_2026-08-07.json`.
 This selection does not itself authorize or launch full test; a resumable
 two-worker frozen-test runner and explicit launch decision are still required.
+
+The user-authorized Weather full raw-100 frozen test under the frozen
+compile-TF32 backend completed normally under
+`r3ddiff_analysis/ratd_matched_336_192/Weather/seed_2021/20260807T081538Z_adapter_frozen_test_compile_tf32_dual3090/`.
+It ran from `2026-08-07T08:16:59Z` to `2026-08-08T15:53:27Z`, with cumulative
+wall `113788.706 s` (`31.61 h`) and `17,356,914,722` bytes, inside the frozen
+`48 h / 24 GiB` limits. Both independent workers completed exactly
+`1294` immutable parts and `5174` contiguous queries; global coverage is
+`2588/2588` parts and `10348/10348` ordered IDs `0..10347`, query SHA256
+`0b8cf42d5ff303bcc6ec7760377fc4b5794304d7279b87b7968b8bcfe44757cc`.
+Every part carries its post-sampling CUDA RNG state. QQ job
+`ratd-weather-full-compiletf32-20260807T081538Z` classified and notified
+`complete`.
+
+Independent verification streamed every part, confirmed finite float32
+`(B,100,192,21)` samples and `(B,192,21)` targets, exact part/query order,
+CUDA RNG state, checkpoint/data/train-only scaler/reference identities, and
+compile-TF32/no-AMP semantics. Recomputed same-ensemble metrics exactly match
+the completion marker: MSE `0.49937491502918135`, MAE
+`0.4599649909069541`, sample CRPS `0.36348831049020774`, D3U-style CRPS_SUM
+`0.6131784374283747`, PICP90 `0.5094123078380302`, and mean sample standard
+deviation `0.2752338401869613`. This raw result is full/paper/comparison-unit
+eligible but remains labeled `RATD_adapter_reproduction`, not faithful
+official RATD. Lightweight verification:
+`r3ddiff_analysis/ratd_weather_compile_tf32_full_test_result_2026-08-08.json`.
 
 Weather remains the only pending formal full RATD test and requires a current
 dual-3090 gate; Traffic is limited to a no-test batch-1 capacity gate and must

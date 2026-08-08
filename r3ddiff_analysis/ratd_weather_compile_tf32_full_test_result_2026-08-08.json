@@ -1,0 +1,52 @@
+{
+  "all_parts_finite": true,
+  "all_parts_have_cuda_rng_state": true,
+  "coverage": {
+    "parts": 2588,
+    "query_sha256": "0b8cf42d5ff303bcc6ec7760377fc4b5794304d7279b87b7968b8bcfe44757cc",
+    "rows": 10348
+  },
+  "cumulative_elapsed_seconds": 113788.70573008398,
+  "disk_bytes": 17356914722,
+  "identities_verified": true,
+  "metric_deltas_vs_completion_marker": {
+    "crps": 0.0,
+    "crps_sum": 0.0,
+    "mae": 0.0,
+    "mse": 0.0,
+    "picp90": 0.0,
+    "sample_std_mean": 0.0
+  },
+  "recomputed_metrics": {
+    "base_mae": 0.45996499101813154,
+    "base_mse": 0.4993749158659379,
+    "crps_quantile_d3u": 0.6186801985767799,
+    "crps_sample": 0.36348831049020774,
+    "crps_sum_quantile_d3u": 0.6131784374283747,
+    "crps_sum_sample": 3.672621651313889,
+    "picp90": 0.5094123078380302,
+    "sample_mean_mae": 0.4599649909069541,
+    "sample_mean_mse": 0.49937491502918135,
+    "sample_mean_rmse": 0.7066646411340964,
+    "sample_std_mean": 0.2752338401869613
+  },
+  "run_root": "/root/coding/Time-Series-Library/r3ddiff_analysis/ratd_matched_336_192/Weather/seed_2021/20260807T081538Z_adapter_frozen_test_compile_tf32_dual3090",
+  "status": "independent_verification_complete",
+  "verified_at": "2026-08-08T15:59:38Z",
+  "workers": [
+    {
+      "marker_sha256": "78060c756d68ff38183fc1ffe057fd7439fbf4dd222c91eb4fd0f619decc20f8",
+      "parts": 1294,
+      "query_sha256": "c0e34ae1a518c789c68e1ca01d54aa6f136b844272ce8c79346a8ac70f5bc647",
+      "rows": 5174,
+      "worker": 0
+    },
+    {
+      "marker_sha256": "6a473710055394bb4c59cae6271903e8183b40fdeade0f1ae0edafc33b8147c0",
+      "parts": 1294,
+      "query_sha256": "98200f7a79e97663aa341a9e05bdf3511e79b80f64d93d71bc9df41db605ecd1",
+      "rows": 5174,
+      "worker": 1
+    }
+  ]
+}

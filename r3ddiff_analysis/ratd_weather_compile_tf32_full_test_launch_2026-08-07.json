@@ -1,0 +1,60 @@
+{
+  "schema": "ratd_weather_compile_tf32_full_test_launch_v1",
+  "status": "running",
+  "authorized_at": "2026-08-07T08:15:38Z",
+  "baseline_label": "RATD_adapter_reproduction",
+  "run_root": "r3ddiff_analysis/ratd_matched_336_192/Weather/seed_2021/20260807T081538Z_adapter_frozen_test_compile_tf32_dual3090",
+  "protocol": {
+    "seq_len": 336,
+    "pred_len": 192,
+    "features": "M",
+    "samples": 100,
+    "diffusion_steps": 50,
+    "seed": 2021,
+    "amp": false,
+    "post_hoc_calibration": false
+  },
+  "backend": {
+    "name": "compile_tf32",
+    "worker_architecture": "two_independent_single_gpu_processes",
+    "devices": ["cuda:0", "cuda:1"],
+    "batch_size_per_worker": 4,
+    "sample_chunk_size": 50
+  },
+  "coverage": {
+    "full_test_queries": 10348,
+    "worker_queries": [5174, 5174],
+    "worker_parts": [1294, 1294],
+    "total_parts": 2588,
+    "worker_query_sha256": [
+      "c0e34ae1a518c789c68e1ca01d54aa6f136b844272ce8c79346a8ac70f5bc647",
+      "98200f7a79e97663aa341a9e05bdf3511e79b80f64d93d71bc9df41db605ecd1"
+    ]
+  },
+  "resources": {
+    "expected_hours": 28.87,
+    "hard_hours": 48,
+    "expected_disk_gib": 16,
+    "hard_disk_gib": 24,
+    "immutable_part_resume": true,
+    "cuda_rng_state_per_part": true
+  },
+  "identities": {
+    "checkpoint_sha256": "f54940793e6c4093d99ee2fe7f41cf9819de16734e2d740a5268de6486dfdb1b",
+    "validation_freeze_sha256": "9faa44491f9b2108ac28c2e21cacd51ff075225e83863629f670638d44d75cf7",
+    "backend_freeze_sha256": "b090c21fc0fcb6c0bd334e7665e8ac773f6d8cf63a0798c6538e5f4e80e522b3",
+    "matched_runner_sha256": "c863c3ed79e9ffa40ff56cc85ad598fc4ff041403c37591af167e7bf43fd8450",
+    "orchestrator_sha256": "8a85184ba2031555276546c37749b25f266e1642674c3fca3f8aadec1b8ee9c7",
+    "data_sha256": "34ee981d07313e51da2a50bb600072c8ae4a69cb4b0651f4cb93a069d7a2ba63"
+  },
+  "test_access": "authorized_by_user_after_validation_and_backend_freeze",
+  "started_at": "2026-08-07T08:16:59Z",
+  "wrapper_sha256": "b944d32e59f69971cdc09e24dd126dd427af31913c86f3b6c21a19cea2a05cd1",
+  "qq_monitor": {
+    "job": "ratd-weather-full-compiletf32-20260807T081538Z",
+    "target_pid": 517964,
+    "target_start_ticks": "17419027",
+    "status_file": "frozen_test_status.json",
+    "completion_marker": "test_metrics.json"
+  }
+}

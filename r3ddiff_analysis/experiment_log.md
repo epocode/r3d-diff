@@ -9704,3 +9704,72 @@ Weather inference backend. Marker SHA256 is
 Backend freeze:
 `r3ddiff_analysis/ratd_weather_inference_backend_freeze_2026-08-07.json`.
 This result does not authorize or launch full test.
+
+## 2026-08-07 - Weather compile-TF32 full frozen test launched
+
+The user explicitly authorized the full Weather raw-100 frozen test with the
+validation-selected compile-TF32 two-process backend, seed 2021, 50 steps, no
+AMP/calibration, and hard `48 h / 24 GiB`. Post-authorization preflight bound
+Weather data SHA256
+`34ee981d07313e51da2a50bb600072c8ae4a69cb4b0651f4cb93a069d7a2ba63`,
+train-only scaler hashes, canonical validation freeze SHA256
+`9faa44491f9b2108ac28c2e21cacd51ff075225e83863629f670638d44d75cf7`,
+backend freeze SHA256
+`b090c21fc0fcb6c0bd334e7665e8ac773f6d8cf63a0798c6538e5f4e80e522b3`,
+and checkpoint SHA256
+`f54940793e6c4093d99ee2fe7f41cf9819de16734e2d740a5268de6486dfdb1b`.
+Both RTX 3090 cards were idle with about `24.25 GiB` free, disk had about
+`33.7 TB` available, the primary worktree/artifacts passed, and QQ daemon was
+healthy. The post-authorization identity preflight read the canonical Weather
+CSV but did not invoke stock RATD or sample before the formal workers.
+
+The run started at `2026-08-07T08:16:59Z` under
+`r3ddiff_analysis/ratd_matched_336_192/Weather/seed_2021/20260807T081538Z_adapter_frozen_test_compile_tf32_dual3090/`.
+Wrapper PID/start ticks are `517964/17419027`; worker PIDs `517977/517978` are
+bound to `cuda:0/1`. Tmux and QQ job are
+`ratd-weather-full-compiletf32-20260807T081538Z`; QQ checked `running` at
+`08:17:56Z`. The two immutable query shards contain contiguous global IDs
+`[0,5174)` and `[5174,10348)`, with SHA256
+`c0e34ae1a518c789c68e1ca01d54aa6f136b844272ce8c79346a8ac70f5bc647` /
+`98200f7a79e97663aa341a9e05bdf3511e79b80f64d93d71bc9df41db605ecd1`.
+Each worker writes 1294 raw-100 parts. Every part includes its post-sampling
+CUDA RNG state; resume restores it before generating the next missing part,
+preserving seed trajectory. Final scoring streams both caches without copying
+sample arrays and writes one full/paper/comparison-eligible `test_metrics.json`
+only after exact global coverage. Runner/orchestrator SHA256 are
+`c863c3ed79e9ffa40ff56cc85ad598fc4ff041403c37591af167e7bf43fd8450` /
+`8a85184ba2031555276546c37749b25f266e1642674c3fca3f8aadec1b8ee9c7`;
+wrapper SHA256 is
+`b944d32e59f69971cdc09e24dd126dd427af31913c86f3b6c21a19cea2a05cd1`.
+Launch record:
+`r3ddiff_analysis/ratd_weather_compile_tf32_full_test_launch_2026-08-07.json`.
+This is a running record, not a completed result.
+
+## 2026-08-08 - Weather compile-TF32 full frozen test completed
+
+The authorized two-worker Weather raw-100 full test completed normally at
+`2026-08-08T15:53:27Z`. Both workers wrote `1294/1294` parts and
+`5174/5174` queries; global coverage is `2588/2588` parts and `10348/10348`
+ordered query IDs `0..10347`, SHA256
+`0b8cf42d5ff303bcc6ec7760377fc4b5794304d7279b87b7968b8bcfe44757cc`.
+The run used the frozen epoch-1 checkpoint, two independent compile-TF32
+single-GPU workers, batch 4/chunk 50, raw 100 samples, 50 diffusion steps,
+seed 2021, train-only retrieval, no AMP, and no calibration. Cumulative wall
+was `113788.70573008398 s` (`31.61 h`) and final recorded disk usage was
+`17,356,914,722` bytes, within the frozen `48 h / 24 GiB` envelope. QQ job
+`ratd-weather-full-compiletf32-20260807T081538Z` classified and notified
+`complete`; all worker and wrapper stderr logs are empty.
+
+`tools/verify_ratd_weather_compiled_full_test.py` independently opened all
+2588 NPZ files and checked exact filenames, shapes, dtypes, finite arrays,
+query order, per-part CUDA RNG state, fixed-query hashes, checkpoint/data/
+scaler identities, train-only references, backend, TF32, and no-AMP flags. It
+then independently streamed the same raw ensemble through the standard metric
+implementation. All metric deltas against the completion marker are exactly
+zero. Final metrics are MSE `0.49937491502918135`, MAE
+`0.4599649909069541`, sample CRPS `0.36348831049020774`, D3U-style CRPS_SUM
+`0.6131784374283747`, PICP90 `0.5094123078380302`, and mean sample standard
+deviation `0.2752338401869613`. The result is raw/full/paper/comparison-unit
+eligible, labeled `RATD_adapter_reproduction`, not faithful official RATD.
+Lightweight result:
+`r3ddiff_analysis/ratd_weather_compile_tf32_full_test_result_2026-08-08.json`.
