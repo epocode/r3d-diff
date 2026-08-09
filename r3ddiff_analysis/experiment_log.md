@@ -10732,3 +10732,12 @@ epoch, balanced validation proxy selection and atomic checkpoint/training-state
 output. Query manifests and hashes were validated. The next action is the
 no-test q1 raw-100 validation throughput gate; long training and test access
 have not started.
+
+The q1 raw-100 validation throughput gate subsequently completed at
+`2026-08-09T03:32:31Z`. Sampling took `1409.0267 s` for one 862-channel query,
+wrote one finite `68,190,466`-byte part, and preserved test access as forbidden.
+QQ monitor `ratd-traffic-q1-gate-20260809T030000Z` classified and notified
+complete. Two-GPU projections are `3.13 h` for validation q16 and `6.26 h` for
+test q32. Together with the 10-hour training cap, the expected continuous flow
+is `19--21 h`, passing the 24-hour gate. The q1 metrics are throughput evidence
+from the q2 smoke checkpoint only and are not the final diagnostic row.

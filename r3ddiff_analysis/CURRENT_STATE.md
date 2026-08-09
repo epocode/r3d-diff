@@ -49,10 +49,14 @@ about `15.14 GiB` peak allocated memory. A two-GPU batch-2 q2 train/validation
 smoke also completed after ensuring DataParallel replicas bind the chunked
 runtime class on their local device. No test data have been accessed.
 
-The next fail-closed action is a one-query, validation-only raw-100 throughput
-gate using the first predeclared q16 validation identity. It must project the
-remaining train q512, validation q16 and test q32 chain inside the cumulative
-24-hour limit before any long launch or Traffic test access.
+The one-query, validation-only raw-100 throughput gate completed with exact
+`1/1` coverage, finite samples/metrics and no test access. Sampling wall was
+`1409.0267 s` (23.48 minutes); the two-GPU projection is `3.13 h` for q16
+validation and `6.26 h` for q32 test. With a hard 10-hour q512 training stage,
+the end-to-end projection is `19--21 h`, so the 24-hour gate is **GO**. QQ job
+`ratd-traffic-q1-gate-20260809T030000Z` classified/notified complete. The next
+action is the committed continuous q512 training, q16 validation freeze and
+q32 diagnostic test chain; all eligibility restrictions remain unchanged.
 
 The ECL fast-recovery run is no longer running. A second server reboot occurred
 after epoch `18`; live verification on `2026-08-06` found no RATD wrapper,

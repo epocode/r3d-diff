@@ -1,21 +1,21 @@
-# Next Task: Gate the One-Day Traffic RATD Diagnostic
+# Next Task: Run the One-Day Traffic RATD Diagnostic
 
 ## Objective
 
-Run the predeclared one-query, validation-only raw-100 throughput gate for the
-authorized Traffic RATD resource-capped diagnostic and decide fail-closed
-whether the complete q512/q16/q32 chain fits the cumulative 24-hour envelope.
+Run the authorized continuous Traffic RATD q512 training, q16 validation
+freeze and q32 diagnostic test after the q1 throughput gate projected the
+complete chain at 19--21 hours.
 
 ## Required Work
 
-1. Use the committed BF16 exact-chunk runner, q2 smoke checkpoint, and the
-   frozen q1 validation gate identity; test access remains forbidden.
-2. Generate one finite raw-100 validation ensemble with 50 diffusion steps and
-   record wall time, peak memory, part size and projected q16/q32 cost.
-3. Continue only if the full train/validation/test projection remains within
-   the cumulative `24 h / 12 GiB` authorization.
-4. On any OOM, non-finite output, identity mismatch or budget projection
-   failure, stop without test access and record resource NO-GO.
+1. Train on the frozen evenly spaced q512 train subset with BF16 exact RMA
+   chunking, batch 2, at most 10 epochs/10 hours and patience 3.
+2. Audit the selected checkpoint on frozen validation q16 with raw 100 samples
+   and 50 steps; only a complete finite diagnostic freeze permits test.
+3. Run frozen test q32 with the same precision, sampler, query identities and
+   two-GPU batch-2 execution.
+4. Independently verify coverage, identities, finite arrays and same-ensemble
+   metrics, update state/log/next-task, and commit the lightweight result.
 
 ## Boundary
 

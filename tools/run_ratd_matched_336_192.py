@@ -2378,6 +2378,13 @@ def command_validation_audit(args) -> dict:
         },
         "test_access_before_freeze": False,
         "post_hoc_calibration_used": False,
+        "resource_capped_diagnostic": bool(args.resource_capped_diagnostic),
+        "precision": {
+            "amp": bool(args.amp),
+            "amp_dtype": args.amp_dtype if args.amp else None,
+            "rma_chunk_size": args.rma_chunk_size,
+            "rma_modules_patched": rma_modules_patched,
+        },
     }
     write_json(completion_marker, freeze)
     write_status(

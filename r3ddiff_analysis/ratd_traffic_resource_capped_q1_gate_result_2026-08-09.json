@@ -1,0 +1,40 @@
+{
+  "schema": "ratd_traffic_resource_capped_q1_gate_result_v1",
+  "status": "validation_only_throughput_gate_complete",
+  "completed_at": "2026-08-09T03:32:31Z",
+  "test_access": "forbidden",
+  "baseline_label": "RATD_adapter_reproduction",
+  "evidence_class": "resource_capped_fixed_query_diagnostic_gate",
+  "paper_level_eligible": false,
+  "comparison_unit_eligible": false,
+  "gate": {
+    "queries": 1,
+    "samples": 100,
+    "diffusion_steps": 50,
+    "channels": 862,
+    "sampling_wall_seconds": 1409.0266737820348,
+    "part_bytes": 68190466,
+    "query_indices_int64_sha256": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+    "finite_metrics": true,
+    "monitor_job": "ratd-traffic-q1-gate-20260809T030000Z",
+    "monitor_outcome": "complete",
+    "monitor_notified_outcome": "complete"
+  },
+  "projection": {
+    "two_gpu_validation_q16_hours": 3.1311703861822995,
+    "two_gpu_test_q32_hours": 6.262340772364599,
+    "two_gpu_sampling_total_hours": 9.393511158546898,
+    "training_hard_hours": 10,
+    "expected_end_to_end_hours": "19-21",
+    "authorized_hard_hours": 24,
+    "decision": "GO"
+  },
+  "metrics_from_same_raw_ensemble": {
+    "mse": 524.9439771848414,
+    "mae": 18.297948992169374,
+    "crps": 51.10795485305492,
+    "crps_sum": 7.945548513967284,
+    "picp90": 1.0
+  },
+  "note": "Metrics use a one-epoch q2 smoke checkpoint and are throughput evidence only, not the final diagnostic result."
+}
