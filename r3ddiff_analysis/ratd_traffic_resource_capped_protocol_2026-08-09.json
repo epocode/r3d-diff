@@ -1,0 +1,49 @@
+{
+  "schema": "ratd_traffic_resource_capped_diagnostic_v1",
+  "status": "authorized_preflight",
+  "authorized_at": "2026-08-09",
+  "objective": "Produce the strongest defensible RATD Traffic diagnostic within one wall-clock day after full reproduction was shown infeasible on two RTX 3090 GPUs.",
+  "baseline_label": "RATD_adapter_reproduction",
+  "evidence_class": "resource_capped_fixed_query_diagnostic",
+  "paper_level_eligible": false,
+  "comparison_unit_eligible": false,
+  "protocol": {
+    "dataset": "Traffic",
+    "seq_len": 336,
+    "pred_len": 192,
+    "features": "M",
+    "channels": 862,
+    "seed": 2021,
+    "samples": 100,
+    "diffusion_steps": 50,
+    "train_queries": 512,
+    "validation_queries": 16,
+    "test_queries": 32,
+    "query_selection": "deterministic_evenly_spaced_within_each_split",
+    "checkpoint_selection": "validation_only_balanced_single_timestep_proxy_loss",
+    "post_hoc_calibration": false,
+    "retrieval": "nearest_train_history_train_only_with_train_self_exclusion",
+    "precision": "bfloat16_autocast_resource_diagnostic",
+    "rma_execution": "exact_axis_chunking_with_training_checkpoint_recomputation",
+    "rma_chunk_size": 128
+  },
+  "identities": {
+    "train_query_indices_int64_sha256": "2387e7dc20775ec05a1c7707b5118755e8a195fb0e70de8efaea8bb47bd9f3a9",
+    "validation_query_file": "r3ddiff_analysis/ratd_traffic_resource_capped_validation_queries_2026-08-09.json",
+    "test_query_file": "r3ddiff_analysis/ratd_traffic_resource_capped_test_queries_2026-08-09.json"
+  },
+  "resource_envelope": {
+    "devices": ["cuda:0", "cuda:1"],
+    "hard_hours": 24,
+    "hard_new_bytes": 12884901888,
+    "cpu_fallback": false,
+    "resume": "same-root atomic training state and immutable sample parts",
+    "stop_conditions": [
+      "OOM or CUDA/NVML failure",
+      "non-finite loss, gradients, samples, targets, or metrics",
+      "identity, retrieval, split, or query mismatch",
+      "projected or actual wall time above 24 hours",
+      "new output above 12 GiB"
+    ]
+  }
+}

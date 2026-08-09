@@ -10705,3 +10705,30 @@ Lightweight record:
 `r3ddiff_analysis/external_baseline_restore_result_2026-08-08.json`. Large
 restored checkpoints, sample arrays, raw parts, caches, logs, and the source
 transfer volumes remain ignored and uncommitted.
+
+## 2026-08-09 - Prepared one-day Traffic RATD resource-capped diagnostic
+
+The user judged full RATD reproduction infeasible without a usable official
+repository/package and explicitly authorized the strongest reasonable Traffic
+diagnostic inside `24 h / 12 GiB / two RTX 3090`. The frozen design retains all
+862 channels, `336/192/M`, seed 2021, raw 100 samples, 50 diffusion steps and
+train-only nearest-history references, while limiting coverage to evenly
+spaced train q512, validation q16 and test q32. It is permanently ineligible
+for paper-level or probability comparison-unit use.
+
+The existing full-materialization batch-1 gate was repeated with BF16 and with
+`expandable_segments`; both failed at the stock RMA's unused second quadratic
+softmax. The latter had 1.39 GiB free before a 1.42-GiB request. No test loader
+was created. The matched runner gained opt-in exact axis chunking with
+checkpoint recomputation. It preserves the returned attention equation and
+removes only `context_out`, which stock RATD computes but discards. A focused
+unit test matches full-materialization outputs and input gradients.
+
+Real Traffic q1 BF16 forward/backward then completed with finite loss
+`0.9941451549530029` and about `15141.28 MiB` peak allocated memory. An initial
+two-GPU smoke exposed instance-bound monkey-patch replication onto cuda:1; the
+runtime patch was corrected at class scope. The retry completed one q2 training
+epoch, balanced validation proxy selection and atomic checkpoint/training-state
+output. Query manifests and hashes were validated. The next action is the
+no-test q1 raw-100 validation throughput gate; long training and test access
+have not started.

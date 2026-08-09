@@ -1,0 +1,9 @@
+{
+  "schema": "r3ddiff_fixed_query_set_v1",
+  "dataset": "Traffic",
+  "split": "validation",
+  "full_query_count": 1565,
+  "selection_method": "deterministic_evenly_spaced_endpoints_inclusive",
+  "indices": [0, 104, 209, 313, 417, 521, 626, 730, 834, 938, 1043, 1147, 1251, 1355, 1460, 1564],
+  "indices_int64_sha256": "73870e4fc9888a903e79d7aef6669d67ce2da59e751f2a282c38b59397eb5ae2"
+}

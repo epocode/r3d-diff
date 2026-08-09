@@ -1,0 +1,9 @@
+{
+  "schema": "r3ddiff_fixed_query_set_v1",
+  "dataset": "Traffic",
+  "split": "validation",
+  "full_query_count": 1565,
+  "selection_method": "first_predeclared_validation_diagnostic_query_for_no_test_throughput_gate",
+  "indices": [0],
+  "indices_int64_sha256": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
+}

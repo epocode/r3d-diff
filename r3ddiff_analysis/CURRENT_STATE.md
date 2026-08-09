@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-08T18:34:32Z`
+Updated: `2026-08-09T03:00:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -26,6 +26,33 @@ Updated: `2026-08-08T18:34:32Z`
   `scripts/r3ddiff/`, and the upstream MIT license remain preserved.
 
 ## Current Stage
+
+The user has explicitly replaced the infeasible goal of full Traffic RATD
+reproduction with a one-day resource-capped diagnostic. The frozen lightweight
+protocol is `ratd_traffic_resource_capped_protocol_2026-08-09.json`: all 862
+channels, `336/192/M`, seed `2021`, train q512, validation q16, test q32, raw
+100 samples and 50 diffusion steps, with a hard `24 h / 12 GiB / two RTX 3090`
+envelope. It is permanently labeled `RATD_adapter_reproduction` and
+`resource_capped_fixed_query_diagnostic`, with
+`paper_level_eligible=false` and `comparison_unit_eligible=false`.
+
+Plain FP32 and BF16 full-materialization batch-1 capacity gates both failed at
+the stock RMA's unused second 862-by-862 softmax. An allocator-fragmentation
+retry reduced reserved slack but still missed the next 1.42-GiB allocation by
+about 30 MiB. The matched runner now provides opt-in exact RMA axis chunking:
+it computes the returned attention in 128-feature chunks and omits the stock
+`context_out` branch that is computed but never returned or consumed. Training
+uses per-chunk activation checkpointing. A focused float32 test verifies output
+and input-gradient equivalence to full materialization. The real Traffic
+BF16 batch-1 forward/backward gate then passed with finite loss/gradients and
+about `15.14 GiB` peak allocated memory. A two-GPU batch-2 q2 train/validation
+smoke also completed after ensuring DataParallel replicas bind the chunked
+runtime class on their local device. No test data have been accessed.
+
+The next fail-closed action is a one-query, validation-only raw-100 throughput
+gate using the first predeclared q16 validation identity. It must project the
+remaining train q512, validation q16 and test q32 chain inside the cumulative
+24-hour limit before any long launch or Traffic test access.
 
 The ECL fast-recovery run is no longer running. A second server reboot occurred
 after epoch `18`; live verification on `2026-08-06` found no RATD wrapper,

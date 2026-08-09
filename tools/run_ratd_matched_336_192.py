@@ -20,6 +20,7 @@ from typing import Literal
 import numpy as np
 import pandas as pd
 import torch
+import torch.utils.checkpoint
 import torch.nn as nn
 import yaml
 from sklearn.preprocessing import StandardScaler
@@ -354,7 +355,18 @@ def test_reference_cache_paths(cache_dir: Path) -> dict:
     }
 
 
-def reference_cache_complete(cache_dir: Path, dataset: str, max_rows: int) -> bool:
+def evenly_spaced_query_indices(full_count: int, count: int) -> np.ndarray:
+    if count <= 0 or count > full_count:
+        raise ValueError("query subset count must satisfy 0 < count <= full_count")
+    indices = np.rint(np.linspace(0, full_count - 1, count)).astype(np.int64)
+    if len(np.unique(indices)) != count:
+        raise RuntimeError("evenly spaced query selection produced duplicate indices")
+    return indices
+
+
+def reference_cache_complete(
+    cache_dir: Path, dataset: str, max_rows: int, uniform_query_subset: bool = False
+) -> bool:
     paths = reference_cache_paths(cache_dir)
     if not all(path.is_file() for path in paths.values()):
         return False
@@ -368,6 +380,7 @@ def reference_cache_complete(cache_dir: Path, dataset: str, max_rows: int) -> bo
         and manifest.get("reference_mode") == "nearest_train_history"
         and manifest.get("protocol", {}).get("seq_len") == SEQ_LEN
         and manifest.get("protocol", {}).get("pred_len") == PRED_LEN
+        and bool(manifest.get("uniform_query_subset", False)) == bool(uniform_query_subset)
     )
     if not manifest_matches:
         return False
@@ -376,6 +389,16 @@ def reference_cache_complete(cache_dir: Path, dataset: str, max_rows: int) -> bo
     if max_rows:
         expected_train_rows = min(expected_train_rows, int(max_rows))
         expected_val_rows = min(expected_val_rows, int(max_rows))
+    train_query_indices = (
+        evenly_spaced_query_indices(DATASETS[dataset]["window_counts"]["train"], expected_train_rows)
+        if uniform_query_subset
+        else None
+    )
+    val_query_indices = (
+        evenly_spaced_query_indices(DATASETS[dataset]["window_counts"]["val"], expected_val_rows)
+        if uniform_query_subset
+        else None
+    )
     try:
         train_indices = np.load(paths["train_indices"], mmap_mode="r")
         val_indices = np.load(paths["val_indices"], mmap_mode="r")
@@ -386,6 +409,10 @@ def reference_cache_complete(cache_dir: Path, dataset: str, max_rows: int) -> bo
             and manifest.get("val_indices_shape") == list(val_indices.shape)
             and manifest.get("train_indices_sha256") == sha256_array(train_indices.astype(np.float64))
             and manifest.get("val_indices_sha256") == sha256_array(val_indices.astype(np.float64))
+            and manifest.get("train_query_indices_int64_sha256")
+            == (sha256_int64_array(train_query_indices) if train_query_indices is not None else None)
+            and manifest.get("val_query_indices_int64_sha256")
+            == (sha256_int64_array(val_query_indices) if val_query_indices is not None else None)
         )
     except (OSError, ValueError):
         return False
@@ -451,10 +478,11 @@ def ensure_reference_cache(
     device_text: str,
     status_path: Path | None = None,
     progress_interval: int = 1000,
+    uniform_query_subset: bool = False,
 ) -> dict:
     cache_dir.mkdir(parents=True, exist_ok=True)
     paths = reference_cache_paths(cache_dir)
-    if reference_cache_complete(cache_dir, dataset, max_rows):
+    if reference_cache_complete(cache_dir, dataset, max_rows, uniform_query_subset):
         return json.loads(paths["manifest"].read_text(encoding="utf-8"))
     train_start, train_end = DATASETS[dataset]["split_ranges"]["train"]
     val_start, val_end = DATASETS[dataset]["split_ranges"]["val"]
@@ -463,13 +491,25 @@ def ensure_reference_cache(
     if max_rows:
         train_rows = min(train_rows, int(max_rows))
         val_rows = min(val_rows, int(max_rows))
+    train_query_indices = (
+        evenly_spaced_query_indices(DATASETS[dataset]["window_counts"]["train"], train_rows)
+        if uniform_query_subset
+        else None
+    )
+    val_query_indices = (
+        evenly_spaced_query_indices(DATASETS[dataset]["window_counts"]["val"], val_rows)
+        if uniform_query_subset
+        else None
+    )
     train_windows = DATASETS[dataset]["window_counts"]["train"]
     train_history_matrix = build_train_history_matrix(values, train_windows)
     train_indices = compute_reference_indices(
-        values, "train", train_start, train_rows, train_history_matrix, device_text, status_path, progress_interval
+        values, "train", train_start, train_rows, train_history_matrix, device_text, status_path,
+        progress_interval, query_indices=train_query_indices
     )
     val_indices = compute_reference_indices(
-        values, "val", val_start, val_rows, train_history_matrix, device_text, status_path, progress_interval
+        values, "val", val_start, val_rows, train_history_matrix, device_text, status_path,
+        progress_interval, query_indices=val_query_indices
     )
     np.save(paths["train_indices"], train_indices)
     np.save(paths["val_indices"], val_indices)
@@ -479,6 +519,13 @@ def ensure_reference_cache(
         "reference_mode": "nearest_train_history",
         "protocol": {"seq_len": SEQ_LEN, "pred_len": PRED_LEN, "features": "M", "seed": SEED},
         "max_rows": int(max_rows),
+        "uniform_query_subset": bool(uniform_query_subset),
+        "train_query_indices_int64_sha256": (
+            sha256_int64_array(train_query_indices) if train_query_indices is not None else None
+        ),
+        "val_query_indices_int64_sha256": (
+            sha256_int64_array(val_query_indices) if val_query_indices is not None else None
+        ),
         "reference_source": "train_only_nearest_history_cosine",
         "train_self_reference_excluded": True,
         "val_queries_retrieve_train_only": True,
@@ -595,6 +642,7 @@ def build_loaders(
     reference_cache_device: str = "cuda:0",
     status_path: Path | None = None,
     progress_interval: int = 1000,
+    uniform_query_subset: bool = False,
 ) -> tuple[DataLoader, DataLoader, dict]:
     _frame, values, _scaler, audit = load_frame(dataset)
     train_start, train_end = DATASETS[dataset]["split_ranges"]["train"]
@@ -614,12 +662,24 @@ def build_loaders(
                 reference_cache_device,
                 status_path=status_path,
                 progress_interval=progress_interval,
+                uniform_query_subset=uniform_query_subset,
             )
             paths = reference_cache_paths(reference_cache_dir)
             train_reference_indices = np.load(paths["train_indices"], mmap_mode="r")
             val_reference_indices = np.load(paths["val_indices"], mmap_mode="r")
         else:
             train_history_matrix = build_train_history_matrix(values, train_windows)
+    train_query_indices = (
+        evenly_spaced_query_indices(DATASETS[dataset]["window_counts"]["train"], min(max_rows, DATASETS[dataset]["window_counts"]["train"]))
+        if uniform_query_subset and max_rows
+        else None
+    )
+    val_query_indices = (
+        evenly_spaced_query_indices(DATASETS[dataset]["window_counts"]["val"], min(max_rows, DATASETS[dataset]["window_counts"]["val"]))
+        if uniform_query_subset and max_rows
+        else None
+    )
+    dataset_max_rows = 0 if uniform_query_subset else max_rows
     train_set = RatdForecastDataset(
         values,
         "train",
@@ -627,9 +687,10 @@ def build_loaders(
         train_end,
         train_windows,
         reference_mode=reference_mode,
-        max_rows=max_rows,
+        max_rows=dataset_max_rows,
         train_history_matrix=train_history_matrix,
         reference_indices=train_reference_indices,
+        query_indices=train_query_indices,
     )
     val_set = RatdForecastDataset(
         values,
@@ -638,9 +699,10 @@ def build_loaders(
         val_end,
         train_windows,
         reference_mode=reference_mode,
-        max_rows=max_rows,
+        max_rows=dataset_max_rows,
         train_history_matrix=train_history_matrix,
         reference_indices=val_reference_indices,
+        query_indices=val_query_indices,
     )
     train_loader = DataLoader(train_set, batch_size=batch_size, shuffle=False, num_workers=0)
     val_loader = DataLoader(val_set, batch_size=batch_size, shuffle=False, num_workers=0)
@@ -659,6 +721,13 @@ def build_loaders(
             "train_self_reference_excluded": reference_mode == "nearest_train_history",
             "train_len": len(train_set),
             "val_len": len(val_set),
+            "uniform_query_subset": bool(uniform_query_subset),
+            "train_query_indices_int64_sha256": (
+                sha256_int64_array(train_query_indices) if train_query_indices is not None else None
+            ),
+            "val_query_indices_int64_sha256": (
+                sha256_int64_array(val_query_indices) if val_query_indices is not None else None
+            ),
             "train_batch_shapes": {key: list(value.shape) for key, value in first_train.items()},
             "val_batch_shapes": {key: list(value.shape) for key, value in first_val.items()},
         }
@@ -742,6 +811,78 @@ def make_ratd_config(smoke_config: bool, use_reference: bool = True) -> dict:
         config["model"]["timeemb"] = 16
         config["model"]["featureemb"] = 4
     return config
+
+
+def enable_chunked_rma(model: nn.Module, chunk_size: int) -> int:
+    """Replace RATD's quadratic RMA materialization with exact axis chunks.
+
+    The attention equations are unchanged. During training, checkpointing each
+    chunk prevents all softmax intermediates from remaining live until backward.
+    This is diagnostic execution support for high-channel Traffic, not a model
+    architecture change.
+    """
+    if chunk_size <= 0:
+        return 0
+
+    def chunked_forward(self, x, cond_info, reference, return_attn=False):
+        if return_attn:
+            raise RuntimeError("chunked RMA does not materialize full attention tensors")
+        batch, hidden_channels, features, width = x.shape
+        heads = self.heads
+        x = self.norm(x)
+        reference = self.norm(reference)
+        cond_info = self.context_norm(cond_info)
+        reference_width = reference.shape[-1]
+        reference = reference[:, None].expand(-1, hidden_channels, -1, -1).reshape(
+            batch * hidden_channels, features, reference_width
+        )
+        x_flat = x.reshape(batch * hidden_channels, features, width)
+        cond_flat = cond_info.reshape(batch * hidden_channels, features, width)
+        cond = self.cond_to_k(torch.cat((x_flat, cond_flat, reference), dim=-1))
+        ref = self.ref_to_v(torch.cat((x_flat, reference), dim=-1))
+
+        def split_heads(tensor):
+            head_dim = tensor.shape[-1] // heads
+            return tensor.reshape(tensor.shape[0], tensor.shape[1], heads, head_dim).permute(0, 2, 1, 3)
+
+        cond, ref = map(split_heads, (cond, ref))
+
+        def row_chunk(start, end, cond_all, ref_all):
+            sim = torch.einsum("bhid,bhjd->bhij", cond_all[:, :, start:end], ref_all) * self.scale
+            attn = self.talking_heads(self.dropout(sim.softmax(dim=-1)))
+            return torch.einsum("bhij,bhjd->bhid", attn, ref_all)
+
+        checkpoint_chunks = torch.is_grad_enabled() and any(
+            tensor.requires_grad for tensor in (cond, ref)
+        )
+
+        def run_chunk(function, start, end):
+            if checkpoint_chunks:
+                return torch.utils.checkpoint.checkpoint(
+                    lambda cond_arg, ref_arg: function(start, end, cond_arg, ref_arg),
+                    cond,
+                    ref,
+                    use_reentrant=False,
+                )
+            return function(start, end, cond, ref)
+
+        out = torch.cat(
+            [run_chunk(row_chunk, start, min(start + chunk_size, features)) for start in range(0, features, chunk_size)],
+            dim=2,
+        )
+        out = out.permute(0, 2, 1, 3).reshape(batch * hidden_channels, features, -1)
+        return self.to_out(out)
+
+    patched = 0
+    for module in model.modules():
+        if module.__class__.__name__ == "ReferenceModulatedCrossAttention":
+            # Patch the runtime class rather than one bound instance so
+            # nn.DataParallel replicas bind ``self`` to their local device.
+            module.__class__.forward = chunked_forward
+            patched += 1
+    if patched == 0:
+        raise RuntimeError("no RATD ReferenceModulatedCrossAttention modules found")
+    return patched
 
 
 def import_ratd_model():
@@ -854,6 +995,7 @@ class RatdTaskModule(nn.Module):
         super().__init__()
         self.model = model
         self.use_amp = False
+        self.amp_dtype = torch.float16
 
     def forward(
         self,
@@ -863,7 +1005,11 @@ class RatdTaskModule(nn.Module):
         validation_timestep: int | None = None,
     ):
         device_type = "cuda" if batch["observed_data"].is_cuda else "cpu"
-        with torch.autocast(device_type=device_type, dtype=torch.float16, enabled=self.use_amp and device_type == "cuda"):
+        with torch.autocast(
+            device_type=device_type,
+            dtype=self.amp_dtype,
+            enabled=self.use_amp and device_type == "cuda",
+        ):
             if mode == "loss":
                 return self.model(batch, is_train=1)
             if mode == "val_loss":
@@ -1131,14 +1277,39 @@ def build_validation_loader_from_full_reference_cache(
     max_rows: int,
     reference_cache_dir: Path,
     query_indices: np.ndarray | None = None,
+    reference_cache_device: str = "cuda:0",
 ) -> tuple[DataLoader, dict]:
     _frame, values, _scaler, audit = load_frame(dataset)
-    if not reference_cache_complete(reference_cache_dir, dataset, 0):
+    if reference_cache_complete(reference_cache_dir, dataset, 0):
+        paths = reference_cache_paths(reference_cache_dir)
+        manifest = json.loads(paths["manifest"].read_text(encoding="utf-8"))
+        full_val_indices = np.load(paths["val_indices"], mmap_mode="r")
+        val_indices = full_val_indices[query_indices] if query_indices is not None else full_val_indices
+    elif query_indices is not None:
+        train_windows = DATASETS[dataset]["window_counts"]["train"]
+        train_history_matrix = build_train_history_matrix(values, train_windows)
+        val_start, _val_end = DATASETS[dataset]["split_ranges"]["val"]
+        val_indices = compute_reference_indices(
+            values,
+            "val",
+            val_start,
+            len(query_indices),
+            train_history_matrix,
+            reference_cache_device,
+            None,
+            1000,
+            query_indices=query_indices,
+        )
+        manifest = {
+            "status": "fixed_query_validation_reference_computed",
+            "dataset": dataset,
+            "reference_source": "train_only_nearest_history_cosine",
+            "query_indices_int64_sha256": sha256_int64_array(query_indices),
+            "reference_indices_sha256": sha256_array(val_indices.astype(np.float64)),
+            "device": reference_cache_device,
+        }
+    else:
         raise RuntimeError("full train/validation reference cache identity is incomplete or mismatched")
-    paths = reference_cache_paths(reference_cache_dir)
-    manifest = json.loads(paths["manifest"].read_text(encoding="utf-8"))
-    full_val_indices = np.load(paths["val_indices"], mmap_mode="r")
-    val_indices = full_val_indices[query_indices] if query_indices is not None else full_val_indices
     val_start, val_end = DATASETS[dataset]["split_ranges"]["val"]
     val_set = RatdForecastDataset(
         values,
@@ -1236,10 +1407,12 @@ def command_forward_smoke(args) -> dict:
             raise
         return payload
     model = model_cls(config, str(device), target_dim=DATASETS[args.dataset]["channels"]).to(device)
+    rma_modules_patched = enable_chunked_rma(model, args.rma_chunk_size)
     model.vectorized_sampling = not args.serial_sampling
     model.sample_chunk_size = args.sample_chunk_size
     task = RatdTaskModule(model).to(device)
     task.use_amp = bool(args.amp)
+    task.amp_dtype = torch.bfloat16 if args.amp_dtype == "bfloat16" else torch.float16
     task.train()
     loss = task(tensor_batch_to_device(batch, device), mode="loss")
     if not torch.isfinite(loss):
@@ -1268,6 +1441,8 @@ def command_forward_smoke(args) -> dict:
             "device": str(device),
             "smoke_config": bool(args.smoke_config),
             "reference_mode": args.reference_mode,
+            "rma_chunk_size": args.rma_chunk_size,
+            "rma_modules_patched": rma_modules_patched,
             "forward_loss": float(loss.detach().cpu().item()),
             "backward": bool(args.backward),
             "sampling_skipped": True,
@@ -1333,10 +1508,19 @@ def command_train_val(args) -> dict:
             "full nearest_train_history train-val is a non-official RATD adapter reproduction; "
             "pass --adapter-reproduction to acknowledge this label explicitly"
         )
-    if args.reference_mode == "nearest_train_history" and args.amp:
+    if (
+        args.reference_mode == "nearest_train_history"
+        and args.amp
+        and not (args.resource_capped_diagnostic and args.amp_dtype == "bfloat16")
+    ):
         raise RuntimeError(
-            "nearest_train_history train-val with --amp is blocked because the semantics smoke produced NaN raw audit metrics; use no AMP until this path is revalidated"
+            "nearest_train_history AMP is allowed only for an explicitly labeled "
+            "resource-capped diagnostic using bfloat16"
         )
+    if args.resource_capped_diagnostic and not args.adapter_reproduction:
+        raise RuntimeError("resource-capped diagnostic requires --adapter-reproduction")
+    if args.uniform_query_subset and not args.resource_capped_diagnostic:
+        raise RuntimeError("uniform query subsets are limited to resource-capped diagnostics")
     if args.defer_raw_validation_audit and args.checkpoint_selection != "proxy_loss":
         raise RuntimeError("--defer-raw-validation-audit requires --checkpoint-selection proxy_loss")
     if args.proxy_timestep_mode != "full" and args.checkpoint_selection != "proxy_loss":
@@ -1391,6 +1575,7 @@ def command_train_val(args) -> dict:
         reference_cache_device=args.reference_cache_device,
         status_path=status_path,
         progress_interval=args.progress_interval,
+        uniform_query_subset=args.uniform_query_subset,
     )
     _train_loader_for_count, val_loader_for_sampling, _audit2 = build_loaders(
         args.dataset,
@@ -1401,10 +1586,12 @@ def command_train_val(args) -> dict:
         reference_cache_device=args.reference_cache_device,
         status_path=status_path,
         progress_interval=args.progress_interval,
+        uniform_query_subset=args.uniform_query_subset,
     )
     config = make_ratd_config(smoke_config=False, use_reference=args.reference_mode != "disabled")
     model_cls = import_ratd_model()
     model = model_cls(config, str(primary_device), target_dim=DATASETS[args.dataset]["channels"]).to(primary_device)
+    rma_modules_patched = enable_chunked_rma(model, args.rma_chunk_size)
     warm_start = None
     resume_state = None
     resume_identity = None
@@ -1465,9 +1652,13 @@ def command_train_val(args) -> dict:
     model.sample_chunk_size = args.sample_chunk_size
     task = RatdTaskModule(model).to(primary_device)
     task.use_amp = bool(args.amp)
+    task.amp_dtype = torch.bfloat16 if args.amp_dtype == "bfloat16" else torch.float16
     parallel_task = maybe_data_parallel(task, devices)
     optimizer = torch.optim.Adam(parallel_task.parameters(), lr=args.lr, weight_decay=1e-6)
-    scaler = torch.amp.GradScaler("cuda", enabled=args.amp and primary_device.type == "cuda")
+    scaler = torch.amp.GradScaler(
+        "cuda",
+        enabled=args.amp and args.amp_dtype == "float16" and primary_device.type == "cuda",
+    )
     schedule_total_epochs = args.schedule_total_epochs or args.epochs
     milestones = [int(0.75 * schedule_total_epochs), int(0.9 * schedule_total_epochs)]
     scheduler = torch.optim.lr_scheduler.MultiStepLR(optimizer, milestones=milestones, gamma=0.1)
@@ -1523,6 +1714,11 @@ def command_train_val(args) -> dict:
             "reference_cache_root": str(reference_cache_dir) if reference_cache_dir else None,
             "test_access": "forbidden",
             "amp": bool(args.amp),
+            "amp_dtype": args.amp_dtype,
+            "resource_capped_diagnostic": bool(args.resource_capped_diagnostic),
+            "uniform_query_subset": bool(args.uniform_query_subset),
+            "rma_chunk_size": args.rma_chunk_size,
+            "rma_modules_patched": rma_modules_patched,
             "sample_chunk_size": args.sample_chunk_size,
             "reference_mode": args.reference_mode,
             "reference_cache_device": args.reference_cache_device,
@@ -1720,6 +1916,13 @@ def command_train_val(args) -> dict:
             "protocol": {"seq_len": SEQ_LEN, "pred_len": PRED_LEN, "features": "M", "samples": SAMPLES, "seed": SEED},
             "baseline_label": "RATD_adapter_reproduction" if args.adapter_reproduction else "RATD_official_or_diagnostic",
             "official_faithful_reproduction": False if args.adapter_reproduction else None,
+            "evidence_class": (
+                "resource_capped_fixed_query_diagnostic_training"
+                if args.resource_capped_diagnostic
+                else "adapter_checkpoint_selection"
+            ),
+            "paper_level_eligible": False if args.resource_capped_diagnostic else None,
+            "comparison_unit_eligible": False if args.resource_capped_diagnostic else None,
             "ratd": source_identity(),
             "matched_runner": matched_runner_identity(),
             "data": audit,
@@ -1790,6 +1993,13 @@ def command_train_val(args) -> dict:
         },
         "test_access_before_freeze": False,
         "post_hoc_calibration_used": False,
+        "resource_capped_diagnostic": bool(args.resource_capped_diagnostic),
+        "precision": {
+            "amp": bool(args.amp),
+            "amp_dtype": args.amp_dtype if args.amp else None,
+            "rma_chunk_size": args.rma_chunk_size,
+            "rma_modules_patched": rma_modules_patched,
+        },
     }
     write_json(completion_marker, freeze)
     write_status(
@@ -1811,8 +2021,12 @@ def command_validation_audit(args) -> dict:
         raise RuntimeError(
             "RATD adapter validation-audit requires --reference-mode nearest_train_history --adapter-reproduction"
         )
-    if args.amp:
-        raise RuntimeError("RATD adapter validation-audit keeps AMP disabled")
+    if args.amp and not (
+        args.resource_capped_diagnostic and args.deadline_diagnostic and args.amp_dtype == "bfloat16"
+    ):
+        raise RuntimeError(
+            "validation-audit AMP is allowed only for a BF16 resource-capped fixed-query diagnostic"
+        )
     query_indices, query_identity = load_fixed_query_indices(
         args.query_index_file, args.dataset, "validation"
     )
@@ -1905,10 +2119,12 @@ def command_validation_audit(args) -> dict:
         args.max_rows,
         reference_cache_dir,
         query_indices=query_indices,
+        reference_cache_device=str(primary_device),
     )
     config = make_ratd_config(smoke_config=False, use_reference=True)
     model_cls = import_ratd_model()
     model = model_cls(config, str(primary_device), target_dim=DATASETS[args.dataset]["channels"]).to(primary_device)
+    rma_modules_patched = enable_chunked_rma(model, args.rma_chunk_size)
     model.load_state_dict(torch.load(checkpoint_path, map_location=primary_device))
     model.vectorized_sampling = not args.serial_sampling
     model.sample_chunk_size = args.sample_chunk_size
@@ -1920,7 +2136,8 @@ def command_validation_audit(args) -> dict:
     if sampling_backend in {"compile_fp32", "compile_tf32"}:
         model.diffmodel = torch.compile(model.diffmodel, mode="default", fullgraph=False)
     task = RatdTaskModule(model).to(primary_device)
-    task.use_amp = False
+    task.use_amp = bool(args.amp)
+    task.amp_dtype = torch.bfloat16 if args.amp_dtype == "bfloat16" else torch.float16
     parallel_task = maybe_data_parallel(task, devices)
     parallel_task.eval()
     compile_warmup_seconds = 0.0
@@ -1961,6 +2178,13 @@ def command_validation_audit(args) -> dict:
         "test_access": "forbidden",
         "raw_to_raw": True,
         "post_hoc_calibration_used": False,
+        "resource_capped_diagnostic": bool(args.resource_capped_diagnostic),
+        "precision": {
+            "amp": bool(args.amp),
+            "amp_dtype": args.amp_dtype if args.amp else None,
+            "rma_chunk_size": args.rma_chunk_size,
+            "rma_modules_patched": rma_modules_patched,
+        },
         "protocol": launch["protocol"],
         "ratd": source_identity(),
         "matched_runner": matched_runner_identity(),
@@ -2252,8 +2476,12 @@ def command_frozen_test(args) -> dict:
         raise RuntimeError("frozen-test requires --confirm-test-access")
     if args.reference_mode != "nearest_train_history" or not args.adapter_reproduction:
         raise RuntimeError("RATD adapter frozen-test requires --reference-mode nearest_train_history --adapter-reproduction")
-    if args.amp:
-        raise RuntimeError("RATD adapter frozen-test keeps AMP disabled because nearest_train_history AMP produced NaN validation metrics")
+    if args.amp and not (
+        args.resource_capped_diagnostic and args.deadline_diagnostic and args.amp_dtype == "bfloat16"
+    ):
+        raise RuntimeError(
+            "frozen-test AMP is allowed only for a BF16 resource-capped fixed-query diagnostic"
+        )
     query_indices, query_identity = load_fixed_query_indices(args.query_index_file, args.dataset, "test")
     diagnostic_mode = bool(args.deadline_diagnostic)
     worker_shard_mode = bool(args.full_test_worker_shard)
@@ -2322,6 +2550,7 @@ def command_frozen_test(args) -> dict:
     config = make_ratd_config(smoke_config=False, use_reference=True)
     model_cls = import_ratd_model()
     model = model_cls(config, str(primary_device), target_dim=DATASETS[args.dataset]["channels"]).to(primary_device)
+    rma_modules_patched = enable_chunked_rma(model, args.rma_chunk_size)
     model.load_state_dict(torch.load(checkpoint_path, map_location=primary_device))
     model.vectorized_sampling = not args.serial_sampling
     model.sample_chunk_size = args.sample_chunk_size
@@ -2335,7 +2564,8 @@ def command_frozen_test(args) -> dict:
             raise RuntimeError("compiled frozen-test backend requires one independent process per GPU")
         model.diffmodel = torch.compile(model.diffmodel, mode="default", fullgraph=False)
     task = RatdTaskModule(model).to(primary_device)
-    task.use_amp = False
+    task.use_amp = bool(args.amp)
+    task.amp_dtype = torch.bfloat16 if args.amp_dtype == "bfloat16" else torch.float16
     parallel_task = maybe_data_parallel(task, devices)
     parallel_task.eval()
 
@@ -2501,7 +2731,9 @@ def command_frozen_test(args) -> dict:
                 "cache_sampling_invariants": optimized_backend,
                 "compile_diffmodel": sampling_backend in {"compile_fp32", "compile_tf32"},
                 "matmul_tf32": tf32_enabled,
-                "amp": False,
+                "amp": bool(args.amp),
+                "amp_dtype": args.amp_dtype if args.amp else None,
+                "rma_chunk_size": args.rma_chunk_size,
             },
             "validation_freeze": manifest["validation_freeze"],
             "data": audit,
@@ -2558,6 +2790,13 @@ def command_frozen_test(args) -> dict:
         "test_access": "authorized_by_user_current_task",
         "raw_to_raw": True,
         "post_hoc_calibration_used": False,
+        "resource_capped_diagnostic": bool(args.resource_capped_diagnostic),
+        "precision": {
+            "amp": bool(args.amp),
+            "amp_dtype": args.amp_dtype if args.amp else None,
+            "rma_chunk_size": args.rma_chunk_size,
+            "rma_modules_patched": rma_modules_patched,
+        },
         "protocol": manifest["protocol"],
         "coverage": {
             "expected_rows": rows_total,
@@ -2628,6 +2867,8 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--sample-chunk-size", type=int, default=SAMPLES)
             sub.add_argument("--serial-sampling", action="store_true")
             sub.add_argument("--amp", action="store_true")
+            sub.add_argument("--amp-dtype", choices=("float16", "bfloat16"), default="float16")
+            sub.add_argument("--rma-chunk-size", type=int, default=0)
             sub.add_argument("--backward", action="store_true")
             sub.add_argument("--skip-sampling", action="store_true")
             sub.add_argument("--fail-on-no-go", action="store_true")
@@ -2650,6 +2891,10 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--sample-chunk-size", type=int, default=SAMPLES)
             sub.add_argument("--serial-sampling", action="store_true")
             sub.add_argument("--amp", action="store_true")
+            sub.add_argument("--amp-dtype", choices=("float16", "bfloat16"), default="float16")
+            sub.add_argument("--resource-capped-diagnostic", action="store_true")
+            sub.add_argument("--uniform-query-subset", action="store_true")
+            sub.add_argument("--rma-chunk-size", type=int, default=0)
             sub.add_argument("--confirm-long-run", action="store_true")
             sub.add_argument("--adapter-reproduction", action="store_true")
             sub.add_argument("--defer-raw-validation-audit", action="store_true")
@@ -2667,6 +2912,9 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--sample-chunk-size", type=int, default=10)
             sub.add_argument("--serial-sampling", action="store_true")
             sub.add_argument("--amp", action="store_true")
+            sub.add_argument("--amp-dtype", choices=("float16", "bfloat16"), default="float16")
+            sub.add_argument("--resource-capped-diagnostic", action="store_true")
+            sub.add_argument("--rma-chunk-size", type=int, default=0)
             sub.add_argument("--adapter-reproduction", action="store_true")
             sub.add_argument("--progress-interval", type=int, default=5)
             sub.add_argument("--score-chunk-size", type=int, default=16)
@@ -2685,6 +2933,9 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--sample-chunk-size", type=int, default=25)
             sub.add_argument("--serial-sampling", action="store_true")
             sub.add_argument("--amp", action="store_true")
+            sub.add_argument("--amp-dtype", choices=("float16", "bfloat16"), default="float16")
+            sub.add_argument("--resource-capped-diagnostic", action="store_true")
+            sub.add_argument("--rma-chunk-size", type=int, default=0)
             sub.add_argument("--adapter-reproduction", action="store_true")
             sub.add_argument("--reference-cache-device", default="cuda:0")
             sub.add_argument("--progress-interval", type=int, default=5)
