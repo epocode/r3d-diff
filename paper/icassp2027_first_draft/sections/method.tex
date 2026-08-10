@@ -1,0 +1,42 @@
+\section{R3D-Diff}
+\label{sec:method}
+
+\subsection{Residual retrieval}
+For history $\mathbf{x}_i\in\mathbb{R}^{L\times C}$ and future $\mathbf{y}_i\in\mathbb{R}^{H\times C}$, a frozen backbone gives $\boldsymbol{\mu}_i=f_\phi(\mathbf{x}_i)$ and residual $\mathbf{r}_i=\mathbf{y}_i-\boldsymbol{\mu}_i$. The memory contains training histories and residuals only. Histories are flattened, standardized by training statistics, and $\ell_2$-normalized; cosine similarity $a_{ij}$ selects exact top-$K$ neighbors $\mathcal{N}_i$. Training queries exclude themselves, while validation/test query the unchanged training memory.
+
+Temperature-softmax weights and the raw retrieved prior are
+\begin{equation}
+w_{ij}=\frac{e^{a_{ij}/T}}{\sum_{\ell\in\mathcal{N}_i}e^{a_{i\ell}/T}},\qquad
+\bar{\mathbf r}_i=\sum_{j\in\mathcal{N}_i}w_{ij}\mathbf r_j.
+\label{eq:retrieval}
+\end{equation}
+History similarity chooses evidence but does not certify that the neighbors' future innovations agree.
+
+\subsection{Reliability-constrained evidence}
+We measure element-wise weighted disagreement and normalized weight concentration:
+\begin{align}
+\mathbf u_i &= \sum_j w_{ij}\lvert\mathbf r_j-\bar{\mathbf r}_i\rvert,\\
+c_i &= 1-\frac{-\sum_j w_{ij}\log w_{ij}}{\log K}.
+\label{eq:reliability-signals}
+\end{align}
+The query-adaptive reliability is $\rho_i=e^{-\bar u_i/\tau}(0.25+0.75c_i)$, where $\bar u_i$ averages $\mathbf u_i$ over horizon and channels. The element-adaptive alternative replaces $\bar u_i$ by $u_{i,h,c}$. In either case,
+\begin{equation}
+\mathbf p_i=\lambda\,\boldsymbol\rho_i\odot\bar{\mathbf r}_i
+\label{eq:shrinkage}
+\end{equation}
+is a reliability-shrunk residual prior. Disagreement remains a separate condition, so a weak prior need not imply low predictive uncertainty. Residuals and priors are centered/scaled by training-residual statistics; disagreement is divided by the same scale without centering.
+
+\subsection{Conditional residual diffusion}
+Using a DDPM~\cite{ho2020ddpm}, the normalized residual $\mathbf z_{i,0}$ is corrupted as
+\begin{equation}
+\mathbf z_{i,t}=\sqrt{\bar\alpha_t}\mathbf z_{i,0}+
+\sqrt{1-\bar\alpha_t}\boldsymbol\epsilon,quad
+\boldsymbol\epsilon\sim\mathcal N(0,I).
+\end{equation}
+At each horizon position, the denoiser concatenates the noisy residual, deterministic forecast, normalized prior, and disagreement. A linear projection, timestep/positional embeddings, and Transformer encoder predict noise jointly over channels. Training minimizes
+\begin{equation}
+\mathcal L=\mathbb E\left\|\boldsymbol\epsilon-
+\epsilon_\theta(\mathbf z_{i,t},t;\boldsymbol\mu_i,
+\tilde{\mathbf p}_i,\tilde{\mathbf u}_i)\right\|_2^2.
+\end{equation}
+Independent reverse trajectories yield residual samples, which are inverse-standardized and added to $\boldsymbol\mu_i$. Formal results score these samples directly, without test-time recentering or spread calibration; their mean is the point forecast.

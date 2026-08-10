@@ -1,0 +1,3 @@
+# Experiments Task Packet
+
+Write `sections/experiments.tex` only, about 900–1150 words. Refer to `tables/probability_results.tex`, `tables/point_results.tex`, and `tables/mechanism_results.tex` (controller creates them). State the frozen 336/192/M, seed-2021, raw-100 protocol; train-only normalization/memory; raw scaling; metric semantics; and evidence eligibility. Interpret R3D vs D3U CRPS_SUM improvements on all four datasets, note marginal CRPS losses, point non-regression, uneven PICP90, and the diagnostic-only boundary for RATD/TEDM/naive retrieval. Avoid unsupported significance claims and average-SOTA language.

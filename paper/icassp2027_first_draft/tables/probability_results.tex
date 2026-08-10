@@ -1,0 +1,31 @@
+\begin{table}[t]
+\centering
+\caption{Matched raw-100 probability results. Lower is better for CRPS/\crpssum{}; PICP90 targets $.90$. Bold marks the best score per dataset.}
+\label{tab:probability-results}
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{llrrr}
+\toprule
+Dataset & Method & CRPS & $\crpssum$ & PICP90 \\
+\midrule
+\multirow{3}{*}{ETTm1}
+ & D3U & \textbf{.2789} & .5727 & .822 \\
+ & NsDiff & .3237 & .6294 & .806 \\
+ & \method{} & .2925 & \textbf{.5445} & .876 \\
+\midrule
+\multirow{3}{*}{Weather}
+ & D3U & \textbf{.1949} & .2834 & .781 \\
+ & NsDiff & .2360 & .3012 & .847 \\
+ & \method{} & .2030 & \textbf{.2724} & .768 \\
+\midrule
+\multirow{3}{*}{Electricity}
+ & D3U & \textbf{.1885} & .1424 & .950 \\
+ & NsDiff & .2728 & .1554 & .966 \\
+ & \method{} & .2796 & \textbf{.1385} & .980 \\
+\midrule
+\multirow{3}{*}{Traffic}
+ & D3U & \textbf{.2124} & .1718 & .925 \\
+ & NsDiff & .3801 & .2191 & .971 \\
+ & \method{} & .3317 & \textbf{.1557} & .963 \\
+\bottomrule
+\end{tabular}
+\end{table}

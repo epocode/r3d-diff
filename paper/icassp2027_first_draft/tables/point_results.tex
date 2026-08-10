@@ -1,0 +1,35 @@
+\begin{table}[t]
+\centering
+\caption{Matched point forecasts. \method{} uses the ensemble mean; lower is better.}
+\label{tab:point-results}
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{llrr}
+\toprule
+Dataset & Method & MSE & MAE \\
+\midrule
+\multirow{4}{*}{ETTm1}
+ & PatchTST & .3309 & .3686 \\
+ & RAFT & \textbf{.3303} & \textbf{.3669} \\
+ & SARAF & .3314 & .3712 \\
+ & \method{} & .3304 & .3679 \\
+\midrule
+\multirow{4}{*}{Weather}
+ & PatchTST & .1954 & .2418 \\
+ & RAFT & .2218 & .2735 \\
+ & SARAF & .2182 & .2746 \\
+ & \method{} & \textbf{.1937} & \textbf{.2415} \\
+\midrule
+\multirow{4}{*}{Electricity}
+ & PatchTST & .1535 & .2472 \\
+ & RAFT & .1502 & .2474 \\
+ & SARAF & \textbf{.1450} & .2422 \\
+ & \method{} & .1473 & \textbf{.2412} \\
+\midrule
+\multirow{4}{*}{Traffic}
+ & PatchTST & .4088 & .2761 \\
+ & RAFT & .4130 & .2871 \\
+ & SARAF & .4120 & .2902 \\
+ & \method{} & \textbf{.4057} & \textbf{.2729} \\
+\bottomrule
+\end{tabular}
+\end{table}
