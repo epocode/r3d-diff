@@ -13,7 +13,7 @@
    - Conditional residual DDPM objective and sampling.
 4. Experiments
    - Datasets, 336/192 protocol, raw 100-sample metrics.
-   - Formal probability results: D3U, NsDiff, R3D-Diff.
+   - Probability results: D3U, NsDiff, complete RATD adapter rows, eligibility-marked TEDM rows, and R3D-Diff; fixed-query RATD diagnostics remain separate.
    - Point preservation and selected point-only baselines.
    - Mechanism evidence and honest limitations.
 5. Conclusion

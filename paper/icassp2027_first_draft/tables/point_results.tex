@@ -1,35 +1,17 @@
-\begin{table}[t]
+\begin{table}[H]
 \centering
-\caption{Matched point forecasts. \method{} uses the ensemble mean; lower is better.}
+\caption{Matched point MSE/MAE; \method{} uses the ensemble mean. Lower is better.}
 \label{tab:point-results}
-\setlength{\tabcolsep}{3.2pt}
-\begin{tabular}{llrr}
+\footnotesize
+\setlength{\tabcolsep}{2.0pt}
+\begin{tabular}{lcccc}
 \toprule
-Dataset & Method & MSE & MAE \\
+Dataset & PatchTST & RAFT & SARAF & \method{} \\
 \midrule
-\multirow{4}{*}{ETTm1}
- & PatchTST & .3309 & .3686 \\
- & RAFT & \textbf{.3303} & \textbf{.3669} \\
- & SARAF & .3314 & .3712 \\
- & \method{} & .3304 & .3679 \\
-\midrule
-\multirow{4}{*}{Weather}
- & PatchTST & .1954 & .2418 \\
- & RAFT & .2218 & .2735 \\
- & SARAF & .2182 & .2746 \\
- & \method{} & \textbf{.1937} & \textbf{.2415} \\
-\midrule
-\multirow{4}{*}{Electricity}
- & PatchTST & .1535 & .2472 \\
- & RAFT & .1502 & .2474 \\
- & SARAF & \textbf{.1450} & .2422 \\
- & \method{} & .1473 & \textbf{.2412} \\
-\midrule
-\multirow{4}{*}{Traffic}
- & PatchTST & .4088 & .2761 \\
- & RAFT & .4130 & .2871 \\
- & SARAF & .4120 & .2902 \\
- & \method{} & \textbf{.4057} & \textbf{.2729} \\
+ETTm1 & .3309/.3686 & \textbf{.3303/.3669} & .3314/.3712 & .3304/.3679 \\
+Weather & .1954/.2418 & .2218/.2735 & .2182/.2746 & \textbf{.1937/.2415} \\
+Electricity & .1535/.2472 & .1502/.2474 & \textbf{.1450}/.2422 & .1473/\textbf{.2412} \\
+Traffic & .4088/.2761 & .4130/.2871 & .4120/.2902 & \textbf{.4057/.2729} \\
 \bottomrule
 \end{tabular}
 \end{table}

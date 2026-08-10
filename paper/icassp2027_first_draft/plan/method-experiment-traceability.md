@@ -7,3 +7,5 @@
 | Reliability shrinkage and uncertainty conditioning | Full R3D-Diff | Four complete raw tests |
 | Point preservation | PatchTST backbone vs ensemble mean | Four datasets |
 | External probability performance | D3U and NsDiff | Four complete raw tests each |
+| Retrieval-diffusion comparison | RATD adapter | Full ETTm1/Weather; ECL q128 and Traffic q32 diagnostics |
+| Additional diffusion comparison | TEDM | Four full raw tests; paper-eligibility metadata unresolved |

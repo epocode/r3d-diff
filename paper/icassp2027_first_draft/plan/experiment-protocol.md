@@ -10,3 +10,4 @@
 - Coverage metric: empirical central 90% interval coverage (`PICP90`).
 - Reporting: raw-to-raw only; `sum_scale=1.0`, `residual_scale=1.0`; no post-hoc test-time calibration.
 - Gate: R3D point MSE and MAE must be no more than 1% worse than the frozen PatchTST backbone.
+- External baseline evidence: D3U/NsDiff four full rows; RATD adapter full ETTm1/Weather plus diagnostic ECL q128/Traffic q32; TEDM four full rows with unresolved paper-eligibility metadata.

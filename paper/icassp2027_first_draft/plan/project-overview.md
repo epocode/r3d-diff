@@ -4,7 +4,7 @@
 - Title: *R3D-Diff: Reliability-Constrained Residual Retrieval Diffusion for Multivariate Probabilistic Forecasting*.
 - Central claim: Retrieved residuals are uncertain evidence. Reliability-aware shrinkage and uncertainty conditioning improve channel-aggregated probabilistic forecasts while preserving point accuracy.
 - Scope: ETTm1, Weather, Electricity (ECL), and Traffic; multivariate 336-input/192-horizon forecasting; seed 2021; 100 raw samples per query.
-- Evidence boundary: only repository rows with complete raw test coverage and frozen comparison eligibility enter formal comparisons. TEDM is described as reproduced but omitted from the formal table because `paper_level_eligible` is unresolved. RATD ECL/Traffic fixed-query diagnostics are excluded.
+- Evidence boundary: only repository rows with complete raw test coverage and frozen comparison eligibility enter formal comparison claims. TEDM's four complete rows are displayed with an unresolved-eligibility marker; RATD's full ETTm1/Weather adapter rows are displayed, while its ECL/Traffic fixed-query diagnostics are separated and excluded from ranking claims.
 - Author metadata: placeholders only; authors must fill names, affiliations, funding, and conflict disclosures.
 - Template status: the ICASSP 2027 site currently states a four-page technical limit plus an optional references-only fifth page, but its template link does not expose a distinct 2027 author kit. This draft therefore uses the installed IEEEtran conference class provisionally and must be revalidated when the official kit is available.
 

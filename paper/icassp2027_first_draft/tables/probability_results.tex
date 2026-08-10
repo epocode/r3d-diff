@@ -1,31 +1,30 @@
-\begin{table}[t]
+\begin{table}[H]
 \centering
-\caption{Matched raw-100 probability results. Lower is better for CRPS/\crpssum{}; PICP90 targets $.90$. Bold marks the best score per dataset.}
+\caption{Full-test raw-100 probability results. Lower is better; bold marks the best displayed value. RATD-A is an adapter reproduction; $\dagger$ marks unresolved TEDM eligibility metadata.}
 \label{tab:probability-results}
-\setlength{\tabcolsep}{3.2pt}
-\begin{tabular}{llrrr}
+\footnotesize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{lrrrr}
 \toprule
-Dataset & Method & CRPS & $\crpssum$ & PICP90 \\
+& \multicolumn{2}{c}{ETTm1} & \multicolumn{2}{c}{Weather} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Method & CRPS & $\crpssum$ & CRPS & $\crpssum$ \\
 \midrule
-\multirow{3}{*}{ETTm1}
- & D3U & \textbf{.2789} & .5727 & .822 \\
- & NsDiff & .3237 & .6294 & .806 \\
- & \method{} & .2925 & \textbf{.5445} & .876 \\
+D3U & \textbf{.2789} & .5727 & \textbf{.1949} & .2834 \\
+NsDiff & .3237 & .6294 & .2360 & .3012 \\
+RATD-A~\cite{liu2024ratd} & .6631 & 1.0927 & .3635 & .6132 \\
+TEDM$^\dagger$~\cite{carrillo2026tedm} & .7628 & .8184 & .6559 & .3763 \\
+\method{} & .2925 & \textbf{.5445} & .2030 & \textbf{.2724} \\
 \midrule
-\multirow{3}{*}{Weather}
- & D3U & \textbf{.1949} & .2834 & .781 \\
- & NsDiff & .2360 & .3012 & .847 \\
- & \method{} & .2030 & \textbf{.2724} & .768 \\
+& \multicolumn{2}{c}{Electricity} & \multicolumn{2}{c}{Traffic} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Method & CRPS & $\crpssum$ & CRPS & $\crpssum$ \\
 \midrule
-\multirow{3}{*}{Electricity}
- & D3U & \textbf{.1885} & .1424 & .950 \\
- & NsDiff & .2728 & .1554 & .966 \\
- & \method{} & .2796 & \textbf{.1385} & .980 \\
-\midrule
-\multirow{3}{*}{Traffic}
- & D3U & \textbf{.2124} & .1718 & .925 \\
- & NsDiff & .3801 & .2191 & .971 \\
- & \method{} & .3317 & \textbf{.1557} & .963 \\
+D3U & \textbf{.1885} & .1424 & \textbf{.2124} & .1718 \\
+NsDiff & .2728 & .1554 & .3801 & .2191 \\
+RATD-A & -- & -- & -- & -- \\
+TEDM$^\dagger$ & .7048 & .7708 & .6720 & .8193 \\
+\method{} & .2796 & \textbf{.1385} & .3317 & \textbf{.1557} \\
 \bottomrule
 \end{tabular}
 \end{table}

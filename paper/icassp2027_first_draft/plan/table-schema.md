@@ -2,7 +2,11 @@
 
 ## Main probability table
 
-Rows: D3U, NsDiff, R3D-Diff. Columns: for each of four datasets, marginal CRPS and CRPS_SUM. Lower is better. Include raw PICP90 in a separate compact row/table to avoid conflating sharpness and coverage.
+Rows: D3U, NsDiff, RATD adapter, TEDM, R3D-Diff. Columns: four datasets, with each cell reporting marginal CRPS and CRPS_SUM. RATD has dashes where only diagnostics exist; TEDM carries an unresolved-eligibility marker. Lower is better. PICP90 is discussed separately to avoid conflating score and coverage.
+
+## RATD diagnostic table
+
+Rows: ECL q128 and Traffic q32. Columns: covered/full queries, marginal CRPS, and CRPS_SUM. Caption and prose must state that these are excluded from ranking claims.
 
 ## Point table
 

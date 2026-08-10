@@ -8,6 +8,8 @@
 | R3D is not best on marginal CRPS | R3D marginal CRPS exceeds D3U on all four rows | State explicitly; no average-SOTA claim |
 | Retrieval helps over no-retrieval | Full eligible rows: ETTm1 and Weather win CRPS/CRPS_SUM; Traffic wins CRPS_SUM but loses CRPS; ECL only q2048 diagnostic | Separate full and diagnostic evidence |
 | Calibration is imperfect | Raw PICP90 varies substantially (R3D: 0.876, 0.768, 0.980, 0.963) | “coverage remains uneven”; no nominal calibration claim |
+| RATD adapter coverage | Full ETTm1: 0.663130/1.092705; full Weather: 0.363488/0.613178; ECL q128 and Traffic q32 are diagnostics | Compare only the two full rows; label adapter and diagnostics |
+| TEDM contextual coverage | Full CRPS/CRPS_SUM: ETTm1 0.762802/0.818432, Weather 0.655855/0.376276, ECL 0.704762/0.770817, Traffic 0.671996/0.819268 | Display with unresolved-eligibility marker; no formal denominator claim |
 
 ## Literature evidence
 
