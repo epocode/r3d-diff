@@ -1,6 +1,6 @@
 # R3D-Diff Current State
 
-Updated: `2026-08-09T03:00:00Z`
+Updated: `2026-08-10T01:40:00Z`
 
 这是新 task 的权威状态入口。完整历史保存在 `experiment_log.md`，但默认不要求通读。
 
@@ -27,36 +27,46 @@ Updated: `2026-08-09T03:00:00Z`
 
 ## Current Stage
 
-The user has explicitly replaced the infeasible goal of full Traffic RATD
-reproduction with a one-day resource-capped diagnostic. The frozen lightweight
-protocol is `ratd_traffic_resource_capped_protocol_2026-08-09.json`: all 862
-channels, `336/192/M`, seed `2021`, train q512, validation q16, test q32, raw
-100 samples and 50 diffusion steps, with a hard `24 h / 12 GiB / two RTX 3090`
-envelope. It is permanently labeled `RATD_adapter_reproduction` and
-`resource_capped_fixed_query_diagnostic`, with
-`paper_level_eligible=false` and `comparison_unit_eligible=false`.
+The user explicitly replaced infeasible full Traffic RATD reproduction with a
+one-day resource-capped diagnostic. The frozen protocol retains all 862
+channels, `336/192/M`, seed `2021`, raw 100 samples and 50 diffusion steps,
+while limiting train/validation/test to deterministic q512/q16/q32 subsets.
+Exact RMA feature-axis chunking plus BF16 made the stock quadratic interaction
+fit on two RTX 3090 GPUs; output and input-gradient equivalence to the
+full-materialization equation were tested before execution.
 
-Plain FP32 and BF16 full-materialization batch-1 capacity gates both failed at
-the stock RMA's unused second 862-by-862 softmax. An allocator-fragmentation
-retry reduced reserved slack but still missed the next 1.42-GiB allocation by
-about 30 MiB. The matched runner now provides opt-in exact RMA axis chunking:
-it computes the returned attention in 128-feature chunks and omits the stock
-`context_out` branch that is computed but never returned or consumed. Training
-uses per-chunk activation checkpointing. A focused float32 test verifies output
-and input-gradient equivalence to full materialization. The real Traffic
-BF16 batch-1 forward/backward gate then passed with finite loss/gradients and
-about `15.14 GiB` peak allocated memory. A two-GPU batch-2 q2 train/validation
-smoke also completed after ensuring DataParallel replicas bind the chunked
-runtime class on their local device. No test data have been accessed.
+The continuous chain completed normally under
+`r3ddiff_analysis/ratd_matched_336_192/Traffic/seed_2021/20260809T033500Z_resource_capped_q512_q16_q32/`.
+It ran from `2026-08-09T03:36:45Z` to `19:02:30Z` (about `15 h 25 m 45 s`),
+used `3,706,933,726` bytes, and stayed inside the `24 h / 12 GiB` envelope.
+Training selected epoch `8` by balanced single-timestep validation proxy loss
+`0.24451249967023614`; checkpoint SHA256 is
+`666aba32a4912b7b2a434a9c9455ed2b76508e001d379c0916516f1a1d67cca9`.
+Validation q16 completed all `8/8` parts and `16/16` queries before test access;
+its raw metrics were MSE `182.52555605245945`, MAE `6.529047683515202`, sample
+CRPS `4.585001377893434`, D3U-style CRPS_SUM `7.588717373710849`, and PICP90
+`0.7016797932376256`.
 
-The one-query, validation-only raw-100 throughput gate completed with exact
-`1/1` coverage, finite samples/metrics and no test access. Sampling wall was
-`1409.0267 s` (23.48 minutes); the two-GPU projection is `3.13 h` for q16
-validation and `6.26 h` for q32 test. With a hard 10-hour q512 training stage,
-the end-to-end projection is `19--21 h`, so the 24-hour gate is **GO**. QQ job
-`ratd-traffic-q1-gate-20260809T030000Z` classified/notified complete. The next
-action is the committed continuous q512 training, q16 validation freeze and
-q32 diagnostic test chain; all eligibility restrictions remain unchanged.
+The frozen diagnostic test then completed all `16/16` parts and `32/32`
+predeclared queries. Same raw-100 ensemble metrics are MSE
+`630.3032132153905`, MAE `17.150108390507178`, sample CRPS
+`11.586202181102873`, D3U-style CRPS_SUM `19.809898020415822`, PICP90
+`0.6112221985571346`, and mean sample standard deviation
+`19.5976930221475`. Independent streaming verification found every sample,
+target and mean finite with shape tail `(100,192,862)` and exact ordered query
+SHA256 values `73870e...5ae2` (validation) and `65a359...a4c8` (test). References
+and scaling remain train-only; no calibration or CPU fallback was used.
+
+This is permanently `RATD_adapter_reproduction` / `fixed_query_diagnostic`,
+with `paper_level_eligible=false` and `comparison_unit_eligible=false`; it
+cannot enter the formal probability comparison denominator. The authoritative
+wrapper and corrected monitor status both reached `complete`. The initial
+monitor registration had emitted one false early completion notification;
+the corrected continuous job later classified complete but retained a null
+notification field, so final completion is established from the outer status,
+completion marker and independent artifact audit rather than QQ delivery.
+Lightweight result:
+`r3ddiff_analysis/ratd_traffic_resource_capped_diagnostic_result_2026-08-10.json`.
 
 The ECL fast-recovery run is no longer running. A second server reboot occurred
 after epoch `18`; live verification on `2026-08-06` found no RATD wrapper,

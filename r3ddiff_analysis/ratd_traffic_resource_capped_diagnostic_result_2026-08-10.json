@@ -1,0 +1,77 @@
+{
+  "schema": "r3ddiff_ratd_resource_capped_diagnostic_result_v1",
+  "status": "complete",
+  "dataset": "Traffic",
+  "baseline_label": "RATD_adapter_reproduction",
+  "evidence_class": "fixed_query_diagnostic",
+  "paper_level_eligible": false,
+  "comparison_unit_eligible": false,
+  "official_faithful_reproduction": false,
+  "raw_to_raw": true,
+  "post_hoc_calibration_used": false,
+  "protocol": {
+    "seq_len": 336,
+    "pred_len": 192,
+    "features": "M",
+    "channels": 862,
+    "samples": 100,
+    "diffusion_steps": 50,
+    "seed": 2021,
+    "train_queries": 512,
+    "validation_queries": 16,
+    "test_queries": 32,
+    "amp_dtype": "bfloat16",
+    "rma_chunk_size": 128
+  },
+  "execution": {
+    "started_at": "2026-08-09T03:36:45Z",
+    "ended_at": "2026-08-09T19:02:30Z",
+    "wall_seconds": 55545,
+    "hard_time_limit_seconds": 86400,
+    "artifact_bytes": 3706933726,
+    "hard_disk_limit_bytes": 12884901888,
+    "run_root": "r3ddiff_analysis/ratd_matched_336_192/Traffic/seed_2021/20260809T033500Z_resource_capped_q512_q16_q32"
+  },
+  "selection": {
+    "selected_epoch": 8,
+    "metric": "balanced single-timestep validation proxy diffusion loss",
+    "value": 0.24451249967023614,
+    "checkpoint_sha256": "666aba32a4912b7b2a434a9c9455ed2b76508e001d379c0916516f1a1d67cca9"
+  },
+  "validation": {
+    "coverage": "16/16",
+    "parts": "8/8",
+    "query_indices_int64_sha256": "73870e4fc9888a903e79d7aef6669d67ce2da59e751f2a282c38b59397eb5ae2",
+    "mse": 182.52555605245945,
+    "mae": 6.529047683515202,
+    "crps": 4.585001377893434,
+    "crps_sum": 7.588717373710849,
+    "picp90": 0.7016797932376256
+  },
+  "test": {
+    "coverage": "32/32",
+    "full_test_query_count": 3317,
+    "parts": "16/16",
+    "query_indices_int64_sha256": "65a3590db6f08c42ca7f9f2734b27c876f37a9d06cc45e9f3caf5e8ebed3a4c8",
+    "mse": 630.3032132153905,
+    "mae": 17.150108390507178,
+    "crps": 11.586202181102873,
+    "crps_sum": 19.809898020415822,
+    "picp90": 0.6112221985571346,
+    "sample_std_mean": 19.5976930221475
+  },
+  "independent_audit": {
+    "validation_parts_loaded": 8,
+    "test_parts_loaded": 16,
+    "sample_shape_tail": [100, 192, 862],
+    "all_samples_targets_and_means_finite": true,
+    "means_match_sample_means": true,
+    "fixed_query_order_exact": true,
+    "train_only_retrieval": true,
+    "train_only_scaler": true
+  },
+  "markers": {
+    "validation_sha256": "bc0cb2b812c4b8200b62c5c73931be6bc83caeb12dea5c060d48866e511d6d5d",
+    "test_sha256": "c9db51b587b05d88fed187979de98eb877805c27b71eff755e61695e2b187dbc"
+  }
+}

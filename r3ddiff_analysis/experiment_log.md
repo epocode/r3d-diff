@@ -10741,3 +10741,58 @@ complete. Two-GPU projections are `3.13 h` for validation q16 and `6.26 h` for
 test q32. Together with the 10-hour training cap, the expected continuous flow
 is `19--21 h`, passing the 24-hour gate. The q1 metrics are throughput evidence
 from the q2 smoke checkpoint only and are not the final diagnostic row.
+
+The continuous q512/q16/q32 chain launched at `2026-08-09T03:36:45Z` from
+commit `c5e3a39`. Root, wrapper PID/start ticks and tmux are respectively
+`r3ddiff_analysis/ratd_matched_336_192/Traffic/seed_2021/20260809T033500Z_resource_capped_q512_q16_q32/`,
+`601278/33017696`, and `ratd-traffic-q512-q16-q32-20260809T033500Z`.
+Training uses two RTX 3090 GPUs, batch 2, 256 batches/epoch, at most 10 epochs,
+patience 3 and a 10-hour internal cap. Complete q16 validation is required
+before the wrapper can instantiate q32 test.
+
+The first monitor registration incorrectly classified the running wrapper as
+complete because its outer status included `exit_code=0`. This caused one false
+completion notification but did not affect the experiment. The corrected job
+`ratd-traffic-q512-q16-q32-continuous-20260809T033500Z` binds the same PID and
+final marker through an independent running status; it reports running, and a
+small watcher will propagate the authoritative outer failure or final success.
+
+## 2026-08-10 - Completed one-day Traffic RATD diagnostic
+
+The q512 training, q16 validation and q32 frozen diagnostic test chain completed
+normally. It ran from `2026-08-09T03:36:45Z` to `19:02:30Z`, about
+`15 h 25 m 45 s`, and used `3,706,933,726` bytes, within the frozen
+`24 h / 12 GiB / two RTX 3090` envelope. The wrapper and synchronized monitor
+status both ended `complete`, reason `diagnostic_test_complete`, exit `0`.
+The corrected monitor job classified the outcome complete, although its
+notification field remained null; the original misregistered job had already
+sent one false early completion notification. Neither monitoring issue changed
+the experiment process or artifacts.
+
+Training selected epoch `8` by balanced single-timestep validation proxy loss
+`0.24451249967023614`. Checkpoint SHA256 is
+`666aba32a4912b7b2a434a9c9455ed2b76508e001d379c0916516f1a1d67cca9`.
+Raw validation completed `8/8` parts and `16/16` frozen queries before test
+access. Its same-ensemble metrics are MSE `182.52555605245945`, MAE
+`6.529047683515202`, sample CRPS `4.585001377893434`, D3U-style CRPS_SUM
+`7.588717373710849`, and PICP90 `0.7016797932376256`.
+
+The diagnostic test completed `16/16` parts and `32/32` frozen queries out of
+the full split's 3317. Same raw-100 ensemble metrics are MSE
+`630.3032132153905`, MAE `17.150108390507178`, sample CRPS
+`11.586202181102873`, D3U-style CRPS_SUM `19.809898020415822`, PICP90
+`0.6112221985571346`, and mean sample standard deviation
+`19.5976930221475`. Marker SHA256 is
+`c9db51b587b05d88fed187979de98eb877805c27b71eff755e61695e2b187dbc`.
+
+Independent streaming verification loaded all 8 validation and 16 test NPZ
+parts. Samples had shape tail `(100,192,862)`; every sample, target and stored
+mean was finite; stored means matched raw sample means. Ordered query IDs
+exactly matched the predeclared files and int64 SHA256 values
+`73870e4fc9888a903e79d7aef6669d67ce2da59e751f2a282c38b59397eb5ae2`
+and `65a3590db6f08c42ca7f9f2734b27c876f37a9d06cc45e9f3caf5e8ebed3a4c8`.
+Retrieval and scaling remained train-only; no CPU fallback or calibration was
+used. This result remains permanently `fixed_query_diagnostic`,
+`paper_level_eligible=false`, and `comparison_unit_eligible=false`; it cannot
+enter the formal probability comparison denominator. Lightweight record:
+`r3ddiff_analysis/ratd_traffic_resource_capped_diagnostic_result_2026-08-10.json`.
