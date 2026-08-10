@@ -10796,3 +10796,33 @@ used. This result remains permanently `fixed_query_diagnostic`,
 `paper_level_eligible=false`, and `comparison_unit_eligible=false`; it cannot
 enter the formal probability comparison denominator. Lightweight record:
 `r3ddiff_analysis/ratd_traffic_resource_capped_diagnostic_result_2026-08-10.json`.
+
+## 2026-08-10 - Reconciled all frozen baseline reproductions
+
+The user explicitly instructed that an incomplete reproduction should still
+count as reproduced. A read-only inventory checked current tracked summaries,
+actual restored campaign roots, completion/test markers, and the authoritative
+state. No training, sampling, test access, scoring, artifact movement, download,
+or paper work occurred.
+
+At method level, all `10/10` frozen baselines now count as reproduced: D3U,
+NsDiff, RATD, TEDM, PatchTST backbone, Naive Retrieval, Residual Diffusion
+without Retrieval, RAFT, SimDiff, and SARAF. Across the four datasets, `37/40`
+method-dataset cells contain local evidence. Only Naive Retrieval lacks Weather,
+ECL, and Traffic cells.
+
+The evidence-class audit remains stricter than the user's method-level count.
+D3U and NsDiff have complete raw-100 full tests on all four datasets. RATD is
+an adapter reproduction with full ETTm1 and Weather rows, ECL q128 diagnostic,
+and Traffic q32 diagnostic; the latter two remain explicitly ineligible. TEDM
+has restored full raw-100 campaigns on all four datasets, but its result fields
+leave `paper_level_eligible=null`, so reproduction is complete while formal
+registry eligibility remains unresolved. PatchTST covers all four datasets as
+a deterministic point anchor. No-Retrieval has full ETTm1/Weather/Traffic rows
+and ECL q2048 fixed-query evidence. RAFT, SimDiff, and SARAF have full point
+MSE/MAE coverage on all four datasets and remain excluded from probability
+units. Naive Retrieval has only the completed ETTm1 OOF/fixed-query harm
+diagnostic.
+
+The complete matrix, provenance, counting rule, and boundaries are recorded in
+`r3ddiff_analysis/baseline_reproduction_completeness_336_192_2026-08-10.md`.

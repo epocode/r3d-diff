@@ -68,6 +68,24 @@ completion marker and independent artifact audit rather than QQ delivery.
 Lightweight result:
 `r3ddiff_analysis/ratd_traffic_resource_capped_diagnostic_result_2026-08-10.json`.
 
+The frozen baseline reproduction inventory has now been reconciled using the
+restored artifacts and tracked result summaries. Under the user's explicit
+counting rule that partial reproduction still counts at method level, all
+`10/10` baseline methods are reproduced: D3U, NsDiff, RATD, TEDM, PatchTST,
+Naive Retrieval, Residual Diffusion without Retrieval, RAFT, SimDiff, and
+SARAF. Across four datasets, `37/40` method-dataset cells have some local
+evidence. The only absent cells are Naive Retrieval on Weather, ECL, and
+Traffic.
+
+This operational label does not change evidence eligibility. D3U and NsDiff
+have four complete raw-100 rows; RATD has full ETTm1/Weather rows plus ECL q128
+and Traffic q32 diagnostics; TEDM has four full raw-100 campaigns but retains
+`paper_level_eligible=null`; PatchTST is a four-dataset point anchor;
+No-Retrieval has three full rows plus ECL q2048; RAFT/SimDiff/SARAF are four-
+dataset point-only baselines; Naive Retrieval remains ETTm1 diagnostic only.
+Report:
+`r3ddiff_analysis/baseline_reproduction_completeness_336_192_2026-08-10.md`.
+
 The ECL fast-recovery run is no longer running. A second server reboot occurred
 after epoch `18`; live verification on `2026-08-06` found no RATD wrapper,
 Python process, or training tmux. The stale structured status ended at epoch

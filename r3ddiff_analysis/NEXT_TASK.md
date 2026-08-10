@@ -1,24 +1,23 @@
-# Next Task: Reconcile Baseline Reproduction Completeness
+# Next Task: Build the Eligible Baseline Comparison Registry
 
 ## Objective
 
-Rebuild the frozen baseline evidence matrix from the now-restored artifacts and
-the completed RATD diagnostics, separating paper-level rows, fixed-query
-diagnostics, point-only methods and internal controls.
+Convert the completed reproduction inventory into a machine-readable registry
+of comparison-eligible dataset/metric units without launching new experiments.
 
 ## Required Work
 
-1. Inventory D3U, NsDiff, RATD and TEDM probability evidence for all four
-   frozen datasets and distinguish full raw-100 results from diagnostics.
-2. Inventory RAFT, SimDiff and SARAF point-result coverage for all four
-   datasets, plus PatchTST, Naive Retrieval and No-Retrieval internal controls.
-3. Produce one explicit completeness table with artifact provenance, protocol
-   identity, eligibility and the exact missing work for every incomplete cell.
-4. Do not launch training or sampling; return any resource-expanding next step
-   to the user for authorization.
+1. Register full raw-to-raw probability units separately from fixed-query and
+   eligibility-unresolved evidence.
+2. Register RAFT, SimDiff and SARAF only for MSE/MAE and keep internal controls
+   in a separate block.
+3. Resolve eligibility only from existing protocol and marker evidence; list
+   unresolved units rather than promoting them.
+4. Produce counts and provenance suitable for later result comparison, without
+   editing or compiling the paper.
 
 ## Boundary
 
-Do not promote fixed-query diagnostics to paper-level, mix point-only methods
-into the probability denominator, move/delete restored artifacts, start a long
+Do not equate the user's method-level “reproduced” convention with formal
+comparison eligibility, promote diagnostics, move/delete artifacts, start an
 experiment, or touch `paper/`.
