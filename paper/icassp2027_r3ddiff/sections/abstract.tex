@@ -1,7 +1,0 @@
-\begin{abstract}
-Retrieval can guide probabilistic forecasting, yet similar histories need not have compatible forecast residuals. In a 512-query ETTm1 out-of-fold diagnostic, their rank correlation changes from $0.433$ on validation to $-0.125$ on test, while naive residual transfer raises test MSE by 90.5\%. We introduce \method, which converts retrieved training residuals into a disagreement-shrunk prior and conditions residual diffusion on the prior and its uncertainty around a backbone. In raw-to-raw 336-to-192 experiments with 100 samples on ETTm1, Weather, Electricity, and Traffic, \method{} improves $\crpssum$ but loses marginal CRPS against matched D3U on every dataset. It improves both scores over no-retrieval diffusion on ETTm1 and Weather, while Traffic favors retrieval only on $\crpssum$. NsDiff, RATD, and TEDM remain pending protocol-matched evaluation. Current evidence supports reliability-constrained retrieval without post-hoc calibration, while not establishing broad external superiority.
-\end{abstract}
-
-\begin{keywords}
-probabilistic forecasting, time series, diffusion models, retrieval augmentation, calibration
-\end{keywords}
