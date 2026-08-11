@@ -10,7 +10,7 @@ Verified on 2026-08-11 from paper-branch base `81fc9b8`, repository evidence at 
 - Model overview: slide-2 render appears at the top of page 2 across both columns; effective resolution is 260 ppi. Caption, training-only paths, and section reference are visible without clipping.
 - Poppler rendering: all pages rendered and visually inspected at 180 dpi; no clipping, overlap, broken glyphs, table overflow, or floats placed after the conclusion.
 - Font audit: all listed manuscript fonts are embedded and subsetted.
-- Stable PDF SHA256: `4d441acd30e4f01c9702a1e3f13828a9c6fe0e8c0272a01d0b278e82f90f3414`.
+- Stable PDF SHA256: `d3d75b5ecd732d5db472afd673bb4892594869c9f827ee37685d2e8a4a696eb9`.
 - Abstract: 146 words, within the latest public Paper Kit's approximate 100–150 word guidance.
 
 ## Method overview checks
@@ -34,11 +34,13 @@ Recomputed R3D-Diff relative CRPS_SUM reduction versus D3U from full-precision s
 
 Rounded manuscript claims (4.93%, 3.89%, 2.69%, 9.41%) match. Every point MSE/MAE pair is below its frozen PatchTST backbone; the 1% non-regression statement therefore passes without relying on rounding.
 
+All manuscript decimals with magnitude below one now include a leading zero. A source scan over every `.tex` file and a layout-preserving PDF text scan both found zero remaining bare-leading decimals. Normalizing both the old and new numeric tokens to the same canonical form produced an empty diff, confirming that values and precision were not changed. The added characters produced no overfull boxes, table clipping, or page-count change.
+
 Added external rows were checked against tracked authoritative records:
 
-- RATD-A full tests: ETTm1 `.6631/1.0927`, Weather `.3635/.6132` (CRPS/CRPS_SUM).
-- RATD-A diagnostics: Electricity q128 `.3427/.2874`, Traffic q32 `11.5862/19.8099`.
-- TEDM full campaigns: ETTm1 `.7628/.8184`, Weather `.6559/.3763`, Electricity `.7048/.7708`, Traffic `.6720/.8193`.
+- RATD-A full tests: ETTm1 `0.6631/1.0927`, Weather `0.3635/0.6132` (CRPS/CRPS_SUM).
+- RATD-A diagnostics: Electricity q128 `0.3427/0.2874`, Traffic q32 `11.5862/19.8099`.
+- TEDM full campaigns: ETTm1 `0.7628/0.8184`, Weather `0.6559/0.3763`, Electricity `0.7048/0.7708`, Traffic `0.6720/0.8193`.
 
 ## Claim and boundary checks
 

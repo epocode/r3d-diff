@@ -43,3 +43,19 @@
 - Artifacts produced: `figures/r3ddiff_overview.png`, the `Model overview` subsection and figure caption, figure provenance records, the task packet, and a rebuilt four-page PDF.
 - Verification run: clean LaTeX/BibTeX build; diff and whitespace checks; image dimension/SHA/effective-resolution checks; page/font/log audit; 180-dpi Poppler render and four-page visual review; method contamination scan.
 - Remaining risk: the figure is rasterized at 260 ppi in the PDF and contains dense small labels; it remains legible at full-page width but should not be reduced to one column. ICASSP 2027's final author kit is still unavailable.
+
+## 2026-08-11 - Leading-zero normalization
+
+- **Stage**: S5 format verification.
+- **Status**: manuscript numeric formatting normalized, rebuilt, and verified.
+- **Scope**: add a leading zero to every decimal with magnitude below one in manuscript prose and Tables 1--4; preserve values, precision, emphasis, and table semantics.
+
+### Capability-use audit
+
+- Required skills: LaTeX output, PDF inspection, verification, and GitHub orientation.
+- Skills actually used: LaTeX output, PDF inspection, verification, GitHub orientation, and repository-safe isolation.
+- Inputs consumed: all manuscript `.tex` files, the current PDF, repository rules, and the existing paper verification record.
+- Inputs not used and why: experiment artifacts and external sources are unnecessary because no numeric value or scientific claim is changing.
+- Artifacts produced: normalized manuscript sources and a rebuilt four-page PDF.
+- Verification run: full-source scan found zero bare-leading decimals; normalized numeric-token comparison found no value changes; clean `latexmk` build passed; log audit found no overfull boxes or unresolved references; PDF text extraction confirmed the normalized values; all four pages passed 180-dpi visual review.
+- Remaining risk: none introduced by this formatting change; the existing author-kit and eligibility caveats are unchanged.
