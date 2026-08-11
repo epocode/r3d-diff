@@ -25,3 +25,21 @@
 - Artifacts produced: expanded probability table, RATD diagnostic table, revised experiment discussion, updated planning/audit files, rebuilt PDF.
 - Verification run: clean latexmk build; warning scan; 180-dpi Poppler review; font/page audit; full-precision reduction recomputation; source-value and claim-boundary scans.
 - Remaining risk: TEDM `paper_level_eligible` remains null and ICASSP 2027 author kit remains unavailable; neither is silently resolved in the manuscript.
+
+## 2026-08-11 - Method overview figure and section
+
+- **Stage**: S2 method to S5 verification.
+- **Status**: revision complete and verified; ready for GitHub branch update.
+- **Spec compliance review**: pass. The selected PPTX second slide is included as a full-width figure at the start of Method, the figure is referenced in the new overview subsection, and training-only versus shared paths are explained.
+- **Quality review**: pass. The new prose follows an input-to-output argument, preserves the reliability-constrained story, introduces no unsupported numbers or citations, and does not claim residual diffusion or retrieval guidance as the novelty.
+- **User confirmation**: pending review of the published revision.
+
+### Capability-use audit
+
+- Required skills: GitHub orientation/publishing, presentations, paper orchestration, writing chapters, writing core, LaTeX output, PDF inspection, and verification.
+- Skills actually used: all required skills; GitHub connector publishing follows the local validation gate.
+- Inputs consumed: the editable PPTX and both slide renders, current Method/Introduction/main files, the paper plan, `tools/train_r3ddiff_v0.py`, `tools/train_r3ddiff_standard.py`, repository rules, and current state summaries.
+- Inputs not used and why: raw sample arrays, checkpoints, and external literature were unnecessary because the task adds a conceptual method overview and no new empirical or prior-work claim.
+- Artifacts produced: `figures/r3ddiff_overview.png`, the `Model overview` subsection and figure caption, figure provenance records, the task packet, and a rebuilt four-page PDF.
+- Verification run: clean LaTeX/BibTeX build; diff and whitespace checks; image dimension/SHA/effective-resolution checks; page/font/log audit; 180-dpi Poppler render and four-page visual review; method contamination scan.
+- Remaining risk: the figure is rasterized at 260 ppi in the PDF and contains dense small labels; it remains legible at full-page width but should not be reduced to one column. ICASSP 2027's final author kit is still unavailable.

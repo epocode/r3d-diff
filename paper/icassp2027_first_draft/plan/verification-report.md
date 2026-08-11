@@ -1,15 +1,25 @@
 # Verification Report
 
-Verified on 2026-08-09 from repository evidence at `19527725bd2ca85eeeaefc678165eb32160a9237` and the restored-baseline merge record `d41c39210a6e5d1fe77634b1881dc55108427652`.
+Verified on 2026-08-11 from paper-branch base `81fc9b8`, repository evidence at `19527725bd2ca85eeeaefc678165eb32160a9237`, and the restored-baseline merge record `d41c39210a6e5d1fe77634b1881dc55108427652`.
 
 ## Build and layout
 
-- `latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex`: pass.
-- PDF pages: 3; technical content and references remain within the ICASSP maximum.
-- Log audit: no undefined citations/references, overfull boxes, underfull boxes, or warnings.
+- Clean `latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex`: pass.
+- PDF pages: 4 on US Letter; technical content ends on page 3 and page 4 contains references only.
+- Log audit: no undefined citations/references, overfull boxes, fatal errors, or missing assets. Two underfull-vbox notices arise at float/column page breaks; the affected pages pass visual inspection.
+- Model overview: slide-2 render appears at the top of page 2 across both columns; effective resolution is 260 ppi. Caption, training-only paths, and section reference are visible without clipping.
 - Poppler rendering: all pages rendered and visually inspected at 180 dpi; no clipping, overlap, broken glyphs, table overflow, or floats placed after the conclusion.
-- Font audit: all listed fonts are embedded and subsetted.
+- Font audit: all listed manuscript fonts are embedded and subsetted.
+- Stable PDF SHA256: `4d441acd30e4f01c9702a1e3f13828a9c6fe0e8c0272a01d0b278e82f90f3414`.
 - Abstract: 146 words, within the latest public Paper Kit's approximate 100–150 word guidance.
+
+## Method overview checks
+
+- The new subsection follows the required input-to-output flow and introduces no architecture dimensions or empirical claims.
+- The target future appears only in training-only residual construction; inference is stated to use the current history and fixed training memory.
+- The prose distinguishes the retrieved prior from the generated residual ensemble and states the final sample composition explicitly.
+- The existing malformed `,quad` in the forward-diffusion equation was corrected to `\qquad`.
+- The method section contains approximately 452 prose words after LaTeX conversion; the added overview is two connected paragraphs rather than a module list.
 
 ## Numeric checks
 

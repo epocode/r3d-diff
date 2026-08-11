@@ -7,6 +7,7 @@
    - Retrieval opportunity and transferability failure.
    - R3D-Diff idea and three contributions.
 3. Method
+   - Model overview figure and training/inference data flow.
    - Backbone residual formulation.
    - Leakage-safe retrieval bank and soft nearest-neighbor prior.
    - Disagreement/concentration reliability and shrinkage.
