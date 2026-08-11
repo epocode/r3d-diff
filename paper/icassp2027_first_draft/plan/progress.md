@@ -59,3 +59,23 @@
 - Artifacts produced: normalized manuscript sources and a rebuilt four-page PDF.
 - Verification run: full-source scan found zero bare-leading decimals; normalized numeric-token comparison found no value changes; clean `latexmk` build passed; log audit found no overfull boxes or unresolved references; PDF text extraction confirmed the normalized values; all four pages passed 180-dpi visual review.
 - Remaining risk: none introduced by this formatting change; the existing author-kit and eligibility caveats are unchanged.
+
+## 2026-08-11 - Method derivation consolidation
+
+- **Stage**: S2 method revision through S5 review and verification.
+- **Status**: revision complete and verified; awaiting user review.
+- **Objective**: restore a rigorous reviewer-facing derivation without mechanically reinstating all earlier equations; preserve the model figure and numeric-format fix.
+- **Task packet**: `plan/task-packets/method-derivation-consolidation.md`.
+- **Locked argument**: exact residual-density reduction, local empirical residual evidence, risk-derived reliability constraint, reliability-conditioned diffusion, and exact ensemble-location identity.
+- **Spec compliance review**: pass. The overview figure remains in place; the nine displayed formula groups implement the locked argument; the old score identity and full DDIM recurrence were omitted intentionally; no table, value, or eligibility statement changed.
+- **Quality review**: pass. Exact identities, the assumption-dependent shrinkage optimum, and the implemented heuristic are explicitly separated. The Method does not claim posterior trust, universal contraction, denoiser attainment, exact finite-step sampling, or theoretical point non-regression.
+
+### Capability-use audit
+
+- Required skills: personal context, paper orchestration, writing chapters, writing core, LaTeX output, PDF inspection, peer review, and verification.
+- Skills actually used: all required skills, plus primary-source lookup for the missing DDIM citation.
+- Inputs consumed: current manuscript and figure, the recovered strict Method revision, paper plan, retrieval/training code, compact validation/test samplers, frozen protocol, and the DDIM OpenReview record.
+- Inputs not used and why: raw sample arrays and checkpoints were unnecessary for formula-to-code verification; the full score identity, covariance derivation, and stepwise DDIM recurrence were omitted because they weakened the central reliability narrative under the page limit.
+- Artifacts produced: revised Method, DDIM bibliography entry, formula-to-code traceability table, updated method-to-experiment traceability, task packet, peer-review record, verification report, and rebuilt PDF.
+- Verification run: exact rational risk-optimum checks; finite-ensemble identity test; eight code-symbol trace checks; label/reference and leading-zero scans; style check; clean `latexmk` build; zero-warning log scan; PDF text/font/page audit; and 180-dpi visual review of all four pages.
+- Remaining risk: the disagreement-to-risk mapping is deliberately heuristic and lacks a dedicated comparison among every possible reliability functional; the final ICASSP 2027 author kit is still unavailable.

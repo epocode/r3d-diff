@@ -1,25 +1,27 @@
 # Verification Report
 
-Verified on 2026-08-11 from paper-branch base `81fc9b8`, repository evidence at `19527725bd2ca85eeeaefc678165eb32160a9237`, and the restored-baseline merge record `d41c39210a6e5d1fe77634b1881dc55108427652`.
+Verified on 2026-08-11 from paper-branch base `dc2a2d4`, repository evidence at `19527725bd2ca85eeeaefc678165eb32160a9237`, and the restored-baseline merge record `d41c39210a6e5d1fe77634b1881dc55108427652`.
 
 ## Build and layout
 
 - Clean `latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex`: pass.
-- PDF pages: 4 on US Letter; technical content ends on page 3 and page 4 contains references only.
-- Log audit: no undefined citations/references, overfull boxes, fatal errors, or missing assets. Two underfull-vbox notices arise at float/column page breaks; the affected pages pass visual inspection.
+- PDF pages: 4 on US Letter; technical content remains within the four-page limit, with the concluding discussion, declarations, and references sharing page 4.
+- Log audit: no undefined citations/references, overfull or underfull boxes, warnings, fatal errors, or missing assets.
 - Model overview: slide-2 render appears at the top of page 2 across both columns; effective resolution is 260 ppi. Caption, training-only paths, and section reference are visible without clipping.
 - Poppler rendering: all pages rendered and visually inspected at 180 dpi; no clipping, overlap, broken glyphs, table overflow, or floats placed after the conclusion.
 - Font audit: all listed manuscript fonts are embedded and subsetted.
-- Stable PDF SHA256: `d3d75b5ecd732d5db472afd673bb4892594869c9f827ee37685d2e8a4a696eb9`.
+- Stable PDF SHA256: `6dbf2b5d231ad9eb284902aff63a37d0800a38aa96cb42dbf55563f0691f1319`.
 - Abstract: 146 words, within the latest public Paper Kit's approximate 100–150 word guidance.
 
-## Method overview checks
+## Method derivation checks
 
-- The new subsection follows the required input-to-output flow and introduces no architecture dimensions or empirical claims.
-- The target future appears only in training-only residual construction; inference is stated to use the current history and fixed training memory.
-- The prose distinguishes the retrieved prior from the generated residual ensemble and states the final sample composition explicitly.
-- The existing malformed `,quad` in the forward-diffusion equation was corrected to `\qquad`.
-- The method section contains approximately 452 prose words after LaTeX conversion; the added overview is two connected paragraphs rather than a module list.
+- The Method contains approximately 1,300 English words and nine numbered formula groups from residual-density translation through finite-ensemble mean preservation.
+- Exact rational checks confirm that the displayed scalar risk coefficient has zero derivative and positive curvature for positive second moments.
+- A 100-sample numerical check confirms the location identity to maximum absolute error `2.22e-15`.
+- Formula-to-code scans pass for weighted retrieval, absolute disagreement, query-adaptive reliability, element-adaptive reliability, cross-channel uncertainty, channel-mixed noise, noised-prior initialization, and prior-centering.
+- Label/reference scans find no duplicate labels or unresolved references. PDF text extraction contains no leaked LaTeX command words such as `sqrt` or `mathbf`.
+- The future target appears only in training-only residual construction; the inference path uses the history and fixed training memory.
+- The DDIM citation metadata were verified against the primary ICLR/OpenReview record and the reference is present in the compiled PDF.
 
 ## Numeric checks
 

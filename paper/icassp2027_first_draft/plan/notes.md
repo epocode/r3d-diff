@@ -4,4 +4,5 @@
 - Preserve the three-stage visual narrative: deterministic anchor, reliability-constrained retrieval, and residual diffusion/forecasting.
 - Place the figure at the start of the Method section and explain it through an input-to-output flow.
 - Keep the manuscript's restrained reliability story and existing evidence boundaries unchanged.
-
+- For the Method repair, prefer a short closed derivation over restoring every earlier equation. The core chain is residual translation, local empirical retrieval, risk-derived shrinkage, conditional diffusion, and exact finite-ensemble location control.
+- Treat the oracle shrinkage coefficient as an assumption-dependent prototype and the exponential/selectivity reliability as an implemented monotone proxy, not an estimator of posterior trust.
