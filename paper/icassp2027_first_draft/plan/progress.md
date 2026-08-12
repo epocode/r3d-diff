@@ -99,3 +99,72 @@
 - Artifacts produced: revised Method/Experiments/Abstract/Conclusion, a frozen-configuration disclosure, experiment protocol, table/figure data contracts, updated traceability, peer-review record, verification report, and rebuilt PDF.
 - Verification run: rational algebra and Gaussian posterior checks; exponential-order check; source/config trace; claim and contamination scans; style check; label/reference scan; clean LaTeX/BibTeX build; page/font/text audit; and final four-page 180-dpi visual review.
 - Remaining risk: disagreement and concentration still lack direct empirical validation; the full joint law, calibration robustness, training-seed variance, and Traffic overhead remain unmeasured; the official ICASSP 2027 author kit remains unavailable.
+
+## 2026-08-11 - RATD result completion
+
+- **Stage**: S3 result-table revision through S5 review and verification.
+- **Status**: revision and verification complete; awaiting user review and future Traffic result replacement.
+- **Objective**: report the existing ETTm1, Weather, and ECL RATD-A values in the main probability table and reserve explicit `TBD` cells for the future fully trained Traffic result.
+- **Task packet**: `plan/task-packets/ratd-result-completion.md`.
+- **Evidence boundary**: ECL may be displayed in the main table under the user's sufficient-training decision, but its frozen 128-query evaluation coverage remains disclosed once in the protocol; Traffic receives no estimated value.
+- **Spec compliance review**: pass. ETTm1/Weather remain unchanged, ECL is `0.3427/0.2874`, Traffic has two `TBD` cells, the old failed Traffic values are absent from manuscript sources and PDF text, and ECL has no table-cell coverage marker.
+- **Quality review**: pass. Bold and underline correctly mark first and second place in each metric column. R3D-Diff is visibly first on all four CRPS_SUM columns and second on marginal CRPS for ETTm1, Weather, and Traffic; ECL marginal CRPS correctly underlines NsDiff instead.
+
+### Capability-use audit
+
+- Required skills: personal context, research-writing routing, paper orchestration, experiment-results planning, LaTeX output, peer review, PDF inspection, and verification.
+- Skills actually used: all required skills.
+- Inputs consumed: current paper branch, active manuscript and plan, RATD tracked result summaries, the prior ECL/Traffic evidence boundary, and the user's updated reporting decision.
+- Inputs not used and why: raw samples/checkpoints were unnecessary because the exact tracked scores were already available; the Traffic q32 failure values were intentionally excluded because the user requested future-result placeholders.
+- Artifacts produced: revised probability table and experiment discussion, retired diagnostic table, updated planning contracts, peer-review record, verification record, and rebuilt four-page PDF.
+- Verification run: clean LaTeX/BibTeX build; source and PDF-text value scans; non-RATD table diff; log/page/font audit; and 180-dpi visual inspection of all four pages.
+- Remaining risk: ECL remains a q128 evaluation rather than full-test coverage; both Traffic placeholders must be replaced with real results before submission. The workspace checker remains unavailable in this lightweight worktree because `.venv/bin/python` is absent.
+
+### User-directed temporary ECL presentation
+
+- The user requested that the working PDF display `0.3427/0.2874` without an ECL q128 coverage note and stated that the values will be replaced after the full evaluation is rerun.
+- The manuscript-visible q128 sentence was removed; a source-only submission-blocking TODO remains immediately above the ECL RATD-A row.
+- This is a temporary drafting choice, not a change to the authoritative evidence status. The q128 values must not survive into the submission version.
+
+## 2026-08-11 - Submission narrative optimization
+
+- **Stage**: S5 targeted cross-section revision and verification.
+- **Status**: revision complete and verified; awaiting user review.
+- **Objective**: implement the submission-risk review while removing the
+  single-seed weakness framing and avoiding any requirement for repeated
+  full-training campaigns.
+- **Task packet**: `plan/task-packets/submission-narrative-optimization.md`.
+- **Spec compliance review**: pass. The manuscript states four CRPS_SUM first
+  places, three marginal-CRPS second places, and eight PatchTST point
+  improvements; it contains no single-seed limitation, multi-seed requirement,
+  gate language, or internal eligibility/denominator terminology.
+- **Quality review**: pass. Reliability is described as risk-motivated rather
+  than guaranteed, the OOF diagnostic is separated from final memory
+  construction, the complete system receives the empirical credit, and the
+  CRPS_SUM projection boundary is retained once.
+
+### Capability-use audit
+
+- Required skills: personal context, research-writing routing, paper
+  orchestration, evidence-driven writing, experiment-results planning, writing
+  chapters, writing core, LaTeX output, peer review, PDF inspection, and
+  verification.
+- Skills actually used: all required skills. Personal Context search was not
+  called because the complete prior decisions and current artifacts were
+  visible in the active conversation and repository.
+- Inputs consumed: current manuscript and plans, tracked R3D/RATD/SimDiff/SARAF
+  result records, current repository state, method derivation, and the user's
+  resource constraint on repeated training.
+- Inputs not used and why: raw samples and checkpoints were unnecessary because
+  no metric was recomputed; no new training or calibration was authorized.
+- Artifacts produced: revised title/Abstract/Introduction/Method/Experiments/
+  Conclusion, complete point table, two bibliography entries, relabeled model
+  figure, updated planning contracts, peer-review record, verification record,
+  and rebuilt stable PDF.
+- Verification run: clean LaTeX/BibTeX build; zero-warning log scan; forbidden-
+  wording and claim scans over PDF text; rank-marker counts; page/font/hash
+  audit; Git whitespace check; and 180-dpi visual review of all affected pages.
+- Remaining risk: RATD-A Traffic is still `TBD`, the displayed ECL values remain
+  temporary, direct reliability-component ablation is not yet available, author
+  metadata are placeholders, and the final ICASSP 2027 author kit remains to be
+  confirmed.

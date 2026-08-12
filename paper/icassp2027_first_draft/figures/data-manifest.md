@@ -1,8 +1,10 @@
 # Figure Data Manifest
 
 `r3ddiff_overview.png` is a conceptual model diagram exported from slide 2 of
-the user-approved editable PPTX. It has resolution 1822 x 863 and SHA256
-`d698a5cd318adf070318304f3f05d77997226b3c0a3c1be07e3b08d4138aa30e`.
+the user-approved editable PPTX. Its stage-2 header was relabeled from
+`Reliability-Constrained` to `Reliability-Aware` without changing the diagram
+geometry. It has resolution 1822 x 863 and SHA256
+`2e864c498a91b3776420c78c9c5824678975c7f37e1cf78b879c07e22eda1de8`.
 The figure contains no empirical values. Quantitative evidence remains in
 LaTeX tables traced through `plan/evidence-map.md`.
 

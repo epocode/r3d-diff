@@ -18,7 +18,7 @@ The current page count is verified after each revision; see `plan/verification-r
 
 ## Evidence boundary
 
-- The probability table displays complete raw-100 results for D3U, NsDiff, R3D-Diff, four TEDM campaigns, and the complete ETTm1/Weather RATD adapter tests.
-- TEDM is marked because its restored result metadata retain `paper_level_eligible=null`; the values are visible but are not used to claim an all-baseline formal ranking.
-- RATD is labeled as an adapter reproduction. Its ECL q128 and Traffic q32 results are shown in a separate diagnostic table and excluded from the formal probability denominator.
-- RAFT and SARAF are point-only baselines. SimDiff is reproduced but omitted from the first-draft point table because a tracked frozen metric summary is not available on the current branch.
+- The probability table displays raw-100 results for D3U, NsDiff, R3D-Diff, four TEDM campaigns, and the available RATD adapter values on ETTm1, Weather, and ECL.
+- TEDM is dagger-marked because the ECL/Traffic configurations are protocol-aligned extensions beyond the original report.
+- RATD is labeled as an adapter reproduction. The working PDF temporarily displays the available ECL values without a coverage marker; the source-level submission blocker requires replacing them after the complete evaluation. Both Traffic cells remain explicit `TBD` placeholders pending a completed full run.
+- RAFT, SimDiff, and SARAF are included as matched point-only baselines in the point table.

@@ -4,12 +4,12 @@
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/r3ddiff_overview.png}
-\caption{Overview of \method{}. Solid arrows denote paths shared by training and inference; dotted arrows denote training-only residual construction and noise-prediction supervision. A frozen backbone supplies the deterministic anchor, while a train-only memory supplies reliability-constrained residual evidence for conditional diffusion.}
+\caption{Overview of \method{}. Solid arrows denote paths shared by training and inference; dotted arrows denote training-only residual construction and noise-prediction supervision. A frozen backbone supplies the deterministic anchor, while a train-only memory supplies reliability-aware residual evidence for conditional diffusion.}
 \label{fig:overview}
 \end{figure*}
 
 \subsection{Model overview}
-Given a history $\mathbf x_i$, Fig.~\ref{fig:overview} first obtains a deterministic forecast $\boldsymbol\mu_i$ from a frozen backbone. Training targets are used only to form residuals for the train-only memory and diffusion objective. At inference, the query history retrieves neighboring training histories; their residuals define a local empirical distribution rather than a direct correction. Neighbor disagreement and similarity selectivity determine a reliability-constrained prior $\mathbf p_i$, while disagreement remains a separate diffusion condition. Reduced-step reverse trajectories generate residual variations, and a fixed location-control map adds them to the backbone. The future $\mathbf y_i$ is never used by retrieval or conditioning at inference.
+Given a history $\mathbf x_i$, Fig.~\ref{fig:overview} first obtains a deterministic forecast $\boldsymbol\mu_i$ from a frozen backbone. Training targets are used only to form residuals for the train-only memory and diffusion objective. At inference, the query history retrieves neighboring training histories; their residuals define a local empirical distribution rather than a direct correction. Neighbor disagreement and similarity selectivity determine a reliability-modulated prior $\mathbf p_i$, while disagreement remains a separate diffusion condition. Reduced-step reverse trajectories generate residual variations, and a fixed location-control map adds them to the backbone. The future $\mathbf y_i$ is never used by retrieval or conditioning at inference.
 
 \subsection{Retrieval as local residual evidence}
 For $\mathbf x_i\in\mathbb R^{L\times C}$ and $\mathbf y_i\in\mathbb R^{H\times C}$, let $\boldsymbol\mu_i=f_\phi(\mathbf x_i)$ and $\mathbf r_i=\mathbf y_i-\boldsymbol\mu_i$. For fixed $\mathbf x_i$, this translation has unit Jacobian; hence
@@ -35,7 +35,7 @@ w_{ij}&=\frac{\exp(a_{ij}/T)}
 \end{equation}
 Thus $\bar{\mathbf r}_i$ is the mean of a local empirical measure, not a certified future correction.
 
-\subsection{Risk-derived reliability constraint}
+\subsection{Risk-motivated reliability modulation}
 Index a horizon--channel element by $d$. We quantify residual disagreement and similarity selectivity as
 \begin{equation}
 \begin{aligned}
@@ -48,7 +48,7 @@ c_i&=\frac{D_{\mathrm{KL}}(\mathbf w_i\|\mathbf 1/K)}{\log K}
 \end{equation}
 Here $u_{i,d}$ measures mismatch in the retrieved residuals, while $c_i\in[0,1]$ measures how selectively the history query concentrates its mass. Selectivity alone is not treated as a correctness guarantee.
 
-The reliability constraint admits both risk and Bayesian interpretations under a scalar prototype. Write $\bar r_{i,d}=m_{i,d}+\eta_{i,d}$, where $m_{i,d}$ is the transferable residual component and $\eta_{i,d}$ is retrieval mismatch. Assume finite second moments and $\mathbb E[m_{i,d}\eta_{i,d}]=0$, and denote $\nu_d^2=\mathbb E[m_{i,d}^2]$ and $s_{i,d}^2=\mathbb E[\eta_{i,d}^2]$. Estimating $m_{i,d}$ by $a\bar r_{i,d}$ gives
+The reliability modulation is motivated by risk and Bayesian views of a scalar prototype. Write $\bar r_{i,d}=m_{i,d}+\eta_{i,d}$, where $m_{i,d}$ is the transferable residual component and $\eta_{i,d}$ is retrieval mismatch. Assume finite second moments and $\mathbb E[m_{i,d}\eta_{i,d}]=0$, and denote $\nu_d^2=\mathbb E[m_{i,d}^2]$ and $s_{i,d}^2=\mathbb E[\eta_{i,d}^2]$. Estimating $m_{i,d}$ by $a\bar r_{i,d}$ gives
 \begin{equation}
 \begin{aligned}
 \mathcal R(a)
@@ -72,7 +72,7 @@ m_{i,d}&\sim\mathcal N(0,\nu_d^2),\\
 the same coefficient is the posterior-mean shrinkage. Replacing its moments by train/validation estimates would give an empirical-Bayes rule. We use this hierarchy only as a prototype: $u_{i,d}$ and $c_i$ are not calibrated estimators of $s_{i,d}^2$ or posterior trust.
 
 Let $x_{i,d}=s_{i,d}^2/\nu_d^2$. Since $e^x\geq 1+x$ for $x\geq0$,
-$e^{-x_{i,d}}\leq(1+x_{i,d})^{-1}=a^*_{i,d}$. Under the proxy equality $u_{i,d}/\tau=x_{i,d}$, multiplying the exponential by a concentration factor in $[\rho_0,1]$ is therefore conservative:
+$e^{-x_{i,d}}\leq(1+x_{i,d})^{-1}=a^*_{i,d}$. Under the proxy equality $u_{i,d}/\tau=x_{i,d}$, this relation motivates multiplying the exponential by a concentration factor in $[\rho_0,1]$:
 \begin{equation}
 \begin{aligned}
 \rho_{i,d}&=e^{-u_{i,d}/\tau}
@@ -132,4 +132,4 @@ Reduced-step DDIM~\cite{song2021ddim} with $\eta=0$ maps these independent initi
 \end{aligned}
 \label{eq:mean-preservation}
 \end{equation}
-This finite-ensemble identity makes the separation explicit: reliability limits the forecast location through $\mathbf p_i$, while diffusion represents residual variation around that location. Raw-to-raw evaluation scores this frozen sampler with unit residual and aggregate scales and applies no subsequent spread calibration.
+This finite-ensemble identity makes the separation explicit: reliability modulates the forecast location through $\mathbf p_i$, while diffusion represents residual variation around that location. Raw-to-raw evaluation scores this frozen sampler with unit residual and aggregate scales and applies no subsequent spread calibration.

@@ -1,17 +1,18 @@
 \begin{table}[H]
 \centering
-\caption{Matched point MSE/MAE; \method{} uses the ensemble mean. Lower is better.}
+\caption{Matched point MSE/MAE; \method{} uses the ensemble mean. Lower is better; bold and underline mark the best and second-best values using unrounded scores.}
 \label{tab:point-results}
-\footnotesize
+\scriptsize
 \setlength{\tabcolsep}{2.0pt}
 \begin{tabular}{lcccc}
 \toprule
-Dataset & PatchTST & RAFT & SARAF & \method{} \\
+Method & ETTm1 & Weather & Electricity & Traffic \\
 \midrule
-ETTm1 & 0.3309/0.3686 & \textbf{0.3303/0.3669} & 0.3314/0.3712 & 0.3304/0.3679 \\
-Weather & 0.1954/0.2418 & 0.2218/0.2735 & 0.2182/0.2746 & \textbf{0.1937/0.2415} \\
-Electricity & 0.1535/0.2472 & 0.1502/0.2474 & \textbf{0.1450}/0.2422 & 0.1473/\textbf{0.2412} \\
-Traffic & 0.4088/0.2761 & 0.4130/0.2871 & 0.4120/0.2902 & \textbf{0.4057/0.2729} \\
+PatchTST & 0.3309/0.3686 & 0.1954/0.2418 & 0.1535/0.2472 & \underline{0.4088}/0.2761 \\
+RAFT & \underline{0.3303}/\underline{0.3669} & 0.2218/0.2735 & 0.1502/0.2474 & 0.4130/0.2871 \\
+SimDiff & \textbf{0.3294}/\textbf{0.3596} & \textbf{0.1937}/\textbf{0.2324} & 0.1565/0.2539 & 0.4151/\textbf{0.2713} \\
+SARAF & 0.3314/0.3712 & 0.2182/0.2746 & \textbf{0.1450}/\underline{0.2422} & 0.4120/0.2902 \\
+\method{} & 0.3304/0.3679 & \underline{0.1937}/\underline{0.2415} & \underline{0.1473}/\textbf{0.2412} & \textbf{0.4057}/\underline{0.2729} \\
 \bottomrule
 \end{tabular}
 \end{table}

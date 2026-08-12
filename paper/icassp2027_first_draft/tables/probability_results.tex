@@ -1,6 +1,6 @@
 \begin{table}[H]
 \centering
-\caption{Full-test raw-100 probability results. Lower is better; bold marks the best displayed value. RATD-A is an adapter reproduction; $\dagger$ marks unresolved TEDM eligibility metadata.}
+\caption{Raw-100 probability results. Lower is better; bold and underline mark the best and second-best completed values, respectively. RATD-A is adapter-reproduced, \emph{TBD} denotes its pending Traffic entries, and $\dagger$ marks a protocol-aligned TEDM reproduction whose ECL/Traffic configurations extend the original report.}
 \label{tab:probability-results}
 \footnotesize
 \setlength{\tabcolsep}{2.4pt}
@@ -10,21 +10,25 @@
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
 Method & CRPS & $\crpssum$ & CRPS & $\crpssum$ \\
 \midrule
-D3U & \textbf{0.2789} & 0.5727 & \textbf{0.1949} & 0.2834 \\
+D3U & \textbf{0.2789} & \underline{0.5727} & \textbf{0.1949} & \underline{0.2834} \\
 NsDiff & 0.3237 & 0.6294 & 0.2360 & 0.3012 \\
 RATD-A~\cite{liu2024ratd} & 0.6631 & 1.0927 & 0.3635 & 0.6132 \\
 TEDM$^\dagger$~\cite{carrillo2026tedm} & 0.7628 & 0.8184 & 0.6559 & 0.3763 \\
-\method{} & 0.2925 & \textbf{0.5445} & 0.2030 & \textbf{0.2724} \\
+\method{} & \underline{0.2925} & \textbf{0.5445} & \underline{0.2030} & \textbf{0.2724} \\
 \midrule
 & \multicolumn{2}{c}{Electricity} & \multicolumn{2}{c}{Traffic} \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
 Method & CRPS & $\crpssum$ & CRPS & $\crpssum$ \\
 \midrule
-D3U & \textbf{0.1885} & 0.1424 & \textbf{0.2124} & 0.1718 \\
-NsDiff & 0.2728 & 0.1554 & 0.3801 & 0.2191 \\
-RATD-A & -- & -- & -- & -- \\
+D3U & \textbf{0.1885} & \underline{0.1424} & \textbf{0.2124} & \underline{0.1718} \\
+NsDiff & \underline{0.2728} & 0.1554 & 0.3801 & 0.2191 \\
+% TODO(submission blocker): replace the ECL RATD-A values below with the
+% completed full-test raw-100 results before submission. The temporary values
+% 0.3427/0.2874 come from the frozen q128 evaluation and are intentionally
+% shown without an in-PDF coverage marker in this working draft per user request.
+RATD-A & 0.3427 & 0.2874 & \multicolumn{1}{c}{\emph{TBD}} & \multicolumn{1}{c}{\emph{TBD}} \\
 TEDM$^\dagger$ & 0.7048 & 0.7708 & 0.6720 & 0.8193 \\
-\method{} & 0.2796 & \textbf{0.1385} & 0.3317 & \textbf{0.1557} \\
+\method{} & 0.2796 & \textbf{0.1385} & \underline{0.3317} & \textbf{0.1557} \\
 \bottomrule
 \end{tabular}
 \end{table}

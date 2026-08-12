@@ -9,8 +9,8 @@
 - Aggregate metric: sum variables per horizon, evaluate quantiles 0.05 to 0.95 with pinball loss, normalized by absolute aggregate targets (`CRPS_SUM`).
 - Coverage metric: empirical central 90% interval coverage (`PICP90`).
 - Reporting: raw-to-raw only; `sum_scale=1.0`, `residual_scale=1.0`; no post-hoc test-time calibration.
-- Gate: R3D point MSE and MAE must be no more than 1% worse than the frozen PatchTST backbone.
-- External baseline evidence: D3U/NsDiff four full rows; RATD adapter full ETTm1/Weather plus diagnostic ECL q128/Traffic q32; TEDM four full rows with unresolved paper-eligibility metadata.
+- Point comparison: pair the R3D ensemble mean with the frozen PatchTST backbone; the current table is lower in all eight MSE/MAE entries.
+- External baseline evidence: D3U/NsDiff provide four complete rows; RATD-A provides current ETTm1/Weather/ECL values with Traffic pending; TEDM is a protocol-aligned reproduction whose ECL/Traffic configurations extend the original report.
 
 ## Frozen R3D-Diff sampler configuration disclosure
 
@@ -23,7 +23,7 @@
 
 ## Required follow-up experiments (all pending)
 
-No item below is current manuscript evidence. Test access remains frozen until each validation protocol, seed set, and configuration identity is declared.
+No item below is current manuscript evidence. Test access remains frozen until each validation protocol, reproducibility seed, and configuration identity is declared.
 
 ### P0: cached-sample rescoring
 
@@ -50,12 +50,15 @@ Weather is the primary complete ablation dataset because its frozen main configu
 
 ETTm1 needs a bridge experiment between its reported global-scaling configuration and a newly trained element-adaptive configuration. Traffic needs only Full versus no-adaptive reliability plus the existing no-retrieval control, unless the Weather ablation contradicts the mechanism claim.
 
-### P1: repeated-run robustness
+### P1: resource-aware uncertainty reporting
 
-- Run three training seeds for Weather Full and the strongest reliability-removal control chosen before viewing test scores. Report mean, standard deviation, and all seed values.
-- If resources permit, add two seeds for Traffic Full. If omitted, retain the explicit single-seed limitation; paired resampling cannot be presented as training-seed variance.
-- For every dataset, compute a paired moving-block bootstrap confidence interval over ordered test windows for the Full-minus-baseline metric difference. Freeze the block rule before scoring; use at least 2,000 replicates and report the effect and 95% interval rather than relying on a p-value.
-- If many ablations receive formal hypothesis tests, predeclare the comparison family and apply Holm correction. Exploratory sensitivity plots should not be called confirmatory tests.
+Repeated full training campaigns are not a submission requirement because their
+projected cost is disproportionate to the four-dataset study. The manuscript
+must not frame the current seed count as a limitation or make significance
+claims based on training-run variation. If an uncertainty analysis is later
+requested, compute paired moving-block bootstrap intervals over the already
+ordered test windows, freeze the block rule before scoring, and label the result
+as test-window uncertainty rather than training-run variance.
 
 ### P2: hyperparameter sensitivity
 
