@@ -53,3 +53,45 @@ Added external rows were checked against tracked authoritative records:
 - TEDM's complete values are visible with a dagger, while the text explicitly excludes them from the formal all-baseline denominator until null eligibility metadata are resolved.
 - SimDiff is identified as reproduced point-only evidence and omitted only from the compact point table; it is not treated as a probability baseline.
 - Deleted historical paper content was not restored or reused.
+
+## Theory and evidence-boundary revision (2026-08-11)
+
+### Mathematical verification
+
+- Exact rational arithmetic on three positive second-moment cases confirms
+  `R(a)-R(a*)=(nu^2+s^2)(a-a*)^2`.
+- Gaussian precision algebra confirms that the posterior-mean coefficient is
+  `nu^2/(nu^2+s^2)`.
+- Boundary and representative numerical checks confirm
+  `exp(-x) <= 1/(1+x)` for nonnegative `x`. The manuscript explicitly limits
+  the resulting reliability ordering to the proxy equality and excludes
+  `lambda*rho` from the bound.
+
+### Configuration and claim verification
+
+- Tracked ETTm1, Weather, ECL, and Traffic protocols match the disclosed
+  `K=5`, `T=0.15`, 20 DDIM steps, reliability modes, and dataset-specific
+  `lambda/tau` values.
+- Source scans find no completed-result language for pending ablations,
+  dependence scores, recalibration, repeated seeds, or efficiency profiles.
+- Ten equation labels and all manuscript references are unique and resolved.
+- The abstract remains approximately 150 words.
+- Style checks report no banned transition, emphasis, subjective, bold-list,
+  or planning-language patterns; LaTeX structure lines were manually excluded
+  from the Markdown-oriented consecutive-line heuristic.
+
+### Final build and visual verification
+
+- Clean `latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex`: pass.
+- Output: four US-Letter pages; final PDF SHA256
+  `21a5ec28a14df08b817e3ac157f12921215fb96cccd2b5583d38e46e2f3898b6`.
+- No overfull boxes, undefined citations, unresolved references, duplicate
+  labels, missing assets, or fatal errors. One non-fatal page-3 Underfull vbox
+  remains from float/column stretching; 180-dpi review shows no visible gap,
+  clipping, overlap, or misalignment.
+- All fonts are embedded and subsetted. Final 180-dpi renders of all four pages
+  passed visual inspection; the Bayes and conservative-bound formulas remain
+  readable at normal page width.
+- The repository workspace checker could not run in this lightweight paper
+  worktree because `.venv/bin/python` is absent. This did not affect the
+  standalone LaTeX, algebra, source-trace, or PDF checks.

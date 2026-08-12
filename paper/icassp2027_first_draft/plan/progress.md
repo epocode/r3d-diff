@@ -79,3 +79,23 @@
 - Artifacts produced: revised Method, DDIM bibliography entry, formula-to-code traceability table, updated method-to-experiment traceability, task packet, peer-review record, verification report, and rebuilt PDF.
 - Verification run: exact rational risk-optimum checks; finite-ensemble identity test; eight code-symbol trace checks; label/reference and leading-zero scans; style check; clean `latexmk` build; zero-warning log scan; PDF text/font/page audit; and 180-dpi visual review of all four pages.
 - Remaining risk: the disagreement-to-risk mapping is deliberately heuristic and lacks a dedicated comparison among every possible reliability functional; the final ICASSP 2027 author kit is still unavailable.
+
+## 2026-08-11 - Theory and evidence-boundary revision
+
+- **Stage**: S2 method revision and S3 experiment planning.
+- **Status**: manuscript revision and experiment plan complete; awaiting user review.
+- **Objective**: add an empirical-Bayes prototype, exact excess-risk identity, conservative-gate interpretation, frozen hyperparameter disclosure, and a precise boundary between CRPS_SUM evidence and full joint-distribution evidence without inventing new experimental results.
+- **Task packet**: `plan/task-packets/theory-and-evidence-boundary-revision.md`.
+- **Current evidence boundary**: all reported probability results remain raw, single-seed, 100-sample results; pending ablations, repeated seeds, calibration diagnostics, joint scores, and efficiency profiles are planning artifacts only.
+- **Spec compliance review**: pass. Every requested writing-only improvement is present; existing numerical results and table emphasis are unchanged.
+- **Quality review**: pass with experimental risks. Exact, model-dependent, proxy-equality, and heuristic statements are separated; the remaining component, dependence, robustness, and efficiency claims are not presented as resolved.
+
+### Capability-use audit
+
+- Required skills: personal context, paper orchestration, writing chapters, experiment-results planning, statistical analysis, writing core, LaTeX output, peer review, PDF inspection, and verification.
+- Skills actually used: all required skills. No figure-generation skill was used because the new reliability and sensitivity figures remain data-free plans.
+- Inputs consumed: current four-page manuscript, method/code traceability, tracked ETTm1/Weather/ECL/Traffic frozen protocols, raw-score summaries, model implementation, reviewer feedback, and existing paper plan.
+- Inputs not used and why: ignored raw sample arrays and checkpoints were not needed for writing or configuration verification; new metrics were not computed because the user requested writing fixes before experiments.
+- Artifacts produced: revised Method/Experiments/Abstract/Conclusion, a frozen-configuration disclosure, experiment protocol, table/figure data contracts, updated traceability, peer-review record, verification report, and rebuilt PDF.
+- Verification run: rational algebra and Gaussian posterior checks; exponential-order check; source/config trace; claim and contamination scans; style check; label/reference scan; clean LaTeX/BibTeX build; page/font/text audit; and final four-page 180-dpi visual review.
+- Remaining risk: disagreement and concentration still lack direct empirical validation; the full joint law, calibration robustness, training-seed variance, and Traffic overhead remain unmeasured; the official ICASSP 2027 author kit remains unavailable.
